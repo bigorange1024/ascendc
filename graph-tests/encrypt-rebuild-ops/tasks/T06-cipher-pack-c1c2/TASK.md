@@ -4,7 +4,7 @@
 |------|-----|
 | 状态 | **ready** |
 | DAG | `D-EXP-T06` → 部分关闭 G5 |
-| 代码目录 | `graph-tests/bricks/RB-T06-cipher-pack/` |
+| 代码目录 | `graph-tests/toys/RB-T06-cipher-pack/` |
 | 运营目录 | `…/tasks/T06-cipher-pack-c1c2/` |
 | 墙钟 | ≤ 45 min |
 

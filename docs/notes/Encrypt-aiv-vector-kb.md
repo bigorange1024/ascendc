@@ -67,7 +67,7 @@
 
 | 能力 | 来源 | 本线动作 |
 |------|------|----------|
-| 正向 NTT | `graph-tests/aiv_ntt/AV01-*` | 迁入并扩 polyvec |
+| 正向 NTT | `graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-*` | 迁入并扩 polyvec |
 | INTT | 无现成 AIV 包 | **新建**向量 INTT（互逆根） |
 | Keccak/SHA3 | `library/shared/keccak_f1600_kernel` | 设备向量封装 |
 | ByteDecode12 | `library/shared/f203_byte_codec` / RB-T05 | 向量路径 |

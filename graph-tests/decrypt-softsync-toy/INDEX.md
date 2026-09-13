@@ -1,8 +1,9 @@
-# graph-tests/decrypt — Decrypt fused 卡死 · 图谱驱动试验场
+# graph-tests/decrypt-softsync-toy — Decrypt fused SoftSync 试验场（历史玩具）
 
-> **本目录作用**：Decrypt 线的「要做什么、图谱怎么管、实验怎么做」。  
-> **不是** stable 交付树；**不是** 全量 Alg.15。toy 只隔离 **SoftSync / 双 GATE / 同核 NTT+INTT**。  
-> **最后刷新**：2026-09-03
+> **原名**：`graph-tests/decrypt/`（2026-09-13 改名，语义不变）。  
+> **本目录作用**：Decrypt 线 SoftSync / 双 GATE / 同核 NTT+INTT 隔离玩具与 DGT 纪要。  
+> **不是** stable 交付树；**不是** 全量 Alg.15；**不是** 当前 Decrypt 主交付入口（见 `dec_related/`、`decrypt-scalar-opt/`）。  
+> **最后刷新**：2026-09-13
 
 相关机读真理：[`docs/rg-decrypt-fused.yaml`](../../docs/rg-decrypt-fused.yaml)  
 Encrypt 线（对照，不替代本目录）：[`docs/rg-encrypt-l18.yaml`](../../docs/rg-encrypt-l18.yaml) · [`../INDEX.md`](../INDEX.md)  

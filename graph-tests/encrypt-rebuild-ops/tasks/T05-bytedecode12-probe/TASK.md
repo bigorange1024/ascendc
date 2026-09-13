@@ -4,7 +4,7 @@
 |------|-----|
 | 状态 | **ready** |
 | DAG | `D-EXP-T05` → 关闭 `G-BD12` |
-| 代码目录 | `graph-tests/bricks/RB-T05-bytedecode12/` |
+| 代码目录 | `graph-tests/toys/RB-T05-bytedecode12/` |
 | 运营目录 | `…/tasks/T05-bytedecode12-probe/` |
 | 墙钟 | ≤ 40 min |
 

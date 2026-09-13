@@ -25,7 +25,7 @@ dk_pke[1536] + c[1568]
 - 核类型：**AIV-only**，`BLOCK_DIM=1`，**零 CrossCore**。  
 - 源文件 basename **必须**为 `dec_prep_custom.cpp`（全局唯一；禁 `prep_custom.cpp`）。  
 - 写出：`ŝ/u/v` 经 **UB + DataCopy**（X12）；输入直读 H2D。  
-- 工程壳：可对照 `graph-tests/bricks/RB-T05-bytedecode12` 的 **run.sh/CMake/main 壳**（勿整树复制改名当 Decrypt）。
+- 工程壳：可对照 `graph-tests/toys/RB-T05-bytedecode12` 的 **run.sh/CMake/main 壳**（勿整树复制改名当 Decrypt）。
 
 ## 非目标
 
@@ -41,7 +41,7 @@ dk_pke[1536] + c[1568]
 4. inventory DG1：`docs/notes/Decrypt-cannbot-rebuild-capability-inventory.md`  
 5. `docs/notes/F203-ByteEncode-ByteDecode-d-向量与标量选型.md`、`F203-Compress-Decompress-向量实现指南.md`（契约）  
 6. `library/shared/f203_byte_codec/` 头（允许 `#include`）  
-7. bricks `RB-T05` STATUS（壳参考）  
+7. toys `RB-T05` STATUS（壳参考）  
 8. cannbot：本刀无 CrossCore → sync_audit 预期轻；仍建议扫一遍记入 logs
 
 ## 禁令

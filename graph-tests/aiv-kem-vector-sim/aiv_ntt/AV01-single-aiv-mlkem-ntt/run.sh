@@ -13,8 +13,8 @@ CURRENT_DIR=$(
     pwd
 )
 _ORIG_ARGS=("$@")
-# graph-tests/aiv_ntt/<case> → 仓库根 ../../..
-REPO_ROOT="$(cd "${CURRENT_DIR}/../../.." && pwd)"
+# graph-tests/aiv-kem-vector-sim/aiv_ntt/<case> → 仓库根 ../../../..
+REPO_ROOT="$(cd "${CURRENT_DIR}/../../../.." && pwd)"
 
 BUILD_TYPE="Debug"
 INSTALL_PREFIX="${CURRENT_DIR}/out"

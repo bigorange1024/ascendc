@@ -59,7 +59,7 @@
 |------|------|
 | cann-ntt KB | [`docs/notes/Encrypt-cann-ntt-kb.md`](docs/notes/Encrypt-cann-ntt-kb.md) |
 | AIV KB | [`docs/notes/Encrypt-aiv-vector-kb.md`](docs/notes/Encrypt-aiv-vector-kb.md) |
-| 1-launch 战役 KB | [`graph-tests/encrypt-encaps-1launch-sim/KB.md`](graph-tests/encrypt-encaps-1launch-sim/KB.md) |
+| 1-launch 战役 KB | [`graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/KB.md`](graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/KB.md) |
 | cann-ntt DAG | [`docs/rg-encrypt-cann-ntt.yaml`](docs/rg-encrypt-cann-ntt.yaml) |
 | AIV DAG | [`docs/rg-encrypt-aiv-vector.yaml`](docs/rg-encrypt-aiv-vector.yaml) |
 | 试验场总览 | [`graph-tests/INDEX.md`](graph-tests/INDEX.md) |
@@ -86,7 +86,7 @@
 |------|------|
 | [`encrypt-encaps-low-launch/`](graph-tests/encrypt-encaps-low-launch/INDEX.md) | 历史：AIV=1；cann-ntt **当时**交付门槛=2（已被 EN16/EP07 超越） |
 | [`enc-encaps-cann-ntt-sim/`](graph-tests/enc-encaps-cann-ntt-sim/INDEX.md) | SIM 积木强完成（EN13–EP05） |
-| [`aiv_ntt/AV01`](graph-tests/aiv_ntt/AV01-single-aiv-mlkem-ntt/) | 单 AIV NTT 积木 PASS |
+| [`aiv_ntt/AV01`](graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt/) | 单 AIV NTT 积木 PASS |
 
 ---
 

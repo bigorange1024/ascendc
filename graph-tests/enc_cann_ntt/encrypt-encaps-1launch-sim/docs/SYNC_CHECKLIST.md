@@ -2,7 +2,7 @@
 
 > 用途：融核前后人工 / `sync_audit` 对照。  
 > 样例来源：`enc_cann_ntt/EN15-encrypt-2launch/sync_audit.json`、`launch-reduce-ops/tasks/LR-DC-F2|LR-KG-F1|LR-DP-F2/logs/sync_audit.json`。  
-> 工程不变量：[docs/notes/ascendc-engineering-kb.md](../../../docs/notes/ascendc-engineering-kb.md) · Skill：`ascendc-engineering-notes` §6–7。
+> 工程不变量：[docs/notes/ascendc-engineering-kb.md](../../../../docs/notes/ascendc-engineering-kb.md) · Skill：`ascendc-engineering-notes` §6–7。
 
 ## 0. 何时跑
 

@@ -4,7 +4,7 @@
 > **SIM**：Host launch=1；c(/K)≡liboqs max=0  
 > **NPU×30**：pass=30 hang=0 fail=0；lean E2E Encrypt≈573.8 µs / Encaps≈606.3 µs  
 > **起点**：`EN15` / `EP06`（历史 launch=2）  
-> **并列版本**：AIV `AE-E` / `AE-P`（[`../aiv-kem-vector-sim/`](../aiv-kem-vector-sim/INDEX.md)）  
+> **并列版本**：AIV `AE-E` / `AE-P`（[`../../aiv-kem-vector-sim/`](../../aiv-kem-vector-sim/INDEX.md)）  
 > **范式**：Decrypt `RB-D09-decrypt-1launch`
 
 ## 文档

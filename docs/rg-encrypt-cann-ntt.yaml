@@ -470,7 +470,7 @@ nodes:
   basis: experiment
   provenance: measurement
   repro: cd graph-tests/enc_cann_ntt/EN16-encrypt-1launch && bash run.sh -r cpu && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/encrypt-encaps-1launch-sim/CLOSEOUT.md; graph-tests/encrypt-encaps-1launch-sim/tasks/EE1-E1-encrypt-fuse/FEEDBACK.md
+  evidence: graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/CLOSEOUT.md; graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/tasks/EE1-E1-encrypt-fuse/FEEDBACK.md
 - id: F-EP07-1LAUNCH-SIM-LIBOQS
   domain: experiments
   kind: fact
@@ -481,7 +481,7 @@ nodes:
   basis: experiment
   provenance: measurement
   repro: cd graph-tests/enc_cann_ntt/EP07-encaps-1launch && bash run.sh -r cpu && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/encrypt-encaps-1launch-sim/CLOSEOUT.md; graph-tests/encrypt-encaps-1launch-sim/tasks/EE1-P1-encaps-fuse/FEEDBACK.md
+  evidence: graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/CLOSEOUT.md; graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/tasks/EE1-P1-encaps-fuse/FEEDBACK.md
 - id: F-EN16-NPU30-NOHANG
   domain: evidence
   kind: fact
@@ -516,7 +516,7 @@ nodes:
   status: verified
   derivation: deductive
   basis: experiment
-  evidence: graph-tests/encrypt-encaps-1launch-sim/CLOSEOUT.md; /opt/cursor/artifacts/1launch_npu_report_20260914/SUMMARY.md
+  evidence: graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/CLOSEOUT.md; /opt/cursor/artifacts/1launch_npu_report_20260914/SUMMARY.md
 - id: D-LOCK-CANN-NTT-1LAUNCH-DELIVERABLE
   domain: architecture
   kind: decision
@@ -537,7 +537,7 @@ nodes:
   - D-LOCK-CANN-NTT-1LAUNCH-DELIVERABLE
   status: active
   by: human
-  evidence: AGENT_HANDOFF.md; graph-tests/encrypt-encaps-1launch-sim/KB.md
+  evidence: AGENT_HANDOFF.md; graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/KB.md
 changelog:
 - date: '2026-09-13'
   change: 固定EN16/EP07交付；登记SIM+liboqs与NPU×30/lean E2E；闭合Q-CORRECTNESS-FULL；加D-LOCK与D-IO-FIPS-R-NAMING。

@@ -6,7 +6,7 @@
 > 1. **正确**：`m`/`K` 与 **liboqs** 权威交叉一致（禁 python 冒充）。  
 > 2. **反卡死**：同路径反复 `-r npu`（建议 ×30）墙钟内返回；`KERNEL_COMPUTE_BUDGET_SEC` 默认 **180**；超时=有问题。  
 > **禁抄**：完整 PKE Decrypt / KEM Decaps 算子树，以及临时 `RB-T25/26/27` **源码当模板**（STATUS/FEEDBACK 判决式教训可参考）。  
-> **可参考**：`docs/notes` 定稿、独立基础探针 STATUS、`library/shared`、`graph-tests/{toys,bricks}`、活跃 Encaps 路径 **思路**（T22–T24）、NTT+编解码准链探针（契约可参考，**禁止大段照抄**）。  
+> **可参考**：`docs/notes` 定稿、独立基础探针 STATUS、`library/shared`、`graph-tests/toys`、活跃 Encaps 路径 **思路**（T22–T24）、NTT+编解码准链探针（契约可参考，**禁止大段照抄**）。  
 > **配套**：[`Decrypt-cannbot-rebuild-work-mode.md`](Decrypt-cannbot-rebuild-work-mode.md) · [`Decrypt-cannbot-rebuild-kb.md`](Decrypt-cannbot-rebuild-kb.md) · DAG [`docs/rg-decrypt-cannbot-rebuild.yaml`](../rg-decrypt-cannbot-rebuild.yaml) · 反卡死 [`MIX-Encrypt-Encaps-反卡死拓扑技术总结.md`](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md)。
 
 ---
@@ -86,7 +86,7 @@
 | 类型 | 路径 | 允许 |
 |------|------|------|
 | 握手玩具 | `graph-tests/toys/RB-T01…T03` | 读 LAYOUT / 同步模式；可小改实验，勿整树 fork 当 Decrypt |
-| 编解码砖 | `graph-tests/bricks/RB-T04…T06` | BD₁₂ / pack **契约**；Decrypt unpack 自写 |
+| 编解码砖 | `graph-tests/toys/RB-T04…T06` | BD₁₂ / pack **契约**；Decrypt unpack 自写 |
 | Encaps 收口 | `RB-T22…T24` STATUS/FEEDBACK/LAYOUT | 双 launch、flag、G、liboqs 交叉 **思路** |
 | NTT/CBD/内积探针 | `ascendc-tests/**/pass-fix-f203-2s1e*`、`alg7`、`alg8`、`alg11*`、`pass-f203-*-d-vec-k4` | 契约 + 小段 API 用法；**禁大段照抄进 Decrypt 核** |
 | shared | `library/shared/**` | 头与原语 |

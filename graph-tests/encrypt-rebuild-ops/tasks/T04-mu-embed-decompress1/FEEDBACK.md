@@ -4,7 +4,7 @@
 
 ```
 ID: PASS
-cmd: cd graph-tests/bricks/RB-T04-mu-embed && bash run.sh -r cpu -v Ascend910B4 ; SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+cmd: cd graph-tests/toys/RB-T04-mu-embed && bash run.sh -r cpu -v Ascend910B4 ; SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 exit: 0 / 0
 wall_min: 6
 sync_audit: N/A（无 CrossCore）
@@ -26,7 +26,7 @@ next_hint: 主控关闭 G-MU；下一刀本会话继续 T05 ByteDecode₁₂。
 
 ## 实现 STATUS
 
-[`../../../bricks/RB-T04-mu-embed/STATUS.md`](../../../bricks/RB-T04-mu-embed/STATUS.md)
+[`../../../toys/RB-T04-mu-embed/STATUS.md`](../../../toys/RB-T04-mu-embed/STATUS.md)
 
 ## 主控批注
 

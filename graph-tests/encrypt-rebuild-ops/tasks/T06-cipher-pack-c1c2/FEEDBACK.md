@@ -4,7 +4,7 @@
 
 ```
 ID: PASS
-cmd: cd graph-tests/bricks/RB-T06-cipher-pack && bash run.sh -r cpu -v Ascend910B4 ; SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+cmd: cd graph-tests/toys/RB-T06-cipher-pack && bash run.sh -r cpu -v Ascend910B4 ; SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 exit: 0 / 0
 wall_min: 8
 sync_audit: 无红线（仅 SYNC-09 性能；无 CrossCore）
@@ -26,7 +26,7 @@ next_hint: 主控关闭 G5；下一刀由 QUEUE 定。
 
 ## 实现 STATUS
 
-[`../../../bricks/RB-T06-cipher-pack/STATUS.md`](../../../bricks/RB-T06-cipher-pack/STATUS.md)
+[`../../../toys/RB-T06-cipher-pack/STATUS.md`](../../../toys/RB-T06-cipher-pack/STATUS.md)
 
 ## 主控批注
 

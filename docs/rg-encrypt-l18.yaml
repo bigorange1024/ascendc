@@ -128,7 +128,7 @@ nodes:
     domain: goals
     kind: decision
     by: human
-    statement: "Decrypt fused 卡死另立 docs/rg-decrypt-fused.yaml 与 graph-tests/decrypt/；不再等 Encrypt 线走通再做"
+    statement: "Decrypt fused 卡死另立 docs/rg-decrypt-fused.yaml 与 graph-tests/decrypt-softsync-toy/；不再等 Encrypt 线走通再做"
     deps: [D-WORKFLOW]
     status: active
     evidence: "用户 2026-09-03：须独立 decrypt 图谱 + toy 实验链，禁止空耗催上机"
@@ -951,7 +951,7 @@ changelog:
   - date: "2026-09-03"
     change: |
       用户要求 Decrypt 独立图谱：新增 D-DECRYPT-SEPARATE-GRAPH；
-      真理源 docs/rg-decrypt-fused.yaml + graph-tests/decrypt/。
+      真理源 docs/rg-decrypt-fused.yaml + graph-tests/decrypt-softsync-toy/。
   - date: "2026-09-03"
     change: |
       GT-7 PASS：两段 Host launch×16×2 进程 SIM 未挂（F-TOY-2LAUNCH-SIM-PASS）；

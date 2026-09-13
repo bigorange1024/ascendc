@@ -1,5 +1,5 @@
 #!/bin/bash
-# RB-T04-mu-embed：m[32] → μ[256]（FIPS Decompress₁∘ByteDecode₁），AIV-only
+# RB-T06-cipher-pack：u[k·256]/v[256] → Compress+ByteEncode → c[1568]（c₁‖c₂），AIV-only
 #
 # Usage（默认 = 全量验收路径）：
 #   bash run.sh -r cpu -v Ascend910B4
@@ -13,7 +13,7 @@ CURRENT_DIR=$(
     pwd
 )
 _ORIG_ARGS=("$@")
-# graph-tests/bricks/<case> → 仓库根 ../../..
+# graph-tests/toys/<case> → 仓库根 ../../..
 REPO_ROOT="$(cd "${CURRENT_DIR}/../../.." && pwd)"
 
 BUILD_TYPE="Debug"
@@ -124,4 +124,4 @@ if [ "${RUN_MODE}" = "sim" ]; then
 fi
 
 python3 "${CURRENT_DIR}/scripts/verify_result.py"
-echo "[SUCCESS] RB-T04-mu-embed (${RUN_MODE})"
+echo "[SUCCESS] RB-T06-cipher-pack (${RUN_MODE})"

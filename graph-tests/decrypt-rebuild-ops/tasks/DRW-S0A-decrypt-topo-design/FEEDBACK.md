@@ -112,7 +112,7 @@ L1（AIV-only）预期：**无** CrossCore；audit 侧重核内 HardEvent / 写�
 1. **目标**：新建 `graph-tests/dec_related/RB-D01-decrypt-prep/`（名可微调）；实现 **L1 prep only**。  
 2. **basename**：`dec_prep_custom.cpp`（全局唯一）；**AIV-only**，`BLOCK_DIM=1`，**零** CrossCore。  
 3. **功能**：ByteDecode₁₂(`dk_pke`)→`ŝ`；unpack `c`→`u,v`（d_u=11,d_v=5）；禁抄 T25/alg15 源码。  
-4. **契约**：可参考 bricks BD₁₂ / compress 探针 **契约**；shared codec；X12 写出。  
+4. **契约**：可参考 toys BD₁₂ / compress 探针 **契约**；shared codec；X12 写出。  
 5. **验收**：CPU `ŝ/u/v` vs oracle；`sync_audit`（预期无 CrossCore 红线）；**禁** `-r npu`（主控另刀）。  
 6. **非目标**：不写 NTT/INTT；不建 fused decrypt。  
 7. **FEEDBACK**：`DESIGN_OK` 拓扑锁定；D01 绿后派 DG2。

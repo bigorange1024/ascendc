@@ -38,7 +38,7 @@ Encrypt **Host 多段编排 + 迁入 cann-ntt NTT** 试验场（ML-KEM-1024；�
 **★ 固定版本（2026-09-13）**：本线 Encrypt/Encaps 交付形态 = **EN16 / EP07**（1 Host launch）。与 AIV 线 AE-E/AE-P 并列，见根 [`AGENT_HANDOFF.md`](../../AGENT_HANDOFF.md)。  
 **SIM 里程碑**：EN01–EN09 齐套；EN12 sticky；EN13–EN14；EP01–EP05 — [`../enc-encaps-cann-ntt-sim/`](../enc-encaps-cann-ntt-sim/INDEX.md)。  
 **历史 2-launch**：EN15/EP06 — [`../encrypt-encaps-low-launch/`](../encrypt-encaps-low-launch/INDEX.md)（旧门槛，非终点）。  
-**1-launch 战役**：[`../encrypt-encaps-1launch-sim/`](../encrypt-encaps-1launch-sim/INDEX.md)。  
+**1-launch 战役**：[`encrypt-encaps-1launch-sim/`](encrypt-encaps-1launch-sim/INDEX.md)。  
 **NPU**：积木 EN10–EN12 不挂；**EN16/EP07 1launch NPU×30 不挂**（报告 `/opt/cursor/artifacts/1launch_npu_report_20260914/`）。  
 
 **禁止**：抄 PKE/KEM 算子核；抄 frozen 内 hang/EN13 核当模板；未跑任务书要求的 sync_audit 声称完成。  

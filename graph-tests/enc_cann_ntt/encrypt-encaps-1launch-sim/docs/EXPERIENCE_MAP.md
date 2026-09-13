@@ -24,7 +24,7 @@ Host launch = 8    →     cann-ntt = 2         →    试 cann-ntt = 1
 
 ## 2. 8 → 2（少 launch 战役）
 
-**战役**：[`../../encrypt-encaps-low-launch/`](../../encrypt-encaps-low-launch/INDEX.md)（2026-09-12 收口）。
+**战役**：[`../../../encrypt-encaps-low-launch/`](../../../encrypt-encaps-low-launch/INDEX.md)（2026-09-12 收口）。
 
 | 决策 | 内容 |
 |------|------|
@@ -62,7 +62,7 @@ Host launch = 8    →     cann-ntt = 2         →    试 cann-ntt = 1
 
 ## 5. 与工程 KB 默认的关系
 
-[`ascendc-engineering-kb.md`](../../../docs/notes/ascendc-engineering-kb.md) §2：
+[`ascendc-engineering-kb.md`](../../../../docs/notes/ascendc-engineering-kb.md) §2：
 
 > 默认短 CrossCore：**无 CC 的 prep 与 MIX 分 launch** …  
 > **何时可破**：握手已极短、无半写、且有 NPU×N + 性能数据 → **新决策**。

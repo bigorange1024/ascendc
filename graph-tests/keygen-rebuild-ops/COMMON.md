@@ -26,7 +26,7 @@
 ## 允许只读
 
 - `library/shared/**`  
-- `graph-tests/toys|bricks/**`；`enc_related/RB-T22…`、`dec_related/RB-D*` 的 FEEDBACK/LAYOUT  
+- `graph-tests/toys/**`；`enc_related/RB-T22…`、`dec_related/RB-D*` 的 FEEDBACK/LAYOUT  
 - 分项探针 STATUS（alg7/8、2s1e NTT、alg11-12、byteencode）— **契约可参考，禁大段照抄**  
 - `docs/notes/F203-KEM-Alg19-KeyGen设备全链技术总结.md`（契约）  
 - `docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md`（反例）  

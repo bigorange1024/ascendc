@@ -14,7 +14,7 @@
 | `tasks/<ID>/TASK.md` | 主控 | 单刀任务书 |
 | `tasks/<ID>/FEEDBACK.md` | Subagent | 短回报；主控批注 |
 | `tasks/<ID>/logs/` | Subagent | 日志 / sync_audit |
-| 实现目录 | Subagent | `graph-tests/toys|bricks|enc_related/…` |
+| 实现目录 | Subagent | `graph-tests/toys|enc_related/…` |
 
 ## 当前快照（2026-09-08）
 

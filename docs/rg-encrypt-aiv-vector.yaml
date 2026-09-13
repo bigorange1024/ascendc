@@ -64,8 +64,8 @@ nodes:
   status: verified
   basis: experiment
   provenance: measurement
-  repro: cd graph-tests/aiv_ntt/AV01-single-aiv-mlkem-ntt && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/aiv_ntt/AV01-single-aiv-mlkem-ntt/STATUS.md
+  repro: cd graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+  evidence: graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt/STATUS.md
 - id: F-CANN-NTT-LINE-ORTHOGONAL
   domain: foundation
   kind: fact
@@ -83,7 +83,7 @@ nodes:
   status: verified
   basis: experiment
   provenance: observation
-  evidence: thirdparty/ntt; graph-tests/aiv_ntt/AV01-single-aiv-mlkem-ntt/STATUS.md
+  evidence: thirdparty/ntt; graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt/STATUS.md
 - id: F-W0-CAMPAIGN-LANDED
   domain: experiments
   kind: fact

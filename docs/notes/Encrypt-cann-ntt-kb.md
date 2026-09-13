@@ -129,4 +129,4 @@ Encrypt 需要且仓内已有（禁算子级抄码）：SHAKE/Keccak、SampleNTT
 - DAG：`docs/rg-encrypt-cann-ntt.yaml`
 - 工具：`rg_validate.py --yaml …` · `rg_audit.py` · `rg_render.py`；兼容 `scripts/check_rg_dag.py`
 - 试验场 INDEX：`graph-tests/enc_cann_ntt/INDEX.md`
-- 1-launch 战役：`graph-tests/encrypt-encaps-1launch-sim/`
+- 1-launch 战役：`graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/`

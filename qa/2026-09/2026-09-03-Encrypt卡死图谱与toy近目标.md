@@ -105,7 +105,7 @@
 用户订正：不得把 Decrypt 卡死挂在 Encrypt 线后面空等上机。须：
 
 - 独立图谱 [`docs/rg-decrypt-fused.yaml`](../../docs/rg-decrypt-fused.yaml)
-- 试验场 [`graph-tests/decrypt/`](../../graph-tests/decrypt/INDEX.md)
+- 试验场 [`graph-tests/decrypt-softsync-toy/`](../../graph-tests/decrypt-softsync-toy/INDEX.md)
 - 像 Encrypt GT 一样做 toy、刷新图谱；主控指挥、1 个 subagent 干活
 
 已建图（`rg_validate` OK）。独有挂点假设：`SoftSyncArrive`（AIV1 `while(s[slot]==0)`）。Encrypt GT-1..7 未覆盖。Cloud SIM 上 stable prod input-only **未复现挂死**。

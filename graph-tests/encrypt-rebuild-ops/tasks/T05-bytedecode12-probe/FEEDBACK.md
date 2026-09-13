@@ -4,7 +4,7 @@
 
 ```
 ID: PASS
-cmd: cd graph-tests/bricks/RB-T05-bytedecode12 && bash run.sh -r cpu -v Ascend910B4 ; SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+cmd: cd graph-tests/toys/RB-T05-bytedecode12 && bash run.sh -r cpu -v Ascend910B4 ; SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 exit: 0 / 0
 wall_min: 8
 sync_audit: N/A（无 CrossCore）
@@ -25,7 +25,7 @@ next_hint: 主控关闭 G-BD12；下一积木刀由 QUEUE 定。
 
 ## 实现 STATUS
 
-[`../../../bricks/RB-T05-bytedecode12/STATUS.md`](../../../bricks/RB-T05-bytedecode12/STATUS.md)
+[`../../../toys/RB-T05-bytedecode12/STATUS.md`](../../../toys/RB-T05-bytedecode12/STATUS.md)
 
 ## 主控批注
 

@@ -13,7 +13,7 @@ CURRENT_DIR=$(
     pwd
 )
 _ORIG_ARGS=("$@")
-# graph-tests/bricks/<case> → 仓库根 ../../..
+# graph-tests/toys/<case> → 仓库根 ../../..
 REPO_ROOT="$(cd "${CURRENT_DIR}/../../.." && pwd)"
 
 BUILD_TYPE="Debug"

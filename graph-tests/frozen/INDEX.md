@@ -1,7 +1,8 @@
 # graph-tests/frozen — 否决路线 / 错误实现 / 不可再用用例
 
 对齐 [`ascendc-tests/frozen`](../../ascendc-tests/frozen/INDEX.md)：`frozen-<名>/` + `FROZEN.md`。  
-**禁止使用、禁止参考实现/路线。** 活跃入口仅 [`../INDEX.md`](../INDEX.md)。
+**禁止使用、禁止参考实现/路线。** 活跃入口仅 [`../INDEX.md`](../INDEX.md)。  
+闲置但**非否决**的历史资料进 [`../history/`](../history/INDEX.md)，不要混进本目录。
 
 | 目录 | 原角色 | 关闭原因（摘要） | 继任 |
 |------|--------|------------------|------|

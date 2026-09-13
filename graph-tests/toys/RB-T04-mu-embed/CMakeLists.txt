@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(Ascend_c)
 
-# RB-T04：graph-tests/bricks/<case> → 仓库根 ../../..
+# RB-T04：graph-tests/toys/<case> → 仓库根 ../../..
 set(TEST_ROOT "${CMAKE_CURRENT_LIST_DIR}")
 set(REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../..")
 
@@ -17,7 +17,7 @@ if(CMAKE_INSTALL_PREFIX STREQUAL /usr/local)
     set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_LIST_DIR}/out" CACHE STRING "path for install()" FORCE)
 endif()
 
-set(KERNEL_FILES ${TEST_ROOT}/byte_decode12_custom.cpp)
+set(KERNEL_FILES ${TEST_ROOT}/mu_embed_custom.cpp)
 set(CUSTOM_ASCEND310P_LIST "Ascend310P1" "Ascend310P3")
 
 if("${RUN_MODE}" STREQUAL "cpu")

@@ -4,7 +4,7 @@
 |------|-----|
 | 状态 | **dispatched** |
 | DAG | `D-EXP-T04` → 关闭 `G-MU` |
-| 代码目录 | `graph-tests/bricks/RB-T04-mu-embed/` |
+| 代码目录 | `graph-tests/toys/RB-T04-mu-embed/` |
 | 运营目录 | `…/tasks/T04-mu-embed-decompress1/` |
 | 墙钟 | ≤ 40 min |
 

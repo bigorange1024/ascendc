@@ -7,7 +7,7 @@
 - **目标未达不停手**：作业结束立刻下一刀或沉淀 KB/DAG/notes；禁止无故停等。  
 - **加压**：中间用例 **×30**；最终算子 **×100**。  
 - **Subagent**：本机 **设计 / 编码 / CPU / SIM**；**禁止** SSH/NPU/读云密钥/空等上板授权。云机已开时主控应并行推 NPU，勿等 subagent CPU 空转。  
-- **可读**：Decrypt KB / DAG / inventory / 本 COMMON / 反卡死 note / cannbot ops / toys·bricks STATUS。  
+- **可读**：Decrypt KB / DAG / inventory / 本 COMMON / 反卡死 note / cannbot ops / toys STATUS。  
 - **禁改**：`docs/notes/Decrypt-cannbot-rebuild-kb.md`、`docs/rg-decrypt-cannbot-rebuild.yaml`、Encrypt KB/DAG。
 
 ## 永禁
@@ -27,7 +27,7 @@
 ## 允许只读
 
 - `library/shared/**`  
-- `graph-tests/toys|bricks/**` STATUS/LAYOUT；`enc_related/RB-T22…T24` FEEDBACK（Encaps 思路）  
+- `graph-tests/toys/**` STATUS/LAYOUT；`enc_related/RB-T22…T24` FEEDBACK（Encaps 思路）  
 - 活跃分项探针 STATUS（NTT、CBD、Compress、ByteEncode/Decode、innerproduct、toy-mix）— **契约可参考，禁大段照抄**  
 - `docs/notes/F203-Alg15-Decrypt-2launch编排技术总结.md`（原理）  
 - `docs/notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md` §5  

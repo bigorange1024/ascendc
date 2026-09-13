@@ -25,7 +25,7 @@
 | `single_aiv_mlkem_ntt.cpp` | `thirdparty/ntt/src/ntt_kernel.cpp`（仅 Kem=true；中文注释） |
 | `generated/{tables,constants}.hpp` | 抽取 KEM 根表/置换表 |
 | `include/reference.hpp` | 独立 DFT Oracle（host 对拍参考） |
-| `cmake/*` `CMakeLists.txt` `run.sh` `data_utils.h` | 壳对齐 `bricks/RB-T05-*` |
+| `cmake/*` `CMakeLists.txt` `run.sh` `data_utils.h` | 壳对齐 `toys/RB-T05-*` |
 
 未改 `thirdparty/`；未开 INTT / Encrypt；禁 `-r npu`。
 

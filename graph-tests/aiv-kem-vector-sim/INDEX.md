@@ -21,3 +21,7 @@
 与 `enc_cann_ntt`（Cube/MIX 1-launch EN16/EP07）**正交**。
 
 **架构收益**：单 AIV 串多例无需组件同步；N 个 AIV → N 路用例并行。
+
+## Nested foundation
+
+- [`aiv_ntt/`](aiv_ntt/) — AIV NTT/INTT vector-sim foundation (host+NPU)

@@ -6,7 +6,7 @@
 > 1. **正确**：`ek_pke`/`dk_pke`、`ek_kem`/`dk_kem` 与 **liboqs** 字节一致（禁 python 冒充权威）。  
 > 2. **反卡死**：同路径反复 `-r npu`（中间×30 / 算子级×100）；`KERNEL_COMPUTE_BUDGET_SEC` 默认 **180**；超时=缺陷。  
 > **禁抄（算子级）**：`examples/**/*keygen*`、`pass-fix-f203-alg13*keygen*`、`pass-fix-f203-alg19*keygen*`、任意 `f203_keygen_*` / `mmad_custom` KeyGen 树、`**/frozen/**` KeyGen 源码。  
-> **可参考**：`docs/notes` 定稿与 **算法契约**；独立分项探针 STATUS（SampleNTT/CBD/NTT/内积/ByteEncode）；`library/shared`；`graph-tests/{toys,bricks}`；Encaps/Decrypt 重建 **LAYOUT/反卡死思路**（禁抄其核当 KeyGen 模板）。  
+> **可参考**：`docs/notes` 定稿与 **算法契约**；独立分项探针 STATUS（SampleNTT/CBD/NTT/内积/ByteEncode）；`library/shared`；`graph-tests/toys`；Encaps/Decrypt 重建 **LAYOUT/反卡死思路**（禁抄其核当 KeyGen 模板）。  
 > **配套**：[`KeyGen-cannbot-rebuild-work-mode.md`](KeyGen-cannbot-rebuild-work-mode.md) · 工程 KB [`ascendc-engineering-kb.md`](ascendc-engineering-kb.md) · DAG [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) · 反卡死 notes。
 
 ---
@@ -32,7 +32,7 @@
 | 行 8–15：ŝ/ê←CBD(PRF(σ)) | SHAKE + Alg.8 η₁=2 | `pass-fix-f203-alg8-cbd-*`；`alg13-lines8-15-se` | CPU+SIM | **积木可复用**；禁抄 KeyGen prep 整核 |
 | 行 16：NTT(ŝ)、NTT(ê) | 正向 NTT poly-batch | `pass-fix-…-vec-k4-v2`；toys NTT | CPU+SIM/NPU | **契约+积木**；S1–S3 禁 Gather/limbsplit |
 | 行 17：t̂←Â∘ŝ+ê | hat 点积 / MultiplyNTTs + add | `alg11-12`；innerproduct；定稿 innerproduct note | CPU+SIM | **积木可复用**；编排壳新建 |
-| 行 18–20：ByteEncode₁₂(t̂/ŝ) | BE₁₂ | bricks `RB-T*`；`f203_byte_codec`；Encrypt pack 写出模式（X12） | 战役/探针 | **积木**；写出须 DataCopy |
+| 行 18–20：ByteEncode₁₂(t̂/ŝ) | BE₁₂ | toys `RB-T*`；`f203_byte_codec`；Encrypt pack 写出模式（X12） | 战役/探针 | **积木**；写出须 DataCopy |
 | 行 21：ek=BE(t̂)‖ρ；dk=BE(ŝ) | 拼接 | 布局契约见 Alg.19 note | 文档 | **壳新建** |
 
 ---
@@ -80,7 +80,7 @@
 | 类型 | 路径 | 允许 |
 |------|------|------|
 | 握手玩具 | `graph-tests/toys/RB-T01…` | LAYOUT / 短 CrossCore |
-| 编解码砖 | `graph-tests/bricks/**` | BE/BD 契约 |
+| 编解码砖 | `graph-tests/toys/**` | BE/BD 契约 |
 | Encaps/Decrypt 收口 | `enc_related/RB-T22…`、`dec_related/RB-D*` FEEDBACK | 多 launch、flag、DataCopy、liboqs **思路** |
 | 分项探针 | alg7 / alg8 / 2s1e NTT / alg11-12 / byteencode | 契约 + 小段 API；**禁大段照抄进 KeyGen 核** |
 | shared | `library/shared/**` | 头与原语 |

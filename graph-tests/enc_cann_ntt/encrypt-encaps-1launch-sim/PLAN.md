@@ -23,7 +23,7 @@
 
 ### 1.1 少 launch 战役（已收口对照）
 
-见 [`../encrypt-encaps-low-launch/`](../encrypt-encaps-low-launch/INDEX.md)：
+见 [`../encrypt-encaps-low-launch/`](../../encrypt-encaps-low-launch/INDEX.md)：
 
 | 路线 | Host launch | 状态 |
 |------|-------------|------|
@@ -34,7 +34,7 @@
 
 ### 1.2 Decrypt 1-launch（成功范式）
 
-[`../dec_related/RB-D09-decrypt-1launch/`](../dec_related/RB-D09-decrypt-1launch/STATUS.md)：
+[`../../dec_related/RB-D09-decrypt-1launch/`](../../dec_related/RB-D09-decrypt-1launch/STATUS.md)：
 
 - **独立新树**，不改上一刀源树  
 - 同核：Prep(AIV) → `SyncAll`（Wait 环外）→ Cube 段 flag∈{1,3}  
@@ -177,7 +177,7 @@ W3 知识收口：KB + GRAPH + INDEX +（可选）HANDOFF
 ## 7. 产物路径
 
 ```
-graph-tests/encrypt-encaps-1launch-sim/
+graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/
   PLAN.md INDEX.md QUEUE.md GRAPH.md KB.md
   tasks/EE1-W0-baseline/
   tasks/EE1-E1-encrypt-fuse/   # FEEDBACK.md logs/
