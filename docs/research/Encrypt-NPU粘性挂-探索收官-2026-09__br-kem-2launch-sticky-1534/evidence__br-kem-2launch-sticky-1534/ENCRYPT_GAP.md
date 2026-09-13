@@ -60,7 +60,7 @@
 | 项 | 内容 |
 |----|------|
 | **测什么** | 套件最高档 C2 多轮是否粘性（B3-sticky vs B3-clean） |
-| **怎么跑** | `bash graph-tests/_archive/hang-rewrite-2026-09/INDEX.md#甄别结论2026-09-13-run_rxn_npu.sh`（默认 C2×7）；`TIMEOUT` 紧；FORCE 首轮可放宽 |
+| **怎么跑** | `bash docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md#甄别结论2026-09-13-run_rxn_npu.sh`（默认 C2×7）；`TIMEOUT` 紧；FORCE 首轮可放宽 |
 | **期望反馈** | 每轮 `REPORT:` 是否 `111`；若挂：Host 最后三位 + 是否已 print L2 launch |
 | **反馈→计划** | **仍绿** → 加强「挂因 ∉ 套件覆盖」→ 开 **NPU-2**；**第 N 轮挂** → 定最低 N，查轮间状态，**暂缓** E17/E18 上机，先轮间假说；**首轮挂** → 对照环境/二进制（N4），FORCE 重建复测 |
 

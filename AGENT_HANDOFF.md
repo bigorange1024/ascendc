@@ -15,7 +15,7 @@
 ## ★ 目录规范（2026-09-13）
 
 - **现行试验场**：仅 `graph-tests/`（连字符）。
-- 旧根目录 `graph_tests/` **已删除**。与现行双版本无关的 toys/npu_suite/_inbox 已剔除；计划与 `_outbox` 冻结于 `graph-tests/_archive/hang-rewrite-2026-09/`。
+- 旧根目录 `graph_tests/` **已删除**。hang 探针 toys 已删（错误/旁路实现，不进 frozen）。`graph-tests/frozen/` 只收**否决路线/错误实现**判决；历史纪要在 `docs/research/…收官…`。
 
 ## ★ 固定双版本 Encrypt / Encaps（2026-09-13 锁）
 

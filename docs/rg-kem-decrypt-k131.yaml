@@ -5,7 +5,7 @@ title: "ML-KEM Decaps K 错 · 推理图谱"
 
 review:
   last_reviewed: "2026-09-03"
-  note: "W1：补 H1–H4 / A·B·C / J(z‖c) 诊断 / 与 Encaps Hostμ 差；计划见 graph-tests/_archive/hang-rewrite-2026-09/DECRYPT_K131_PLAN.md"
+  note: "W1：补 H1–H4 / A·B·C / J(z‖c) 诊断 / 与 Encaps Hostμ 差；计划见 docs/rg-kem-decrypt-k131.yaml"
 
 config:
   required_fields: [domain]
@@ -202,7 +202,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "/opt/cursor/artifacts/task008_decaps_sim_step0.log；graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-008.md"
+    evidence: "/opt/cursor/artifacts/task008_decaps_sim_step0.log；docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/evidence__br-kem-2launch-sticky-1534/FB-TASK-008.md"
 
   - id: F-sim-k-accept-not-jzc
     domain: verify
@@ -264,7 +264,7 @@ changelog:
   - date: "2026-09-03"
     change: |
       W1：H1–H4、A/B/C 决策、J(z‖c) 诊断、FORCE 纪律、Decaps 仍设备 μ；
-      计划 graph-tests/_archive/hang-rewrite-2026-09/DECRYPT_K131_PLAN.md；下一刀仍 D-next-reverify-sim（等 Encaps P0 子任务释放 SIM）。
+      计划 docs/rg-kem-decrypt-k131.yaml；下一刀仍 D-next-reverify-sim（等 Encaps P0 子任务释放 SIM）。
   - date: "2026-09-03"
     change: |
       W0：从 qa/2026-09-03 抽取 Decaps K=131 与 Cloud SIM 曾绿、FO 拒绝假说、D/E 分位；

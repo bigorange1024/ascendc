@@ -7,7 +7,7 @@
 
 **焦点（历史）**：Encrypt **实机无卡死且正确**；粘性挂根因 **未钉死**。  
 **配套图谱**：[`docs/rg-encrypt-npu-hangfree.yaml`](../rg-encrypt-npu-hangfree.yaml)  
-**计划**：[`graph-tests/_archive/hang-rewrite-2026-09/ENCRYPT_REWRITE_PLAN.md`](../../graph-tests/_archive/hang-rewrite-2026-09/ENCRYPT_REWRITE_PLAN.md)  
+**计划**：[`docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md`](../../docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md)  
 **本版**：2026-09-07 **从头刷新**——领域证据保留，**工程层以 cannbot-skills 为准**；探索期实验/写码曾要求 **图谱 + cannbot** 双开。
 
 | 层 | 权威 |
@@ -155,7 +155,7 @@
 | 成功 | | Host **`111`** |
 | 主挂征象 | | 有 **`110`** 无 **`111`** |
 
-套件：`graph-tests/_archive/hang-rewrite-2026-09/INDEX.md#甄别结论2026-09-13-`；分支树：`BRANCHING.md`（B0–B3）。
+套件：`docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md#甄别结论2026-09-13-`；分支树：`BRANCHING.md`（B0–B3）。
 
 ---
 
@@ -191,8 +191,8 @@
 |------|------|
 | `thirdparty/cannbot-skills/ops/ascendc-sync-audit/` | 同步审计 |
 | `thirdparty/cannbot-skills/ops/ascendc-crash-debug/` | 卡死调试 |
-| `graph-tests/_archive/hang-rewrite-2026-09/EARLY_EMPTY_TRACE.md` | 空 TRACE 收窄与 EARLY 实验 |
-| `graph-tests/_archive/hang-rewrite-2026-09/INDEX.md#甄别结论2026-09-13-` | 上机套件 |
+| `docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/EARLY_EMPTY_TRACE.md` | 空 TRACE 收窄与 EARLY 实验 |
+| `docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md#甄别结论2026-09-13-` | 上机套件 |
 | `docs/rg-encrypt-npu-hangfree.yaml` | 推理 DAG |
 | 冻结 skel / clean | 只读判决；出门不带码 |
 

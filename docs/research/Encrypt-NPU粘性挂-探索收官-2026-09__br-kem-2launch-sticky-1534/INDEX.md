@@ -55,7 +55,7 @@ Sync 不回时设备卡点；可证伪改法（如 tail 外置 launch）**未做
 | `FEEDBACK-E19.md` / `E19b` / `E21` | 观测假象 / 末段零 CC |
 | 其余 E17/E18/E20 | 过程证据（合 main 可省略，见下） |
 
-权威过程件仍在 `graph-tests/_archive/hang-rewrite-2026-09/_outbox/`（**建议不合 main**）。
+权威过程件仍在 `docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/evidence__br-kem-2launch-sticky-1534/`（**建议不合 main**）。
 
 ---
 

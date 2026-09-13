@@ -6,7 +6,7 @@
  * @brief 干净重写 Encrypt：Host 2-launch + 默认 Host μ + skipNtt 无 PrefixEmbed。
  *
  * PHASE：P0 握手骨架；P1a 加 L2 早 TRACE（ws+TRACE，Host 可读）。
- * 拓扑见 graph-tests/_archive/hang-rewrite-2026-09/ENCRYPT_CLEAN_REWRITE.md。
+ * 拓扑见 docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md。
  */
 
 #include <cstddef>
