@@ -20,4 +20,4 @@
 
 ## 一句话
 
-**已证明（SIM）**：cann-ntt Encrypt/Encaps 可将 prep+compute 融成 **1 Host launch**，且对拍 liboqs max=0。详见 [CLOSEOUT.md](CLOSEOUT.md)。
+**已证明（SIM）**：cann-ntt Encrypt/Encaps 均为 **1 Host launch** 全设备路径（Encaps 含 FO），对拍 liboqs max=0。详见 [CLOSEOUT.md](CLOSEOUT.md)。

@@ -1,6 +1,5 @@
 # EP07-encaps-1launch：Alg.16/20 Encaps × liboqs；Host launch=1（enc_fused_1）。
-# 全算法设备 AscendC（FO H/G + DecodeEk + Encrypt）；Host 仅 I/O。本战役禁 -r npu。
-# 全算法设备侧 AscendC（FO H/G + DecodeEk + Encrypt）；Host 仅 I/O。本战役禁 -r npu。
+# 全算法设备 AscendC（FO H/G + DecodeEk + Encrypt）；Host 仅 I/O。本战役禁默认 -r npu。
 cmake_minimum_required(VERSION 3.16)
 project(Ascend_c)
 

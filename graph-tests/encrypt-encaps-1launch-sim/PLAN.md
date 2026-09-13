@@ -11,7 +11,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **目标** | cann-ntt **Encrypt** Host launch **2→1**；成功后再做 **Encaps** 设备侧 1-launch（Host FO 仍在 Host） |
+| **目标** | cann-ntt **Encrypt/Encaps** Host launch **2→1**；算法全在设备（含 Encaps FO）；Host 仅 I/O |
 | **正确性** | `c`（Encaps 另加 `K`）≡ liboqs **max=0** |
 | **审计** | `host_launch_count==1`（硬门禁，失败即红） |
 | **I/O** | 仍遵守 Rule：仅算法输入 + LUT；中间态不落 Host 可读 bin；计算期不外传 |
@@ -100,7 +100,7 @@ W1 Encrypt 新树 EN16：融核 + host_launch==1
   ↓ SIM_DIRECT=1 sim（对拍 c）
   ↓ 写 FEEDBACK / 更新图谱
   ↓
-W2 Encaps 新树 EP07：设备侧调 EN16；Host FO 不变
+W2 Encaps 新树 EP07：设备 FO+Decode+Encrypt 单 launch（终态；中间曾短暂 Host FO）
   ↓ cpu + sim（c/K）
   ↓
 W3 知识收口：KB + GRAPH + INDEX +（可选）HANDOFF

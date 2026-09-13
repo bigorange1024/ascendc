@@ -1,11 +1,9 @@
 /**
- * EN15 · cann-ntt 矩阵化 NTT/INTT 单阶段（供 L2 compute 串级复用）
+ * EP07 · cann-ntt 矩阵化 NTT/INTT 单阶段
  *
- * 作用：把原 mmad_custom 循环体抽成可多次调用的阶段函数；核内仅用 flag 1/2/3
+ * 把 mmad 循环体抽成可多次调用的阶段函数；核内仅用 flag 1/2/3
  * （AIV_SPLIT / AIC_MMAD / AIV_MERGE），禁止 GATE 4/8。
- * 调用约定：AIC 与双 AIV 必须同时进入本函数；阶段之间由调用方 SyncAll（Wait 环外）。
- * 背景：EN13 对 NTT/INTT 各独立 Host launch；EN15 要求 L2 单 launch 内串级。
- * 未采用：自研 SoftSync；把 SampleNTT/Matvec 融进本握手环。
+ * 调用约定：AIC 与双 AIV 必须同时进入；阶段之间由调用方 SyncAll（Wait 环外）。
  */
 #ifndef ENC_MMAD_PHASE_HPP
 #define ENC_MMAD_PHASE_HPP

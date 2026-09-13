@@ -13,6 +13,6 @@
 ## 门禁
 
 - Host launch = **1** ✓
-- 输入仅 `ek_kem|m` + LUT；禁止预填 ρ/r/t̂/r ✓
+- 输入仅 `ek_kem|m` + LUT；禁止预填 ρ/r/t̂ ✓
 - `c`/`K` vs liboqs max=0（cpu+SIM）✓
 - 运行时路径无 Host tiny_sha3 ✓

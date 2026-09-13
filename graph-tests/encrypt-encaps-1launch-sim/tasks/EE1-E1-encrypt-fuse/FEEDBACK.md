@@ -67,3 +67,7 @@ Model RUN TIME: 181853 ms
 **H1 成立（SIM 强成功半程）**：cann-ntt Encrypt Host launch **2→1**，`c≡liboqs max=0`。
 
 **建议启动 Encaps EP07**（复制 EP06 → `EP07-encaps-1launch`，设备 Encrypt 换 EN16 核；Host FO 不变）。
+
+### 更正（2026-09-13）
+- DecodeEk 已在设备 Phase0；Host 仅 `ek_pke|m|r`+LUT。
+- 命名：Encrypt 随机性为 FIPS **`r`**（禁 `coins`）。

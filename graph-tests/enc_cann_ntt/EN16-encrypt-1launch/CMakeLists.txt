@@ -1,5 +1,5 @@
 # EN16-encrypt-1launch：Alg.14 Encrypt × liboqs；Host launch=1（enc_fused_1）。
-# 核：enc_fused_1 = Phase0 SampleNTT+CBD + SyncAll + L2；本战役禁 -r npu。
+# 核：DecodeEk + SampleNTT/CBD + SyncAll + L2；本战役禁默认 -r npu。
 cmake_minimum_required(VERSION 3.16)
 project(Ascend_c)
 

@@ -64,3 +64,7 @@ Model RUN TIME: 138369 ms
 **W2 PASS**：cann-ntt Encaps 设备侧 Host launch **2→1**，`c/K≡liboqs max=0`。
 
 **战役强成功条件已满足**：Encrypt（EN16）+ Encaps（EP07）均 **1-launch SIM** 对拍绿。
+
+### 更正（2026-09-13）
+- 后续已将 FO(H/G)+DecodeEk 迁入设备 `enc_fused_1`；Host 不再跑 tiny_sha3/Decode。
+- 生产 I/O：`ek_kem|m`+LUT → `c|K`；随机性名用 FIPS **`r`**（禁 `coins`）。

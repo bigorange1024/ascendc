@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 # coding=utf-8
 """
-EN13 · ML-KEM 逆向 NTT 变换矩阵（供 Host INTT launch）
+EN16 · ML-KEM 逆向 NTT 变换矩阵（设备 INTT LUT）
 
-相对 EN09 的修正（否则无法与 liboqs / FIPS Alg.10 对拍）：
+相对早期正变换矩阵的修正（否则无法与 liboqs / FIPS Alg.10 对拍）：
   - 层序 length=2..128，ζ 下标从 127 递减（与正向 kyber_ntt 对偶）
   - 末尾 × 128^{-1} ≡ 3303 (mod q)，**不是** cann-ntt UT 的前置 ×512
   - 蝶形：t=a；a←a+b；b←ζ·(b−t)
@@ -121,4 +121,4 @@ if __name__ == "__main__":
     Minv = build_mlkem_inverse_matrix_int32().astype(np.int64)
     z2 = (y.astype(np.int64) @ Minv) % MLKEM_Q
     assert np.array_equal(z2, x.astype(np.int64)), "Minv matrix mismatch"
-    print(f"[OK] EN13 inverse M4 bytes={len(m4)}; INTT∘NTT roundtrip OK")
+    print(f"[OK] EN16 inverse M4 bytes={len(m4)}; INTT∘NTT roundtrip OK")

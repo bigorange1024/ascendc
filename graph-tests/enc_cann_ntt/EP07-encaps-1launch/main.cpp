@@ -2,7 +2,7 @@
  * EP07-encaps-1launch · Alg.16/20 Encaps × liboqs · Host launch = 1
  *
  * 允许读入：ek_kem、m + LUT（仅 Host I/O）
- * 禁止读入：ρ / t̂ / e1 / e2 / μ / r / r 等中间 .bin
+ * 禁止读入：ρ / t̂ / e1 / e2 / μ / r 等中间 .bin（r 由设备 FO 派生）
  * 设备 1× enc_fused_1：AscendC 完成 FO(H/G)+DecodeEk+Encrypt；仅 c/K 出
  *
  * 背景：曾误将 FO 放 Host；本刀纠正为全算法设备侧。
@@ -30,7 +30,7 @@ extern "C" void enc_fused_1(GM_ADDR c_out, GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR
                             int32_t n, int32_t q, int32_t nonce0, TilingData tiling);
 #endif
 
-/** Host launch 审计：仅计设备 Encrypt 核（ICPU_RUN_KF / ACLRT_LAUNCH_KERNEL）。FO 不计。 */
+/** Host launch 审计：计设备融合核（ICPU_RUN_KF / ACLRT_LAUNCH_KERNEL）；FO 已在核内。 */
 static int g_hostLaunchCount = 0;
 
 static void ResolveNttSizes(const TilingData *tiling, size_t *srcFileSize, size_t *dstFileSize,

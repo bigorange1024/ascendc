@@ -33,7 +33,7 @@ Encrypt **Host 多段编排 + 迁入 cann-ntt NTT** 试验场（ML-KEM-1024；�
 | EN15 | — → [`EN15-encrypt-2launch/`](EN15-encrypt-2launch/) | **PASS**（Host launch=**2**；cpu+SIM；c≡liboqs max=0；tick≈898767） |
 | EP06 | — → [`EP06-encaps-2launch/`](EP06-encaps-2launch/) | **PASS**（Host launch=**2**；Host FO+Encrypt；c/K≡liboqs；tick≈898662） |
 | EN16 | — → [`EN16-encrypt-1launch/`](EN16-encrypt-1launch/) | **PASS**（Host launch=**1**；cpu+SIM；c≡liboqs；tick≈985821） |
-| EP07 | — → [`EP07-encaps-1launch/`](EP07-encaps-1launch/) | **PASS**（Host launch=**1**；Host FO+EN16 融核；c/K≡liboqs；tick≈985822） |
+| EP07 | — → [`EP07-encaps-1launch/`](EP07-encaps-1launch/) | **PASS**（Host launch=**1**；设备 FO+Decode+Encrypt；c/K≡liboqs；tick≈985822） |
 
 **SIM 里程碑**：EN01–EN09 齐套；EN12 sticky；**EN13–EN14 Encrypt×liboqs**；**EP01–EP05 Encaps（EP03 后置）** — 战役 [`../enc-encaps-cann-ntt-sim/`](../enc-encaps-cann-ntt-sim/INDEX.md) **SIM 强完成**。  
 **少 launch（2026-09-12）**：[`../encrypt-encaps-low-launch/`](../encrypt-encaps-low-launch/INDEX.md) — **EN15/EP06** 否决 8-launch 交付形态，锁定 Host=2。  

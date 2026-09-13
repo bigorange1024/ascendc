@@ -1,5 +1,5 @@
 /**
- * EN16 · Phase1+ compute 体（原 EN15 L2）
+ * EP07 · Phase1+ compute 体（NTT/Matvec/Dot/INTT/Pack）
  *
  * 设备内串级（禁 GATE 4/8；阶段间 SyncAll 在 Wait 环外）：
  *   NTT(y) → Matvec(读A[j,p]≡Âᵀ∘ŷ) → Dot → INTT(û) → INTT(v̂ pad) → +e1/e2 + μ←m → Pack→c
@@ -212,7 +212,7 @@ __aicore__ inline void EncCopyPoly0Gm(GM_ADDR dst, GM_ADDR src, int32_t n)
  *   [3vec+poly, 4vec+poly) uOut
  *   [4vec+poly, 4vec+2poly) vOut
  */
-__aicore__ inline void EncComputeL2Body(GM_ADDR c_out, GM_ADDR y_in, GM_ADDR a_hat, GM_ADDR t_pub,
+__aicore__ inline void EncComputePhaseBody(GM_ADDR c_out, GM_ADDR y_in, GM_ADDR a_hat, GM_ADDR t_pub,
                                         GM_ADDR gammas, GM_ADDR e1, GM_ADDR e2, GM_ADDR m,
                                         GM_ADDR ws_ntt, GM_ADDR ws_intt, GM_ADDR scratch,
                                         TilingData tiling)

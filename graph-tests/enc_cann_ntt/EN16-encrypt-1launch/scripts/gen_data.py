@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 # coding=utf-8
 """
-EN15-encrypt-2launch · Alg.14 Host golden + 设备输入
+EN16-encrypt-1launch · Alg.14 Host golden + 设备输入
 
 权威交叉：liboqs PKE Encrypt（scripts/liboqs_pke_fixture.py）→ c[1568]。
 本脚本：
@@ -9,13 +9,9 @@ EN15-encrypt-2launch · Alg.14 Host golden + 设备输入
   2) 仅落盘算法输入 ek_pke/m/r + LUT（gammas/M4）；中间态内存对拍
   3) Host 全量 Alg.14 自洽 golden（须先 c ≡ liboqs max=0，再接线设备）
 
-Alg.14 段序（与 main 对齐）：
-  设备 SampleNTT(ρ)→Â；matvec 换下标≡Âᵀ（无 Host 转置）
-  设备 CBD→y/e1/e2（nonce 0..8）
-  L2 NTT(y)→ŷ
-  L3a Matvec(Âᵀ,ŷ)→û；L3b Dot(t̂,ŷ)→v̂
-  设备 INTT + e1/e2 + μ←m
-  L5 Pack(u,v)→c
+Alg.14 段序（与设备 enc_fused_1 对齐）：
+  DecodeEk→ρ/t̂；SampleNTT(ρ)→Â；CBD(r)→y/e1/e2；μ←m
+  NTT/Matvec/Dot/INTT/Pack→c
 """
 
 from __future__ import annotations
@@ -224,9 +220,9 @@ def gen_tiling() -> None:
 def gen_encrypt_pipeline() -> None:
     """全量 Alg.14 造数 + 硬门禁：Host c ≡ liboqs c。"""
     if ref not in ("kyber", "ml-kem", "mlkem"):
-        raise ValueError(f"EN13 锁定 NTT_REF=kyber，收到 {ref!r}")
+        raise ValueError(f"EN16 锁定 NTT_REF=kyber，收到 {ref!r}")
     if bench != K:
-        raise ValueError(f"EN13 要求 NTT_BENCH==K={K}，收到 bench={bench}")
+        raise ValueError(f"EN16 要求 NTT_BENCH==K={K}，收到 bench={bench}")
 
     fix_dir = Path("./input/liboqs_fixture")
     ensure_liboqs_fixture(fix_dir)
@@ -325,7 +321,7 @@ def gen_encrypt_pipeline() -> None:
             if a != b:
                 print(f"[GATE] first diff @{i}: host={a:02x} liboqs={b:02x}")
                 break
-        raise SystemExit("EN13 Host golden c ≠ liboqs — 禁止继续接线设备")
+        raise SystemExit("EN16 Host golden c ≠ liboqs — 禁止继续接线设备")
     # r.bin 为 Alg.14 合法 Host 输入，不得 scrub；中间态与旧术语文件一律清掉
     forbidden = [
         "rho.bin", "sigma.bin", "coins.bin", "t_hat.bin", "e1.bin", "e2.bin", "mu.bin",
@@ -346,4 +342,4 @@ def gen_encrypt_pipeline() -> None:
 if __name__ == "__main__":
     gen_tiling()
     gen_encrypt_pipeline()
-    print("[OK] EN15 encrypt-2launch inputs written")
+    print("[OK] EN16 encrypt-1launch inputs written")

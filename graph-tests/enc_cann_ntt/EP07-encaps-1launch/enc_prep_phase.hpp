@@ -1,13 +1,9 @@
 /**
- * EN16 · Phase0 prep 体（SampleNTT+CBD）
+ * EP07 · Phase0 prep 体（SampleNTT+CBD；r 由 FO 前缀写入）
  *
- * 从 EN15 enc_prep_l1 抽出，供 enc_fused_1 在 MIX 前缀调用。
- * 约定：仅 AIV0 调用；AIC/AIV1 空转；调用方在 Wait 环外 SyncAll。
+ * 供 enc_fused_1 MIX 前缀调用：仅 AIV0 执行；AIC/AIV1 空转；外层 SyncAll。
  * 禁 GATE 4/8；中间态仅写设备 GM。
- *
- * 背景：EN15 L1 为 AIV_ONLY 独立 launch，多 TPipe 无事；融进 MIX 后 CPU 孪生上
- *       连续 TPipe 析构会残留 event → FreeTensor 双 SetFlag SIGABRT。
- * 结论：Phase0 全程单 TPipe + 以 TBuf 为主（少 TQue Free），对齐 D09 Prep。
+ * 单 TPipe + 以 TBuf 为主，避免 CPU 孪生连续 TPipe 析构残留 event。
  */
 #ifndef ENC_PREP_PHASE_HPP
 #define ENC_PREP_PHASE_HPP

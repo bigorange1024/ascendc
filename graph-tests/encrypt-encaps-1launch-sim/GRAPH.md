@@ -106,7 +106,7 @@ flowchart TB
 
 1. **为何现在是 2**：交付战役把 prep（hash/CBD）与 compute（Cube NTT）拆开，规避胖 MIX + 非法 GATE；并对齐工程 KB「短 CrossCore」默认。  
 2. **为何还可能 1**：L2 已同核多段+`SyncAll`；L1 本就 AIC 空转；D09 证明 Prep→SyncAll→Cube 可单 launch——但 Encrypt 前缀更重（OPENQ-2）。  
-3. **Encaps**：Host FO 不变；设备 Encrypt 换成 1-launch 即设备侧 1。  
+3. **Encaps**：设备 FO+Decode+Encrypt 单 launch；Host 仅 `ek_kem|m` I/O。  
 4. **矛盾**：EKB 默认分 launch（R7）与 H1/D09 破例并存 → OPENQ-1；未 SIM 证伪/确认前 **不得**改写工程 KB 默认句。
 
 ## 风险 → 缓解（表）

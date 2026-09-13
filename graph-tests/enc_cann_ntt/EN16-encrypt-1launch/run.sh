@@ -1,6 +1,6 @@
 #!/bin/bash
 # EN16-encrypt-1launch：Alg.14 Encrypt × liboqs；Host launch=1（enc_fused_1）。
-# 基线：复制 EN15；融 Phase0 SampleNTT+CBD + SyncAll + L2。本战役仅 cpu+SIM。
+# 设备：DecodeEk + SampleNTT/CBD + L2；Host 仅 I/O。本战役默认 cpu+SIM（NPU 另开）。
 #
 # Usage（默认）：
 #   bash run.sh -r cpu -v Ascend910B4

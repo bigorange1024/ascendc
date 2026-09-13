@@ -4,7 +4,7 @@
  * 设备流（对齐 RB-D09；禁 GATE 4/8）：
  *   Phase0 AIV0: DecodeEk(ek)→ρ/t̂；SampleNTT+CBD；AIC/AIV1 空转
  *   ALL: SyncAll()
- *   Phase1+: 原 L2（NTT→matvec→dot→INTT→μ←m→pack）
+ *   Phase1+: NTT→matvec→dot→INTT→μ←m→pack
  *
  * Host 仅 H2D ek_pke|m|r|LUT，D2H c；禁止 Host Decode。
  */
@@ -40,6 +40,6 @@ extern "C" __global__ __aicore__ void enc_fused_1(
     }
     AscendC::SyncAll();
 
-    enc_compute_phase::EncComputeL2Body(c_out, y_out, a_hat, t_pub, gammas, e1_out, e2_out, m,
+    enc_compute_phase::EncComputePhaseBody(c_out, y_out, a_hat, t_pub, gammas, e1_out, e2_out, m,
                                         ws_ntt, ws_intt, scratch, tiling);
 }

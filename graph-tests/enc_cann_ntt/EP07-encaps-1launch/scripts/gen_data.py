@@ -1,10 +1,15 @@
 #!/usr/bin/python3
 # coding=utf-8
 """
-EP07-encaps-1launch · Encaps 真调 EN16 形 Encrypt
+EP07-encaps-1launch · Alg.16/20 Encaps Host golden + 设备输入
 
-Alg.16/20：m； (K̄,r)←G(m‖H(ek))；c←Encrypt(ek,m,r)。
-设备段序与 EN16 同（SampleNTT…Pack）；r 槽填 r。
+权威交叉：liboqs KEM Encaps → c/K。
+本脚本：
+  1) 生成 ek_kem|m 与 golden c/K（对拍用；不预填设备中间态）
+  2) 仅落盘算法输入 ek_kem/m + LUT；禁止预填 ρ/r/t̂
+  3) Host 复现 FO 与 Encrypt 自洽门禁后 scrub 中间态
+
+设备路径：enc_fused_1 内 FO(H/G)+DecodeEk+Encrypt（Host launch=1）。
 """
 
 from __future__ import annotations

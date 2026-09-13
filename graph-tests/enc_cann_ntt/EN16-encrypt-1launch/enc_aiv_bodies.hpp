@@ -1,8 +1,8 @@
 /**
- * EN15 · AIV 积木可调用体（Matvec / Dot / Pack）
+ * EN16 · AIV 积木可调用体（Matvec / Dot / Pack）
  *
- * 从 EN13 独立 AIV 核抽出函数体，供 enc_compute_l2 在 MIX 串级中由 AIV0 顺序调用。
- * 每个 Impl 自建 TPipe；阶段间由外层 SyncAll 隔离。禁 GATE 4/8；写出 UB+DataCopy。
+ * 供 enc_compute_phase / enc_fused_1 在 MIX 串级中由 AIV0 顺序调用。
+ * 每个 Impl 自建 TPipe；阶段间由外层 SyncAll 隔离。禁 GATE 4/8。
  */
 #ifndef ENC_AIV_BODIES_HPP
 #define ENC_AIV_BODIES_HPP

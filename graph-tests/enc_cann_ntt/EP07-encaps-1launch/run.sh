@@ -1,6 +1,6 @@
 #!/bin/bash
-# EP07-encaps-1launch：Alg.16/20 Encaps × liboqs；Host FO + 设备 enc_fused_1；Host launch=1。
-# 基线：复制 EP06；设备 Encrypt 换 EN16 单核融合。本战役仅 cpu+SIM。
+# EP07-encaps-1launch：Alg.16/20 Encaps × liboqs；Host launch=1（enc_fused_1）。
+# 设备：FO(H/G)+DecodeEk+Encrypt；Host 仅 I/O。本战役默认 cpu+SIM（NPU 另开）。
 #
 # Usage（默认）：
 #   bash run.sh -r cpu -v Ascend910B4
