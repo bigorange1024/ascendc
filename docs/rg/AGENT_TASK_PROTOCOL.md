@@ -5,9 +5,9 @@
 - **Decrypt hang**：[`../rg-kem-decrypt-hang.yaml`](../rg-kem-decrypt-hang.yaml)
 - Decaps K：[`../rg-kem-decrypt-k131.yaml`](../rg-kem-decrypt-k131.yaml)  
 工具：`thirdparty/reasoning-graph-skill-master/scripts/`  
-实验根：`graph_tests/` · 探针根：`ascendc-tests/`  
-**总章程**：[`../../graph_tests/CHARTER.md`](../../graph_tests/CHARTER.md)  
-**单工/时限**：[`../../graph_tests/SUBAGENT_RULES.md`](../../graph_tests/SUBAGENT_RULES.md)  
+实验根：**现行** `graph-tests/` · **hang 归档** `graph-tests/_archive/hang-rewrite-2026-09/`（原误名 `graph-tests/_archive/hang-rewrite-2026-09/` (archived; live=`graph-tests/`)）· 探针根：`ascendc-tests/`  
+**总章程**：[`../../graph-tests/_archive/hang-rewrite-2026-09/CHARTER.md`](../../graph-tests/_archive/hang-rewrite-2026-09/CHARTER.md)  
+**单工/时限**：[`../../graph-tests/_archive/hang-rewrite-2026-09/SUBAGENT_RULES.md`](../../graph-tests/_archive/hang-rewrite-2026-09/SUBAGENT_RULES.md)  
 **Git**：不得自主推送。
 
 ---
@@ -42,7 +42,7 @@
 
 ## 下发模板（主控 → subagent）
 
-复制为一次工单（建议文件名 `graph_tests/_inbox/TASK-<YYYYMMDD>-<序号>.md`）：
+复制为一次工单（建议文件名 `graph-tests/_archive/hang-rewrite-2026-09/_inbox/TASK-<YYYYMMDD>-<序号>.md`）：
 
 ```markdown
 # TASK <id>
@@ -85,7 +85,7 @@
 ```
 
 ## 反馈要求
-按 FEEDBACK 模板写到 `graph_tests/_outbox/FB-<task_id>.md`。
+按 FEEDBACK 模板写到 `graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-<task_id>.md`。
 未完成也要交反馈（写阻塞点）。
 ```
 

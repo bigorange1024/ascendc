@@ -234,10 +234,10 @@ F203_ENCAPS_SPLIT_PREP=1 F203_L18_TRACE=1 bash run.sh -r npu -v Ascend910B4
 | **当前目标** | `ascendc-tests` 轻量 toy 模仿 Encrypt 任务链（去重哈希）；快 SIM；打通图谱推理↔实验 |
 | **图谱** | [`docs/rg-kem-encrypt-hang.yaml`](../../docs/rg-kem-encrypt-hang.yaml)（`rg_validate` OK；W0；含已证伪路径） |
 | **协议** | [`docs/rg/AGENT_TASK_PROTOCOL.md`](../../docs/rg/AGENT_TASK_PROTOCOL.md) |
-| **实验区** | [`graph_tests/`](../../graph_tests/INDEX.md)（用户授权） |
+| **实验区** | [`graph-tests/_archive/hang-rewrite-2026-09/`](../../graph-tests/_archive/hang-rewrite-2026-09/INDEX.md)（用户授权） |
 | **分工** | 主控管图谱与下发；subagent 按模板干活并反馈；默认 subagent 不改 yaml |
 | **入库门禁** | 只收服务 debug；**失败一等公民**；禁 correctness 反模式当推荐；**SIM 关键 / 不沉淀 CPU** |
-| **执行纪律** | 同时仅 1 subagent + 时限止损（`graph_tests/SUBAGENT_RULES.md`）；**不得自主推送**；总章程 `graph_tests/CHARTER.md` |
+| **执行纪律** | 同时仅 1 subagent + 时限止损（`graph-tests/_archive/hang-rewrite-2026-09/SUBAGENT_RULES.md`）；**不得自主推送**；总章程 `graph-tests/_archive/hang-rewrite-2026-09/CHARTER.md` |
 
 **下一刀**：用户 NPU 加压默认 Host 折 μ Encaps（见 `AGENT_HANDOFF` / `D-await-npu-host-mu`）；主控据实机结果刷新图谱。
 
@@ -247,8 +247,8 @@ F203_ENCAPS_SPLIT_PREP=1 F203_L18_TRACE=1 bash run.sh -r npu -v Ascend910B4
 
 | 线 | 交付 |
 |----|------|
-| **clean Encrypt** | 设计 [`ENCRYPT_CLEAN_REWRITE.md`](../../graph_tests/ENCRYPT_CLEAN_REWRITE.md)；探针目标 `ascendc-tests/fix-encrypt-clean-hostmu-2launch`；**TASK-007** P0（Host μ 结构默认、skipNtt 无 PrefixEmbed、SET(4) 可达） |
-| **Decaps K** | 图谱 W1 [`rg-kem-decrypt-k131.yaml`](../../docs/rg-kem-decrypt-k131.yaml)（`rg_validate` OK）；计划 [`DECRYPT_K131_PLAN.md`](../../graph_tests/DECRYPT_K131_PLAN.md)；**TASK-008** draft 排队（等 007 释放 SIM） |
+| **clean Encrypt** | 设计 [`ENCRYPT_CLEAN_REWRITE.md`](../../graph-tests/_archive/hang-rewrite-2026-09/ENCRYPT_CLEAN_REWRITE.md)；探针目标 `ascendc-tests/fix-encrypt-clean-hostmu-2launch`；**TASK-007** P0（Host μ 结构默认、skipNtt 无 PrefixEmbed、SET(4) 可达） |
+| **Decaps K** | 图谱 W1 [`rg-kem-decrypt-k131.yaml`](../../docs/rg-kem-decrypt-k131.yaml)（`rg_validate` OK）；计划 [`DECRYPT_K131_PLAN.md`](../../graph-tests/_archive/hang-rewrite-2026-09/DECRYPT_K131_PLAN.md)；**TASK-008** draft 排队（等 007 释放 SIM） |
 | **关键差** | Encaps 已 Host 折 μ；**Decaps 树 l18 仍设备 PrefixEmbed**（未跟热修）— 正确定位 K=131 时勿混为一谈 |
 | **假说阶梯** | H1 FO 拒绝（K≈J(z‖c)）→ H2 Phase-D m' → H3 Phase-E → H4 仅 NPU 同步；先 Cloud Step-0 SIM |
 
@@ -266,7 +266,7 @@ F203_ENCAPS_SPLIT_PREP=1 F203_L18_TRACE=1 bash run.sh -r npu -v Ascend910B4
 |----|------|
 | 用例 | **PKE** `stable-fips203-mlkem-pke-decrypt-k4` 单 MIX fused；**不是** Decaps K=131 |
 | 图谱 | 新建 [`docs/rg-kem-decrypt-hang.yaml`](../../docs/rg-kem-decrypt-hang.yaml)（与 `rg-kem-decrypt-k131.yaml` 分离） |
-| 计划 | [`graph_tests/DECRYPT_HANG_PLAN.md`](../../graph_tests/DECRYPT_HANG_PLAN.md) |
+| 计划 | [`graph-tests/_archive/hang-rewrite-2026-09/DECRYPT_HANG_PLAN.md`](../../graph-tests/_archive/hang-rewrite-2026-09/DECRYPT_HANG_PLAN.md) |
 | 握手 | SoftSync slot0/1（AIV1 自旋）→ 双 AIV SET(4) → AIC 入口 Wait(4)/Set(8) → NTT 1/3 → slot1 → 第二轮 GATE → INTT 1/3（无 flag 2） |
 | 借入 Encaps | 缺 SET(4) 可 SIM 124；**双 Cube 不是充分 hang 因**（已 retracted，勿再当第一刀） |
 | 下一刀 | 候选：**设备 TRACE**（先 SIM）；勿默认上 Decrypt NPU |

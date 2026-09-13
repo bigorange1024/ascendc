@@ -7,7 +7,7 @@
 
 **焦点（历史）**：Encrypt **实机无卡死且正确**；粘性挂根因 **未钉死**。  
 **配套图谱**：[`docs/rg-encrypt-npu-hangfree.yaml`](../rg-encrypt-npu-hangfree.yaml)  
-**计划**：[`graph_tests/ENCRYPT_REWRITE_PLAN.md`](../../graph_tests/ENCRYPT_REWRITE_PLAN.md)  
+**计划**：[`graph-tests/_archive/hang-rewrite-2026-09/ENCRYPT_REWRITE_PLAN.md`](../../graph-tests/_archive/hang-rewrite-2026-09/ENCRYPT_REWRITE_PLAN.md)  
 **本版**：2026-09-07 **从头刷新**——领域证据保留，**工程层以 cannbot-skills 为准**；探索期实验/写码曾要求 **图谱 + cannbot** 双开。
 
 | 层 | 权威 |
@@ -25,7 +25,7 @@
 | **图谱驱动** | 每刀前遍历图谱 active 节点；每刀后回写 F/J/D |
 | **cannbot 驱动工程** | 写/改 MIX·CrossCore 前读 `ascendc-sync-audit`；卡死取证用 `ascendc-crash-debug`；API 用 `ascendc-api-best-practices` |
 | **禁抄 Encrypt** | 可读冻结实现；禁止当模板搬码 |
-| **一实验一目录** | `graph_tests/toys/`（及后续 enc_related） |
+| **一实验一目录** | 现行：`graph-tests/<case>/`；本 hang 线归档 toys：`graph-tests/_archive/hang-rewrite-2026-09/toys/` |
 | **短刀** | 单刀墙钟紧；超时止损 |
 | **禁复踩** | 图谱 `retracted` 充分条件禁止再开 |
 | **SIM→NPU** | SIM 穷尽结构后再上机；**910B3 须用户授权** |
@@ -155,7 +155,7 @@
 | 成功 | | Host **`111`** |
 | 主挂征象 | | 有 **`110`** 无 **`111`** |
 
-套件：`graph_tests/npu_suite/`；分支树：`BRANCHING.md`（B0–B3）。
+套件：`graph-tests/_archive/hang-rewrite-2026-09/npu_suite/`；分支树：`BRANCHING.md`（B0–B3）。
 
 ---
 
@@ -191,8 +191,8 @@
 |------|------|
 | `thirdparty/cannbot-skills/ops/ascendc-sync-audit/` | 同步审计 |
 | `thirdparty/cannbot-skills/ops/ascendc-crash-debug/` | 卡死调试 |
-| `graph_tests/EARLY_EMPTY_TRACE.md` | 空 TRACE 收窄与 EARLY 实验 |
-| `graph_tests/npu_suite/` | 上机套件 |
+| `graph-tests/_archive/hang-rewrite-2026-09/EARLY_EMPTY_TRACE.md` | 空 TRACE 收窄与 EARLY 实验 |
+| `graph-tests/_archive/hang-rewrite-2026-09/npu_suite/` | 上机套件 |
 | `docs/rg-encrypt-npu-hangfree.yaml` | 推理 DAG |
 | 冻结 skel / clean | 只读判决；出门不带码 |
 

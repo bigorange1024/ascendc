@@ -34,34 +34,14 @@ ENC_NAME=""
 EPC_NAME=""
 case "${VARIANT}" in
   1launch|1)
-    for cand in \
-      "$ROOT/graph-tests/enc_cann_ntt/EN16-encrypt-1launch" \
-      "$ROOT/graph_tests/enc_cann_ntt/EN16-encrypt-1launch"
-    do
-      [ -d "$cand" ] && ENC="$cand" && break
-    done
-    for cand in \
-      "$ROOT/graph-tests/enc_cann_ntt/EP07-encaps-1launch" \
-      "$ROOT/graph_tests/enc_cann_ntt/EP07-encaps-1launch"
-    do
-      [ -d "$cand" ] && EPC="$cand" && break
-    done
+    ENC="$ROOT/graph-tests/enc_cann_ntt/EN16-encrypt-1launch"
+    EPC="$ROOT/graph-tests/enc_cann_ntt/EP07-encaps-1launch"
     ENC_NAME="Encrypt_cann_ntt_1launch"
     EPC_NAME="Encaps_cann_ntt_1launch"
     ;;
   2launch|2)
-    for cand in \
-      "$ROOT/graph-tests/enc_cann_ntt/EN15-encrypt-2launch" \
-      "$ROOT/graph_tests/enc_cann_ntt/EN15-encrypt-2launch"
-    do
-      [ -d "$cand" ] && ENC="$cand" && break
-    done
-    for cand in \
-      "$ROOT/graph-tests/enc_cann_ntt/EP06-encaps-2launch" \
-      "$ROOT/graph_tests/enc_cann_ntt/EP06-encaps-2launch"
-    do
-      [ -d "$cand" ] && EPC="$cand" && break
-    done
+    ENC="$ROOT/graph-tests/enc_cann_ntt/EN15-encrypt-2launch"
+    EPC="$ROOT/graph-tests/enc_cann_ntt/EP06-encaps-2launch"
     ENC_NAME="Encrypt_cann_ntt_2launch"
     EPC_NAME="Encaps_cann_ntt_2launch"
     ;;

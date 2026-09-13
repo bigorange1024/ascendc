@@ -131,7 +131,7 @@ nodes:
     kind: decision
     by: human
     title: "授权 graph_tests 验证本图推测"
-    statement: "在 graph_tests/ 下为本图假说写小实验；主控设计，subagent 实现与跑测"
+    statement: "在 graph-tests/_archive/hang-rewrite-2026-09/ 下为本图假说写小实验；主控设计，subagent 实现与跑测"
     deps: [D-near-toy]
     status: active
 
@@ -466,7 +466,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-009.md；decrypt-skel-toy-A.log"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-009.md；decrypt-skel-toy-A.log"
 
   - id: F-decrypt-omit-set4-hangs-sim
     domain: verify
@@ -478,7 +478,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-009.md；decrypt-skel-toy-B.log"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-009.md；decrypt-skel-toy-B.log"
 
   - id: F-omit-slot0-no-hang-sim
     domain: verify
@@ -490,7 +490,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-010.md；decrypt-skel-toy-slot0-B.log"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-010.md；decrypt-skel-toy-slot0-B.log"
 
   - id: J-sim-empty-gm-spin-not-hang
     domain: impl
@@ -561,7 +561,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-011.md；decrypt-skel-toy-r2-B.log"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-011.md；decrypt-skel-toy-r2-B.log"
 
   - id: D-next-dirty-softsync
     domain: method
@@ -585,7 +585,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-012.md；decrypt-skel-toy-dirty1.log"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-012.md；decrypt-skel-toy-dirty1.log"
 
   - id: F-pke-decrypt-force-r1-20260904
     domain: verify

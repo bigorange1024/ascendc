@@ -4,14 +4,14 @@
 |------|----|
 | task_id | E20 |
 | verdict | **PASS** |
-| directory | `graph_tests/toys/toy-e20-postmark-tail/` |
+| directory | `graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e20-postmark-tail/` |
 | hypothesis | `J-hang-after-full-trace`（全 Mark 之后 AIV-only 尾包结构） |
 | rounds | **8**（`TOY_ROUNDS` 默认） |
 | kernel_wall_sec | **110.181**（budget 600；rc=0 非 124） |
 
 ## 结果摘要
 
-1. **默认 8 轮**：`cd graph_tests/toys/toy-e20-postmark-tail && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4` → **全绿**。
+1. **默认 8 轮**：`cd graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e20-postmark-tail && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4` → **全绿**。
    - Host TRACE：`100`×8、`111`×8（末码 `111`）
    - 设备：每轮 AIC `400/401/403/410/411/418/420/421/423` 后早退（无尾包号）；AIV0 `500…523` + `540/541`；AIV1 `510…533` + `550/551`
    - magic `E20TOY01` + `0xE0` OK；用例根无 stray dump
@@ -34,7 +34,7 @@
 |------|------|
 | SIM 默认 8 轮 | `/opt/cursor/artifacts/e20-default-sim.log` |
 | sync_audit JSON | `/opt/cursor/artifacts/e20-sync-audit.json` |
-| 用例 tee | `graph_tests/toys/toy-e20-postmark-tail/output/host_trace.log` |
+| 用例 tee | `graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e20-postmark-tail/output/host_trace.log` |
 | 文档 | 同目录 `TRACE.md`、`STATUS.md` |
 
 ## 对图谱节点的 effect

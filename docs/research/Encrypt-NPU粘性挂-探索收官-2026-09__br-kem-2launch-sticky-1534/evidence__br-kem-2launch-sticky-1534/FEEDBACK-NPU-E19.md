@@ -5,7 +5,7 @@
 | task_id | NPU-E19 |
 | verdict | **FAIL（中途；非 TIMEOUT）** |
 | wall_clock_min | **~0.5**（kernel 12.7s；含编译总 ~32s；deadline 45） |
-| directory | `graph_tests/toys/toy-e19-early-entry-trace/` |
+| directory | `graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e19-early-entry-trace/` |
 | remote | `developer@cannlab-npu:2222` · `ASCEND_DEVICE_ID=0` · `CANNLAB=1` · `Ascend910B3` |
 | git | `6db3f62` @ `cursor/kem-2launch-sticky-1534` |
 | rounds_requested | **12**（`TOY_ROUNDS=12`） |
@@ -67,7 +67,7 @@
 
 ```bash
 source /home/developer/Ascend/ascend-toolkit/set_env.sh
-cd /mnt/workspace/ascendc/graph_tests/toys/toy-e19-early-entry-trace
+cd /mnt/workspace/ascendc/graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e19-early-entry-trace
 export ASCEND_DEVICE_ID=0 CANNLAB=1 TOY_ROUNDS=12 KERNEL_COMPUTE_BUDGET_SEC=600
 bash run.sh -r npu -v Ascend910B3
 ```

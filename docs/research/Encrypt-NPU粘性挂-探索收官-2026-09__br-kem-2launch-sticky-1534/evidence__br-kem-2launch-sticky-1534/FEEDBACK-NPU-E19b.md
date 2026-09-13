@@ -5,7 +5,7 @@
 | task_id | NPU-E19b |
 | verdict | **PASS（SIM×8 + NPU×12 全绿）** |
 | wall_clock_min | **~3**（NPU kernel 2.5s；含编译总 ~25s；deadline 40） |
-| directory | `graph_tests/toys/toy-e19-early-entry-trace/` |
+| directory | `graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e19-early-entry-trace/` |
 | remote | `developer@cannlab-npu:2222` · `ASCEND_DEVICE_ID=0` · `CANNLAB=1` · `Ascend910B3` |
 | git | `6db3f62` @ `cursor/kem-2launch-sticky-1534`（本地改 mmad_custom.cpp；**未** commit/push） |
 | rounds_requested | SIM **8** / NPU **12** |
@@ -72,7 +72,7 @@
 **SIM（本地）**
 
 ```bash
-cd graph_tests/toys/toy-e19-early-entry-trace
+cd graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e19-early-entry-trace
 TOY_ROUNDS=8 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```
 
@@ -80,7 +80,7 @@ TOY_ROUNDS=8 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 
 ```bash
 source /home/developer/Ascend/ascend-toolkit/set_env.sh
-cd /mnt/workspace/ascendc/graph_tests/toys/toy-e19-early-entry-trace
+cd /mnt/workspace/ascendc/graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e19-early-entry-trace
 export ASCEND_DEVICE_ID=0 CANNLAB=1 TOY_ROUNDS=12 KERNEL_COMPUTE_BUDGET_SEC=600
 bash run.sh -r npu -v Ascend910B3
 ```

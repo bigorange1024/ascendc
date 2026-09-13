@@ -112,7 +112,7 @@ nodes:
     kind: decision
     by: human
     title: "授权 graph_tests 验证图谱推测"
-    statement: "在仓库根目录 graph_tests/ 下为图谱推测写小实验；主控设计实验，subagent 实现与跑测"
+    statement: "在仓库根目录 graph-tests/_archive/hang-rewrite-2026-09/ 下为图谱推测写小实验；主控设计实验，subagent 实现与跑测"
     deps: [D-near-toy]
     status: active
 
@@ -486,7 +486,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-001.md；STATUS.md；tick 19663"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-001.md；STATUS.md；tick 19663"
 
   - id: J-flag13-alone-sufficient-sim
     domain: impl
@@ -521,7 +521,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-004.md"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-004.md"
 
   - id: F-skipntt-set4-ok-sim
     domain: verify
@@ -533,7 +533,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-004.md"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-004.md"
 
   - id: J-hang-needs-extra-factor
     domain: impl
@@ -556,7 +556,7 @@ nodes:
     deps: [F-skel-gate-sim-pass]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-003.md；tick 54416"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-003.md；tick 54416"
 
   - id: J-heavy-cube-sufficient-sim
     domain: impl
@@ -580,7 +580,7 @@ nodes:
     deps: [F-skel-toy-sim-pass]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-002.md；tick 19639"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-002.md；tick 19639"
 
   - id: J-gate-alone-sufficient-sim
     domain: impl
@@ -686,7 +686,7 @@ nodes:
     deps: [F-skipntt-set4-ok-sim]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-005.md"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-005.md"
 
   - id: J-real-aiv0-before-mu-mark
     domain: impl
@@ -720,7 +720,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-006.md；wall≈215s"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-006.md；wall≈215s"
 
   - id: F-pke-encrypt-r7-l18-20260904
     domain: verify
@@ -790,7 +790,7 @@ nodes:
     statement: >
       Agent 须在 SIM/toy 上穷尽可做实验与决策树；仅当图谱能支撑
       「如何写 Encrypt 才不卡」或明确标出「仅 NPU 可分的对照档」时，
-      才写 graph_tests/NPU_SUITE.md 请用户一次跑完并一行式短报。
+      才写 graph-tests/_archive/hang-rewrite-2026-09/NPU_SUITE.md 请用户一次跑完并一行式短报。
     deps: [D-sim-enough-before-npu, D-goal-npu]
     status: active
     targets: [Q-root-cause]
@@ -810,7 +810,7 @@ nodes:
     kind: decision
     by: agent
     title: "下一刀：clean Encrypt PHASE-P0 骨架"
-    statement: "实现 fix-encrypt-clean-hostmu-2launch：Host 2-launch + Host μ + 设备无 PrefixEmbed 的 skipNtt 形态；SIM 通；详见 graph_tests/ENCRYPT_CLEAN_REWRITE.md"
+    statement: "实现 fix-encrypt-clean-hostmu-2launch：Host 2-launch + Host μ + 设备无 PrefixEmbed 的 skipNtt 形态；SIM 通；详见 graph-tests/_archive/hang-rewrite-2026-09/ENCRYPT_CLEAN_REWRITE.md"
     deps: [D-clean-rewrite-encrypt, D-sim-enough-before-npu]
     status: inactive
     replaced_by: D-next-clean-p1
@@ -826,7 +826,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FB-TASK-007.md；task007_clean_hostmu_sim.log / task007_recheck_after_dup.log"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FB-TASK-007.md；task007_clean_hostmu_sim.log / task007_recheck_after_dup.log"
 
   - id: D-next-clean-p1
     domain: method
@@ -886,7 +886,7 @@ changelog:
   - date: "2026-09-03"
     change: |
       等 NPU 期间并行：D-clean-rewrite-encrypt / D-next-clean-p0；
-      设计见 graph_tests/ENCRYPT_CLEAN_REWRITE.md；另开 docs/rg-kem-decrypt-k131.yaml。
+      设计见 graph-tests/_archive/hang-rewrite-2026-09/ENCRYPT_CLEAN_REWRITE.md；另开 docs/rg-kem-decrypt-k131.yaml。
   - date: "2026-09-03"
     change: |
       TASK-006：F-stable-host-mu-sim-pass；D-next-stable-host-mu→inactive；
@@ -918,7 +918,7 @@ changelog:
       D-sim-enough-before-npu：SIM 充分后再请用户代跑实机；成功标准须导向消 Encrypt 卡死。
   - date: "2026-09-03"
     change: |
-      D-solo-subagent-timebox、D-no-autonomous-push；章程写入 graph_tests/CHARTER.md
+      D-solo-subagent-timebox、D-no-autonomous-push；章程写入 graph-tests/_archive/hang-rewrite-2026-09/CHARTER.md
       与 SUBAGENT_RULES.md（单工、时限止损、禁自主推送）。
   - date: "2026-09-03"
     change: |

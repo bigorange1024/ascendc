@@ -55,7 +55,7 @@ Sync 不回时设备卡点；可证伪改法（如 tail 外置 launch）**未做
 | `FEEDBACK-E19.md` / `E19b` / `E21` | 观测假象 / 末段零 CC |
 | 其余 E17/E18/E20 | 过程证据（合 main 可省略，见下） |
 
-权威过程件仍在 `graph_tests/_outbox/`（**建议不合 main**）。
+权威过程件仍在 `graph-tests/_archive/hang-rewrite-2026-09/_outbox/`（**建议不合 main**）。
 
 ---
 
@@ -79,7 +79,7 @@ Sync 不回时设备卡点；可证伪改法（如 tail 外置 launch）**未做
 | 类别 | 说明 |
 |------|------|
 | **`scripts/cannlab/*`** | 用户裁定：**脚本不合 main**（含 lib_ssh / which_npu / keepalive / remote_job / run_npu_ab_nohup） |
-| `graph_tests/toys/**`、`_inbox/TASK-*`、`_outbox/FEEDBACK-*` | 测试/过程噪音 |
+| `graph-tests/_archive/hang-rewrite-2026-09/toys/**`、`_inbox/TASK-*`、`_outbox/FEEDBACK-*` | 测试/过程噪音 |
 | encaps `f203_encrypt_l18_l19_kernel.cpp` TRACE-DC 改码 | 旧路线诊断码 |
 | `AGENT_HANDOFF.md` | 交接草稿，按 main 惯例通常不带 |
 

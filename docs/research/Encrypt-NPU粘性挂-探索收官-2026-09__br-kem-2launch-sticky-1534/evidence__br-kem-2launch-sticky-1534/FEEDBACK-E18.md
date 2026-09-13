@@ -5,7 +5,7 @@
 | task_id | E18 |
 | verdict | **PASS** |
 | wall_clock_min | **~3**（SIM+审计；deadline 35） |
-| directory | `graph_tests/toys/toy-e18-l18-fsm-sep56/` |
+| directory | `graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e18-l18-fsm-sep56/` |
 | hypothesis | `D-exp-e18` / H-sep56（相对 E17：INTT 独立 5/6） |
 | rounds | **8**（`TOY_ROUNDS` 默认） |
 | kernel_wall_sec | **100.764**（budget 600；rc=0 非 124） |
@@ -13,7 +13,7 @@
 
 ## 结果摘要
 
-1. **默认 8 轮**：`cd graph_tests/toys/toy-e18-l18-fsm-sep56 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4` → **全绿**。
+1. **默认 8 轮**：`cd graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e18-l18-fsm-sep56 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4` → **全绿**。
    - Host TRACE：`100`×8、`111`×8（末码 `111`）
    - 设备：每轮 AIC `400/401/403/410/411/418/420/421/423`；AIV0 `500/501/503/504/508/521/523`；AIV1 `510/511/513/514/518/531/533`
    - magic `E18TOY01` + `0xE8` OK；用例根无 stray dump
@@ -36,7 +36,7 @@
 |------|------|
 | SIM 默认 8 轮 | `/opt/cursor/artifacts/e18-default-sim.log` |
 | sync_audit JSON | `/opt/cursor/artifacts/e18-sync-audit.json` |
-| 用例 tee | `graph_tests/toys/toy-e18-l18-fsm-sep56/output/host_trace.log` |
+| 用例 tee | `graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e18-l18-fsm-sep56/output/host_trace.log` |
 | 文档 | 同目录 `TRACE.md`、`STATUS.md` |
 
 ## 对图谱节点的 effect

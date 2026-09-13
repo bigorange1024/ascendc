@@ -5,14 +5,14 @@
 | task_id | E19 |
 | verdict | **PASS** |
 | wall_clock_min | **~12**（含迭代排错；末次干净 SIM ~70s；deadline 35） |
-| directory | `graph_tests/toys/toy-e19-early-entry-trace/` |
+| directory | `graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e19-early-entry-trace/` |
 | hypothesis | `D-exp-e19` / EARLY 入口标（相对 H-E3 / H-E1） |
 | rounds | **8**（`TOY_ROUNDS` 默认） |
 | kernel_wall_sec | **62.841**（budget 600；rc=0 非 124） |
 
 ## 结果摘要
 
-1. **默认 8 轮**：`cd graph_tests/toys/toy-e19-early-entry-trace && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4` → **全绿**。
+1. **默认 8 轮**：`cd graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e19-early-entry-trace && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4` → **全绿**。
    - 每轮 `[e19-trace] stages set=2/16 : 0 15`
    - Host `100`×8、`111`×8；magic `E19TOY01`+`0xE9`；用例根无 stray dump
 2. **入口槽语义**：见同目录 `TRACE.md`（槽 15=AIV0 极早直写；槽 0=AIC 入口 + SIM 下 AIV0 桥写）。
@@ -33,7 +33,7 @@
 | 跑次 | 路径 |
 |------|------|
 | SIM 默认 8 轮 | `/opt/cursor/artifacts/e19-default-sim.log` |
-| 用例 tee | `graph_tests/toys/toy-e19-early-entry-trace/output/host_trace.log` |
+| 用例 tee | `graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e19-early-entry-trace/output/host_trace.log` |
 | 文档 | 同目录 `TRACE.md`、`STATUS.md` |
 
 ## 范围合规

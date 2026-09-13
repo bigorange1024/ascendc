@@ -1,6 +1,7 @@
 # graph-tests — cannbot 重建试验场
 
 > **用途**：一刀一目录的积木拼装 / 同步探针；**不是** `examples/` 交付树。  
+> **规范名**：仅用本目录 **`graph-tests/`**（连字符）。根下 `graph_tests/`（下划线）已废弃 → 见 [`_archive/hang-rewrite-2026-09/`](_archive/hang-rewrite-2026-09/)。  
 > **固定双版本 Encrypt/Encaps（2026-09-13 锁）**：  
 > 1. **cann-ntt** → [`enc_cann_ntt/EN16-encrypt-1launch`](enc_cann_ntt/EN16-encrypt-1launch/) · [`EP07-encaps-1launch`](enc_cann_ntt/EP07-encaps-1launch/)（Host launch=1；SIM+NPU×30）  
 > 2. **AIV NTT** → [`aiv-kem-vector-sim/AE-E-encrypt`](aiv-kem-vector-sim/AE-E-encrypt/) · [`AE-P-encaps`](aiv-kem-vector-sim/AE-P-encaps/)（Host launch=1；SIM 全 AscendC）  
@@ -36,6 +37,7 @@
 | [`toys/`](toys/INDEX.md) | 握手玩具 |
 | [`bricks/`](bricks/INDEX.md) | 编解码积木 |
 | [`enc_related/`](enc_related/INDEX.md) | Encaps / Decaps 拼装 |
+| [`_archive/`](_archive/README.md) | 历史归档（含原根目录 `graph_tests/` hang 重写线） |
 
 ## 禁令
 

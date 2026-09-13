@@ -32,4 +32,4 @@
 ## 方法纠偏（同日）
 
 用户指出：图谱应用来 **SIM 穷尽 + toy 决策树**，再交 **一份** NPU 测试组；禁止零散请测。  
-硬自检：**凭现图不能自信重写 Encrypt 不卡死** → 不上机。已写入 `graph_tests/CHARTER.md` §1.6。
+硬自检：**凭现图不能自信重写 Encrypt 不卡死** → 不上机。已写入 `graph-tests/_archive/hang-rewrite-2026-09/CHARTER.md` §1.6。

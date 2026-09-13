@@ -86,7 +86,7 @@ nodes:
     kind: decision
     by: human
     title: "已有代码冻结只读"
-    statement: "stable/pass 等一律只读；新实验新目录 graph_tests/toys/"
+    statement: "stable/pass 等一律只读；新实验新目录 graph-tests/_archive/hang-rewrite-2026-09/toys/"
     deps: [D-no-copy-encrypt]
     status: active
 
@@ -159,7 +159,7 @@ nodes:
     status: verified
     basis: experiment
     evidence: "/opt/cursor/artifacts/sync-audit-e13.json；知识库 §3.3"
-    repro: "python3 thirdparty/cannbot-skills/ops/ascendc-sync-audit/scripts/sync_audit.py graph_tests/toys/toy-e13-encrypt-shaped-glue/mmad_custom.cpp --check all --format json"
+    repro: "python3 thirdparty/cannbot-skills/ops/ascendc-sync-audit/scripts/sync_audit.py graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e13-encrypt-shaped-glue/mmad_custom.cpp --check all --format json"
 
   - id: F-cannbot-deadlock-triage
     domain: sync
@@ -215,8 +215,8 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph_tests/toys/；知识库 §4"
-    repro: "test -d graph_tests/toys/toy-e15-samplentt-a-full-2x2"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/toys/；知识库 §4"
+    repro: "test -d graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e15-samplentt-a-full-2x2"
 
   - id: F-n7-suite-single-pass
     domain: verify
@@ -228,7 +228,7 @@ nodes:
     status: verified
     basis: experiment
     evidence: "qa/2026-09/2026-09-07-NPU套件单轮全绿与RxN.md"
-    repro: "cd graph_tests/npu_suite && bash run_all_npu.sh -v Ascend910B4"
+    repro: "cd graph-tests/_archive/hang-rewrite-2026-09/npu_suite && bash run_all_npu.sh -v Ascend910B4"
 
   - id: F-n8-decaps-phase-d-hang
     domain: cause
@@ -273,7 +273,7 @@ nodes:
     status: verified
     basis: experiment
     evidence: "知识库 §3.1；FEEDBACK-E01–E15；2026-09-07 SIM smoke 仍绿"
-    repro: "ls graph_tests/_outbox/FEEDBACK-E15.md"
+    repro: "ls graph-tests/_archive/hang-rewrite-2026-09/_outbox/FEEDBACK-E15.md"
 
   - id: F-omit-set4-sim-hang
     domain: sync
@@ -285,7 +285,7 @@ nodes:
     status: verified
     basis: experiment
     evidence: "冻结 skel / E01 OMIT；知识库 §3.1"
-    repro: "grep -n OMIT_SET4 graph_tests/toys/toy-e01-2launch-set4-trace-repeat/run.sh"
+    repro: "grep -n OMIT_SET4 graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e01-2launch-set4-trace-repeat/run.sh"
 
   - id: F-samplentt-own-launch
     domain: impl
@@ -297,7 +297,7 @@ nodes:
     status: verified
     basis: experiment
     evidence: "FEEDBACK-E14；知识库 §4"
-    repro: "test -f graph_tests/_outbox/FEEDBACK-E14.md"
+    repro: "test -f graph-tests/_archive/hang-rewrite-2026-09/_outbox/FEEDBACK-E14.md"
 
   - id: F-fail-first-history
     domain: cause
@@ -352,7 +352,7 @@ nodes:
     deps: [J-suite-not-enough-for-root, F-n7-suite-single-pass, F-n9-encaps-l18-runtime-3min]
     status: verified
     basis: stated
-    evidence: "graph_tests/ENCRYPT_GAP.md §1"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/ENCRYPT_GAP.md §1"
 
   - id: D-exp-e17
     domain: plan
@@ -363,7 +363,7 @@ nodes:
     deps: [F-encrypt-gap-inventory, J-use-cannbot-on-gap, D-sim-then-npu, J-retracted-sufficiency]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FEEDBACK-E17.md；/opt/cursor/artifacts/e17-default-sim.log"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FEEDBACK-E17.md；/opt/cursor/artifacts/e17-default-sim.log"
     targets: [Q-root-cause]
 
   - id: D-exp-e18
@@ -375,7 +375,7 @@ nodes:
     deps: [D-exp-e17]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FEEDBACK-E18.md；/opt/cursor/artifacts/e18-default-sim.log"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FEEDBACK-E18.md；/opt/cursor/artifacts/e18-default-sim.log"
     targets: [Q-root-cause]
 
   - id: F-e17-e18-sim-pass
@@ -464,7 +464,7 @@ nodes:
     deps: [F-n13-trace-empty-r11]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FEEDBACK-NPU-ENCAPS-TRACE-DC.md"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FEEDBACK-NPU-ENCAPS-TRACE-DC.md"
 
   - id: J-empty-trace-was-observability
     domain: cause
@@ -486,7 +486,7 @@ nodes:
     deps: [F-n17-encaps-tracedc-full]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FEEDBACK-NPU-AB.md；npu_ab_summary_20260908_033144"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FEEDBACK-NPU-AB.md；npu_ab_summary_20260908_033144"
 
   - id: J-hang-after-full-trace
     domain: cause
@@ -508,7 +508,7 @@ nodes:
     deps: [D-sim-then-npu]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FEEDBACK-E19.md；stages set=2/16 : 0 15"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FEEDBACK-E19.md；stages set=2/16 : 0 15"
     targets: [Q-root-cause]
 
   - id: D-exp-e20-postmark-tail
@@ -520,7 +520,7 @@ nodes:
     deps: [J-hang-after-full-trace, D-sim-then-npu, F-n18-ab-trace-contrast]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FEEDBACK-E20.md；e20-sync-audit.json"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FEEDBACK-E20.md；e20-sync-audit.json"
     targets: [Q-root-cause]
 
   - id: D-exp-e21-l18-tail-audit
@@ -532,7 +532,7 @@ nodes:
     deps: [J-hang-after-full-trace, D-graph-and-cannbot]
     status: verified
     basis: experiment
-    evidence: "graph_tests/_outbox/FEEDBACK-E21.md；e21-l18-sync-audit.json"
+    evidence: "graph-tests/_archive/hang-rewrite-2026-09/_outbox/FEEDBACK-E21.md；e21-l18-sync-audit.json"
     targets: [Q-root-cause]
 
   - id: F-e21-post-pack-zero-cc
