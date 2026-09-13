@@ -22,15 +22,18 @@
 
 战役文档：[`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) · [`aiv-kem-vector-sim/`](aiv-kem-vector-sim/INDEX.md)
 
-### 后续目标（尚未开刀；决定 REFERENCE 何时入 history）
+### 进行中 · KeyGen / Decrypt / Decaps 双路线 1-launch（2026-09-13 夜）
 
-对 **PKE KeyGen / KEM KeyGen / Decrypt / Decaps** 均要重写，且每条都试：
+过夜战役：[`CAMPAIGN-kg-dec-1launch-overnight.md`](CAMPAIGN-kg-dec-1launch-overnight.md)（**仅 cpu/SIM**，不上 NPU）。
 
-- 路线：**AIV NTT** 与 **cann-ntt**  
-- 形态：**1 Host launch**
+| 算子 | cann-ntt | aiv-ntt |
+|------|----------|---------|
+| PKE KeyGen | [`kg_cann_ntt/KG16-…`](kg_cann_ntt/) | [`aiv-kem-vector-sim/AK-G-…`](aiv-kem-vector-sim/) |
+| KEM KeyGen | [`kg_cann_ntt/KK07-…`](kg_cann_ntt/) | [`aiv-kem-vector-sim/AK-K-…`](aiv-kem-vector-sim/) |
+| Decrypt | [`dec_cann_ntt/DN16-…`](dec_cann_ntt/DN16-decrypt-1launch/) | [`aiv-kem-vector-sim/AD-D-…`](aiv-kem-vector-sim/) |
+| Decaps | [`dec_cann_ntt/DP07-…`](dec_cann_ntt/) | [`aiv-kem-vector-sim/AD-P-…`](aiv-kem-vector-sim/) |
 
-判据：某功能的双路线 1-launch **固定交付落地之日** = 该功能旧树迁入 [`history/`](history/INDEX.md) 之时。  
-**现在还不是时候**整包搬家——REFERENCE 仍留原位，但身份已降级。
+判据：某功能双路线 1-launch **固定后**，对应旧 REFERENCE 树再迁 [`history/`](history/INDEX.md)。
 
 ## 目录
 
@@ -38,6 +41,7 @@
 |------|------|------|
 | [`enc_cann_ntt/EN16-encrypt-1launch`](enc_cann_ntt/EN16-encrypt-1launch/) · [`EP07-encaps-1launch`](enc_cann_ntt/EP07-encaps-1launch/) | **FIXED** | cann-ntt Encrypt/Encaps 1-launch 交付 |
 | [`aiv-kem-vector-sim/AE-E-encrypt`](aiv-kem-vector-sim/AE-E-encrypt/) · [`AE-P-encaps`](aiv-kem-vector-sim/AE-P-encaps/) | **FIXED** | AIV NTT Encrypt/Encaps 1-launch 交付 |
+| [`kg_cann_ntt/`](kg_cann_ntt/INDEX.md) · [`dec_cann_ntt/`](dec_cann_ntt/INDEX.md) | **WIP 新交付** | KeyGen/Decrypt/Decaps cann-ntt 1-launch 过夜战役 |
 | [`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) | **FIXED**（文档） | cann-ntt 1-launch 战役 PLAN/KB |
 | [`aiv_ntt/`](aiv-kem-vector-sim/aiv_ntt/INDEX.md) | **FIXED**（积木） | 单 AIV ML-KEM NTT（AV01；AE 线地基） |
 | [`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) 内 EN01–EN15 / EP01–EP06 等 | **REFERENCE_BASELINE** | cann-ntt 积木与 2-launch 对照；非当前 Encrypt/Encaps 终点 |
