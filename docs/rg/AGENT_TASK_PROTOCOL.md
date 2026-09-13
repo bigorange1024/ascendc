@@ -42,7 +42,7 @@
 
 ## 下发模板（主控 → subagent）
 
-复制为一次工单（建议文件名 `graph-tests/_archive/hang-rewrite-2026-09/_inbox/TASK-<YYYYMMDD>-<序号>.md`）：
+复制为一次工单（建议文件名 `graph-tests/_archive/hang-rewrite-2026-09/_outbox/TASK-<YYYYMMDD>-<序号>.md`）：
 
 ```markdown
 # TASK <id>

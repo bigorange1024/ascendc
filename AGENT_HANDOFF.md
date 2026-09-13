@@ -15,7 +15,7 @@
 ## ★ 目录规范（2026-09-13）
 
 - **现行试验场**：仅 `graph-tests/`（连字符）。
-- 原根目录 `graph_tests/`（下划线）已迁至 `graph-tests/_archive/hang-rewrite-2026-09/`；根下仅留弃用桩 `graph_tests/README.md`。
+- 旧根目录 `graph_tests/` **已删除**。与现行双版本无关的 toys/npu_suite/_inbox 已剔除；计划与 `_outbox` 冻结于 `graph-tests/_archive/hang-rewrite-2026-09/`。
 
 ## ★ 固定双版本 Encrypt / Encaps（2026-09-13 锁）
 

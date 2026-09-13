@@ -1,9 +1,9 @@
 # graph-tests/_archive
 
-冻结试验 / 历史战役，**禁止**当现行交付入口。
+冻结历史；**禁止**当现行交付入口。
 
-| 目录 | 原位置 | 说明 |
-|------|--------|------|
-| [`hang-rewrite-2026-09/`](hang-rewrite-2026-09/INDEX.md) | 曾用名 `graph_tests/`（下划线） | 2026-09 Encrypt hang 探针 toys / 工单 / NPU suite；与现行 cann-ntt·AIV 双版本线正交 |
+| 目录 | 状态 | 说明 |
+|------|------|------|
+| [`hang-rewrite-2026-09/`](hang-rewrite-2026-09/INDEX.md) | **知识冻结** | 原根目录 `graph_tests/`；已删 toys/npu_suite/_inbox/enc_related；保留计划+`_outbox` |
 
-现行入口：[`../INDEX.md`](../INDEX.md)。
+现行入口：[`../INDEX.md`](../INDEX.md)（cann-ntt EN16/EP07 · AIV AE-E/AE-P）。

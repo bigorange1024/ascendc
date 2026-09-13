@@ -86,7 +86,7 @@ nodes:
     kind: decision
     by: human
     title: "已有代码冻结只读"
-    statement: "stable/pass 等一律只读；新实验新目录 graph-tests/_archive/hang-rewrite-2026-09/toys/"
+    statement: "stable/pass 等一律只读；新实验新目录 docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/evidence__br-kem-2launch-sticky-1534/"
     deps: [D-no-copy-encrypt]
     status: active
 
@@ -159,7 +159,7 @@ nodes:
     status: verified
     basis: experiment
     evidence: "/opt/cursor/artifacts/sync-audit-e13.json；知识库 §3.3"
-    repro: "python3 thirdparty/cannbot-skills/ops/ascendc-sync-audit/scripts/sync_audit.py graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e13-encrypt-shaped-glue/mmad_custom.cpp --check all --format json"
+    repro: "python3 thirdparty/cannbot-skills/ops/ascendc-sync-audit/scripts/sync_audit.py docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/evidence__br-kem-2launch-sticky-1534/toy-e13-encrypt-shaped-glue/mmad_custom.cpp --check all --format json"
 
   - id: F-cannbot-deadlock-triage
     domain: sync
@@ -215,8 +215,8 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "graph-tests/_archive/hang-rewrite-2026-09/toys/；知识库 §4"
-    repro: "test -d graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e15-samplentt-a-full-2x2"
+    evidence: "docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/evidence__br-kem-2launch-sticky-1534/；知识库 §4"
+    repro: "test -d docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/evidence__br-kem-2launch-sticky-1534/toy-e15-samplentt-a-full-2x2"
 
   - id: F-n7-suite-single-pass
     domain: verify
@@ -285,7 +285,7 @@ nodes:
     status: verified
     basis: experiment
     evidence: "冻结 skel / E01 OMIT；知识库 §3.1"
-    repro: "grep -n OMIT_SET4 graph-tests/_archive/hang-rewrite-2026-09/toys/toy-e01-2launch-set4-trace-repeat/run.sh"
+    repro: "grep -n OMIT_SET4 docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/evidence__br-kem-2launch-sticky-1534/toy-e01-2launch-set4-trace-repeat/run.sh"
 
   - id: F-samplentt-own-launch
     domain: impl

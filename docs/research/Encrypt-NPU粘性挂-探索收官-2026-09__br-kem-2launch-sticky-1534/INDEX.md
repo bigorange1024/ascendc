@@ -79,7 +79,7 @@ Sync 不回时设备卡点；可证伪改法（如 tail 外置 launch）**未做
 | 类别 | 说明 |
 |------|------|
 | **`scripts/cannlab/*`** | 用户裁定：**脚本不合 main**（含 lib_ssh / which_npu / keepalive / remote_job / run_npu_ab_nohup） |
-| `graph-tests/_archive/hang-rewrite-2026-09/toys/**`、`_inbox/TASK-*`、`_outbox/FEEDBACK-*` | 测试/过程噪音 |
+| `docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/evidence__br-kem-2launch-sticky-1534/**`、`_inbox/TASK-*`、`_outbox/FEEDBACK-*` | 测试/过程噪音 |
 | encaps `f203_encrypt_l18_l19_kernel.cpp` TRACE-DC 改码 | 旧路线诊断码 |
 | `AGENT_HANDOFF.md` | 交接草稿，按 main 惯例通常不带 |
 
