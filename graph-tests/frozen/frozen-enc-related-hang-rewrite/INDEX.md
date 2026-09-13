@@ -1,6 +1,7 @@
-# graph-tests/enc_related
+# frozen-enc-related-hang-rewrite（原 `graph-tests/enc_related`）
 
-> Wave C Encrypt 拼装实现目录（RB-T07…）。
+> **先读** [`FROZEN.md`](FROZEN.md)。否决路线：禁使用、禁参考实现。  
+> 原说明：Wave C Encrypt 拼装实现目录（RB-T07…）。
 
 | 目录 | 刀 | 说明 |
 |------|----|------|

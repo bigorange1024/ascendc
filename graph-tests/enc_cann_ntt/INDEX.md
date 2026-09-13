@@ -23,7 +23,7 @@ Encrypt **Host 多段编排 + 迁入 cann-ntt NTT** 试验场（ML-KEM-1024；�
 | EN10 | [EN10-TASK.md](EN10-TASK.md) → NPU 跑 EN09 | **PASS-NOHANG**（910B3/dev4） |
 | EN11 | [EN11-TASK.md](EN11-TASK.md) → NPU 连续多轮 EN09 | **PASS-NOHANG**（EN11e R=200 soft=0 hang=0） |
 | EN12 | [EN12-TASK.md](EN12-TASK.md) → [`EN12-samplentt-sticky/`](EN12-samplentt-sticky/) | **PASS-NOHANG**（CPU+SIM sticky R=16；NPU sticky R=32/64；EN12d 加压） |
-| EN13 | [EN13-TASK.md](EN13-TASK.md) → [`EN13-encrypt-liboqs-cross/`](EN13-encrypt-liboqs-cross/) | **PASS**（cpu+SIM；`c`≡liboqs max=0；tick≈813k） |
+| EN13 | ~~原路径已迁出~~ → [`../frozen/frozen-EN13-encrypt-liboqs-cross/`](../frozen/frozen-EN13-encrypt-liboqs-cross/) | **FROZEN**（多 launch 接线否决为交付；见该目录 `FROZEN.md`） |
 | EN14 | [EN14-TASK.md](EN14-TASK.md) → [`EN14-encrypt-cross-sticky/`](EN14-encrypt-cross-sticky/) | **PASS**（sticky R=8；每轮 c≡liboqs；SIM tick≈6455278） |
 | EP01 | [EP01-TASK.md](EP01-TASK.md) → [`EP01-encaps-host-skel/`](EP01-encaps-host-skel/) | **PASS**（Host H/G 壳；c=1568 K=32） |
 | EP02 | [EP02-TASK.md](EP02-TASK.md) → [`EP02-encaps-call-encrypt/`](EP02-encaps-call-encrypt/) | **PASS**（真调 Encrypt；自洽 c/K） |
@@ -41,5 +41,5 @@ Encrypt **Host 多段编排 + 迁入 cann-ntt NTT** 试验场（ML-KEM-1024；�
 **1-launch 战役**：[`../encrypt-encaps-1launch-sim/`](../encrypt-encaps-1launch-sim/INDEX.md)。  
 **NPU**：积木 EN10–EN12 不挂；**EN16/EP07 1launch NPU×30 不挂**（报告 `/opt/cursor/artifacts/1launch_npu_report_20260914/`）。  
 
-**禁止**：抄 PKE/KEM 算子核；抄 `enc_related/ER0*` 核当模板；未跑任务书要求的 sync_audit 声称完成。  
-**旧 hang 线**：[`../enc_related/`](../enc_related/) 只读教训。
+**禁止**：抄 PKE/KEM 算子核；抄 frozen 内 hang/EN13 核当模板；未跑任务书要求的 sync_audit 声称完成。  
+**已冻结**：[`../frozen/frozen-enc-related-hang-rewrite/`](../frozen/frozen-enc-related-hang-rewrite/) · [`../frozen/frozen-EN13-encrypt-liboqs-cross/`](../frozen/frozen-EN13-encrypt-liboqs-cross/)（禁使用/禁参考实现）。

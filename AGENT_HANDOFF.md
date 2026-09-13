@@ -15,7 +15,7 @@
 ## ★ 目录规范（2026-09-13）
 
 - **现行试验场**：仅 `graph-tests/`（连字符）。
-- 旧根目录 `graph_tests/` **已删除**。hang 探针 toys/npu_suite 已迁入 `graph-tests/frozen/frozen-hang-rewrite-2026-09/`（否决路线：禁使用/禁参考）。纪要在 `docs/research/…收官…`。
+- 旧根目录 `graph_tests/` **已删除**。hang toys、`enc_related/`、EN13、GT-20260903 探针文档已迁入 `graph-tests/frozen/frozen-*`（否决路线：禁使用/禁参考）。纪要在 `docs/research/…收官…`。
 
 ## ★ 固定双版本 Encrypt / Encaps（2026-09-13 锁）
 

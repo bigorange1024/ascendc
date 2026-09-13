@@ -36,8 +36,7 @@
 | [`encrypt-rebuild-ops/`](encrypt-rebuild-ops/INDEX.md) | Encrypt（已收口） |
 | [`toys/`](toys/INDEX.md) | 握手玩具 |
 | [`bricks/`](bricks/INDEX.md) | 编解码积木 |
-| [`enc_related/`](enc_related/INDEX.md) | Encaps / Decaps 拼装 |
-| [`frozen/`](frozen/INDEX.md) | **否决路线/错误实现**（含 `frozen-hang-rewrite-2026-09` toys；禁使用/禁参考） |
+| [`frozen/`](frozen/INDEX.md) | **否决路线/错误实现**（含原 `enc_related`、EN13、GT-20260903、hang toys） |
 
 ## 禁令
 
@@ -47,7 +46,8 @@
 # graph-tests — 卡死排查 · 图谱驱动试验场
 
 > **Encrypt × cann-ntt（2026-09-08 起主线）**：[`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) · KB [`docs/notes/Encrypt-cann-ntt-kb.md`](../docs/notes/Encrypt-cann-ntt-kb.md) · DAG [`docs/rg-encrypt-cann-ntt.yaml`](../docs/rg-encrypt-cann-ntt.yaml) · [能力清单](../docs/notes/Encrypt-cann-ntt-capability-inventory.md) · [工作模式](../docs/notes/Encrypt-cann-ntt-workmode.md)  
-> **Encrypt hang 重写（旧线 · SIM 暂停）**：[`toys/`](toys/INDEX.md) · [`enc_related/`](enc_related/INDEX.md) · [`docs/notes/Encrypt-hang-rewrite-kb.md`](../docs/notes/Encrypt-hang-rewrite-kb.md) · [`docs/rg-encrypt-hang-rewrite.yaml`](../docs/rg-encrypt-hang-rewrite.yaml)  
+> **Encrypt hang 重写（已冻结）**：[`frozen/frozen-enc-related-hang-rewrite/`](frozen/frozen-enc-related-hang-rewrite/) · [`frozen/frozen-hang-rewrite-2026-09/`](frozen/frozen-hang-rewrite-2026-09/) · 纪要 [`docs/notes/Encrypt-hang-rewrite-kb.md`](../docs/notes/Encrypt-hang-rewrite-kb.md) · [`docs/rg-encrypt-hang-rewrite.yaml`](../docs/rg-encrypt-hang-rewrite.yaml)  
+ 
 > **旧 Encrypt/l18 图（只读参考）**：[`docs/rg-encrypt-l18.yaml`](../docs/rg-encrypt-l18.yaml) + 历史 GT-*  
 > **Decrypt fused**：**另立** [`decrypt/INDEX.md`](decrypt/INDEX.md) + [`docs/rg-decrypt-fused.yaml`](../docs/rg-decrypt-fused.yaml)  
 > **最后刷新**：2026-09-08
@@ -293,7 +293,7 @@ Skill 本体留在 `thirdparty/reasoning-graph-skill/`，**暂不**整包迁入 
 用户订正：**暂时不能上机（明天）**；toy 目的含 **SIM 多跑加压**，看会不会卡死。上机清单仍保留，不催拷。
 
 1. **GT-5..7 已绿**：同核多 launch + 两段 2-launch 在 SIM **均未挂**  
-2. **下一刀待定**：继续逼近生产 Encrypt 骨架，或明日上机 `NPU-TRIP-20260903-skel1.md`  
+2. **下一刀待定**：继续逼近生产 Encrypt 骨架，（旧 NPU-TRIP 已冻：`frozen/frozen-gt-20260903-probes/`）  
 3. 勿把 toy 未挂当成 Encrypt 消粘完成（`Q-ULT` 仍 open） 
 
 toy 绿了却解释不了 Encrypt 卡死 → 主控须收束假设，**禁止**当成最终成功。  
@@ -305,14 +305,7 @@ toy 绿了却解释不了 Encrypt 卡死 → 主控须收束假设，**禁止**�
 | 路径 | 说明 |
 |------|------|
 | `INDEX.md` | 本文件（任务总说明；随目标/图谱治理刷新） |
-| `GT-20260903-1.md` | 第一刀：NTT flag 1/3 SIM — **PASS** |
-| `GT-20260903-2.md` | 第二刀：GATE+INTT（跳过同核 NTT）— **PASS** |
-| `GT-20260903-3.md` | 第三刀：同核 NTT→GATE→INTT + TRACE — **PASS**（AIV0 可见；AIC 标量假空） |
-| `GT-20260903-4.md` | 第四刀：TRACE DataCopy — **PASS**（AIV0+AIC 可见） |
-| `GT-20260903-5.md` | 第五刀：同进程 16×launch — **PASS**（未挂） |
-| `GT-20260903-6.md` | 第六刀：32× + 3 进程 — **PASS**（未挂） |
-| `GT-20260903-7.md` | 第七刀：两段 Host launch — **PASS**（未挂） |
-| `NPU-TRIP-20260903-skel1.md` | 偶发上机清单（skel1；推迟到有卡） |
+| [`frozen/frozen-gt-20260903-probes/`](frozen/frozen-gt-20260903-probes/) | **FROZEN**：原 `GT-20260903-1…7` + `NPU-TRIP-20260903-skel1`（早期探针文档包） |
 | [`decrypt/`](decrypt/INDEX.md) | **Decrypt fused** 独立试验场（SoftSync toy 等） |
 | [`NPU-TRIP-20260904-decrypt.md`](decrypt/NPU-TRIP-20260904-decrypt.md) | 明日上机：Decrypt toy + stable TRACE |
 | `<case>/` | 后续单点试验 |
