@@ -7,7 +7,7 @@
 
 | 项 | 内容 |
 |----|------|
-| 参数 | ML-KEM-1024（k=4,η1=η2=2,du=11,dv=5） |
+| 参数 | ML-KEM-1024（k=4,du=11,dv=5） |
 | 形态 | `KERNEL_TYPE_AIV_ONLY`，blockDim=1，**单 launch** |
 | 禁令 | 无 Cube / CrossCore / SoftSync |
 | I/O | in: `dk_kem\|c`+LUT；out: `K[32]` |
@@ -16,14 +16,15 @@
 
 ## 2. 验收
 
-| 模式 | exit | max diff | tick / wall |
-|------|------|----------|-------------|
-| CPU | 0 | **K max=0** | wall≈4.888s |
-| SIM | 0 | **K max=0** | **Total tick = 2511344**；wall≈519.2s |
-
 ```bash
 bash run.sh -r cpu -v Ascend910B4
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```
 
-日志：`/opt/cursor/artifacts/ad-p-cpu.log` · `/opt/cursor/artifacts/ad-p-sim.log`
+| 模式 | exit | max diff | tick / wall |
+|------|------|----------|-------------|
+| CPU | 0 | **K max=0** | wall≈4.888s |
+| SIM | 0 | **K max=0** | **Total tick = 2511344**；wall≈519.190s |
+
+日志：`/opt/cursor/artifacts/ad-p-{cpu,sim}.log`  
+摘要：`/opt/cursor/artifacts/kg-dec-1launch-overnight/ad-p-{cpu,sim}.log`
