@@ -48,7 +48,8 @@
 
 | 项 | 结果 |
 |----|------|
-| SIM | AE-E / AE-P 全 AscendC：c(/K)≡liboqs max=0；tick≈1.89M / 1.98M |
+| SIM Encrypt/Encaps | AE-E / AE-P：c(/K)≡liboqs max=0；tick≈1.89M / 1.98M |
+| SIM KeyGen/Decrypt/Decaps（2026-09-13 夜） | AK-G/AK-K/AD-D/AD-P 全 ≡liboqs max=0；tick≈1.28M / 1.36M / 0.46M / 2.51M |
 | NPU | **未上**（另授权） |
 
 入口：[`aiv-kem-vector-sim/INDEX.md`](graph-tests/aiv-kem-vector-sim/INDEX.md) · KB [`Encrypt-aiv-vector-kb.md`](docs/notes/Encrypt-aiv-vector-kb.md)
@@ -66,17 +67,27 @@
 
 ---
 
-## ★ 当前状态（非阻塞）
+## ★ 过夜战役 · KeyGen / Decrypt / Decaps 双路线 1-launch（2026-09-13）
 
-- EN16/EP07 死代码/过时注释已清；命名统一为 FIPS `r`。
-- 1launch 融核 msprof **无法**拆 NTT vs SHA3；旁证 2launch：`enc_prep_l1`≈306.5 µs vs `enc_compute_l2`≈233.9 µs → NTT:SHAKE ≈ 1:1.31。
-- Encaps−Encrypt ≈ **33 µs** ≈ 设备 FO(+Decode) 增量。
+战役书：[`CAMPAIGN-kg-dec-1launch-overnight.md`](graph-tests/CAMPAIGN-kg-dec-1launch-overnight.md)  
+证据板：`/opt/cursor/artifacts/kg-dec-1launch-overnight/BOARD.md`  
+**本夜禁 NPU**（仅 cpu + `SIM_DIRECT=1`）。
+
+| 算子 | cann-ntt | aiv-ntt |
+|------|----------|---------|
+| Alg.13 PKE KeyGen | `KG16` **PASS** tick=1053934 | `AK-G` **PASS** tick=1276042 |
+| Alg.19 KEM KeyGen | `KK07` **PASS** tick=1222309 | `AK-K` **PASS** tick=1358318 |
+| Alg.15 Decrypt | `DN16` **PASS** tick=624698 | `AD-D` **PASS** tick=456623 |
+| Alg.21 Decaps | `DP07` **PASS** tick=1746262 | `AD-P` cpu **PASS** / SIM 收口中 |
+
+硬门槛：Host launch=1；禁 SoftSync / Host mid-sync；FIPS I/O 命名；liboqs max=0。
 
 ### 可选下一刀（需授权）
 
-1. AIV 线 NPU×30 / lean msprof。  
-2. 独立 brick msprof 细拆 NTT vs SHA3。  
-3. Decrypt 并入同一 launch 口径表。
+1. AD-P SIM 收口完成后：整矩阵标 FIXED；旧 `kg_related`/`dec_related` → `history/`。  
+2. 双路线 NPU×30 / lean msprof（用户开服务器后再做）。  
+3. Decaps 拒绝路径向量。  
+4. 独立 brick msprof 细拆 NTT vs SHA3。
 
 ---
 

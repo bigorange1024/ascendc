@@ -40,4 +40,15 @@ ML-KEM-1024：`k=4,n=256,q=3329,η1=η2=2,du=11,dv=5`；`ek_pke=1568,dk_pke=1536
 
 ## 进度板
 
-见本文件下方各 STATUS；总览更新 `graph-tests/INDEX.md`。
+| 刀 | 目录 | CPU | SIM | 备注 |
+|----|------|-----|-----|------|
+| KG16 | `kg_cann_ntt/KG16-pke-keygen-1launch/` | **PASS** max=0 | **PASS** tick=1053934 | Alg.13；launch=1 |
+| KK07 | `kg_cann_ntt/KK07-kem-keygen-1launch/` | **PASS** max=0 | **PASS** tick=1222309 | Alg.19；launch=1 |
+| DN16 | `dec_cann_ntt/DN16-decrypt-1launch/` | **PASS** max=0 | **PASS** tick=624698 · wall≈95s | Alg.15；launch=1 |
+| DP07 | `dec_cann_ntt/DP07-decaps-1launch/` | **PASS** max=0 | **PASS** tick=1746262 · wall≈417s | Alg.21；设备 FO；launch=1 |
+| AK-G | `aiv-kem-vector-sim/AK-G-pke-keygen/` | **PASS** max=0 | **PASS** tick=1276042 | Alg.13 |
+| AK-K | `aiv-kem-vector-sim/AK-K-kem-keygen/` | **PASS** max=0 | **PASS** tick=1358318 | Alg.19 |
+| AD-D | `aiv-kem-vector-sim/AD-D-decrypt/` | **PASS** max=0 | **PASS** tick=456623 | Alg.15 |
+| AD-P | `aiv-kem-vector-sim/AD-P-decaps/` | **PASS** max=0 | **PASS** tick=2511344 | Alg.21 |
+
+总览：`graph-tests/INDEX.md` · `aiv-kem-vector-sim/INDEX.md`。

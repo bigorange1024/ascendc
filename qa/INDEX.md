@@ -10,6 +10,14 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-13 — [KeyGen/Decrypt/Decaps 双路线 1-launch 过夜](2026-09/2026-09-13-kg-dec-dual-route-1launch-overnight.md)
+
+关键字：**KG16** · **KK07** · **DN16** · **DP07** · **AK-G/AK-K/AD-D/AD-P** · cann-ntt+aiv-ntt · launch=1 · 反卡死 · 仅 cpu/SIM
+
+### 2026-09-13 — [dec_cann_ntt DN16/DP07 1-launch SIM](2026-09/2026-09-13-dec_cann_ntt-DN16-DP07-1launch.md)
+
+关键字：**DN16** · **DP07** · Decrypt/Decaps cann-ntt · launch=1 · 设备 FO · liboqs max=0 · 仅 cpu/SIM
+
 ### 2026-09-12 — [单 AIV 全向量 Encrypt/Encaps · SIM](2026-09/2026-09-12-单AIV全向量-Encrypt-Encaps-SIM.md)
 
 关键字：**DEVICE_FULL** · 单 AIV 单 launch · SampleNTT+ByteDecode 设备化 · liboqs max=0 · NPU 防挂死×30 · **少 launch 收口**：AIV=1 / cann-ntt=2（EN15/EP06 cpu+SIM PASS）· **禁傻等**（CANNLab §5.1）

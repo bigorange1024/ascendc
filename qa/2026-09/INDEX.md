@@ -2,6 +2,8 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-13 | [KeyGen/Decrypt/Decaps 双路线 1-launch 过夜](2026-09-13-kg-dec-dual-route-1launch-overnight.md) |
+| 2026-09-13 | [dec_cann_ntt DN16/DP07 1-launch SIM](2026-09-13-dec_cann_ntt-DN16-DP07-1launch.md) |
 | 2026-09-12 | [单 AIV 全向量 Encrypt/Encaps · SIM](2026-09-12-单AIV全向量-Encrypt-Encaps-SIM.md)（NPU 防挂死×30；**少 launch 收口** AIV=1 / cann-ntt=2 EN15+EP06；禁傻等） |
 | 2026-09-12 | [单 AIV ML-KEM NTT 抽取与 SIM 对比](2026-09-12-单AIV-MLKEM-NTT抽取与SIM对比.md) |
 | 2026-09-11 | [Encrypt+Encaps × cann-ntt · SIM-only 强完成（EN14→EP05）](2026-09-11-Encrypt-Encaps-cann-ntt-SIM战役计划.md) |

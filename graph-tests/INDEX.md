@@ -28,10 +28,10 @@
 
 | 算子 | cann-ntt | aiv-ntt |
 |------|----------|---------|
-| PKE KeyGen | [`kg_cann_ntt/KG16-…`](kg_cann_ntt/) | [`aiv-kem-vector-sim/AK-G-…`](aiv-kem-vector-sim/) |
-| KEM KeyGen | [`kg_cann_ntt/KK07-…`](kg_cann_ntt/) | [`aiv-kem-vector-sim/AK-K-…`](aiv-kem-vector-sim/) |
-| Decrypt | [`dec_cann_ntt/DN16-…`](dec_cann_ntt/DN16-decrypt-1launch/) | [`aiv-kem-vector-sim/AD-D-…`](aiv-kem-vector-sim/) |
-| Decaps | [`dec_cann_ntt/DP07-…`](dec_cann_ntt/) | [`aiv-kem-vector-sim/AD-P-…`](aiv-kem-vector-sim/) |
+| PKE KeyGen | [`KG16`](kg_cann_ntt/KG16-pke-keygen-1launch/) **PASS** | [`AK-G`](aiv-kem-vector-sim/AK-G-pke-keygen/) **PASS** |
+| KEM KeyGen | [`KK07`](kg_cann_ntt/KK07-kem-keygen-1launch/) **PASS** | [`AK-K`](aiv-kem-vector-sim/AK-K-kem-keygen/) **PASS** |
+| Decrypt | [`DN16`](dec_cann_ntt/DN16-decrypt-1launch/) **PASS** | [`AD-D`](aiv-kem-vector-sim/AD-D-decrypt/) **PASS** |
+| Decaps | [`DP07`](dec_cann_ntt/DP07-decaps-1launch/) **PASS** | [`AD-P`](aiv-kem-vector-sim/AD-P-decaps/) **PASS** |
 
 判据：某功能双路线 1-launch **固定后**，对应旧 REFERENCE 树再迁 [`history/`](history/INDEX.md)。
 
@@ -41,7 +41,7 @@
 |------|------|------|
 | [`enc_cann_ntt/EN16-encrypt-1launch`](enc_cann_ntt/EN16-encrypt-1launch/) · [`EP07-encaps-1launch`](enc_cann_ntt/EP07-encaps-1launch/) | **FIXED** | cann-ntt Encrypt/Encaps 1-launch 交付 |
 | [`aiv-kem-vector-sim/AE-E-encrypt`](aiv-kem-vector-sim/AE-E-encrypt/) · [`AE-P-encaps`](aiv-kem-vector-sim/AE-P-encaps/) | **FIXED** | AIV NTT Encrypt/Encaps 1-launch 交付 |
-| [`kg_cann_ntt/`](kg_cann_ntt/INDEX.md) · [`dec_cann_ntt/`](dec_cann_ntt/INDEX.md) | **WIP 新交付** | KeyGen/Decrypt/Decaps cann-ntt 1-launch 过夜战役 |
+| [`kg_cann_ntt/`](kg_cann_ntt/INDEX.md) · [`dec_cann_ntt/`](dec_cann_ntt/INDEX.md) | **进行中**（DN16/DP07 **PASS**） | KeyGen/Decrypt/Decaps cann-ntt 1-launch 过夜战役 |
 | [`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) | **FIXED**（文档） | cann-ntt 1-launch 战役 PLAN/KB |
 | [`aiv_ntt/`](aiv-kem-vector-sim/aiv_ntt/INDEX.md) | **FIXED**（积木） | 单 AIV ML-KEM NTT（AV01；AE 线地基） |
 | [`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) 内 EN01–EN15 / EP01–EP06 等 | **REFERENCE_BASELINE** | cann-ntt 积木与 2-launch 对照；非当前 Encrypt/Encaps 终点 |
