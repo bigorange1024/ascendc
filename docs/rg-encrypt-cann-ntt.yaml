@@ -1,6 +1,6 @@
 version: 1
 title: Encrypt × cann-ntt Host编排 · 推理图谱
-updated: '2026-09-09'
+updated: '2026-09-13'
 config:
   required_fields:
   - domain
@@ -23,8 +23,8 @@ config:
   require_repro_for_provenance:
   - measurement
 review:
-  last_reviewed: '2026-09-09'
-  note: 迁入reasoning-graph-skill骨架；Q-ULT由I-HOST-ORCH-NPU-NOHANG回答；正确性与旧l18对照仍open
+  last_reviewed: '2026-09-13'
+  note: 固定交付EN16/EP07；NPU×30+lean E2E已证；Q-CORRECTNESS-FULL由1launch liboqs回答；并列AIV AE-E/AE-P
 nodes:
 - id: F-USER-ROUTE-LOCK
   domain: foundation
@@ -449,7 +449,9 @@ nodes:
   statement: 该Host编排路径是否达到与权威实现（liboqs/KAT）逐字节一致的全Encrypt正确性？
   deps:
   - I-HOST-ORCH-NPU-NOHANG
-  status: open
+  - F-EN16-1LAUNCH-SIM-LIBOQS
+  status: answered
+  answered_by: I-CORRECTNESS-1LAUNCH-ANSWERED
 - id: Q-OLD-L18-STILL-HANG
   domain: goals
   kind: question
@@ -458,7 +460,87 @@ nodes:
   - I-HOST-ORCH-NPU-NOHANG
   - F-INHERIT-HANG-BANS
   status: open
+- id: F-EN16-1LAUNCH-SIM-LIBOQS
+  domain: experiments
+  kind: fact
+  statement: EN16-encrypt-1launch Host launch=1；cpu+SIM下c≡liboqs max=0；SIM tick≈985821
+  deps:
+  - I-HOST-ORCH-NPU-NOHANG
+  status: verified
+  basis: experiment
+  provenance: measurement
+  repro: cd graph-tests/enc_cann_ntt/EN16-encrypt-1launch && bash run.sh -r cpu && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+  evidence: graph-tests/encrypt-encaps-1launch-sim/CLOSEOUT.md; graph-tests/encrypt-encaps-1launch-sim/tasks/EE1-E1-encrypt-fuse/FEEDBACK.md
+- id: F-EP07-1LAUNCH-SIM-LIBOQS
+  domain: experiments
+  kind: fact
+  statement: EP07-encaps-1launch Host launch=1；设备FO+Decode+Encrypt；cpu+SIM下c与K≡liboqs max=0；SIM tick≈985822
+  deps:
+  - F-EN16-1LAUNCH-SIM-LIBOQS
+  status: verified
+  basis: experiment
+  provenance: measurement
+  repro: cd graph-tests/enc_cann_ntt/EP07-encaps-1launch && bash run.sh -r cpu && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+  evidence: graph-tests/encrypt-encaps-1launch-sim/CLOSEOUT.md; graph-tests/encrypt-encaps-1launch-sim/tasks/EE1-P1-encaps-fuse/FEEDBACK.md
+- id: F-EN16-NPU30-NOHANG
+  domain: evidence
+  kind: fact
+  statement: Encrypt_cann_ntt_1launch（EN16）NPU×30 pass=30 hang=0 fail=0；lean E2E_COMPUTE_US=573.752
+  deps:
+  - F-EN16-1LAUNCH-SIM-LIBOQS
+  status: verified
+  basis: experiment
+  provenance: measurement
+  repro: CANNLab 910B3；build_once + SKIP_BUILD×30 + nested lean msprof；见报告 SUMMARY
+  evidence: /opt/cursor/artifacts/1launch_npu_report_20260914/SUMMARY.md
+- id: F-EP07-NPU30-NOHANG
+  domain: evidence
+  kind: fact
+  statement: Encaps_cann_ntt_1launch（EP07）NPU×30 pass=30 hang=0 fail=0；lean E2E_COMPUTE_US=606.332
+  deps:
+  - F-EP07-1LAUNCH-SIM-LIBOQS
+  status: verified
+  basis: experiment
+  provenance: measurement
+  repro: CANNLab 910B3；build_once + SKIP_BUILD×30 + nested lean msprof
+  evidence: /opt/cursor/artifacts/1launch_npu_report_20260914/SUMMARY.md
+- id: I-CORRECTNESS-1LAUNCH-ANSWERED
+  domain: goals
+  kind: inference
+  statement: Q-CORRECTNESS-FULL 已由 EN16/EP07 1launch×liboqs（SIM）肯定回答；NPU×30 另证不挂
+  deps:
+  - F-EN16-1LAUNCH-SIM-LIBOQS
+  - F-EP07-1LAUNCH-SIM-LIBOQS
+  - F-EN16-NPU30-NOHANG
+  - F-EP07-NPU30-NOHANG
+  status: verified
+  derivation: deductive
+  basis: experiment
+  evidence: graph-tests/encrypt-encaps-1launch-sim/CLOSEOUT.md; /opt/cursor/artifacts/1launch_npu_report_20260914/SUMMARY.md
+- id: D-LOCK-CANN-NTT-1LAUNCH-DELIVERABLE
+  domain: architecture
+  kind: decision
+  statement: 固定cann-ntt Encrypt/Encaps交付形态为EN16/EP07（1 Host launch）；EN15/EP06降为历史对照；并列AIV线AE-E/AE-P
+  deps:
+  - F-EN16-1LAUNCH-SIM-LIBOQS
+  - F-EP07-1LAUNCH-SIM-LIBOQS
+  - F-EN16-NPU30-NOHANG
+  - F-EP07-NPU30-NOHANG
+  status: active
+  by: human
+  evidence: AGENT_HANDOFF.md; docs/notes/Encrypt-cann-ntt-kb.md
+- id: D-IO-FIPS-R-NAMING
+  domain: architecture
+  kind: decision
+  statement: 生产I/O随机性命名统一为FIPS 203的r；禁生产路径写coins；中间态不得作Host case输入
+  deps:
+  - D-LOCK-CANN-NTT-1LAUNCH-DELIVERABLE
+  status: active
+  by: human
+  evidence: AGENT_HANDOFF.md; graph-tests/encrypt-encaps-1launch-sim/KB.md
 changelog:
+- date: '2026-09-13'
+  change: 固定EN16/EP07交付；登记SIM+liboqs与NPU×30/lean E2E；闭合Q-CORRECTNESS-FULL；加D-LOCK与D-IO-FIPS-R-NAMING。
 - date: '2026-09-09'
   change: rg_audit软警告收口：原子化statement、补STATUS/artifact evidence、Q-ULT answered_by=I-HOST-ORCH-NPU-NOHANG。
 - date: '2026-09-09'

@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
-**日期**：2026-09-12  
-**分支**：`cursor/kem-2launch-sticky-1534`（已合入 cannbot-skills / cann-ntt-refactor / launch-reduce 等）
+**日期**：2026-09-13  
+**分支**：`cursor/kem-2launch-sticky-1534`
 
 ---
 
@@ -12,77 +12,87 @@
 
 ---
 
+## ★ 固定双版本 Encrypt / Encaps（2026-09-13 锁）
 
-## ★ 当前 P0（2026-09-12 夜已收口）：Encrypt/Encaps **少 Host launch · SIM 全实验**
+两条产品线**并列固定**，互不抄核、互为对照：
 
-**战役**：[`graph-tests/encrypt-encaps-low-launch/`](graph-tests/encrypt-encaps-low-launch/INDEX.md) · **QUEUE 全 DONE**
+| 版本线 | Encrypt | Encaps | 根目录 | Host launch | 形态 |
+|--------|---------|--------|--------|-------------|------|
+| **cann-ntt** | `EN16-encrypt-1launch` | `EP07-encaps-1launch` | `graph-tests/enc_cann_ntt/` | **1** | MIX/Cube；设备 Decode(+FO)→Prep→SyncAll→L2 |
+| **AIV NTT** | `AE-E-encrypt` | `AE-P-encaps` | `graph-tests/aiv-kem-vector-sim/` | **1** | 单 AIV 全 AscendC；禁 Cube/CrossCore |
 
-| 锁定 | 结果 |
-|------|------|
-| AIV NTT Encrypt/Encaps **Host launch=1** | AE-E / AE-P：**cpu+SIM PASS**；c(/K)≡liboqs max=0 |
-| cann-ntt Encrypt/Encaps **Host launch=2** | **EN15** / **EP06** 新建融合用例：**cpu+SIM PASS**；否决 EN13/EP04 的 8-launch 交付形态 |
-| 运行态 | 仅 cpu + `SIM_DIRECT=1` sim；**未上 NPU** |
+### 共同硬约束
 
-证据：`/opt/cursor/artifacts/low-launch-sim/SUMMARY.txt`。
+- **全部密码学在 AscendC/NPU**；Host = I/O + ACL launch + 权威对拍。
+- **I/O**：Encrypt `ek_pke|m|r`+LUT → `c`；Encaps `ek_kem|m`+LUT → `c|K`。禁 Host 写中间态当 case 输入。
+- **命名**：FIPS 203 — 随机性为 **`r`**（禁生产路径写 `coins`）。
+- 禁 GATE 4/8、SoftSync、flag 5/7；`SyncAll` 仅在 CrossCore Wait 环外。
 
-**下一刀（待你醒）**：是否授权 commit/push；是否开 NPU sticky/perf；是否要把 Decrypt 线并进同一 launch 口径表。
+### cann-ntt 证据（已锁）
 
-**旁证（已做）**：NPU 防挂死 ×30 两线均不挂；profiling 已拉回本地——**快不等于形态正确**；本战役已按 launch 口径收口。
-
-
-## ★ 旁路 P0（旧）（用户休息 · SIM-only）
-
-**战役**：Encrypt + Encaps × **cann-ntt** · **只跑 SIM**  
-**入口**：[`graph-tests/enc-encaps-cann-ntt-sim/INDEX.md`](graph-tests/enc-encaps-cann-ntt-sim/INDEX.md)  
-**计划**：[`PLAN.md`](graph-tests/enc-encaps-cann-ntt-sim/PLAN.md) · **队列**：[`QUEUE.md`](graph-tests/enc-encaps-cann-ntt-sim/QUEUE.md)  
-**图谱**：[`docs/rg-enc-encaps-cann-ntt-sim.yaml`](docs/rg-enc-encaps-cann-ntt-sim.yaml)（`rg_validate` OK）  
-**渲染**：`/opt/cursor/artifacts/rg-enc-encaps-cann-ntt-sim.html`
-
-| 步 | 状态 |
+| 项 | 结果 |
 |----|------|
-| W0a 计划+QUEUE+图谱 | **完成** |
-| W0b 复跑 EN09 cpu+SIM | **完成** |
-| EN13 Encrypt×liboqs SIM 交叉 | **PASS**（c max=0；SIM tick≈812698） |
-| EN14 sticky R=8 | **PASS**（每轮 c max=0；SIM tick≈6455278） |
-| EP01 Host 壳 / EP02 真调 Encrypt | **PASS** |
-| EP03 设备哈希 | **DEFERRED_HOST** |
-| EP04 Encaps×liboqs | **PASS**（c/K max=0；SIM tick≈812819） |
-| EP05 Encaps sticky R=16 | **PASS**（每轮 c/K max=0；SIM tick≈12897130） |
-| EN15/EP10 NPU | **BLOCKED_UNTIL_USER** |
+| SIM | EN16/EP07：`host_launch=1`，c(/K)≡liboqs max=0 |
+| NPU×30 | `Encrypt_cann_ntt_1launch` / `Encaps_cann_ntt_1launch`：**pass=30 hang=0 fail=0**（910B3） |
+| lean E2E | Encrypt **573.752 µs**；Encaps **606.332 µs**（Σ Task Duration） |
+| 报告 | `/opt/cursor/artifacts/1launch_npu_report_20260914/` |
 
-**SIM 战役强完成**。下一步仅在你授权后上 NPU。
+历史对照（**非**交付终点）：EN15/EP06 = Host launch=2。
 
-## ★ 旁路完成（2026-09-12）：单 AIV ML-KEM NTT 积木
+### AIV NTT 证据（已锁）
 
-**探针**：[`graph-tests/aiv_ntt/AV01-single-aiv-mlkem-ntt/`](graph-tests/aiv_ntt/AV01-single-aiv-mlkem-ntt/STATUS.md)  
-**结论**：`thirdparty/ntt` **支持**单 AIV 单 poly ML-KEM；已抽取；CPU+SIM 对拍 PASS；SIM tick **7871**。  
-**对照 EN01**：默认 4-poly Cube **11029**（摊销更优）；单 poly 对位 AV01 有竞争力。  
-**建议**：作 **AIV NTT 基础积木**；整段替换 Encrypt×cann-ntt **暂缓**（批处理仍靠 Cube）；重写需另开战役。  
-**对比日志**：`/opt/cursor/artifacts/aiv-ntt-sim-compare/`
+| 项 | 结果 |
+|----|------|
+| SIM | AE-E / AE-P 全 AscendC：c(/K)≡liboqs max=0；tick≈1.89M / 1.98M |
+| NPU | **未上**（另授权） |
 
+入口：[`aiv-kem-vector-sim/INDEX.md`](graph-tests/aiv-kem-vector-sim/INDEX.md) · KB [`Encrypt-aiv-vector-kb.md`](docs/notes/Encrypt-aiv-vector-kb.md)
 
+### 文档 / 图谱入口
 
-
-### 硬约束（本阶段）
-
-- **禁止 NPU / 禁止 keepalive 占卡**（用户休息，勿空转）。  
-- 一刀一目录；仅 `cpu` + `SIM_DIRECT=1 sim`；禁并行多路 SIM。  
-- NTT = 迁入 cann-ntt；禁抄 stable/frozen/ER 核。  
-- 无授权不 commit/push/开分支。
-
-**继承**：`enc_cann_ntt` EN01–EN12 不挂骨架已齐；本战役主攻 **正确性 + Encaps 形**。
+| 资产 | 路径 |
+|------|------|
+| cann-ntt KB | [`docs/notes/Encrypt-cann-ntt-kb.md`](docs/notes/Encrypt-cann-ntt-kb.md) |
+| AIV KB | [`docs/notes/Encrypt-aiv-vector-kb.md`](docs/notes/Encrypt-aiv-vector-kb.md) |
+| 1-launch 战役 KB | [`graph-tests/encrypt-encaps-1launch-sim/KB.md`](graph-tests/encrypt-encaps-1launch-sim/KB.md) |
+| cann-ntt DAG | [`docs/rg-encrypt-cann-ntt.yaml`](docs/rg-encrypt-cann-ntt.yaml) |
+| AIV DAG | [`docs/rg-encrypt-aiv-vector.yaml`](docs/rg-encrypt-aiv-vector.yaml) |
+| 试验场总览 | [`graph-tests/INDEX.md`](graph-tests/INDEX.md) |
 
 ---
 
-## ★ 错峰（勿与 SIM 战役抢板）
+## ★ 当前状态（非阻塞）
 
-**Decrypt scalar 优化**（NPU）：[`graph-tests/decrypt-scalar-opt/`](graph-tests/decrypt-scalar-opt/INDEX.md)  
-H2 已强成功；H3 等用户归后再上机。休息期间 **不要** SSH 占板。
+- EN16/EP07 死代码/过时注释已清；命名统一为 FIPS `r`。
+- 1launch 融核 msprof **无法**拆 NTT vs SHA3；旁证 2launch：`enc_prep_l1`≈306.5 µs vs `enc_compute_l2`≈233.9 µs → NTT:SHAKE ≈ 1:1.31。
+- Encaps−Encrypt ≈ **33 µs** ≈ 设备 FO(+Decode) 增量。
+
+### 可选下一刀（需授权）
+
+1. AIV 线 NPU×30 / lean msprof。  
+2. 独立 brick msprof 细拆 NTT vs SHA3。  
+3. Decrypt 并入同一 launch 口径表。
+
+---
+
+## ★ 旁路归档（勿当交付）
+
+| 战役 | 状态 |
+|------|------|
+| [`encrypt-encaps-low-launch/`](graph-tests/encrypt-encaps-low-launch/INDEX.md) | 历史：AIV=1；cann-ntt **当时**交付门槛=2（已被 EN16/EP07 超越） |
+| [`enc-encaps-cann-ntt-sim/`](graph-tests/enc-encaps-cann-ntt-sim/INDEX.md) | SIM 积木强完成（EN13–EP05） |
+| [`aiv_ntt/AV01`](graph-tests/aiv_ntt/AV01-single-aiv-mlkem-ntt/) | 单 AIV NTT 积木 PASS |
+
+---
+
+## ★ 错峰
+
+**Decrypt scalar 优化**（NPU）：[`decrypt-scalar-opt/`](graph-tests/decrypt-scalar-opt/INDEX.md) — 与 Encrypt 双版本错峰。
 
 ---
 
 ## ★ 非 P0
 
 - 再采核内指令 Timeline。  
-- 再压 Decrypt Host launch（已是 1）。  
-- Tag5T vs cann-ntt 全链 KeyGen 换积木（另战役）。
+- Tag5T vs cann-ntt 全链 KeyGen 换积木（另战役）。  
+- 旧 l18 胖 MIX 对照消粘（只读，禁抄核）。

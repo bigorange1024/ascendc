@@ -1,13 +1,12 @@
 # graph-tests — cannbot 重建试验场
 
 > **用途**：一刀一目录的积木拼装 / 同步探针；**不是** `examples/` 交付树。  
-> **当前主线（2026-09-13）**：  
-> 1. **cann-ntt Encrypt/Encaps 1 Host launch（SIM 强成功）** → [`encrypt-encaps-1launch-sim/`](encrypt-encaps-1launch-sim/INDEX.md)（EN16/EP07）  
-> 2. 少 launch 对照（AIV=1；cann-ntt 历史交付=2） → [`encrypt-encaps-low-launch/`](encrypt-encaps-low-launch/INDEX.md)  
-> 3. 单 AIV 全向量资产 → [`aiv-kem-vector-sim/`](aiv-kem-vector-sim/INDEX.md)  
-> 4. Decrypt scalar/握手优化 → [`decrypt-scalar-opt/`](decrypt-scalar-opt/INDEX.md)（NPU；错峰）  
-> **旁路**：cann-ntt SIM 积木 [`enc-encaps-cann-ntt-sim/`](enc-encaps-cann-ntt-sim/INDEX.md)  
-> **已收口**：Launch 压缩 QUEUE 1–8 · Encrypt/Encaps 对照 launch=2 · **1-launch SIM 强成功** · Decrypt/Decaps 门禁 · KeyGen×30
+> **固定双版本 Encrypt/Encaps（2026-09-13 锁）**：  
+> 1. **cann-ntt** → [`enc_cann_ntt/EN16-encrypt-1launch`](enc_cann_ntt/EN16-encrypt-1launch/) · [`EP07-encaps-1launch`](enc_cann_ntt/EP07-encaps-1launch/)（Host launch=1；SIM+NPU×30）  
+> 2. **AIV NTT** → [`aiv-kem-vector-sim/AE-E-encrypt`](aiv-kem-vector-sim/AE-E-encrypt/) · [`AE-P-encaps`](aiv-kem-vector-sim/AE-P-encaps/)（Host launch=1；SIM 全 AscendC）  
+> **战役文档**：[`encrypt-encaps-1launch-sim/`](encrypt-encaps-1launch-sim/INDEX.md)（cann-ntt 1-launch）· [`aiv-kem-vector-sim/`](aiv-kem-vector-sim/INDEX.md)  
+> **历史对照**：[`encrypt-encaps-low-launch/`](encrypt-encaps-low-launch/INDEX.md)（cann-ntt=2 旧门槛）· [`enc-encaps-cann-ntt-sim/`](enc-encaps-cann-ntt-sim/INDEX.md)  
+> **错峰**：Decrypt scalar → [`decrypt-scalar-opt/`](decrypt-scalar-opt/INDEX.md)
 
 ## 状态（2026-09-11）
 
@@ -23,9 +22,9 @@
 | 路径 | 含义 |
 |------|------|
 | [`aiv_ntt/`](aiv_ntt/INDEX.md) | **单 AIV ML-KEM NTT 积木**（AV01 PASS；SIM tick≈7871；对照 EN01） |
-| [`encrypt-encaps-1launch-sim/`](encrypt-encaps-1launch-sim/INDEX.md) | **PASS(SIM)** cann-ntt Encrypt/Encaps **Host launch=1**（EN16/EP07） |
-| [`encrypt-encaps-low-launch/`](encrypt-encaps-low-launch/INDEX.md) | 少 launch 对照战役（AIV=1；cann-ntt=2 已交付） |
-| [`aiv-kem-vector-sim/`](aiv-kem-vector-sim/INDEX.md) | **单 AIV·全 AscendC** Encrypt/Encaps SIM **PASS**（少 launch 优先资产） |
+| [`encrypt-encaps-1launch-sim/`](encrypt-encaps-1launch-sim/INDEX.md) | **固定·cann-ntt** 1-launch 战役（EN16/EP07；SIM+NPU×30） |
+| [`encrypt-encaps-low-launch/`](encrypt-encaps-low-launch/INDEX.md) | 历史对照（AIV=1；cann-ntt 当时门槛=2；已被 EN16/EP07 超越） |
+| [`aiv-kem-vector-sim/`](aiv-kem-vector-sim/INDEX.md) | **固定·AIV NTT** 单 AIV·全 AscendC Encrypt/Encaps（AE-E/AE-P；SIM） |
 | [`enc-encaps-cann-ntt-sim/`](enc-encaps-cann-ntt-sim/INDEX.md) | cann-ntt SIM 积木强完成；**非**少 launch 交付终点 |
 | [`decrypt-scalar-opt/`](decrypt-scalar-opt/INDEX.md) | Decrypt 融合核 scalar/握手优化（NPU；与上条错峰） |
 | [`launch-reduce-ops/`](launch-reduce-ops/INDEX.md) | 已收口：降 launch 全套 NPU 计划 |

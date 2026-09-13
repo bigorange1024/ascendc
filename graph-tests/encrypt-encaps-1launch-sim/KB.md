@@ -8,12 +8,14 @@
 
 | ID | 陈述 | 状态 |
 |----|------|------|
-| K1.1 | AIV Encrypt/Encaps 已在 SIM 以 **1 Host launch** 对拍 liboqs | **成立**（AE-E/AE-P） |
-| K1.2 | cann-ntt EN15/EP06 以 **2 Host launch** 对拍 liboqs | **成立** |
+| K1.1 | AIV Encrypt/Encaps 已在 SIM 以 **1 Host launch** 对拍 liboqs | **成立**（AE-E/AE-P；**固定·AIV 线**） |
+| K1.2 | cann-ntt EN15/EP06 以 **2 Host launch** 对拍 liboqs | **成立**（历史对照，非交付终点） |
 | K1.3 | EN15 L1→L2 **无**业务中途 H2D；wait≈调度气泡 | **成立**（msprof Task Wait） |
 | K1.4 | Decrypt RB-D09 已 **1 launch** 且 NPU×30 | **成立** |
-| K1.5 | 少 launch 战役把 cann-ntt=2 定为**交付门槛**，不是「物理不可再融」 | **成立**（low-launch INDEX） |
+| K1.5 | 少 launch 战役曾把 cann-ntt=2 定为交付门槛；**已被 EN16/EP07=1 超越** | **成立→升格**（2026-09-13） |
 | K1.6 | EN13 接线版 = **8** Host launch；已否决为交付形态 | **成立** |
+| K1.7 | **固定·cann-ntt**：Encrypt=`EN16`、Encaps=`EP07`（1 launch） | **成立** |
+| K1.8 | EN16/EP07 NPU×30 hang=0；lean E2E ≈573.8 / 606.3 µs | **成立**（`1launch_npu_report_20260914`） |
 
 ## K2 — 设计约束（继承）
 
@@ -44,8 +46,9 @@
 |----|------|
 | K4.1 | 写 MIX 前读 `ascendc-engineering-notes`：GM 可见性与 CrossCore；勿只靠 CPU 顺序 |
 | K4.2 | 有 `sync_audit` 则融核前后跑；无脚本则用 [SYNC_CHECKLIST](docs/SYNC_CHECKLIST.md) 人工审 |
-| K4.3 | 本战役实现落 `graph-tests/enc_cann_ntt/`，走 `run.sh -r cpu|sim`；**禁 NPU** |
+| K4.3 | 实现落 `graph-tests/enc_cann_ntt/`，走 `run.sh -r cpu|sim|npu`；交付锁在 EN16/EP07 | 本战役 |
 | K4.4 | 权威交叉 = 同 ISA liboqs；对拍失败先答假绿三问 | Rule / engineering-notes |
+| K4.5 | 随机性命名 FIPS **`r`**；禁生产路径 `coins` | 2026-09-13 命名统一 |
 
 ## K5 — 实验中填充
 
@@ -55,6 +58,8 @@
 | K5.2 | EP07 SIM launch=1 ∧ c/K max=0 | **成立**（tick≈985822；FEEDBACK EE1-P1） |
 | K5.3 | Phase0 多 TPipe 在 CPU MIX 上双 SetFlag SIGABRT；单 TPipe+TBuf 修复 | **成立**（EE1-E1 迭代） |
 | K5.4 | cann-ntt Encrypt+Encaps 均可在 SIM 以 1 Host launch 对拍 liboqs（强成功） | **成立**（2026-09-13） |
+| K5.5 | EN16/EP07 NPU×30 不挂；E2E_COMPUTE_US=573.752 / 606.332 | **成立**（2026-09-14 报告日） |
+| K5.6 | 双版本锁定：cann-ntt=EN16/EP07；AIV=AE-E/AE-P | **成立**（用户 2026-09-13） |
 
 ---
 

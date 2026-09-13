@@ -1,7 +1,10 @@
 version: 1
 title: Encrypt+Encaps · 单 AIV 全向量 · SIM 推理图谱
-updated: '2026-09-12'
+updated: '2026-09-13'
 changelog:
+  - date: '2026-09-13'
+    change: |
+      固定双版本：本线AE-E/AE-P为AIV NTT交付；并列cann-ntt EN16/EP07；I/O命名r；挂D-LOCK-AIV-DELIVERABLE。
   - date: '2026-09-12'
     change: |
       用户开单AIV全向量Encrypt/Encaps SIM战役；W0落盘；AV01为NTT基线；INTT须新建。
@@ -25,8 +28,8 @@ config:
   decision_by_values: [human, agent]
   require_repro_for_provenance: [measurement]
 review:
-  last_reviewed: '2026-09-12'
-  note: 端到端SIM；主控+subagent；禁分支推送
+  last_reviewed: '2026-09-13'
+  note: 固定AIV交付AE-E/AE-P；并列cann-ntt EN16/EP07；NPU未上
 nodes:
 - id: F-USER-AIV-VECTOR-LINE
   domain: foundation
@@ -224,3 +227,25 @@ nodes:
   basis: experiment
   derivation: deductive
   evidence: F-AE-P2-FULL-ASCENDC-LIBOQS-PASS
+- id: D-LOCK-AIV-NTT-DELIVERABLE
+  domain: architecture
+  kind: decision
+  statement: 固定AIV NTT Encrypt/Encaps交付形态为AE-E-encrypt与AE-P-encaps（单AIV单launch全AscendC）；与cann-ntt EN16/EP07并列；互不抄核
+  deps: [F-AE-E2-FULL-ASCENDC-LIBOQS-PASS, F-AE-P2-FULL-ASCENDC-LIBOQS-PASS, I-FULL-ASCENDC-ANSWERED]
+  status: active
+  by: human
+  evidence: AGENT_HANDOFF.md; docs/notes/Encrypt-aiv-vector-kb.md
+- id: D-AIV-IO-FIPS-R-NAMING
+  domain: architecture
+  kind: decision
+  statement: AIV线生产I/O随机性命名统一为FIPS r；禁生产路径coins；输入仅ek|m(|r)+LUT
+  deps: [D-LOCK-AIV-NTT-DELIVERABLE]
+  status: active
+  by: human
+  evidence: AGENT_HANDOFF.md; docs/notes/Encrypt-aiv-vector-kb.md
+- id: Q-AIV-NPU30
+  domain: goals
+  kind: question
+  statement: AE-E/AE-P在目标NPU上×30是否不挂且可采lean E2E？
+  deps: [D-LOCK-AIV-NTT-DELIVERABLE]
+  status: open

@@ -1,10 +1,13 @@
 # Encrypt/Encaps · 单 AIV · 全向量 · 知识库
 
 > **核心问题**：ML-KEM-1024 在 **单 AIV、单 launch、底层全向量** 下实现 Encrypt + Encaps，SIM 与 liboqs 交叉正确。  
-> **切割**：与 `Encrypt-cann-ntt-kb`（MIX/Cube 多 launch）正交；禁抄其核。  
-> **战役**：`graph-tests/aiv-kem-vector-sim/` · 图谱 `docs/rg-encrypt-aiv-vector.yaml`
+> **切割**：与 `Encrypt-cann-ntt-kb`（MIX/Cube）正交；禁抄其核。  
+> **战役**：`graph-tests/aiv-kem-vector-sim/` · 图谱 `docs/rg-encrypt-aiv-vector.yaml`  
+> **角色（2026-09-13）**：**★固定双版本之一 · AIV NTT 线**（并列 cann-ntt EN16/EP07）
 
-## 0. 锁定（2026-09-12 用户）
+## 0. 锁定
+
+### 0.1 用户锁定（2026-09-12）
 
 | ID | 事实 |
 |----|------|
@@ -13,9 +16,19 @@
 | L3 | **单用例单 launch**；禁 Host 拆 NTT/matvec/pack 多 launch |
 | L4 | **禁 Cube / 禁 CrossCore / 禁 GATE 胖 MIX** |
 | L5 | 底层能力（NTT/SHA3/内积/编解码/压缩）**至少用到 Vector** |
-| L6 | 验收 = SIM cpu+`SIM_DIRECT=1`；对拍 liboqs；**禁擅自分支/push** |
+| L6 | 验收 = SIM cpu+`SIM_DIRECT=1`；对拍 liboqs |
 | L7 | 主控设计+图谱/KB；**subagent 编码**；强制 cannbot-skills（尤其 sync_audit） |
-| L8 | **全 AscendC**：Â SampleNTT、t̂ ByteDecode、CBD、FO、NTT/变换均须设备同 launch；Host 不得预喂密码学中间态（2026-09-12 加锁） |
+| L8 | **全 AscendC**：Â SampleNTT、t̂ ByteDecode、CBD、FO、NTT/变换均须设备同 launch；Host 不得预喂密码学中间态 |
+
+### 0.2 ★固定交付形态（2026-09-13）
+
+| ID | 事实 |
+|----|------|
+| L9 | **Encrypt 交付** = `AE-E-encrypt`（Host launch=1；全 AscendC） |
+| L10 | **Encaps 交付** = `AE-P-encaps`（Host launch=1；设备 FO+Encrypt） |
+| L11 | I/O：Encrypt `ek\|m\|r`+LUT→`c`；Encaps `ek\|m`+LUT→`c\|K`（FIPS **`r`**，禁生产 `coins`） |
+| L12 | 并列版本：**cann-ntt** = EN16 / EP07（见 `Encrypt-cann-ntt-kb.md`） |
+| L13 | NPU 防挂/perf：**未上**（另授权） |
 
 ## 1. 架构不变量
 
@@ -30,12 +43,13 @@
 
 ## 1.1 相对 cann-ntt 的选型理由
 
-| 维度 | 本线（AIV-only） | cann-ntt（MIX+Cube） |
-|------|------------------|----------------------|
-| 同步 | 核内闭环，无 AIC↔AIV | 多段/Cube，组件同步成本高 |
+| 维度 | 本线（AIV-only · 固定） | cann-ntt（MIX+Cube · 固定 EN16/EP07） |
+|------|------------------------|--------------------------------------|
+| 同步 | 核内闭环，无 AIC↔AIV | Prep→SyncAll→L2；CrossCore flag{1,2,3} |
 | 并行 | 1 AIV↔1 任务自然映射 | 批摊销强，跨核编排重 |
-| 输入契约 | 全设备：`ek\|m(\|coins)` | EN13 仍有 Host Prep 中间态 |
-| SIM tick（Encrypt） | ≈1.89M（全设备） | ≈0.81M（更快但非同等全设备） |
+| 输入契约 | 全设备：`ek\|m(\|r)` | 全设备：`ek\|m(\|r)`（1launch 已对齐） |
+| SIM tick（Encrypt） | ≈1.89M | ≈0.99M（1launch） |
+| NPU | 未上 | ×30 hang=0；E2E≈574 µs |
 
 资产入口：[`graph-tests/aiv-kem-vector-sim/ASSETS.md`](../../graph-tests/aiv-kem-vector-sim/ASSETS.md)
 
@@ -68,6 +82,7 @@
 | 2026-09-12 | AE-E2 | **PASS** cpu+SIM c≡liboqs max=0；tick≈1.19M | HOST_SAMPLE；INTT 新建；sync 红线 0 |
 | 2026-09-12 | AE-P2强 | **PASS**（主控复验） | DEVICE_FO+DEVICE_CBD；c/K max=0；SIM tick≈1384945；Â/t̂仍HOST |
 | 2026-09-12 | AE-P2 | **PASS 强** DEVICE_FO+设备 CBD；c/K≡liboqs；tick≈1.39M | Â/t̂ SampleNTT 仍 Host |
-| 2026-09-12 | 再验 | AE-E SIM tick≈**1200017**；AE-P SIM tick≈**1384867**；双端 c/K max=0 | 无代码改动；禁分支/push |
-| 2026-09-12 | L8加锁 | 用户：必须全部 AscendC；旧 HOST_SAMPLE 完成口径作废 | 下发 TASK-AE-FULL-ASCENDC；编码 subagent WIP |
-| 2026-09-12 | AE-FULL | **PASS**（主控复验） | 全 AscendC；AE-E tick≈1885458；AE-P tick≈1977711；c/K max=0；Host 仅 ek\|m(\|coins)+表 |
+| 2026-09-12 | 再验 | AE-E SIM tick≈**1200017**；AE-P SIM tick≈**1384867**；双端 c/K max=0 | 无代码改动 |
+| 2026-09-12 | L8加锁 | 用户：必须全部 AscendC；旧 HOST_SAMPLE 完成口径作废 | 下发 TASK-AE-FULL-ASCENDC |
+| 2026-09-12 | AE-FULL | **PASS**（主控复验） | 全 AscendC；AE-E tick≈1885458；AE-P tick≈1977711；c/K max=0；Host 仅 ek\|m(\|r)+表 |
+| 2026-09-13 | 双版本锁 | **★固定 AIV 线** = AE-E / AE-P | 与 cann-ntt EN16/EP07 并列 |

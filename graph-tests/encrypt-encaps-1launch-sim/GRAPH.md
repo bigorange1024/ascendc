@@ -104,10 +104,11 @@ flowchart TB
 
 ## 因果链（短）
 
-1. **为何现在是 2**：交付战役把 prep（hash/CBD）与 compute（Cube NTT）拆开，规避胖 MIX + 非法 GATE；并对齐工程 KB「短 CrossCore」默认。  
-2. **为何还可能 1**：L2 已同核多段+`SyncAll`；L1 本就 AIC 空转；D09 证明 Prep→SyncAll→Cube 可单 launch——但 Encrypt 前缀更重（OPENQ-2）。  
+1. **历史为何是 2**：交付战役曾把 prep 与 compute 拆开，规避胖 MIX + 非法 GATE。  
+2. **现已固定为 1**：H1 成立 — L1 AIV 前缀 + SyncAll + L2 单 MIX；EP07 设备 FO 同 launch。  
 3. **Encaps**：设备 FO+Decode+Encrypt 单 launch；Host 仅 `ek_kem|m` I/O。  
-4. **矛盾**：EKB 默认分 launch（R7）与 H1/D09 破例并存 → OPENQ-1；未 SIM 证伪/确认前 **不得**改写工程 KB 默认句。
+4. **双版本**：cann-ntt=EN16/EP07；AIV=AE-E/AE-P。  
+5. **OPENQ-1**：工程 KB 默认分 launch 句是否升格 — 仍 OPEN（交付已破例实证）。
 
 ## 风险 → 缓解（表）
 
@@ -119,17 +120,18 @@ flowchart TB
 | R4 核胖 | M6 预算；先 cpu 再 sim | timeout 124 / 无进展停损 |
 | R5 I/O 回潮 | M4；main 禁中间 .bin | launch 外又见 mid-H2D |
 | R6 审计假阳性 | M5 对照 EN15/D09 已知 SYNC-05 | 误改后回归红 |
-| R7 无证据破默认 | 仅 SIM 战役；成功后再议升格决策 | 把「试过」写成「新默认」 |
+| R7 无证据破默认 | 仅 SIM/NPU 战役；成功后再议升格决策 | 把「试过」写成「新默认」 |
 
 ## 证据挂载（随刀填写）
 
 | 节点 | 证据路径 | 结果 |
 |------|----------|------|
-| EN15 | low-launch / EN15 STATUS；C1 FEEDBACK | PASS launch=2 |
-| EP06 | C2 FEEDBACK | PASS launch=2 |
+| EN15 | low-launch / EN15 STATUS；C1 FEEDBACK | PASS launch=2（历史） |
+| EP06 | C2 FEEDBACK | PASS launch=2（历史） |
 | D09 | `dec_related/RB-D09-…/STATUS`；LR-DC-F2 | PASS_NPU×30 |
-| EN16 | `tasks/EE1-E1-encrypt-fuse/FEEDBACK.md` | **PASS** launch=1，c max=0 |
-| EP07 | `tasks/EE1-P1-encaps-fuse/FEEDBACK.md` | **PASS** launch=1，c/K max=0；tick≈985822 |
-| OPENQ-1 | 本 GRAPH + engineering-kb §2 | **OPEN**（SIM 破例已实证；升格工程 KB 默认句仍待主会话） |
-| OPENQ-2 | E3/P1 SIM 墙钟/tick | **缓解**：EN16≈182s/985821；EP07≈139s/985822；均远低于 1800s 预算 |
+| EN16 | EE1-E1 FEEDBACK + NPU report | **★固定** launch=1；SIM max=0；NPU×30 hang=0；E2E≈573.8 µs |
+| EP07 | EE1-P1 FEEDBACK + NPU report | **★固定** launch=1；SIM max=0；NPU×30 hang=0；E2E≈606.3 µs |
+| AIV1 | aiv-kem-vector-sim AE-E/AE-P | **★固定·并列** SIM 全 AscendC |
+| OPENQ-1 | 本 GRAPH + engineering-kb §2 | **OPEN**（交付破例已实证；升格默认句仍待） |
+| OPENQ-2 | E3/P1 SIM 墙钟/tick | **缓解**：EN16/EP07 均远低于预算 |
 | OPENQ-3 | EN16 sync_audit vs EN15 | **OPEN** |

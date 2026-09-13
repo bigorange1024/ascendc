@@ -1,9 +1,10 @@
-# Encrypt/Encaps cann-ntt **1 Host launch** · SIM 战役
+# Encrypt/Encaps cann-ntt **1 Host launch** · 固定交付战役
 
-> **状态**：ENCRYPT+ENCAPS **强成功** — EN16/EP07 均 1-launch SIM PASS（c/K≡liboqs）  
-> **范围**：cpu + SIM only；**禁 NPU**  
-> **起点**：`EN15-encrypt-2launch` / `EP06-encaps-2launch`（launch=2，已绿）  
-> **对照**：AIV `AE-E` / `AE-P`（launch=1，已绿）  
+> **状态（2026-09-13）**：**★固定 · cann-ntt 线** — EN16/EP07  
+> **SIM**：Host launch=1；c(/K)≡liboqs max=0  
+> **NPU×30**：pass=30 hang=0 fail=0；lean E2E Encrypt≈573.8 µs / Encaps≈606.3 µs  
+> **起点**：`EN15` / `EP06`（历史 launch=2）  
+> **并列版本**：AIV `AE-E` / `AE-P`（[`../aiv-kem-vector-sim/`](../aiv-kem-vector-sim/INDEX.md)）  
 > **范式**：Decrypt `RB-D09-decrypt-1launch`
 
 ## 文档
@@ -14,10 +15,11 @@
 | [QUEUE.md](QUEUE.md) | 执行队列（活页） |
 | [GRAPH.md](GRAPH.md) | 因果/依赖图谱（Mermaid）；风险→缓解；OPENQ |
 | [KB.md](KB.md) | 知识积累（Checklist / 失败模式 / D09 映射） |
+| [CLOSEOUT.md](CLOSEOUT.md) | 收官（含 NPU） |
 | [docs/SYNC_CHECKLIST.md](docs/SYNC_CHECKLIST.md) | sync_audit 红线与融核人工清单 |
-| [docs/EXPERIENCE_MAP.md](docs/EXPERIENCE_MAP.md) | 8→2→试1 经验时间线 |
+| [docs/EXPERIENCE_MAP.md](docs/EXPERIENCE_MAP.md) | 8→2→1 经验时间线 |
 | [docs/rg-encrypt-encaps-1launch.yaml](docs/rg-encrypt-encaps-1launch.yaml) | 机读图（与 GRAPH 同步） |
 
 ## 一句话
 
-**已证明（SIM）**：cann-ntt Encrypt/Encaps 均为 **1 Host launch** 全设备路径（Encaps 含 FO），对拍 liboqs max=0。详见 [CLOSEOUT.md](CLOSEOUT.md)。
+**已固定**：cann-ntt Encrypt=`EN16`、Encaps=`EP07`（1 Host launch，全设备，含 Encaps FO）；SIM+NPU×30。详见 [CLOSEOUT.md](CLOSEOUT.md)。

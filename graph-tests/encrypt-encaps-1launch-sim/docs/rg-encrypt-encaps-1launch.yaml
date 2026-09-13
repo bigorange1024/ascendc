@@ -3,7 +3,8 @@
 version: 2
 campaign: encrypt-encaps-1launch-sim
 updated: 2026-09-13
-scope: cpu+sim_only
+scope: cpu+sim+npu_deliverable_locked
+status: FIXED_DUAL_VERSION_CANN_NTT
 
 nodes:
   - id: AIV1

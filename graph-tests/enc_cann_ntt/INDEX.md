@@ -30,15 +30,16 @@ Encrypt **Host 多段编排 + 迁入 cann-ntt NTT** 试验场（ML-KEM-1024；�
 | EP03 | [EP03-TASK.md](EP03-TASK.md) → [`EP03-encaps-device-hash/`](EP03-encaps-device-hash/) | **DEFERRED_HOST** |
 | EP04 | [EP04-TASK.md](EP04-TASK.md) → [`EP04-encaps-liboqs-cross/`](EP04-encaps-liboqs-cross/) | **PASS**（c/K≡liboqs；SIM tick≈812819） |
 | EP05 | [EP05-TASK.md](EP05-TASK.md) → [`EP05-encaps-sticky-sim/`](EP05-encaps-sticky-sim/) | **PASS**（sticky R=16；每轮 c/K≡liboqs；SIM tick≈12897130） |
-| EN15 | — → [`EN15-encrypt-2launch/`](EN15-encrypt-2launch/) | **PASS**（Host launch=**2**；cpu+SIM；c≡liboqs max=0；tick≈898767） |
-| EP06 | — → [`EP06-encaps-2launch/`](EP06-encaps-2launch/) | **PASS**（Host launch=**2**；Host FO+Encrypt；c/K≡liboqs；tick≈898662） |
-| EN16 | — → [`EN16-encrypt-1launch/`](EN16-encrypt-1launch/) | **PASS**（Host launch=**1**；cpu+SIM；c≡liboqs；tick≈985821） |
-| EP07 | — → [`EP07-encaps-1launch/`](EP07-encaps-1launch/) | **PASS**（Host launch=**1**；设备 FO+Decode+Encrypt；c/K≡liboqs；tick≈985822） |
+| EN15 | — → [`EN15-encrypt-2launch/`](EN15-encrypt-2launch/) | **PASS**（历史对照 Host=**2**；cpu+SIM；c≡liboqs；tick≈898767） |
+| EP06 | — → [`EP06-encaps-2launch/`](EP06-encaps-2launch/) | **PASS**（历史对照 Host=**2**；Host FO+Encrypt；c/K≡liboqs） |
+| **EN16** | — → [`EN16-encrypt-1launch/`](EN16-encrypt-1launch/) | **★固定交付** Host=**1**；SIM c≡liboqs；**NPU×30 hang=0**；E2E≈573.8 µs |
+| **EP07** | — → [`EP07-encaps-1launch/`](EP07-encaps-1launch/) | **★固定交付** Host=**1**；设备 FO+Decode+Encrypt；SIM c/K≡liboqs；**NPU×30 hang=0**；E2E≈606.3 µs |
 
-**SIM 里程碑**：EN01–EN09 齐套；EN12 sticky；**EN13–EN14 Encrypt×liboqs**；**EP01–EP05 Encaps（EP03 后置）** — 战役 [`../enc-encaps-cann-ntt-sim/`](../enc-encaps-cann-ntt-sim/INDEX.md) **SIM 强完成**。  
-**少 launch（2026-09-12）**：[`../encrypt-encaps-low-launch/`](../encrypt-encaps-low-launch/INDEX.md) — **EN15/EP06** 否决 8-launch 交付形态，锁定 Host=2。  
-**1-launch 追试（2026-09-13）**：[`../encrypt-encaps-1launch-sim/`](../encrypt-encaps-1launch-sim/INDEX.md) — **EN16** Encrypt 1-launch SIM PASS；**EP07** Encaps 设备侧 1-launch。  
-**NPU**：EN10 + EN11 进程多轮 + EN12 sticky 均不挂（KB S10–S12；X39–X41）；旧编号 EN15/EP10 NPU 仍待用户授权（与本 EN15 2-launch SIM 刀不同）。  
+**★ 固定版本（2026-09-13）**：本线 Encrypt/Encaps 交付形态 = **EN16 / EP07**（1 Host launch）。与 AIV 线 AE-E/AE-P 并列，见根 [`AGENT_HANDOFF.md`](../../AGENT_HANDOFF.md)。  
+**SIM 里程碑**：EN01–EN09 齐套；EN12 sticky；EN13–EN14；EP01–EP05 — [`../enc-encaps-cann-ntt-sim/`](../enc-encaps-cann-ntt-sim/INDEX.md)。  
+**历史 2-launch**：EN15/EP06 — [`../encrypt-encaps-low-launch/`](../encrypt-encaps-low-launch/INDEX.md)（旧门槛，非终点）。  
+**1-launch 战役**：[`../encrypt-encaps-1launch-sim/`](../encrypt-encaps-1launch-sim/INDEX.md)。  
+**NPU**：积木 EN10–EN12 不挂；**EN16/EP07 1launch NPU×30 不挂**（报告 `/opt/cursor/artifacts/1launch_npu_report_20260914/`）。  
 
 **禁止**：抄 PKE/KEM 算子核；抄 `enc_related/ER0*` 核当模板；未跑任务书要求的 sync_audit 声称完成。  
 **旧 hang 线**：[`../enc_related/`](../enc_related/) 只读教训。
