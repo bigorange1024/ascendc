@@ -5,8 +5,12 @@
 # Usage（默认）：
 #   bash run.sh -r cpu -v Ascend910B4
 #   SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+#   # 编一次连跑 N 次（防卡死加压；勿每轮 cmake）：
+#   bash run.sh -r npu -v Ascend910B3
+#   SKIP_BUILD=1 RUN_ROUNDS=30 bash run.sh -r npu -v Ascend910B3
 #
 # 主门禁：不挂 + c/K vs liboqs Encaps max=0（verify 失败则本脚本非 0）。
+# SKIP_BUILD=1 复用二进制；RUN_ROUNDS=N 同二进制连跑；GEN_DATA_EACH_ROUND=1 每轮重刷输入。
 # KERNEL_COMPUTE_BUDGET_SEC：CPU 默认 600；SIM 默认 1800
 # 已锁：NTT_N=256 NTT_Q=3329 NTT_REF=kyber NTT_BENCH=4；K=4；du=11 dv=5
 CURRENT_DIR=$(
@@ -90,21 +94,29 @@ elif [ "${RUN_MODE}" = "npu" ]; then
 fi
 
 set -e
-rm -rf build out
-mkdir -p build
-cmake -B build \
-    -DRUN_MODE=${RUN_MODE} \
-    -DSOC_VERSION=${SOC_VERSION} \
-    -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
-    -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
-    -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
-cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
-cmake --install build
+# SKIP_BUILD=1：复用已有二进制（编一次连跑 N 次）
+# RUN_ROUNDS=N：同二进制连跑 N 轮（每轮可 GEN_DATA_EACH_ROUND=1 重刷输入）
+SKIP_BUILD="${SKIP_BUILD:-0}"
+RUN_ROUNDS="${RUN_ROUNDS:-1}"
+GEN_DATA_EACH_ROUND="${GEN_DATA_EACH_ROUND:-0}"
+BIN_NAME="ascendc_kernels_bbit"
 
-rm -f ascendc_kernels_bbit
-cp ./out/bin/ascendc_kernels_bbit ./
-rm -rf input output
-mkdir -p input output
+if [ "${SKIP_BUILD}" = "1" ] && [ -x "./${BIN_NAME}" ] && [ -x "./out/bin/${BIN_NAME}" ]; then
+    echo "[build] SKIP_BUILD=1 reuse ./${BIN_NAME}"
+else
+    rm -rf build out
+    mkdir -p build
+    cmake -B build \
+        -DRUN_MODE=${RUN_MODE} \
+        -DSOC_VERSION=${SOC_VERSION} \
+        -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+        -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
+        -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
+    cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
+    cmake --install build
+    rm -f "${BIN_NAME}"
+    cp "./out/bin/${BIN_NAME}" ./
+fi
 
 export NTT_N="${NTT_N:-256}"
 export NTT_BENCH="${NTT_BENCH:-4}"
@@ -113,7 +125,6 @@ export NTT_REF="${NTT_REF:-kyber}"
 export SEED_D="${SEED_D:-20260619}"
 export PREP_NONCE0="${PREP_NONCE0:-0}"
 export FIPS203_PRF_BACKEND=shake256
-python3 "${CURRENT_DIR}/scripts/gen_data.py"
 
 export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
 
@@ -127,23 +138,38 @@ if [ "${RUN_MODE}" = "sim" ]; then
 else
     export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
 fi
-bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" ./ascendc_kernels_bbit
-_rc=$?
-if [ "${RUN_MODE}" = "sim" ]; then
-    camodel_sim_collect_stray "${CURRENT_DIR}"
-fi
-if [ "${_rc}" -ne 0 ]; then
-    echo "[FAIL] kernel exit=${_rc} (${RUN_MODE}) — Encrypt hang or error" >&2
-    exit "${_rc}"
-fi
 
-set +e
-python3 "${CURRENT_DIR}/scripts/verify_result.py"
-_vr=$?
-set -e
-if [ "${_vr}" -ne 0 ]; then
-    echo "[FAIL] EP06 c/K vs liboqs Encaps 对拍未过（${RUN_MODE}）" >&2
-    exit "${_vr}"
-fi
-echo "[SUCCESS] EP06-encaps-2launch (${RUN_MODE}) exit=0 + c/K≡liboqs max=0"
+_pass=0
+for ((_r=1; _r<=RUN_ROUNDS; _r++)); do
+    echo "[round] ${_r}/${RUN_ROUNDS} SKIP_BUILD=${SKIP_BUILD}"
+    if [ "${_r}" -eq 1 ] || [ "${GEN_DATA_EACH_ROUND}" = "1" ]; then
+        rm -rf input output
+        mkdir -p input output
+        python3 "${CURRENT_DIR}/scripts/gen_data.py"
+    else
+        rm -rf output
+        mkdir -p output
+    fi
+    bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" "./${BIN_NAME}"
+    _rc=$?
+    if [ "${RUN_MODE}" = "sim" ]; then
+        camodel_sim_collect_stray "${CURRENT_DIR}"
+    fi
+    if [ "${_rc}" -ne 0 ]; then
+        echo "[FAIL] kernel exit=${_rc} (${RUN_MODE}) round=${_r}/${RUN_ROUNDS} — Encaps hang or error" >&2
+        exit "${_rc}"
+    fi
+    set +e
+    python3 "${CURRENT_DIR}/scripts/verify_result.py"
+    _vr=$?
+    set -e
+    if [ "${_vr}" -ne 0 ]; then
+        echo "[FAIL] EP06 c/K vs liboqs Encaps 对拍未过（${RUN_MODE}）round=${_r}/${RUN_ROUNDS}" >&2
+        exit "${_vr}"
+    fi
+    _pass=$((_pass + 1))
+    echo "[round] ${_r}/${RUN_ROUNDS} PASS"
+done
+
+echo "[SUCCESS] EP06-encaps-2launch (${RUN_MODE}) rounds=${_pass}/${RUN_ROUNDS} exit=0 + c/K≡liboqs max=0"
 exit 0
