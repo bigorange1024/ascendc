@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""KG16 verify：ek_pke/dk_pke ≡ liboqs_pke_ref（max abs diff = 0）。"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "output"
+
+
+def _cmp(got: Path, golden: Path, label: str) -> tuple[bool, int]:
+    if not got.is_file() or not golden.is_file():
+        print(f"[FAIL] missing {label}", file=sys.stderr)
+        return False, -1
+    a = np.fromfile(got, dtype=np.uint8)
+    b = np.fromfile(golden, dtype=np.uint8)
+    if a.shape != b.shape:
+        print(f"[FAIL] {label} shape {a.shape}!={b.shape}", file=sys.stderr)
+        return False, -1
+    mx = int(np.max(np.abs(a.astype(np.int16) - b.astype(np.int16)))) if a.size else -1
+    if mx != 0:
+        print(f"[FAIL] {label} max_abs={mx}", file=sys.stderr)
+        return False, mx
+    print(f"[OK] {label} max_abs=0 n={a.size}")
+    return True, 0
+
+
+def main() -> int:
+    backend = "unknown"
+    bp = OUT / "cross_backend.txt"
+    if bp.is_file() and bp.stat().st_size:
+        backend = bp.read_text(encoding="utf-8").strip().splitlines()[0]
+    ok_ek, mx_ek = _cmp(OUT / "ek_pke.bin", OUT / "golden_ek_pke.bin", "ek_pke")
+    ok_dk, mx_dk = _cmp(OUT / "dk_pke.bin", OUT / "golden_dk_pke.bin", "dk_pke")
+    mx = max(mx_ek, mx_dk)
+    if ok_ek and ok_dk:
+        print(f"[SUCCESS] KG16 ek/dk ≡ liboqs max=0 oracle={backend} host_launch=1")
+        return 0
+    print(f"[FAIL] KG16 maxdiff ek={mx_ek} dk={mx_dk} (combined={mx})", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+KG16-pke-keygen-1launch · Host 输入 + liboqs golden
+
+权威：liboqs_pke_ref KeyGen(d) → ek_pke[1568] / dk_pke[1536]
+设备输入仅：seed_d + M4_ntt + gammas + tiling（禁预喂 ρ/Â/ŝ/ê/t̂）
+"""
+from __future__ import annotations
+
+import os
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+_SCRIPT = Path(__file__).resolve().parent
+_CASE = _SCRIPT.parent
+_REPO = _CASE.parents[2]
+
+SE_SHARED = _REPO / "library" / "shared" / "fips203_se_sample"
+sys.path.insert(0, str(SE_SHARED))
+sys.path.insert(0, str(_SCRIPT))
+
+from golden_se_sampling import derand_bytes_from_seed  # noqa: E402
+import ntt_kyber  # noqa: E402
+
+K = 4
+SEED_D_DEFAULT = 20260619
+EK_LEN = 1568
+DK_LEN = 1536
+n = int(os.environ.get("NTT_N", "256"))
+bench = int(os.environ.get("NTT_BENCH", "4"))
+q = int(os.environ.get("NTT_Q", "3329"))
+ZETA = 17
+
+REF_BIN = _REPO / "scripts" / "liboqs_pke_ref"
+BUILD_REF = _REPO / "scripts" / "build_liboqs_pke_ref_mlkem1024.sh"
+
+
+def _require_liboqs_ref() -> Path:
+    if REF_BIN.is_file() and os.access(REF_BIN, os.X_OK):
+        return REF_BIN
+    if BUILD_REF.is_file():
+        print(f"[gen_data] building {REF_BIN.name} via {BUILD_REF.name} …")
+        subprocess.check_call(["bash", str(BUILD_REF)])
+        if REF_BIN.is_file() and os.access(REF_BIN, os.X_OK):
+            return REF_BIN
+    raise SystemExit(
+        "[BLOCKED] liboqs_pke_ref missing; "
+        "install thirdparty/liboqs then bash scripts/build_liboqs_pke_ref_mlkem1024.sh"
+    )
+
+
+def barrett_params(modulus: int):
+    b_k = 0
+    temp_q = int(modulus)
+    while temp_q > 0:
+        temp_q >>= 1
+        b_k += 1
+    b_mu = (1 << (2 * b_k)) // int(modulus)
+    return b_k, b_mu
+
+
+def pack_m4_from_dense(m: np.ndarray) -> np.ndarray:
+    m = m.astype(np.int32)
+    m0 = ((m >> 0) & 0x7F).astype(np.int8).reshape(-1)
+    m1 = ((m >> 7) & 0x7F).astype(np.int8).reshape(-1)
+    m2 = ((m >> 14) & 0x7F).astype(np.int8).reshape(-1)
+    m3 = ((m >> 21) & 0x7F).astype(np.int8).reshape(-1)
+    return np.concatenate((m0, m1, m2, m3), dtype=np.int8)
+
+
+def bitrev7(i: int) -> int:
+    r = 0
+    for b in range(7):
+        r = (r << 1) | ((i >> b) & 1)
+    return r
+
+
+def gen_gammas() -> np.ndarray:
+    out = np.zeros(n // 2, dtype=np.int32)
+    for i in range(n // 2):
+        out[i] = pow(ZETA, 2 * bitrev7(i) + 1, q)
+    return out
+
+
+def main() -> int:
+    seed_d = int(os.environ.get("SEED_D", str(SEED_D_DEFAULT)))
+    ref = _require_liboqs_ref()
+    d = derand_bytes_from_seed(seed_d, kyber_k=K)
+    hex_d = d.hex()
+
+    inp = _CASE / "input"
+    out = _CASE / "output"
+    inp.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
+
+    ek_path = out / "golden_ek_pke.bin"
+    dk_path = out / "golden_dk_pke.bin"
+    subprocess.check_call([str(ref), "keygen", str(ek_path), str(dk_path), hex_d])
+    if ek_path.stat().st_size != EK_LEN or dk_path.stat().st_size != DK_LEN:
+        raise SystemExit(
+            f"[FAIL] liboqs keygen size ek={ek_path.stat().st_size} dk={dk_path.stat().st_size}"
+        )
+
+    # cann-ntt M4（正向）+ gammas + tiling（与 EN16 同形）
+    ntt_kyber.M = ntt_kyber.kyber_ntt_matrix(n=n, q=q)
+    m4 = pack_m4_from_dense(ntt_kyber.M)
+    gammas = gen_gammas()
+    b_k, b_mu = barrett_params(q)
+    tiling = np.zeros(6, dtype=np.int32)
+    tiling[0] = n
+    tiling[1] = bench
+    tiling[2] = q
+    tiling[3] = b_k
+    tiling[4] = b_mu
+    tiling[5] = 0
+
+    (inp / "seed_d.bin").write_bytes(struct.pack("<I", seed_d))
+    m4.tofile(inp / "M4_ntt.bin")
+    gammas.tofile(inp / "gammas.bin")
+    tiling.tofile(inp / "tiling.bin")
+
+    # 禁止写入设备输入中间态（ρ/Â/ŝ/ê）；仅 golden 留 output/
+    (out / "cross_backend.txt").write_text(
+        f"liboqs_pke_ref:{ref}\nSEED_D={seed_d}\nhex_d={hex_d}\nhost_launch=1\n",
+        encoding="utf-8",
+    )
+    print(
+        f"[gen_data] SEED_D={seed_d} oracle=liboqs_pke_ref "
+        f"ek={EK_LEN} dk={DK_LEN} NTT_BENCH={bench} (no mid-state inputs)"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
