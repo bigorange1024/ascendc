@@ -1,0 +1,127 @@
+# rg · encrypt-encaps-1launch-sim（机读）
+
+version: 2
+campaign: encrypt-encaps-1launch-sim
+updated: 2026-09-13
+scope: cpu+sim_only
+
+nodes:
+  - id: AIV1
+    kind: asset
+    label: AIV Encrypt/Encaps Host launch=1 PASS
+  - id: EN13
+    kind: asset
+    label: EN13 8-launch wiring (rejected as delivery shape)
+  - id: EN15
+    kind: asset
+    label: cann-ntt Encrypt Host launch=2 PASS
+  - id: EP06
+    kind: asset
+    label: cann-ntt Encaps Host launch=2 PASS
+  - id: D09
+    kind: asset
+    label: Decrypt 1-launch PASS_NPU×30
+  - id: EKB
+    kind: policy
+    label: engineering-kb default split prep/MIX launches
+  - id: H1
+    kind: hypothesis
+    label: Fuse L1 AIV prefix + SyncAll + L2 into one Host launch
+  - id: H2
+    kind: hypothesis
+    label: Dual kernel same-stream without mid-sync (not success def)
+  - id: EN16
+    kind: work
+    label: EN16-encrypt-1launch
+  - id: EP07
+    kind: work
+    label: EP07-encaps-1launch
+  - id: GATE
+    kind: gate
+    label: launch==1 AND liboqs max=0 AND I/O rule AND no GATE4/8
+  - id: R1
+    kind: risk
+    label: SampleNTT-into-MIX historically deferred
+  - id: R2
+    kind: risk
+    label: UB/TPipe cross-phase lifetime
+  - id: R3
+    kind: risk
+    label: SyncAll inside Wait ring
+  - id: R4
+    kind: risk
+    label: Fat kernel SIM hang/timeout
+  - id: R5
+    kind: risk
+    label: Host mid A^T / intermediate .bin regression
+  - id: R6
+    kind: risk
+    label: sync_audit false positive drives bad edits
+  - id: R7
+    kind: risk
+    label: Elevating fuse to default without evidence
+  - id: M1
+    kind: mitigation
+    label: Independent new tree + D09 segment order
+  - id: M2
+    kind: mitigation
+    label: SyncAll only after Phase0 at top level
+  - id: M3
+    kind: mitigation
+    label: Flags only L2 {1,2,3}; ban SoftSync/GATE/5-7
+  - id: M4
+    kind: mitigation
+    label: Device index-as-A^T; I/O ek|m|r+LUT only
+  - id: M5
+    kind: mitigation
+    label: sync_audit before/after + human SYNC-03/05 review
+  - id: M6
+    kind: mitigation
+    label: cpu then SIM; 45min stop-loss; no NPU this campaign
+  - id: M7
+    kind: mitigation
+    label: AIV kernels contrast-only; do not copy into cann-ntt
+  - id: OPENQ1
+    kind: openq
+    label: EKB default split vs H1/D09 fuse exception boundary
+  - id: OPENQ2
+    kind: openq
+    label: Encrypt Phase0 heavier than D09 Prep — SIM cost OK?
+  - id: OPENQ3
+    kind: openq
+    label: L2 flag{1,2,3} vs D09 {1,3} — handshake surface growth?
+
+edges:
+  - { from: EN13, to: EN15, rel: superseded_by_low_launch }
+  - { from: EN15, to: H1, rel: baseline }
+  - { from: D09, to: H1, rel: paradigm }
+  - { from: AIV1, to: H1, rel: contrast }
+  - { from: EKB, to: H1, rel: defaults_against_unevidenced_fuse }
+  - { from: H1, to: EN16, rel: implements }
+  - { from: EN16, to: GATE, rel: must_satisfy }
+  - { from: EN16, to: EP07, rel: enables_if_pass }
+  - { from: EP06, to: EP07, rel: baseline }
+  - { from: EP07, to: GATE, rel: must_satisfy }
+  - { from: H2, to: EN15, rel: fallback_after_H1_falsified }
+  - { from: R1, to: H1, rel: threatens }
+  - { from: R2, to: EN16, rel: threatens }
+  - { from: R3, to: EN16, rel: threatens }
+  - { from: R4, to: EN16, rel: threatens }
+  - { from: R5, to: EN16, rel: threatens }
+  - { from: R6, to: EN16, rel: threatens }
+  - { from: R7, to: H1, rel: threatens }
+  - { from: M1, to: R1, rel: mitigates }
+  - { from: M1, to: R7, rel: mitigates }
+  - { from: M2, to: R1, rel: mitigates }
+  - { from: M2, to: R3, rel: mitigates }
+  - { from: M3, to: R3, rel: mitigates }
+  - { from: M4, to: R5, rel: mitigates }
+  - { from: M5, to: R6, rel: mitigates }
+  - { from: M6, to: R4, rel: mitigates }
+  - { from: M7, to: R1, rel: mitigates }
+  - { from: OPENQ1, to: H1, rel: questions }
+  - { from: OPENQ1, to: EKB, rel: questions }
+  - { from: OPENQ1, to: D09, rel: questions }
+  - { from: OPENQ2, to: R1, rel: questions }
+  - { from: OPENQ2, to: R4, rel: questions }
+  - { from: OPENQ3, to: M3, rel: questions }

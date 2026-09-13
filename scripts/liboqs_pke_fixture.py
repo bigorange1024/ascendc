@@ -7,9 +7,9 @@ liboqs_pke_fixture.py — 生成 liboqs PKE 黑盒向量（**仅** ml_kem_1024 /
 
 输出目录（默认 output/liboqs_pke_fixture/<SEED_D>/）：
   seed_d.bin   — uint32 LE（与 KeyGen 探针 input 一致）
-  d.bin        — derand 32B（FIPS coins / indcpa keygen 种子）
+  d.bin        — derand 32B（FIPS 203 KeyGen 随机性 d）
   m.bin        — 32B 明文（与 Encrypt gen_data 同规则：RNG seed_d+991）
-  coins.bin    — 32B Encrypt 随机性
+  r.bin        — 32B Encrypt 随机性 r（FIPS 203 Alg.14）
   ek_pke.bin   — liboqs 公钥 1568B
   dk_pke.bin   — liboqs 私钥 1536B
   c.bin        — liboqs 密文 1568B
@@ -38,7 +38,7 @@ EK_BYTES = 1568
 DK_BYTES = 1536
 CT_BYTES = 1568
 MSG_BYTES = 32
-COINS_BYTES = 32
+R_BYTES = 32
 SEED_D_DEFAULT = 20260619
 
 
@@ -49,12 +49,14 @@ def _ensure_ref() -> Path:
     return REF_BIN
 
 
-def _write_m_coins(out: Path, seed_d: int) -> None:
+def _write_m_r(out: Path, seed_d: int) -> None:
     rng = np.random.default_rng(seed_d + 991)
     m = rng.integers(0, 256, size=MSG_BYTES, dtype=np.uint8)
-    coins = rng.integers(0, 256, size=COINS_BYTES, dtype=np.uint8)
+    r = rng.integers(0, 256, size=R_BYTES, dtype=np.uint8)
     m.tofile(out / "m.bin")
-    coins.tofile(out / "coins.bin")
+    r.tofile(out / "r.bin")
+    # 旧树（EN15 等）仍读 coins.bin：同字节镜像，算法名仍是 r
+    r.tofile(out / "coins.bin")
 
 
 def _run_ref(args: list[str]) -> None:
@@ -66,7 +68,7 @@ def generate_fixture(out_dir: Path, seed_d: int) -> None:
     d = derand_bytes_from_seed(seed_d)
     (out_dir / "seed_d.bin").write_bytes(struct.pack("<I", seed_d))
     (out_dir / "d.bin").write_bytes(d)
-    _write_m_coins(out_dir, seed_d)
+    _write_m_r(out_dir, seed_d)
 
     ek = out_dir / "ek_pke.bin"
     dk = out_dir / "dk_pke.bin"
@@ -74,7 +76,7 @@ def generate_fixture(out_dir: Path, seed_d: int) -> None:
     m_rec = out_dir / "m_rec.bin"
 
     _run_ref(["keygen", str(ek), str(dk), d.hex()])
-    _run_ref(["encrypt", str(c), str(ek), str(out_dir / "m.bin"), str(out_dir / "coins.bin")])
+    _run_ref(["encrypt", str(c), str(ek), str(out_dir / "m.bin"), str(out_dir / "r.bin")])
     _run_ref(["decrypt", str(m_rec), str(dk), str(c)])
 
     for name, size in (
@@ -82,6 +84,7 @@ def generate_fixture(out_dir: Path, seed_d: int) -> None:
         ("dk_pke.bin", DK_BYTES),
         ("c.bin", CT_BYTES),
         ("m.bin", MSG_BYTES),
+        ("r.bin", R_BYTES),
         ("m_rec.bin", MSG_BYTES),
     ):
         p = out_dir / name

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Encrypt + Encaps 上机三联：编一次 + 连跑 N 次 + 第1轮后嵌采 lean msprof
-# 主性能口径：Σ Task Duration = 完整算子端到端（2-launch 同样报这个，不是只能拆开报）
+# 默认目标：EN16/EP07（1-launch）。可用 KEM_COMBO_VARIANT=2launch 回退 EN15/EP06。
+# 主性能口径：Σ Task Duration = 完整算子端到端
 set -u
 JOB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPORT="${JOB_DIR}/REPORT.txt"
@@ -26,20 +27,50 @@ export PATH="${ASCEND_TOOLKIT_HOME:-/home/developer/Ascend/ascend-toolkit/latest
 export CMAKE_BUILD_JOBS="${CMAKE_BUILD_JOBS:-8}"
 
 ROOT=/mnt/workspace/ascendc
+VARIANT="${KEM_COMBO_VARIANT:-1launch}"
 ENC=""
 EPC=""
-for cand in \
-  "$ROOT/graph-tests/enc_cann_ntt/EN15-encrypt-2launch" \
-  "$ROOT/graph_tests/enc_cann_ntt/EN15-encrypt-2launch"
-do
-  [ -d "$cand" ] && ENC="$cand" && break
-done
-for cand in \
-  "$ROOT/graph-tests/enc_cann_ntt/EP06-encaps-2launch" \
-  "$ROOT/graph_tests/enc_cann_ntt/EP06-encaps-2launch"
-do
-  [ -d "$cand" ] && EPC="$cand" && break
-done
+ENC_NAME=""
+EPC_NAME=""
+case "${VARIANT}" in
+  1launch|1)
+    for cand in \
+      "$ROOT/graph-tests/enc_cann_ntt/EN16-encrypt-1launch" \
+      "$ROOT/graph_tests/enc_cann_ntt/EN16-encrypt-1launch"
+    do
+      [ -d "$cand" ] && ENC="$cand" && break
+    done
+    for cand in \
+      "$ROOT/graph-tests/enc_cann_ntt/EP07-encaps-1launch" \
+      "$ROOT/graph_tests/enc_cann_ntt/EP07-encaps-1launch"
+    do
+      [ -d "$cand" ] && EPC="$cand" && break
+    done
+    ENC_NAME="Encrypt_cann_ntt_1launch"
+    EPC_NAME="Encaps_cann_ntt_1launch"
+    ;;
+  2launch|2)
+    for cand in \
+      "$ROOT/graph-tests/enc_cann_ntt/EN15-encrypt-2launch" \
+      "$ROOT/graph_tests/enc_cann_ntt/EN15-encrypt-2launch"
+    do
+      [ -d "$cand" ] && ENC="$cand" && break
+    done
+    for cand in \
+      "$ROOT/graph-tests/enc_cann_ntt/EP06-encaps-2launch" \
+      "$ROOT/graph_tests/enc_cann_ntt/EP06-encaps-2launch"
+    do
+      [ -d "$cand" ] && EPC="$cand" && break
+    done
+    ENC_NAME="Encrypt_cann_ntt_2launch"
+    EPC_NAME="Encaps_cann_ntt_2launch"
+    ;;
+  *)
+    echo "FATAL unknown KEM_COMBO_VARIANT=${VARIANT}" | tee -a "${REPORT}"
+    echo FAIL >"${JOB_DIR}/STATUS"
+    exit 2
+    ;;
+esac
 
 ROUNDS="${ROUNDS:-30}"
 TIMEOUT_SEC="${TIMEOUT_SEC:-120}"
@@ -51,16 +82,16 @@ log() { echo "$*" | tee -a "${REPORT}"; }
 stream_note() { echo "$*" | tee -a "${STREAM}/PROGRESS.txt" | tee -a "${REPORT}"; }
 
 if [ -z "${ENC}" ] || [ -z "${EPC}" ]; then
-  log "FATAL missing case dirs ENC='${ENC}' EPC='${EPC}'"
+  log "FATAL missing case dirs ENC='${ENC}' EPC='${EPC}' variant=${VARIANT}"
   echo FAIL >"${JOB_DIR}/STATUS"
   exit 2
 fi
 
-log "===== JOB_START $(date -Iseconds) rounds=${ROUNDS} timeout=${TIMEOUT_SEC}s mode=build_once_run_n ====="
+log "===== JOB_START $(date -Iseconds) rounds=${ROUNDS} timeout=${TIMEOUT_SEC}s mode=build_once_run_n variant=${VARIANT} ====="
 log "ENC=${ENC}"
 log "EPC=${EPC}"
 log "git=$(cd "${ROOT}" && git rev-parse --short HEAD 2>/dev/null || echo unknown) host=$(hostname) device=${ASCEND_DEVICE_ID}"
-log "GATE: build once; SKIP_BUILD run ×${ROUNDS}; nested lean prof after build; e2e=Σ Task Duration"
+log "GATE: build once; SKIP_BUILD run ×${ROUNDS}; hang focus; nested lean prof after build; e2e=Σ Task Duration"
 
 assert_io_gate() {
   local dir="$1" name="$2"
@@ -247,17 +278,20 @@ run_case() {
 }
 
 hb
-run_case "Encrypt_cann_ntt_2launch" "${ENC}"
+run_case "${ENC_NAME}" "${ENC}"
 ec1=$?
 hb
-run_case "Encaps_cann_ntt_2launch" "${EPC}"
+run_case "${EPC_NAME}" "${EPC}"
 ec2=$?
 
-stream_note "===== SUMMARY Encrypt_ec=${ec1} Encaps_ec=${ec2} $(date -Iseconds) ====="
+stream_note "===== SUMMARY ${ENC_NAME}_ec=${ec1} ${EPC_NAME}_ec=${ec2} variant=${VARIANT} $(date -Iseconds) ====="
 {
+  echo "Encrypt_name=${ENC_NAME}"
+  echo "Encaps_name=${EPC_NAME}"
   echo "Encrypt_ec=${ec1}"
   echo "Encaps_ec=${ec2}"
   echo "mode=build_once_run_n"
+  echo "variant=${VARIANT}"
 } >"${STREAM}/FINAL.txt"
 log "===== JOB_END $(date -Iseconds) ====="
 if [ "${ec1}" -ne 0 ] || [ "${ec2}" -ne 0 ]; then
