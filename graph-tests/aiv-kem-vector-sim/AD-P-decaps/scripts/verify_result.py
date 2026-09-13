@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+# coding=utf-8
+"""AD-P：output/K.bin ≡ liboqs golden（max=0）。"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+
+CASE = Path(__file__).resolve().parents[1]
+
+
+def main() -> int:
+    dst = np.fromfile(CASE / "output" / "K.bin", dtype=np.uint8)
+    golden = np.fromfile(CASE / "output" / "golden_K.bin", dtype=np.uint8)
+    if dst.shape != (32,) or golden.shape != (32,):
+        print(f"[FAIL] shape dst={dst.shape} golden={golden.shape}")
+        return 1
+    diff = np.abs(dst.astype(np.int16) - golden.astype(np.int16))
+    mx = int(diff.max())
+    mism = int(np.count_nonzero(diff))
+    print(f"[AD-P] K vs liboqs max={mx} mism_bytes={mism}")
+    if mx != 0:
+        i = int(np.argmax(diff))
+        print(f"[FAIL] first@{i} dst={dst[i]} golden={golden[i]}")
+        return 1
+    print("[PASS] AD-P K ≡ liboqs max=0")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
