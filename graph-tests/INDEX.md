@@ -37,7 +37,7 @@
 | [`toys/`](toys/INDEX.md) | 握手玩具 |
 | [`bricks/`](bricks/INDEX.md) | 编解码积木 |
 | [`enc_related/`](enc_related/INDEX.md) | Encaps / Decaps 拼装 |
-| [`frozen/`](frozen/INDEX.md) | **否决路线/错误实现**（`frozen-*`；禁使用/禁参考实现；非历史文档筐） |
+| [`frozen/`](frozen/INDEX.md) | **否决路线/错误实现**（含 `frozen-hang-rewrite-2026-09` toys；禁使用/禁参考） |
 
 ## 禁令
 
