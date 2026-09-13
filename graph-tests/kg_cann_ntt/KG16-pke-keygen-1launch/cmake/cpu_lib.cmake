@@ -5,7 +5,7 @@ find_package(tikicpulib REQUIRED)
 
 add_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
 target_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE ${TEST_ROOT}
-    ${REPO_ROOT}/library/shared ${ALG7_INC} ${AHAT16_INC} ${PRESAMPLE_INC} ${ALG8_INC}
+    ${SHARED_ROOT} ${REPO_ROOT}/library/shared ${ALG7_INC} ${AHAT16_INC} ${PRESAMPLE_INC} ${ALG8_INC}
     ${SHAKE_XOF_INC} ${KECCAK_INC})
 target_link_libraries(ascendc_kernels_${RUN_MODE} PUBLIC tikicpulib::${SOC_VERSION})
 target_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE

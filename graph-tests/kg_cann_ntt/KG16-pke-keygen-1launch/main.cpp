@@ -61,7 +61,6 @@ constexpr uint32_t kPrfOutLen = 128U;
 constexpr size_t kXBytes = static_cast<size_t>(kPrfBatch) * kPrfMaxMsgLen;
 constexpr size_t kLenBytes = static_cast<size_t>(kPrfBatch) * sizeof(uint32_t);
 constexpr size_t kShakeTilingBytes = sizeof(ShakeGeneralTilingData);
-constexpr size_t kMinAlloc = 1024;
 constexpr uint32_t kMixBlockDim = 1U;
 } // namespace
 
@@ -114,6 +113,7 @@ int32_t main(int32_t argc, char *argv[])
         return 7;
     }
 
+    constexpr size_t kMinAlloc = 1024;
     uint8_t *ek = (uint8_t *)AscendC::GmAlloc(kEkBytes > kMinAlloc ? kEkBytes : kMinAlloc);
     uint8_t *dk = (uint8_t *)AscendC::GmAlloc(kDkBytes > kMinAlloc ? kDkBytes : kMinAlloc);
     uint8_t *aHat = (uint8_t *)AscendC::GmAlloc(kAHatBytes);

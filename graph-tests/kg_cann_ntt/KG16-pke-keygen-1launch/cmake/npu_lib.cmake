@@ -9,7 +9,7 @@ include(${ASCENDC_CMAKE_DIR}/ascendc.cmake)
 
 ascendc_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
 ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE ${TEST_ROOT}
-    ${REPO_ROOT}/library/shared ${ALG7_INC} ${AHAT16_INC} ${PRESAMPLE_INC} ${ALG8_INC}
+    ${SHARED_ROOT} ${REPO_ROOT}/library/shared ${ALG7_INC} ${AHAT16_INC} ${PRESAMPLE_INC} ${ALG8_INC}
     ${SHAKE_XOF_INC} ${KECCAK_INC})
 
 # ascendc_library 可能不吃外层 target_compile_definitions → 必须在此锁定单 AIV
