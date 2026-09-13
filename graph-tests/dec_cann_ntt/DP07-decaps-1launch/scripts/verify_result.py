@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 # coding=utf-8
 """
-EP07：硬门禁 — c/K vs liboqs Encaps（scripts/liboqs_kem_vs_ascendc_verify.py）。
+DP07：硬门禁 — K vs liboqs Decaps（scripts/liboqs_kem_vs_ascendc_verify.py --stage decaps）。
+另断言 host_launch 已由 main 打印；本脚本只对拍字节。
 """
-
 from __future__ import annotations
 
 import subprocess
@@ -13,48 +13,45 @@ from pathlib import Path
 import numpy as np
 
 _REPO = Path(__file__).resolve().parents[4]
-C_BYTES = 1568
 K_BYTES = 32
 
 
 def main() -> int:
-    c = Path("output/c.bin")
+    backend = Path("output/cross_backend.txt")
+    if not backend.is_file() or backend.read_text(encoding="utf-8").strip() != "liboqs":
+        print("[FAIL] cross_backend must be liboqs", file=sys.stderr)
+        return 2
+
     k = Path("output/K.bin")
-    if not c.is_file() or c.stat().st_size != C_BYTES:
-        print(f"[FAIL] c size want={C_BYTES}")
-        return 1
     if not k.is_file() or k.stat().st_size != K_BYTES:
-        print(f"[FAIL] K size want={K_BYTES}")
+        print(f"[FAIL] K size want={K_BYTES}", file=sys.stderr)
         return 1
 
-    fx = Path("input/encaps_fixture")
-    if not (fx / "c.bin").is_file() or not (fx / "K.bin").is_file():
-        print("[FAIL] missing encaps_fixture c/K")
+    fx = Path("input/decaps_fixture")
+    if not (fx / "K.bin").is_file() or not (fx / "K_decaps.bin").is_file():
+        print("[FAIL] missing decaps_fixture K/K_decaps", file=sys.stderr)
         return 1
 
     cmd = [
         sys.executable,
         str(_REPO / "scripts" / "liboqs_kem_vs_ascendc_verify.py"),
         "--stage",
-        "encaps",
+        "decaps",
         "--fixture-dir",
         str(fx),
         "--ascendc-out",
         "output",
     ]
-    print("[EP07] running", " ".join(cmd))
+    print("[DP07] running", " ".join(cmd))
     rc = subprocess.call(cmd)
     if rc != 0:
-        got_c = np.fromfile(c, dtype=np.uint8)
-        ref_c = np.fromfile(fx / "c.bin", dtype=np.uint8)
-        got_k = np.fromfile(k, dtype=np.uint8)
-        ref_k = np.fromfile(fx / "K.bin", dtype=np.uint8)
-        mx_c = int(np.abs(got_c.astype(np.int16) - ref_c.astype(np.int16)).max())
-        mx_k = int(np.abs(got_k.astype(np.int16) - ref_k.astype(np.int16)).max())
-        print(f"[EP07] HARD FAIL c_max={mx_c} K_max={mx_k}")
+        got = np.fromfile(k, dtype=np.uint8)
+        ref = np.fromfile(fx / "K_decaps.bin", dtype=np.uint8)
+        mx = int(np.abs(got.astype(np.int16) - ref.astype(np.int16)).max())
+        print(f"[DP07] HARD FAIL K_max={mx}", file=sys.stderr)
         return 1
-    print("[EP07] HARD PASS c/K vs liboqs Encaps max=0")
-    print("test pass (EP07 Encaps × liboqs)")
+    print("[DP07] HARD PASS K vs liboqs Decaps max=0")
+    print("test pass (DP07 Decaps × liboqs)")
     return 0
 
 

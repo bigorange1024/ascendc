@@ -1,5 +1,5 @@
-# EP07-encaps-1launch：Alg.16/20 Encaps × liboqs；Host launch=1（enc_fused_1）。
-# 全算法设备 AscendC（FO H/G + DecodeEk + Encrypt）；Host 仅 I/O。本战役禁默认 -r npu。
+# DP07-decaps-1launch：Alg.21 Decaps × liboqs；Host launch=1（dp07_decaps_fused_1）。
+# 全算法设备 AscendC（Decrypt+G+ReEnc+FO）；Host 仅 I/O。本战役禁默认 -r npu。
 cmake_minimum_required(VERSION 3.16)
 project(Ascend_c)
 
@@ -22,7 +22,7 @@ if(CMAKE_INSTALL_PREFIX STREQUAL /usr/local)
 endif()
 
 set(KERNEL_FILES
-    ${TEST_ROOT}/enc_fused_1.cpp
+    ${TEST_ROOT}/dp07_decaps_fused_1.cpp
 )
 set(CUSTOM_ASCEND310P_LIST "Ascend310P1" "Ascend310P3")
 
@@ -37,7 +37,11 @@ endif()
 add_executable(ascendc_kernels_bbit ${TEST_ROOT}/main.cpp)
 
 target_include_directories(ascendc_kernels_bbit PRIVATE
-    ${TEST_ROOT} ${SHARED_ROOT} ${SHAKE_INC} ${KECCAK_INC}
+    ${TEST_ROOT}
+    ${TEST_ROOT}/dec_inc
+    ${SHARED_ROOT}
+    ${SHAKE_INC}
+    ${KECCAK_INC}
 )
 
 target_compile_options(ascendc_kernels_bbit PRIVATE

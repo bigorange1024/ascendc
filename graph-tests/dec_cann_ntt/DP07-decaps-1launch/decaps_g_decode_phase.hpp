@@ -1,22 +1,23 @@
 /**
- * EP07 · 设备侧 Encaps FO 前缀（AscendC）
+ * @file decaps_g_decode_phase.hpp
+ * @brief DP07 · 设备侧 Decaps 中段：G(m'‖h)→(K'‖r') + ByteDecode₁₂(ek)→t̂；ρ←ek 尾。
  *
- * Alg.16/20：H(ek)=SHA3-256；G(m‖H)=SHA3-512 → (K‖r)；ByteDecode₁₂(ek)→t̂；ρ←ek 尾 32B。
- * 仅 AIV0 / subBlock0 调用；须在 EncPrepPhaseBody 之前、首个 SyncAll 之外。
- * 禁止 Host tiny_sha3 / Host Decode 替代本路径。
- *
- * SIM 注意：t̂ 必须经 LocalTensor + DataCopy 写 GM（禁 __gm__ int32 标量直写）。
+ * Alg.21：h/z 取自 dk_kem 切片（禁 Host 中途喂 G 产物）；仅 AIV0 / subBlock0。
+ * 风格对齐 EP07 enc_fo_init（设备 SHA3 + UB+DataCopy），语义改为 Decaps（h 预存、不重算 H）。
  */
 #pragma once
 
 #include "kernel_operator.h"
 #include "fips203_device_sha3.hpp"
 
-namespace enc_fo_init {
+namespace decaps_g_decode {
 
+constexpr int32_t kDkKemBytes = 3168;
+constexpr int32_t kDkPkeBytes = 1536;
 constexpr int32_t kEkBytes = 1568;
 constexpr int32_t kEkTBytes = 1536;
 constexpr int32_t kHashBytes = 32;
+constexpr int32_t kHOff = 3104; // dk_kem[3104:3136) = h
 constexpr int32_t kK = 4;
 constexpr int32_t kN = 256;
 
@@ -42,47 +43,52 @@ __aicore__ inline void WriteGmBytesViaUb(AscendC::GlobalTensor<uint8_t> &gm,
 }
 
 /**
- * 设备 FO + ek 解码（写 K/r/ρ/t̂ 到 GM）。
+ * G(m'‖h) + DecodeEk：写 K'/r'/ρ/t̂。
+ * @param dkKem   [in] dk_kem[3168]（含 ek‖h‖z）
+ * @param mPrime  [in] m'[32]（Decrypt 产出）
+ * @param kPrime  [out] K'[32]
+ * @param rOut    [out] r'[32]
+ * @param rhoOut  [out] ρ[32]
+ * @param tPubOut [out] t̂[k·n] int32
  */
-__aicore__ inline void EncFoInitPhaseBody(GM_ADDR ek_kem, GM_ADDR m, GM_ADDR K_out, GM_ADDR rho_out,
-                                          GM_ADDR r_out, GM_ADDR t_pub_out)
+__aicore__ inline void DecapsGDecodePhaseBody(GM_ADDR dkKem, GM_ADDR mPrime, GM_ADDR kPrime,
+                                              GM_ADDR rOut, GM_ADDR rhoOut, GM_ADDR tPubOut)
 {
-    AscendC::GlobalTensor<uint8_t> gmEk, gmM, gmK, gmRho, gmR;
+    AscendC::GlobalTensor<uint8_t> gmDk, gmM, gmKp, gmR, gmRho;
     AscendC::GlobalTensor<int32_t> gmT;
-    gmEk.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(ek_kem), kEkBytes);
-    gmM.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(m), kHashBytes);
-    gmK.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(K_out), kHashBytes);
-    gmRho.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(rho_out), kHashBytes);
-    gmR.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(r_out), kHashBytes);
-    gmT.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(t_pub_out), kK * kN);
+    gmDk.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(dkKem), kDkKemBytes);
+    gmM.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(mPrime), kHashBytes);
+    gmKp.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(kPrime), kHashBytes);
+    gmR.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(rOut), kHashBytes);
+    gmRho.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(rhoOut), kHashBytes);
+    gmT.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(tPubOut), kK * kN);
 
     AscendC::TPipe pipe;
-    AscendC::TBuf<AscendC::TPosition::VECCALC> bufEk;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufDk;
     AscendC::TBuf<AscendC::TPosition::VECCALC> bufHash;
     AscendC::TBuf<AscendC::TPosition::VECCALC> bufPoly;
 
-    const uint32_t ekUb = Align32(static_cast<uint32_t>(kEkBytes));
+    const uint32_t dkUb = Align32(static_cast<uint32_t>(kDkKemBytes));
     const uint32_t hashUb = Align32(static_cast<uint32_t>(kHashBytes));
     const uint32_t polyUb = Align32(static_cast<uint32_t>(kN * static_cast<int32_t>(sizeof(int32_t))));
 
-    pipe.InitBuffer(bufEk, ekUb);
+    pipe.InitBuffer(bufDk, dkUb);
     pipe.InitBuffer(bufHash, hashUb);
     pipe.InitBuffer(bufPoly, polyUb);
 
-    AscendC::LocalTensor<uint8_t> ekLocal = bufEk.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> dkLocal = bufDk.Get<uint8_t>();
     AscendC::LocalTensor<uint8_t> hashLocal = bufHash.Get<uint8_t>();
     AscendC::LocalTensor<int32_t> polyLocal = bufPoly.Get<int32_t>();
 
-    AscendC::DataCopy(ekLocal, gmEk, ekUb);
+    AscendC::DataCopy(dkLocal, gmDk, dkUb);
     AscendC::PipeBarrier<PIPE_ALL>();
 
-    uint8_t ek[kEkBytes];
-    for (int32_t i = 0; i < kEkBytes; ++i) {
-        ek[i] = ekLocal.GetValue(static_cast<uint32_t>(i));
+    uint8_t dk[kDkKemBytes];
+    for (int32_t i = 0; i < kDkKemBytes; ++i) {
+        dk[i] = dkLocal.GetValue(static_cast<uint32_t>(i));
     }
-
-    uint8_t h[kHashBytes];
-    F203SeDeviceKeccak::Sha3OneShot(h, kHashBytes, ek, static_cast<uint32_t>(kEkBytes));
+    const uint8_t *ek = dk + kDkPkeBytes;
+    const uint8_t *h = dk + kHOff;
 
     AscendC::DataCopy(hashLocal, gmM, hashUb);
     AscendC::PipeBarrier<PIPE_ALL>();
@@ -95,7 +101,7 @@ __aicore__ inline void EncFoInitPhaseBody(GM_ADDR ek_kem, GM_ADDR m, GM_ADDR K_o
     uint8_t kr[64];
     F203SeDeviceKeccak::Sha3OneShot(kr, 64, mh, 64);
 
-    WriteGmBytesViaUb(gmK, hashLocal, kr, kHashBytes);
+    WriteGmBytesViaUb(gmKp, hashLocal, kr, kHashBytes);
     WriteGmBytesViaUb(gmR, hashLocal, kr + kHashBytes, kHashBytes);
     WriteGmBytesViaUb(gmRho, hashLocal, ek + kEkTBytes, kHashBytes);
 
@@ -116,4 +122,4 @@ __aicore__ inline void EncFoInitPhaseBody(GM_ADDR ek_kem, GM_ADDR m, GM_ADDR K_o
     }
 }
 
-} // namespace enc_fo_init
+} // namespace decaps_g_decode

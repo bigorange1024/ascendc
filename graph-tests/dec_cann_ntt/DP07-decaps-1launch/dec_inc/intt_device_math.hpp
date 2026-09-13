@@ -9,7 +9,7 @@
 #define RB_D09_INTT_DEVICE_MATH_HPP
 
 #include "kernel_operator.h"
-#include "tiling.h"
+#include "dec_tiling.h"
 #include <cstdint>
 
 namespace rb_d09 {

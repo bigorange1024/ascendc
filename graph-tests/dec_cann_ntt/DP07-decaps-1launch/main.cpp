@@ -1,36 +1,36 @@
 /**
- * EP07-encaps-1launch · Alg.16/20 Encaps × liboqs · Host launch = 1
+ * @file main.cpp
+ * @brief DP07 Host：Alg.21 Decaps 单 launch（Decrypt+G+ReEnc+FO 全设备）。
  *
- * 允许读入：ek_kem、m + LUT（仅 Host I/O）
- * 禁止读入：ρ / t̂ / e1 / e2 / μ / r 等中间 .bin（r 由设备 FO 派生）
- * 设备 1× enc_fused_1：AscendC 完成 FO(H/G)+DecodeEk+Encrypt；仅 c/K 出
- *
- * 背景：曾误将 FO 放 Host；本刀纠正为全算法设备侧。
- * 结论：host_launch_count = 1；Host 不做 H/G/Decode。
+ * 允许读入：dk_kem、c + LUT（Decrypt ζ/γ/mat + Encrypt M4/gammas/tiling）
+ * 禁止读入：m'/K'/r'/c'/ρ/t̂ 等中间 .bin；禁 Host H/G/FO 中途同步。
+ * 设备 1× dp07_decaps_fused_1；仅 K 出（可选 dump c'）。
  */
 #include "data_utils.h"
 #include "tiling.h"
+#include "dec_inc/dec_tiling.h"
+
 #include <cstdio>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
-#include <vector>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
-#include "aclrtlaunch_enc_fused_1.h"
+#include "aclrtlaunch_dp07_decaps_fused_1.h"
 #else
 #include "tikicpulib.h"
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif
-extern "C" void enc_fused_1(GM_ADDR c_out, GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR e1_out,
-                            GM_ADDR e2_out, GM_ADDR ek_kem, GM_ADDR K_out, GM_ADDR rho,
-                            GM_ADDR r, GM_ADDR t_pub, GM_ADDR gammas, GM_ADDR m,
-                            GM_ADDR ws_ntt, GM_ADDR ws_intt, GM_ADDR scratch, int32_t k,
-                            int32_t n, int32_t q, int32_t nonce0, TilingData tiling);
+extern "C" void dp07_decaps_fused_1(GM_ADDR K_out, GM_ADDR c_prime, GM_ADDR dk_kem, GM_ADDR c_in,
+                                    GM_ADDR m_prime, GM_ADDR k_prime, GM_ADDR dec_ws, GM_ADDR a_hat,
+                                    GM_ADDR y_out, GM_ADDR e1_out, GM_ADDR e2_out, GM_ADDR rho,
+                                    GM_ADDR r, GM_ADDR t_pub, GM_ADDR gammas, GM_ADDR ws_ntt,
+                                    GM_ADDR ws_intt, GM_ADDR scratch, int32_t k, int32_t n,
+                                    int32_t q, int32_t nonce0, TilingData tiling);
 #endif
 
-/** Host launch 审计：计设备融合核（ICPU_RUN_KF / ACLRT_LAUNCH_KERNEL）；FO 已在核内。 */
 static int g_hostLaunchCount = 0;
 
 static void ResolveNttSizes(const TilingData *tiling, size_t *srcFileSize, size_t *dstFileSize,
@@ -45,21 +45,56 @@ static void ResolveNttSizes(const TilingData *tiling, size_t *srcFileSize, size_
     *dstFileSize = *srcFileSize;
 }
 
-/** Host 仅 I/O：读 ek_kem|m|LUT。禁止 H/G/Decode（必须在 AscendC）。 */
-static constexpr size_t kEkKemBytes = 1568;
+static constexpr size_t kDkKemBytes = 3168;
+static constexpr size_t kCipherBytes = 1568;
 static constexpr size_t kSharedBytes = 32;
+static constexpr size_t kMsgBytes = 32;
 
-static bool HostLoadIoOnly(uint8_t *ek, uint8_t *m, uint8_t *wsNtt, uint8_t *wsIntt,
-                           uint8_t *gammas, size_t matMFileSize, size_t gammaBytes)
+/** 装填 Decrypt d09 workspace：ζ/γ/mat；清零业务区。 */
+static bool LoadDecWorkspace(uint8_t *ws)
 {
-    size_t ekR = kEkKemBytes;
-    size_t mR = 32, gR = gammaBytes, nttR = matMFileSize, inttR = matMFileSize;
-    if (!ReadFile("./input/ek_kem.bin", ekR, ek, kEkKemBytes) || ekR != kEkKemBytes) {
-        std::printf("[EP07] need input/ek_kem.bin\n");
+    using namespace d09;
+    size_t got = 0;
+    if (!ReadFile("./input/dec_zetas.bin", got, ws + OFF_ZETAS, kZetasBytes) ||
+        got != kZetasBytes) {
         return false;
     }
-    if (!ReadFile("./input/m.bin", mR, m, 32) || mR != 32) {
-        std::printf("[EP07] need input/m.bin\n");
+    if (!ReadFile("./input/dec_gammas.bin", got, ws + OFF_GAMMAS, kGammasBytes) ||
+        got != kGammasBytes) {
+        return false;
+    }
+    if (!ReadFile("./input/dec_mat_a.bin", got, ws + OFF_MAT_A, kMatABytes)) {
+        return false;
+    }
+    if (!ReadFile("./input/dec_mat_b.bin", got, ws + OFF_MAT_B, kMatBBytes)) {
+        return false;
+    }
+    std::memset(ws + OFF_S_HAT, 0, kSHatBytes);
+    std::memset(ws + OFF_U, 0, kUBytes);
+    std::memset(ws + OFF_V, 0, kVBytes);
+    std::memset(ws + OFF_U_HAT, 0, kUHatBytes);
+    std::memset(ws + OFF_W_HAT, 0, kWHatBytes);
+    std::memset(ws + OFF_W, 0, kWBytes);
+    std::memset(ws + OFF_M, 0, kMBytes);
+    std::memset(ws + OFF_MAT_C_NTT, 0, kMatCBytes);
+    std::memset(ws + OFF_MAT_C_INTT, 0, kMatCBytes);
+    auto *tr = reinterpret_cast<uint32_t *>(ws + OFF_TRACE);
+    std::memset(tr, 0, kTraceBytes);
+    tr[SLOT_HOST_PRE] = MAGIC_HOST_PRE;
+    return true;
+}
+
+static bool HostLoadIo(uint8_t *dk, uint8_t *c, uint8_t *wsNtt, uint8_t *wsIntt, uint8_t *gammas,
+                       uint8_t *decWs, size_t matMFileSize, size_t gammaBytes)
+{
+    size_t dkR = kDkKemBytes, cR = kCipherBytes, gR = gammaBytes, nttR = matMFileSize,
+           inttR = matMFileSize;
+    if (!ReadFile("./input/dk_kem.bin", dkR, dk, kDkKemBytes) || dkR != kDkKemBytes) {
+        std::printf("[DP07] need input/dk_kem.bin\n");
+        return false;
+    }
+    if (!ReadFile("./input/c.bin", cR, c, kCipherBytes) || cR != kCipherBytes) {
+        std::printf("[DP07] need input/c.bin\n");
         return false;
     }
     if (!ReadFile("./input/M4_ntt.bin", nttR, wsNtt, matMFileSize)) {
@@ -69,6 +104,10 @@ static bool HostLoadIoOnly(uint8_t *ek, uint8_t *m, uint8_t *wsNtt, uint8_t *wsI
         return false;
     }
     if (!ReadFile("./input/gammas.bin", gR, gammas, gammaBytes)) {
+        return false;
+    }
+    if (!LoadDecWorkspace(decWs)) {
+        std::printf("[DP07] LoadDecWorkspace failed\n");
         return false;
     }
     return true;
@@ -89,10 +128,6 @@ int32_t main(int32_t argc, char *argv[])
     constexpr int32_t kPrepNonce0 = 0;
     constexpr size_t kRBytes = 32;
     constexpr size_t kRhoBytes = 32;
-    constexpr size_t kMsgBytes = 32;
-    constexpr size_t kC1PolyBytes = 352;
-    constexpr size_t kC2Bytes = 160;
-    constexpr size_t kCipherBytes = kMatvecK * kC1PolyBytes + kC2Bytes;
     const size_t prepOutBytes =
         static_cast<size_t>(kMatvecK) * static_cast<size_t>(kMatvecN) * sizeof(int32_t);
     const size_t aHatBytes = static_cast<size_t>(kMatvecK) * static_cast<size_t>(kMatvecK) *
@@ -105,9 +140,13 @@ int32_t main(int32_t argc, char *argv[])
     const size_t packUBytes = sHatBytes;
     const size_t packVBytes = vHatBytes;
     const size_t scratchBytes = 4 * sHatBytes + 2 * vHatBytes;
+    const size_t decWsBytes = d09::wssize;
     bool ok;
 
 #ifdef ASCENDC_CPU_DEBUG
+    constexpr size_t kMinAlloc = 1024;
+    auto AllocSz = [](size_t n) -> size_t { return n > kMinAlloc ? n : kMinAlloc; };
+
     uint8_t *tiling_data = (uint8_t *)AscendC::GmAlloc(tilingSize);
     ReadFile("./input/tiling.bin", tilingSize, tiling_data, tilingSize);
     if (tilingSize != sizeof(TilingData)) {
@@ -118,54 +157,59 @@ int32_t main(int32_t argc, char *argv[])
     size_t srcFileSize = 0, dstFileSize = 0, wsFileSize = 0;
     ResolveNttSizes(tiling, &srcFileSize, &dstFileSize, &wsFileSize);
     if (srcFileSize != prepOutBytes) {
-        std::printf("[EP07] FATAL size mismatch src=%zu prep=%zu\n", srcFileSize, prepOutBytes);
+        std::printf("[DP07] FATAL size mismatch src=%zu prep=%zu\n", srcFileSize, prepOutBytes);
         return 7;
     }
 
-    uint8_t *aHat = (uint8_t *)AscendC::GmAlloc(aHatBytes);
-    uint8_t *y = (uint8_t *)AscendC::GmAlloc(prepOutBytes);
-    uint8_t *e1 = (uint8_t *)AscendC::GmAlloc(packUBytes);
-    uint8_t *e2 = (uint8_t *)AscendC::GmAlloc(packVBytes);
-    uint8_t *cOut = (uint8_t *)AscendC::GmAlloc(kCipherBytes);
-    uint8_t *wsNtt = (uint8_t *)AscendC::GmAlloc(wsFileSize);
-    uint8_t *wsIntt = (uint8_t *)AscendC::GmAlloc(wsFileSize);
-    uint8_t *scratch = (uint8_t *)AscendC::GmAlloc(scratchBytes);
-    uint8_t *tPub = (uint8_t *)AscendC::GmAlloc(tHatBytes);
-    uint8_t *gammas = (uint8_t *)AscendC::GmAlloc(gammaBytes);
-    uint8_t *r = (uint8_t *)AscendC::GmAlloc(kRBytes);
-    uint8_t *rho = (uint8_t *)AscendC::GmAlloc(kRhoBytes);
-    uint8_t *m = (uint8_t *)AscendC::GmAlloc(kMsgBytes);
-    uint8_t *ek = (uint8_t *)AscendC::GmAlloc(kEkKemBytes);
-    uint8_t *K = (uint8_t *)AscendC::GmAlloc(kSharedBytes);
+    uint8_t *aHat = (uint8_t *)AscendC::GmAlloc(AllocSz(aHatBytes));
+    uint8_t *y = (uint8_t *)AscendC::GmAlloc(AllocSz(prepOutBytes));
+    uint8_t *e1 = (uint8_t *)AscendC::GmAlloc(AllocSz(packUBytes));
+    uint8_t *e2 = (uint8_t *)AscendC::GmAlloc(AllocSz(packVBytes));
+    uint8_t *cPrime = (uint8_t *)AscendC::GmAlloc(AllocSz(kCipherBytes));
+    uint8_t *wsNtt = (uint8_t *)AscendC::GmAlloc(AllocSz(wsFileSize));
+    uint8_t *wsIntt = (uint8_t *)AscendC::GmAlloc(AllocSz(wsFileSize));
+    uint8_t *scratch = (uint8_t *)AscendC::GmAlloc(AllocSz(scratchBytes));
+    uint8_t *tPub = (uint8_t *)AscendC::GmAlloc(AllocSz(tHatBytes));
+    uint8_t *gammas = (uint8_t *)AscendC::GmAlloc(AllocSz(gammaBytes));
+    uint8_t *r = (uint8_t *)AscendC::GmAlloc(AllocSz(kRBytes));
+    uint8_t *rho = (uint8_t *)AscendC::GmAlloc(AllocSz(kRhoBytes));
+    uint8_t *mPrime = (uint8_t *)AscendC::GmAlloc(AllocSz(kMsgBytes));
+    uint8_t *kPrime = (uint8_t *)AscendC::GmAlloc(AllocSz(kSharedBytes));
+    uint8_t *dk = (uint8_t *)AscendC::GmAlloc(AllocSz(kDkKemBytes));
+    uint8_t *cIn = (uint8_t *)AscendC::GmAlloc(AllocSz(kCipherBytes));
+    uint8_t *K = (uint8_t *)AscendC::GmAlloc(AllocSz(kSharedBytes));
+    uint8_t *decWs = (uint8_t *)AscendC::GmAlloc(AllocSz(decWsBytes));
 
-    if (!HostLoadIoOnly(ek, m, wsNtt, wsIntt, gammas, matMFileSize, gammaBytes)) {
+    if (!HostLoadIo(dk, cIn, wsNtt, wsIntt, gammas, decWs, matMFileSize, gammaBytes)) {
         return 11;
     }
     std::memset(rho, 0, kRhoBytes);
     std::memset(r, 0, kRBytes);
     std::memset(tPub, 0, tHatBytes);
     std::memset(K, 0, kSharedBytes);
+    std::memset(mPrime, 0, kMsgBytes);
+    std::memset(kPrime, 0, kSharedBytes);
+    std::memset(cPrime, 0, kCipherBytes);
 
-    std::printf("[EP07] CPU fused enc_fused_1 begin (expect 1 launch; FO on device AscendC)\n");
+    std::printf("[DP07] CPU fused dp07_decaps_fused_1 begin (expect 1 launch; device FO)\n");
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
-    ICPU_RUN_KF(enc_fused_1, mixBlockDim, cOut, aHat, y, e1, e2, ek, K, rho, r, tPub, gammas, m,
-                wsNtt, wsIntt, scratch, kMatvecK, kMatvecN, kMatvecQ, kPrepNonce0, *tiling);
+    ICPU_RUN_KF(dp07_decaps_fused_1, mixBlockDim, K, cPrime, dk, cIn, mPrime, kPrime, decWs, aHat,
+                y, e1, e2, rho, r, tPub, gammas, wsNtt, wsIntt, scratch, kMatvecK, kMatvecN,
+                kMatvecQ, kPrepNonce0, *tiling);
     ++g_hostLaunchCount;
-    ok = WriteFile("./output/c.bin", cOut, kCipherBytes);
-    if (!ok) {
-        return 53;
-    }
+
     ok = WriteFile("./output/K.bin", K, kSharedBytes);
     if (!ok) {
         return 54;
     }
-    std::printf("[EP07] CPU fused done (device FO+Encrypt)\n");
+    (void)WriteFile("./output/c_prime.bin", cPrime, kCipherBytes);
+    std::printf("[DP07] CPU fused done (device Decrypt+G+ReEnc+FO)\n");
 
     AscendC::GmFree((void *)aHat);
     AscendC::GmFree((void *)y);
     AscendC::GmFree((void *)e1);
     AscendC::GmFree((void *)e2);
-    AscendC::GmFree((void *)cOut);
+    AscendC::GmFree((void *)cPrime);
     AscendC::GmFree((void *)wsNtt);
     AscendC::GmFree((void *)wsIntt);
     AscendC::GmFree((void *)scratch);
@@ -173,44 +217,58 @@ int32_t main(int32_t argc, char *argv[])
     AscendC::GmFree((void *)gammas);
     AscendC::GmFree((void *)r);
     AscendC::GmFree((void *)rho);
-    AscendC::GmFree((void *)m);
-    AscendC::GmFree((void *)ek);
+    AscendC::GmFree((void *)mPrime);
+    AscendC::GmFree((void *)kPrime);
+    AscendC::GmFree((void *)dk);
+    AscendC::GmFree((void *)cIn);
     AscendC::GmFree((void *)K);
+    AscendC::GmFree((void *)decWs);
     AscendC::GmFree((void *)tiling_data);
 #else
     CHECK_ACL(aclInit(nullptr));
     int32_t deviceId = 0;
+    if (const char *envDev = std::getenv("ASCEND_DEVICE_ID")) {
+        deviceId = static_cast<int32_t>(std::atoi(envDev));
+    }
     CHECK_ACL(aclrtSetDevice(deviceId));
     aclrtStream stream = nullptr;
     CHECK_ACL(aclrtCreateStream(&stream));
 
-    TilingData *tiling;
+    TilingData *tiling = nullptr;
     CHECK_ACL(aclrtMallocHost((void **)(&tiling), tilingSize));
     ReadFile("./input/tiling.bin", tilingSize, tiling, tilingSize);
 
     size_t srcFileSize = 0, dstFileSize = 0, wsFileSize = 0;
     ResolveNttSizes(tiling, &srcFileSize, &dstFileSize, &wsFileSize);
     if (srcFileSize != prepOutBytes) {
-        std::printf("[EP07] FATAL size mismatch\n");
+        std::printf("[DP07] FATAL size mismatch\n");
         return 7;
     }
 
-    uint8_t *cHost, *kHost, *wsNttHost, *wsInttHost, *gammaHost, *mHost, *ekHost;
-    uint8_t *aHatDev, *yDev, *e1Dev, *e2Dev, *cDev, *kDev, *wsNttDev, *wsInttDev, *scratchDev;
-    uint8_t *tPubDev, *gammaDev, *rDev, *rhoDev, *mDev, *ekDev;
+    uint8_t *kHost = nullptr, *cPrimeHost = nullptr, *dkHost = nullptr, *cHost = nullptr;
+    uint8_t *wsNttHost = nullptr, *wsInttHost = nullptr, *gammaHost = nullptr, *decWsHost = nullptr;
+    uint8_t *kDev = nullptr, *cPrimeDev = nullptr, *dkDev = nullptr, *cDev = nullptr;
+    uint8_t *mPrimeDev = nullptr, *kPrimeDev = nullptr, *decWsDev = nullptr;
+    uint8_t *aHatDev = nullptr, *yDev = nullptr, *e1Dev = nullptr, *e2Dev = nullptr;
+    uint8_t *wsNttDev = nullptr, *wsInttDev = nullptr, *scratchDev = nullptr;
+    uint8_t *tPubDev = nullptr, *gammaDev = nullptr, *rDev = nullptr, *rhoDev = nullptr;
 
-    CHECK_ACL(aclrtMallocHost((void **)(&cHost), kCipherBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&kHost), kSharedBytes));
-    CHECK_ACL(aclrtMallocHost((void **)(&ekHost), kEkKemBytes));
-    CHECK_ACL(aclrtMallocHost((void **)(&mHost), kMsgBytes));
+    CHECK_ACL(aclrtMallocHost((void **)(&cPrimeHost), kCipherBytes));
+    CHECK_ACL(aclrtMallocHost((void **)(&dkHost), kDkKemBytes));
+    CHECK_ACL(aclrtMallocHost((void **)(&cHost), kCipherBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&wsNttHost), wsFileSize));
     CHECK_ACL(aclrtMallocHost((void **)(&wsInttHost), wsFileSize));
     CHECK_ACL(aclrtMallocHost((void **)(&gammaHost), gammaBytes));
+    CHECK_ACL(aclrtMallocHost((void **)(&decWsHost), decWsBytes));
 
-    CHECK_ACL(aclrtMalloc((void **)&cDev, kCipherBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&kDev, kSharedBytes, ACL_MEM_MALLOC_HUGE_FIRST));
-    CHECK_ACL(aclrtMalloc((void **)&ekDev, kEkKemBytes, ACL_MEM_MALLOC_HUGE_FIRST));
-    CHECK_ACL(aclrtMalloc((void **)&mDev, kMsgBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&cPrimeDev, kCipherBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&dkDev, kDkKemBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&cDev, kCipherBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&mPrimeDev, kMsgBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&kPrimeDev, kSharedBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&decWsDev, decWsBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&wsNttDev, wsFileSize, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&wsInttDev, wsFileSize, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&gammaDev, gammaBytes, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -223,50 +281,55 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMalloc((void **)&e2Dev, packVBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&scratchDev, scratchBytes, ACL_MEM_MALLOC_HUGE_FIRST));
 
-    if (!HostLoadIoOnly(ekHost, mHost, wsNttHost, wsInttHost, gammaHost, matMFileSize, gammaBytes)) {
+    if (!HostLoadIo(dkHost, cHost, wsNttHost, wsInttHost, gammaHost, decWsHost, matMFileSize,
+                    gammaBytes)) {
         return 11;
     }
 
-    // 开场一次 H2D：仅 ek|m|LUT；ρ/r/t̂/K 为设备 workspace（AscendC FO 写入）
-    CHECK_ACL(aclrtMemcpy(ekDev, kEkKemBytes, ekHost, kEkKemBytes, ACL_MEMCPY_HOST_TO_DEVICE));
-    CHECK_ACL(aclrtMemcpy(mDev, kMsgBytes, mHost, kMsgBytes, ACL_MEMCPY_HOST_TO_DEVICE));
+    CHECK_ACL(aclrtMemcpy(dkDev, kDkKemBytes, dkHost, kDkKemBytes, ACL_MEMCPY_HOST_TO_DEVICE));
+    CHECK_ACL(aclrtMemcpy(cDev, kCipherBytes, cHost, kCipherBytes, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(gammaDev, gammaBytes, gammaHost, gammaBytes, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsNttDev, wsFileSize, wsNttHost, wsFileSize, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsInttDev, wsFileSize, wsInttHost, wsFileSize, ACL_MEMCPY_HOST_TO_DEVICE));
+    CHECK_ACL(aclrtMemcpy(decWsDev, decWsBytes, decWsHost, decWsBytes, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemset(rhoDev, kRhoBytes, 0, kRhoBytes));
     CHECK_ACL(aclrtMemset(rDev, kRBytes, 0, kRBytes));
     CHECK_ACL(aclrtMemset(tPubDev, tHatBytes, 0, tHatBytes));
     CHECK_ACL(aclrtMemset(kDev, kSharedBytes, 0, kSharedBytes));
+    CHECK_ACL(aclrtMemset(mPrimeDev, kMsgBytes, 0, kMsgBytes));
+    CHECK_ACL(aclrtMemset(kPrimeDev, kSharedBytes, 0, kSharedBytes));
+    CHECK_ACL(aclrtMemset(cPrimeDev, kCipherBytes, 0, kCipherBytes));
     CHECK_ACL(aclrtMemset(e1Dev, packUBytes, 0, packUBytes));
     CHECK_ACL(aclrtMemset(e2Dev, packVBytes, 0, packVBytes));
 
-    std::printf("[EP07] SIM fused enc_fused_1 begin (expect 1 launch; FO on device AscendC)\n");
-    ACLRT_LAUNCH_KERNEL(enc_fused_1)
-    (mixBlockDim, stream, cDev, aHatDev, yDev, e1Dev, e2Dev, ekDev, kDev, rhoDev, rDev, tPubDev,
-     gammaDev, mDev, wsNttDev, wsInttDev, scratchDev, kMatvecK, kMatvecN, kMatvecQ, kPrepNonce0,
-     tiling);
+    std::printf("[DP07] SIM fused dp07_decaps_fused_1 begin (expect 1 launch; device FO)\n");
+    ACLRT_LAUNCH_KERNEL(dp07_decaps_fused_1)
+    (mixBlockDim, stream, kDev, cPrimeDev, dkDev, cDev, mPrimeDev, kPrimeDev, decWsDev, aHatDev,
+     yDev, e1Dev, e2Dev, rhoDev, rDev, tPubDev, gammaDev, wsNttDev, wsInttDev, scratchDev,
+     kMatvecK, kMatvecN, kMatvecQ, kPrepNonce0, tiling);
     ++g_hostLaunchCount;
     CHECK_ACL(aclrtSynchronizeStream(stream));
-    CHECK_ACL(aclrtMemcpy(cHost, kCipherBytes, cDev, kCipherBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(kHost, kSharedBytes, kDev, kSharedBytes, ACL_MEMCPY_DEVICE_TO_HOST));
-    ok = WriteFile("./output/c.bin", cHost, kCipherBytes);
-    if (!ok) {
-        return 53;
-    }
+    CHECK_ACL(aclrtMemcpy(cPrimeHost, kCipherBytes, cPrimeDev, kCipherBytes,
+                          ACL_MEMCPY_DEVICE_TO_HOST));
     ok = WriteFile("./output/K.bin", kHost, kSharedBytes);
     if (!ok) {
         return 54;
     }
-    std::printf("[EP07] SIM fused done (device FO+Encrypt; no Host algo)\n");
+    (void)WriteFile("./output/c_prime.bin", cPrimeHost, kCipherBytes);
+    std::printf("[DP07] SIM fused done (device Decrypt+G+ReEnc+FO)\n");
 
     CHECK_ACL(aclrtFree(aHatDev));
     CHECK_ACL(aclrtFree(yDev));
     CHECK_ACL(aclrtFree(e1Dev));
     CHECK_ACL(aclrtFree(e2Dev));
-    CHECK_ACL(aclrtFree(cDev));
+    CHECK_ACL(aclrtFree(cPrimeDev));
     CHECK_ACL(aclrtFree(kDev));
-    CHECK_ACL(aclrtFree(ekDev));
-    CHECK_ACL(aclrtFree(mDev));
+    CHECK_ACL(aclrtFree(dkDev));
+    CHECK_ACL(aclrtFree(cDev));
+    CHECK_ACL(aclrtFree(mPrimeDev));
+    CHECK_ACL(aclrtFree(kPrimeDev));
+    CHECK_ACL(aclrtFree(decWsDev));
     CHECK_ACL(aclrtFree(wsNttDev));
     CHECK_ACL(aclrtFree(wsInttDev));
     CHECK_ACL(aclrtFree(scratchDev));
@@ -274,23 +337,24 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtFree(gammaDev));
     CHECK_ACL(aclrtFree(rDev));
     CHECK_ACL(aclrtFree(rhoDev));
-    CHECK_ACL(aclrtFreeHost(cHost));
     CHECK_ACL(aclrtFreeHost(kHost));
-    CHECK_ACL(aclrtFreeHost(ekHost));
-    CHECK_ACL(aclrtFreeHost(mHost));
+    CHECK_ACL(aclrtFreeHost(cPrimeHost));
+    CHECK_ACL(aclrtFreeHost(dkHost));
+    CHECK_ACL(aclrtFreeHost(cHost));
     CHECK_ACL(aclrtFreeHost(wsNttHost));
     CHECK_ACL(aclrtFreeHost(wsInttHost));
     CHECK_ACL(aclrtFreeHost(gammaHost));
+    CHECK_ACL(aclrtFreeHost(decWsHost));
     CHECK_ACL(aclrtFreeHost(tiling));
     CHECK_ACL(aclrtDestroyStream(stream));
     CHECK_ACL(aclrtResetDevice(deviceId));
     CHECK_ACL(aclFinalize());
 #endif
-    std::printf("[EP07] host_launch_count=%d (expect 1)\n", g_hostLaunchCount);
+    std::printf("[DP07] host_launch_count=%d (expect 1)\n", g_hostLaunchCount);
     if (g_hostLaunchCount != 1) {
-        std::printf("[EP07] FATAL launch audit failed\n");
+        std::printf("[DP07] FATAL launch audit failed\n");
         return 99;
     }
-    std::printf("[EP07] segments finished OK (Encaps 1-launch full-device AscendC FO+Encrypt)\n");
+    std::printf("[DP07] segments finished OK (Decaps 1-launch full-device AscendC)\n");
     return 0;
 }

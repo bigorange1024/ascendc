@@ -1,7 +1,7 @@
 /**
  * EP07 · Phase0 prep 体（SampleNTT+CBD；r 由 FO 前缀写入）
  *
- * 供 enc_fused_1 MIX 前缀调用：仅 AIV0 执行；AIC/AIV1 空转；外层 SyncAll。
+ * 供 dp07_decaps_fused_1 / enc MIX 前缀调用：仅 AIV0 执行；AIC/AIV1 空转；外层 SyncAll。
  * 禁 GATE 4/8；中间态仅写设备 GM。
  * 单 TPipe + 以 TBuf 为主，避免 CPU 孪生连续 TPipe 析构残留 event。
  */

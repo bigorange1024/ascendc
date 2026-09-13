@@ -11,6 +11,7 @@ include(${ASCENDC_CMAKE_DIR}/ascendc.cmake)
 ascendc_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
 ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE
     ${TEST_ROOT}
+    ${TEST_ROOT}/dec_inc
     ${SHARED_ROOT}
     ${SHAKE_INC}
     ${KECCAK_INC}
