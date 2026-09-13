@@ -1,25 +1,29 @@
 # AD-P-decaps · STATUS
 
 > 日期：2026-09-13  
-> 结论：**WIP** — 单 AIV / launch=1 / Alg.21；**cpu PASS**；SIM **待刷新**（未报 PASS）
+> 结论：**PASS** — cpu + `SIM_DIRECT=1` sim；`K`≡liboqs max=0
 
 ## 1. 形态
 
 | 项 | 内容 |
 |----|------|
+| 参数 | ML-KEM-1024（k=4,η1=η2=2,du=11,dv=5） |
+| 形态 | `KERNEL_TYPE_AIV_ONLY`，blockDim=1，**单 launch** |
+| 禁令 | 无 Cube / CrossCore / SoftSync |
 | I/O | in: `dk_kem\|c`+LUT；out: `K[32]` |
-| DEVICE | Decrypt + G(m′‖h) + Encrypt → c′ + J(z‖c) + cmov |
+| DEVICE | Decrypt + G(m′‖h) + Encrypt → c′ + J(z‖c) + cmov（Alg.21） |
 | 权威 | `liboqs_kem_ref decaps`（SEED_D=20260619） |
-| 形态 | `KERNEL_TYPE_AIV_ONLY`，blockDim=1，Host launch=1；禁 Cube/CrossCore |
 
-## 2. 验收（审计 2026-09-13）
+## 2. 验收
 
-| 模式 | 结果 | 证据 |
-|------|------|------|
-| CPU | **PASS** K max=0；wall≈4.888s | `/opt/cursor/artifacts/ad-p-cpu.log` |
-| SIM | **WIP** / 待刷新 | `/opt/cursor/artifacts/ad-p-sim.log`：已编过、kernel 在跑；**尚无** SUCCESS/tick 收口 |
+| 模式 | exit | max diff | tick / wall |
+|------|------|----------|-------------|
+| CPU | 0 | **K max=0** | wall≈4.888s |
+| SIM | 0 | **K max=0** | **Total tick = 2511344**；wall≈519.2s |
 
 ```bash
 bash run.sh -r cpu -v Ascend910B4
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```
+
+日志：`/opt/cursor/artifacts/ad-p-cpu.log` · `/opt/cursor/artifacts/ad-p-sim.log`

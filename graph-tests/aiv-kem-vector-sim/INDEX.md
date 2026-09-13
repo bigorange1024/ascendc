@@ -1,13 +1,13 @@
 # aiv-kem-vector-sim — 单 AIV · 全向量 · Encrypt/Encaps/KeyGen/Decrypt/Decaps（SIM）
 
-> **状态（2026-09-13）**：**★固定版本 · AIV NTT 线**（Encrypt/Encaps）+ **过夜战役扩展**（KeyGen/Decrypt/Decaps）  
+> **状态（2026-09-13）**：**★FIXED · AIV NTT 线**（Encrypt/Encaps/KeyGen/Decrypt/Decaps；cpu+SIM）  
 > 与 cann-ntt **EN16/EP07**（及 KG16/KK07/DN16/DP07）并列的第二条产品线（互不抄核）。  
-> - **AE-E PASS**：纯 `ek|m|r`+LUT；DEVICE CBD+SampleNTT+ByteDecode+Encrypt；`c`≡liboqs  
-> - **AE-P PASS**：纯 `ek|m`+LUT；DEVICE FO+CBD+SampleNTT+ByteDecode+Encrypt；`c/K`≡liboqs  
-> - **AK-G PASS**：`d`+LUT → `ek_pke|dk_pke`（Alg.13）；cpu+SIM ≡liboqs（tick≈1.276M）  
-> - **AK-K PASS**：`d|z`+LUT → `ek_kem|dk_kem`（Alg.19）；cpu+SIM ≡liboqs（tick≈1.358M）  
-> - **AD-D PASS**：`dk_pke|c`+LUT → `m`（Alg.15）；cpu+SIM ≡liboqs（tick≈456k）  
-> - **AD-P PASS**：`dk_kem|c`+LUT → `K`（Alg.21 FO+re-encrypt+cmov）；cpu+SIM ≡liboqs（tick≈2.511M）  
+> - **AE-E FIXED**：纯 `ek|m|r`+LUT；DEVICE CBD+SampleNTT+ByteDecode+Encrypt；`c`≡liboqs  
+> - **AE-P FIXED**：纯 `ek|m`+LUT；DEVICE FO+CBD+SampleNTT+ByteDecode+Encrypt；`c/K`≡liboqs  
+> - **AK-G FIXED**：`d`+LUT → `ek_pke|dk_pke`（Alg.13）；cpu+SIM ≡liboqs；tick=1276261  
+> - **AK-K FIXED**：`d|z`+LUT → `ek_kem|dk_kem`（Alg.19）；cpu+SIM ≡liboqs；tick=1358318  
+> - **AD-D FIXED**：`dk_pke|c`+LUT → `m`（Alg.15）；cpu+SIM ≡liboqs；tick=456623  
+> - **AD-P FIXED**：`dk_kem|c`+LUT → `K`（Alg.21）；cpu+SIM ≡liboqs；tick=2511344 · wall≈519s  
 > - Host launch=**1**；禁 Cube / CrossCore / GATE 胖 MIX  
 > - NPU：未上（另授权）
 

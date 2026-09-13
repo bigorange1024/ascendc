@@ -78,13 +78,13 @@
 | Alg.13 PKE KeyGen | `KG16` **PASS** tick=1053934 | `AK-G` **PASS** tick=1276042 |
 | Alg.19 KEM KeyGen | `KK07` **PASS** tick=1222309 | `AK-K` **PASS** tick=1358318 |
 | Alg.15 Decrypt | `DN16` **PASS** tick=624698 | `AD-D` **PASS** tick=456623 |
-| Alg.21 Decaps | `DP07` **PASS** tick=1746262 | `AD-P` cpu **PASS** / SIM 收口中 |
+| Alg.21 Decaps | `DP07` **PASS** tick=1746262 | `AD-P` **PASS** tick=2511344 |
 
 硬门槛：Host launch=1；禁 SoftSync / Host mid-sync；FIPS I/O 命名；liboqs max=0。
 
 ### 可选下一刀（需授权）
 
-1. AD-P SIM 收口完成后：整矩阵标 FIXED；旧 `kg_related`/`dec_related` → `history/`。  
+1. 旧 `kg_related`/`dec_related` → `history/`（双路线已 FIXED）。  
 2. 双路线 NPU×30 / lean msprof（用户开服务器后再做）。  
 3. Decaps 拒绝路径向量。  
 4. 独立 brick msprof 细拆 NTT vs SHA3。
