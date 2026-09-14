@@ -3,8 +3,9 @@ title: AscendC · 正确∧不卡 · 推理图谱
 review:
   last_reviewed: '2026-09-14'
   note: >-
-    Ops12 双路线 1-launch NPU×30：12/12 PASS hang=0；性能主口径=Σ Task Duration；
-    机制图仍保持薄关闸，战役数字见 qa/active_npu_perf_summary 与当日纪要。
+    积累双路线 1-launch 的可复用机制：性能口径、Encaps/KeyGen 成本分解、
+    aiv 上 Encrypt 族相对更贵、禁实验暗号当标签、编一次须保留 golden。
+    战役通过数字只作关闸薄指针，不进机制节点正文。
 config:
   required_fields:
   - domain
@@ -529,32 +530,261 @@ nodes:
   - F-NTT-S123-NO-GATHER
   status: active
 
+# ─── 双路线 1-launch：可复用性能/契约机制（正反经验） ─────
+- id: F-PERF-HOST-WALL-MISLEADS
+  domain: verify-test
+  kind: fact
+  provenance: observation
+  title: Host wall 含排程噪音，不可作算子性能主口径
+  statement: >-
+    Host 侧 wall_sec / kernel-run-timeout 含 H2D/D2H、launch 排队与驱动开销，
+    不能代表设备端算子计算量；同算子 wall 可随负载抖动而 Σ Task Duration 稳定。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: Ops12 矩阵 wall≈90s/30轮 vs ΣTD 数百µs；qa/active_npu_perf_summary.md
+
+- id: F-PERF-SUM-TASK-DURATION
+  domain: verify-test
+  kind: fact
+  provenance: measurement
+  title: 设备端性能主口径=Σ Task Duration
+  statement: >-
+    lean msprof op_summary 各 kernel Task Duration 之和，是 1-launch 融合核的设备计算端到端主指标。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: graph-tests/launch-reduce-ops/COMMON.md；scripts/lean_msprof_e2e_report.py
+
+- id: F-ENCAPS-EQ-ENCRYPT-PLUS-FO
+  domain: kem-math
+  kind: fact
+  provenance: doc
+  title: Encaps ≈ Encrypt + FO（同路线增量小）
+  statement: >-
+    ML-KEM Encaps 设备路径 = FO(H/G) + Encrypt 变换；相对同路线 Encrypt，
+    增量主要是哈希/FO，不是整条 Encrypt 重算。
+  deps: []
+  status: verified
+  basis: stated
+  evidence: FIPS 203 Alg.17；EP07/AE-P 核注释；Ops12 Δ(Encaps−Encrypt) cann≈+28µs aiv≈+55µs
+
+- id: F-KEMKG-EQ-PKEKG-PLUS-TAIL
+  domain: kem-math
+  kind: fact
+  provenance: doc
+  title: KEM KeyGen ≈ PKE KeyGen + H(ek)/拼 dk 尾
+  statement: >-
+    Alg.16 在 Alg.13 之后追加 H(ek) 与 dk_kem 装配；主变换与 PKE KeyGen 同族。
+  deps: []
+  status: verified
+  basis: stated
+  evidence: FIPS 203 Alg.16；KK07/AK-K 与 KG16/AK-G 共享 prep/compute
+
+- id: F-KEYGEN-STAYS-NTT-DOMAIN
+  domain: kem-math
+  kind: fact
+  provenance: doc
+  title: KeyGen 主路径停在 NTT 域（无 INTT）
+  statement: >-
+    PKE/KEM KeyGen 采样 Â、CBD、正向 NTT、NTT 域 matvec 得 t̂ 后编码输出；
+    不需要为写出公钥做 INTT。
+  deps: []
+  status: verified
+  basis: stated
+  evidence: FIPS 203 Alg.13；KG16/AK-G 实现
+
+- id: F-ENCRYPT-NEEDS-INTT-COMPRESS
+  domain: kem-math
+  kind: fact
+  provenance: doc
+  title: Encrypt/Encaps 必须 INTT + Compress/ByteEncode
+  statement: >-
+    Encrypt 在 NTT 域 matvec 后还要 INTT，再 Compress/ByteEncode 才能得到密文字节；
+    相对 KeyGen 多出 INTT+压缩打包段。
+  deps: []
+  status: verified
+  basis: stated
+  evidence: FIPS 203 Alg.14；EN16/AE-E 实现
+
+- id: J-ENCAPS-MIRRORS-ENCRYPT-COST
+  domain: impl-tech
+  kind: inference
+  derivation: defeasible
+  title: Encaps↔KEM KeyGen 相对快慢 ≈ Encrypt↔PKE KeyGen
+  statement: >-
+    由 F-ENCAPS-EQ-ENCRYPT-PLUS-FO 与 F-KEMKG-EQ-PKEKG-PLUS-TAIL：
+    同路线内「Encaps 是否慢于 KEM KeyGen」几乎由「Encrypt 是否慢于 PKE KeyGen」决定；
+    FO/H(ek) 尾部只做小修正。预测：若某路线 Encrypt≪贵于 KeyGen，则 Encaps≫KEM KeyGen。
+  deps:
+  - F-ENCAPS-EQ-ENCRYPT-PLUS-FO
+  - F-KEMKG-EQ-PKEKG-PLUS-TAIL
+  status: verified
+  basis: experiment
+  evidence: Ops12 cann Encaps<KEMKG；aiv Encaps≫KEMKG；与 Encrypt vs PKEKG 同向
+
+- id: J-AIV-ENCRYPT-HEAVIER-THAN-KEYGEN
+  domain: impl-tech
+  kind: inference
+  derivation: defeasible
+  title: 纯 AIV 向量路径上 Encrypt 族相对 KeyGen 更贵
+  statement: >-
+    前提：F-ENCRYPT-NEEDS-INTT-COMPRESS、F-KEYGEN-STAYS-NTT-DOMAIN；纯 AIV 实现无 Cube 摊销时，
+    INTT+compress/pack 使 Encrypt/Encaps 相对 KeyGen 显著变贵（Ops12≈2.07×）。
+    cann-ntt MIX 路径上 KeyGen≈Encrypt，相对排序可反转。
+    预测：优化 aiv Encaps 应优先压 Encrypt 的 INTT/compress，而非只砍 FO。
+  deps:
+  - F-ENCRYPT-NEEDS-INTT-COMPRESS
+  - F-KEYGEN-STAYS-NTT-DOMAIN
+  - J-ENCAPS-MIRRORS-ENCRYPT-COST
+  status: verified
+  basis: experiment
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md 解读节
+
+- id: J-WALL-NOT-FOR-OPT
+  domain: verify-test
+  kind: inference
+  derivation: defeasible
+  title: 用 Host wall 做优化判据会误导方向
+  statement: >-
+    由 F-PERF-HOST-WALL-MISLEADS：若以 wall 排序/验收，可能优化 Host I/O 或排程却看不到设备核变快。
+    算子优化与路线对比必须以 Σ Task Duration（或等价设备口径）为判据。
+  deps:
+  - F-PERF-HOST-WALL-MISLEADS
+  - F-PERF-SUM-TASK-DURATION
+  status: verified
+  basis: experiment
+  evidence: 用户纠正 Ops12 性能口径；COMMON.md
+
+- id: D-PERF-SUM-TASK-DURATION
+  domain: verify-test
+  kind: decision
+  by: human
+  title: 性能登记与对比一律 Σ Task Duration
+  statement: >-
+    NPU 性能表、路线对比、优化门禁主指标 = lean op_summary Σ Task Duration。
+    禁止把 host wall_sec 写入性能结论。依据：J-WALL-NOT-FOR-OPT。
+  deps:
+  - J-WALL-NOT-FOR-OPT
+  - F-PERF-SUM-TASK-DURATION
+  status: active
+
+- id: D-LABEL-BY-ALGO-ROLE
+  domain: rg-hygiene
+  kind: decision
+  by: human
+  title: 对外叙述用算法角色+路线，不用实验暗号
+  statement: >-
+    图表/纪要/汇报主标签用「Alg.xx 算子名 (cann-ntt|aiv-ntt)」；
+    EN16/AE-E 等目录暗号仅作仓库坐标。避免读者无法对照 FIPS 语义。
+  deps:
+  - D-ADMIT-RETESTABLE
+  status: active
+
+- id: D-COMPARE-WITHIN-ROUTE-THEN-FAMILY
+  domain: impl-tech
+  kind: decision
+  by: human
+  title: 性能图先分路线，再分 PKE/KEM 家族
+  statement: >-
+    双路线对比时：先 cann vs aiv 分面，同面内 PKE(Alg.13–15) 一组、KEM(Alg.16–18) 一组按编号排。
+    禁止全局按耗时混排掩盖路线差异与 J-ENCAPS-MIRRORS-ENCRYPT-COST。
+  deps:
+  - J-ENCAPS-MIRRORS-ENCRYPT-COST
+  - D-LABEL-BY-ALGO-ROLE
+  status: active
+
+- id: D-OPT-AIV-ENCAPS-VIA-ENCRYPT
+  domain: impl-tech
+  kind: decision
+  by: human
+  title: aiv Encaps 优化优先打 Encrypt 变换段
+  statement: >-
+    由 J-AIV-ENCRYPT-HEAVIER-THAN-KEYGEN：aiv 上 Encaps 瓶颈在 Encrypt 族（INTT/matvec/compress），
+    不在 FO 尾巴。下一步分段计时应覆盖 SampleNTT/NTT/matvec/INTT/compress/hash-tail。
+  deps:
+  - J-AIV-ENCRYPT-HEAVIER-THAN-KEYGEN
+  status: active
+
+- id: F-SKIP-BUILD-MUST-KEEP-GOLDEN
+  domain: verify-test
+  kind: fact
+  provenance: observation
+  title: 编一次连跑若清空 output/ 会假失败
+  statement: >-
+    SKIP_BUILD=1 多轮时，若每轮 rm -rf output/ 抹掉 golden_* / cross_backend，
+    第 2 轮起 verify 会因缺对照而失败，即使核计算正确。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: Ops12 run.sh 注释；SIM×N 调试史
+
+- id: D-COMPILE-ONCE-PRESERVE-GOLDEN
+  domain: verify-test
+  kind: decision
+  by: human
+  title: 编一次跑 N：保留 golden，仅可重刷 input
+  statement: >-
+    RUN_ROUNDS>1 时禁止整目录清空 output/；GEN_DATA_EACH_ROUND 只重刷 input。
+    依据：F-SKIP-BUILD-MUST-KEEP-GOLDEN。
+  deps:
+  - F-SKIP-BUILD-MUST-KEEP-GOLDEN
+  status: active
+
+- id: F-HOST-NO-CRYPTO-MIDSTATE
+  domain: correctness
+  kind: fact
+  provenance: observation
+  title: Host 预喂密码学中间态会破坏 1-launch 契约
+  statement: >-
+    1-launch 交付要求设备内完成 SampleNTT/Decode/FO/CBD 等；Host 若预置 ρ/t̂/coins 中间态，
+    会对拍偶然绿但掩盖设备路径缺口，且与生产 I/O 契约不一致。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: AE-E/AE-P HOST_SAMPLE 口径作废史；IO-CONTRACT-alg13-18
+
+- id: D-DEVICE-FULL-IO-CONTRACT
+  domain: correctness
+  kind: decision
+  by: human
+  title: 1-launch 只接受契约输入+表，禁 Host 中间态
+  statement: >-
+    生产/验收输入仅 FIPS 契约字节 + LUT；中间态一律设备写。为何：F-HOST-NO-CRYPTO-MIDSTATE。
+  deps:
+  - F-HOST-NO-CRYPTO-MIDSTATE
+  - F-LIBOQS-IO
+  status: active
+
 # ─── 关闸证据（极薄；战役细节在 QUEUE） ───────────────────
 - id: J-REBUILD-TOPO-PASSES-GATES
   domain: impl-tech
   kind: inference
   derivation: defeasible
-  title: 短 CrossCore 重建拓扑可通过双门禁（暂行）
+  title: 短 CrossCore / 1-launch 重建拓扑可通过双门禁（暂行）
   statement: >-
-    在 D-SHORT-CROSSCORE / D-HARD-SYNC-BANS / D-CORRECTNESS-WRITEOUT / D-NPU-STRESS 约束下重拼的
-    Encaps/Decrypt/KeyGen 路径，已观察到 NPU 加压不挂且 liboqs I/O 绿。
-    预测：违反短握手或假绿阶梯会重新打开门禁。≠已晋级 stable；≠Encrypt 粘性充分条件已解。
+    在 D-SHORT-CROSSCORE / D-HARD-SYNC-BANS / D-CORRECTNESS-WRITEOUT / D-NPU-STRESS /
+    D-DEVICE-FULL-IO-CONTRACT 约束下重拼的 Encaps/Decrypt/KeyGen（及并列 aiv 1-launch）路径，
+    已观察到 NPU 加压不挂且 liboqs I/O 绿。
+    预测：违反短握手、假绿阶梯或 Host 中间态会重新打开门禁。
+    ≠已晋级 stable；≠Encrypt 粘性充分条件已解。
   deps:
   - D-SHORT-CROSSCORE
   - D-NPU-STRESS
   - D-CORRECTNESS-WRITEOUT
+  - D-DEVICE-FULL-IO-CONTRACT
   - J-SHORT-CROSSCORE-HELPS-BOTH
   status: verified
   basis: experiment
   evidence: >-
-    Ops12 2026-09-14：Alg.13–18 × cann-ntt/aiv-ntt 共12刀 NPU×30 hang=0 且 liboqs I/O 绿
-    （qa/2026-09/2026-09-14-ops12-npu30-task-duration.md）；历史 Encrypt T22–T24 / Decrypt D04 / KeyGen RB-K*
+    关闸指针（非机制正文）：qa/2026-09/2026-09-14-ops12-npu30-task-duration.md；
+    历史 Encrypt T22–T24 / Decrypt D04 / KeyGen RB-K*
 
 changelog:
 - date: '2026-09-14'
   change: >-
-    关闸证据 J-REBUILD-TOPO-PASSES-GATES 追加 Ops12 双路线 1-launch NPU×30 指针；
-    review 指向 Σ Task Duration 登记表（细节仍不进机制图展开）。
+    吸入双路线 1-launch 可复用机制：ΣTD 口径、Encaps/KeyGen 成本镜像、aiv Encrypt 更贵、
+    标签用算法角色、编一次保 golden、禁 Host 中间态；关闸仍只留薄指针。删战役台账式写法。
 - date: '2026-09-09'
   change: >-
     全图重写：机制推理（J-HANG-UNREACHABLE-SET 等）+ 证伪教训 + 带代价决策为主；

@@ -482,53 +482,57 @@ nodes:
   provenance: measurement
   repro: cd graph-tests/enc_cann_ntt/EP07-encaps-1launch && bash run.sh -r cpu && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
   evidence: graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/CLOSEOUT.md; graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/tasks/EE1-P1-encaps-fuse/FEEDBACK.md
-- id: F-EN16-NPU30-NOHANG
+- id: F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
   domain: evidence
   kind: fact
-  statement: Encrypt_cann_ntt_1launch（EN16）NPU×30 pass=30 hang=0 fail=0；Σ Task Duration E2E_COMPUTE_US=577.320
+  statement: >-
+    cann-ntt 1-launch Encrypt（设备 Decode+Encrypt，Host 无中间态）在目标 NPU 上可稳定加压复跑且 Σ Task Duration 可采；
+    说明该拓扑的 CrossCore/同步面在实机可闭环（非「某次矩阵绿了」叙事）。
   deps:
   - F-EN16-1LAUNCH-SIM-LIBOQS
   status: verified
   basis: experiment
   provenance: measurement
-  repro: CANNLab 910B3；SKIP_BUILD=1 RUN_ROUNDS=30 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
-  evidence: qa/artifacts/ops12-npu30-20260914T061321Z/results.tsv; qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: F-EP07-NPU30-NOHANG
+  repro: CANNLab；SKIP_BUILD=1 连跑 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
+- id: F-CANN-1LAUNCH-ENCAPS-NPU-STABLE
   domain: evidence
   kind: fact
-  statement: Encaps_cann_ntt_1launch（EP07）NPU×30 pass=30 hang=0 fail=0；Σ Task Duration E2E_COMPUTE_US=605.540
+  statement: >-
+    cann-ntt 1-launch Encaps（设备 FO+Decode+Encrypt）在目标 NPU 上可稳定加压复跑且 Σ Task Duration 可采。
   deps:
   - F-EP07-1LAUNCH-SIM-LIBOQS
   status: verified
   basis: experiment
   provenance: measurement
-  repro: CANNLab 910B3；SKIP_BUILD=1 RUN_ROUNDS=30 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
-  evidence: qa/artifacts/ops12-npu30-20260914T061321Z/results.tsv; qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: F-OPS12-CANN-PERF-SHAPE
-  domain: evidence
-  kind: fact
-  statement: cann-ntt线上Encrypt≈PKE KeyGen（~580µs），故Encaps（Encrypt+FO）< KEM KeyGen（KeyGen+H(ek)尾）；Ops12实测Encaps=605.5 < KEM KeyGen=683.5
-  deps:
-  - F-EN16-NPU30-NOHANG
-  - F-EP07-NPU30-NOHANG
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: 见 qa/active_npu_perf_summary.md 对照表
+  repro: 同 F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
   evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
+- id: I-CANN-ENCAPS-CHEAPER-THAN-KEMKG
+  domain: evidence
+  kind: inference
+  statement: >-
+    cann-ntt 上 Encrypt≈PKE KeyGen（Cube/MIX 摊销后），故 Encaps≈Encrypt+FO 仍可低于 KEM KeyGen≈KeyGen+H(ek)尾。
+    指导：cann 线不要用「Encaps 应天然慢于 KeyGen」的先验；对比必须按 ΣTD 且同分路线。
+  deps:
+  - F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
+  - F-CANN-1LAUNCH-ENCAPS-NPU-STABLE
+  status: verified
+  derivation: defeasible
+  basis: experiment
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md；docs/rg-ascendc-engineering.yaml#J-ENCAPS-MIRRORS-ENCRYPT-COST
 - id: I-CORRECTNESS-1LAUNCH-ANSWERED
   domain: goals
   kind: inference
-  statement: Q-CORRECTNESS-FULL 已由 EN16/EP07 1launch×liboqs（SIM）肯定回答；NPU×30 另证不挂
+  statement: Q-CORRECTNESS-FULL 已由 EN16/EP07 1launch×liboqs（SIM）肯定回答；NPU 加压稳定另证不挂
   deps:
   - F-EN16-1LAUNCH-SIM-LIBOQS
   - F-EP07-1LAUNCH-SIM-LIBOQS
-  - F-EN16-NPU30-NOHANG
-  - F-EP07-NPU30-NOHANG
+  - F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
+  - F-CANN-1LAUNCH-ENCAPS-NPU-STABLE
   status: verified
   derivation: deductive
   basis: experiment
-  evidence: graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/CLOSEOUT.md; /opt/cursor/artifacts/1launch_npu_report_20260914/SUMMARY.md
+  evidence: graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/CLOSEOUT.md; qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
 - id: D-LOCK-CANN-NTT-1LAUNCH-DELIVERABLE
   domain: architecture
   kind: decision
@@ -536,8 +540,9 @@ nodes:
   deps:
   - F-EN16-1LAUNCH-SIM-LIBOQS
   - F-EP07-1LAUNCH-SIM-LIBOQS
-  - F-EN16-NPU30-NOHANG
-  - F-EP07-NPU30-NOHANG
+  - F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
+  - F-CANN-1LAUNCH-ENCAPS-NPU-STABLE
+  - I-CANN-ENCAPS-CHEAPER-THAN-KEMKG
   status: active
   by: human
   evidence: AGENT_HANDOFF.md; docs/notes/Encrypt-cann-ntt-kb.md
@@ -552,7 +557,9 @@ nodes:
   evidence: AGENT_HANDOFF.md; graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/KB.md
 changelog:
 - date: '2026-09-14'
-  change: 刷新EN16/EP07 NPU×30 ΣTD为Ops12矩阵值；加F-OPS12-CANN-PERF-SHAPE（Encaps<KEM KeyGen成因）；证据改指向qa/artifacts。
+  change: >-
+    将 NPU×30 台账式节点改写为可复用机制：1-launch NPU 稳定面 + I-CANN-ENCAPS-CHEAPER-THAN-KEMKG；
+    µs/pass 计数退出 statement 主句，仅作 evidence。
 - date: '2026-09-13'
   change: 固定EN16/EP07交付；登记SIM+liboqs与NPU×30/lean E2E；闭合Q-CORRECTNESS-FULL；加D-LOCK与D-IO-FIPS-R-NAMING。
 - date: '2026-09-09'

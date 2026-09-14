@@ -3,7 +3,9 @@ title: Encrypt+Encaps · 单 AIV 全向量 · SIM 推理图谱
 updated: '2026-09-14'
 changelog:
   - date: '2026-09-14'
-    change: Ops12 NPU×30闭合Q-AIV-NPU30；登记AE-E/AE-P ΣTD；加相对cann的Encrypt族更贵解释节点。
+    change: >-
+      闭合 Q-AIV-NPU30：改为「1-launch NPU 稳定面」机制事实 + Encrypt 主导 Encaps 成本推理；
+      删除 pass/µs 台账式主句。
   - date: '2026-09-13'
     change: |
       固定双版本：本线AE-E/AE-P为AIV NTT交付；并列cann-ntt EN16/EP07；I/O命名r；挂D-LOCK-AIV-DELIVERABLE。
@@ -31,7 +33,7 @@ config:
   require_repro_for_provenance: [measurement]
 review:
   last_reviewed: '2026-09-14'
-  note: 固定AIV交付AE-E/AE-P；Ops12 NPU×30 hang=0；ΣTD Encrypt=1198.180 Encaps=1252.860
+  note: 固定AIV交付AE-E/AE-P；1-launch NPU稳定面已证；Encrypt族相对KeyGen更贵→Encaps≫KEM KeyGen
 nodes:
 - id: F-USER-AIV-VECTOR-LINE
   domain: foundation
@@ -245,49 +247,53 @@ nodes:
   status: active
   by: human
   evidence: AGENT_HANDOFF.md; docs/notes/Encrypt-aiv-vector-kb.md
-- id: F-AE-E-NPU30-NOHANG
+- id: F-AIV-1LAUNCH-ENCRYPT-NPU-STABLE
   domain: evidence
   kind: fact
-  statement: AE-E-encrypt NPU×30 pass=30 hang=0；Σ Task Duration E2E_COMPUTE_US=1198.180
+  statement: >-
+    aiv-ntt 1-launch Encrypt（全设备 SampleNTT/Decode/CBD/Encrypt）在目标 NPU 上可稳定加压复跑且 Σ Task Duration 可采；
+    证明纯 AIV 无 CrossCore 拓扑在实机可闭环。
   deps: [F-AE-E2-FULL-ASCENDC-LIBOQS-PASS]
   status: verified
   basis: experiment
   provenance: measurement
-  repro: CANNLab 910B3；SKIP_BUILD=1 RUN_ROUNDS=30 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
-  evidence: qa/artifacts/ops12-npu30-20260914T061321Z/results.tsv; qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: F-AE-P-NPU30-NOHANG
+  repro: CANNLab；SKIP_BUILD=1 连跑 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
+- id: F-AIV-1LAUNCH-ENCAPS-NPU-STABLE
   domain: evidence
   kind: fact
-  statement: AE-P-encaps NPU×30 pass=30 hang=0；Σ Task Duration E2E_COMPUTE_US=1252.860
+  statement: >-
+    aiv-ntt 1-launch Encaps（设备 FO+Encrypt 全路径）在目标 NPU 上可稳定加压复跑且 Σ Task Duration 可采。
   deps: [F-AE-P2-FULL-ASCENDC-LIBOQS-PASS]
   status: verified
   basis: experiment
   provenance: measurement
-  repro: CANNLab 910B3；SKIP_BUILD=1 RUN_ROUNDS=30 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
-  evidence: qa/artifacts/ops12-npu30-20260914T061321Z/results.tsv; qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: F-OPS12-AIV-PERF-SHAPE
-  domain: evidence
-  kind: fact
-  statement: aiv-ntt线上Encrypt≪贵于PKE KeyGen（1198 vs 783）；故Encaps（Encrypt+FO）≫KEM KeyGen；与cann线上Encaps<KEM KeyGen相对排序相反
-  deps: [F-AE-E-NPU30-NOHANG, F-AE-P-NPU30-NOHANG]
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: 见 qa/active_npu_perf_summary.md 与当日纪要解读节
+  repro: 同 F-AIV-1LAUNCH-ENCRYPT-NPU-STABLE
   evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
+- id: I-AIV-ENCRYPT-DOMINATES-ENCAPS
+  domain: evidence
+  kind: inference
+  statement: >-
+    纯 AIV 路径无 Cube 摊销时，Encrypt 相对 KeyGen 更贵（INTT+compress）；Encaps≈Encrypt+FO 因此 ≫ KEM KeyGen。
+    指导：优化 aiv Encaps 优先打 Encrypt 变换段；勿用 cann 线「Encaps < KeyGen」先验。
+  deps: [F-AIV-1LAUNCH-ENCRYPT-NPU-STABLE, F-AIV-1LAUNCH-ENCAPS-NPU-STABLE]
+  status: verified
+  derivation: defeasible
+  basis: experiment
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md；docs/rg-ascendc-engineering.yaml#J-AIV-ENCRYPT-HEAVIER-THAN-KEYGEN
 - id: I-AIV-NPU30-ANSWERED
   domain: goals
   kind: inference
-  statement: Q-AIV-NPU30 已由 AE-E/AE-P NPU×30 hang=0 + lean Σ Task Duration 肯定回答
-  deps: [F-AE-E-NPU30-NOHANG, F-AE-P-NPU30-NOHANG]
+  statement: Q-AIV-NPU30 已肯定回答：1-launch 全 AscendC AE-E/AE-P 在目标 NPU 加压稳定且可采设备端 ΣTD
+  deps: [F-AIV-1LAUNCH-ENCRYPT-NPU-STABLE, F-AIV-1LAUNCH-ENCAPS-NPU-STABLE, I-AIV-ENCRYPT-DOMINATES-ENCAPS]
   status: verified
   derivation: deductive
   basis: experiment
-  evidence: qa/artifacts/ops12-npu30-20260914T061321Z/results.tsv
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
 - id: Q-AIV-NPU30
   domain: goals
   kind: question
-  statement: AE-E/AE-P在目标NPU上×30是否不挂且可采lean E2E？
+  statement: AE-E/AE-P 1-launch 全设备路径在目标 NPU 加压是否不挂且可采设备端 E2E（Σ Task Duration）？
   deps: [D-LOCK-AIV-NTT-DELIVERABLE]
   status: answered
   answered_by: I-AIV-NPU30-ANSWERED
