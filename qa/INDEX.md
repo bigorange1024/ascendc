@@ -10,6 +10,10 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-14 — 准备收尾 · [ML-KEM CLOSEOUT 清单](../graph-tests/ML-KEM-CLOSEOUT.md)
+
+关键字：**Alg.13–18×双路线** · 门禁已齐 · 待 history 归档 · examples 晋级待决策 · Encrypt 机制图已重做
+
 ### 2026-09-14 — [Ops12 NPU 编一次×30 + Σ Task Duration](2026-09/2026-09-14-ops12-npu30-task-duration.md)
 
 关键字：**12/12 PASS** · **hang=0** · **Σ Task Duration** · cann-ntt/aiv-ntt · PKE/KEM 分组 · Encaps↔KEM KeyGen 相对排序反转解读 · SKIP_BUILD×30

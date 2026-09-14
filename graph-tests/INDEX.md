@@ -2,7 +2,8 @@
 
 > **用途**：一刀一目录的积木拼装 / 同步探针；**不是** `examples/` 交付树。  
 > **规范名**：仅用本目录 **`graph-tests/`**（连字符）。旧根 `graph_tests/` 已删。  
-> **最后标注**：2026-09-14（Ops12 NPU×30 + Σ Task Duration 收口；**尚未**把 REFERENCE 整包迁入 `history/`）
+> **最后标注**：2026-09-14（Ops12 NPU×30 + Σ Task Duration 收口；**尚未**把 REFERENCE 整包迁入 `history/`）  
+> **收尾准备**：[`ML-KEM-CLOSEOUT.md`](ML-KEM-CLOSEOUT.md)（12 算子门禁已齐 → 文档入口 / history 归档 / examples 晋级决策）
 
 ## 角色分层（必读）
 
