@@ -1,41 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="520">
-<rect width="100%" height="100%" fill="#0f172a"/>
-<text x="20" y="28" fill="#e2e8f0" font-family="monospace" font-size="16">Ops12 NPU Σ Task Duration (µs) — SKIP_BUILD ×30</text>
-<text x="10" y="60" fill="#cbd5e1" font-family="monospace" font-size="13">AD-D</text>
-<rect x="120" y="40" width="137" height="28" fill="#a78bfa" rx="4"/>
-<text x="265" y="60" fill="#f8fafc" font-family="monospace" font-size="12">320.3 µs</text>
-<text x="10" y="98" fill="#cbd5e1" font-family="monospace" font-size="13">DN16</text>
-<rect x="120" y="78" width="195" height="28" fill="#38bdf8" rx="4"/>
-<text x="323" y="98" fill="#f8fafc" font-family="monospace" font-size="12">455.1 µs</text>
-<text x="10" y="136" fill="#cbd5e1" font-family="monospace" font-size="13">EN16</text>
-<rect x="120" y="116" width="248" height="28" fill="#38bdf8" rx="4"/>
-<text x="376" y="136" fill="#f8fafc" font-family="monospace" font-size="12">577.3 µs</text>
-<text x="10" y="174" fill="#cbd5e1" font-family="monospace" font-size="13">KG16</text>
-<rect x="120" y="154" width="249" height="28" fill="#38bdf8" rx="4"/>
-<text x="377" y="174" fill="#f8fafc" font-family="monospace" font-size="12">579.5 µs</text>
-<text x="10" y="212" fill="#cbd5e1" font-family="monospace" font-size="13">EP07</text>
-<rect x="120" y="192" width="260" height="28" fill="#38bdf8" rx="4"/>
-<text x="388" y="212" fill="#f8fafc" font-family="monospace" font-size="12">605.5 µs</text>
-<text x="10" y="250" fill="#cbd5e1" font-family="monospace" font-size="13">KK07</text>
-<rect x="120" y="230" width="294" height="28" fill="#38bdf8" rx="4"/>
-<text x="422" y="250" fill="#f8fafc" font-family="monospace" font-size="12">683.5 µs</text>
-<text x="10" y="288" fill="#cbd5e1" font-family="monospace" font-size="13">AK-G</text>
-<rect x="120" y="268" width="336" height="28" fill="#a78bfa" rx="4"/>
-<text x="464" y="288" fill="#f8fafc" font-family="monospace" font-size="12">782.6 µs</text>
-<text x="10" y="326" fill="#cbd5e1" font-family="monospace" font-size="13">AK-K</text>
-<rect x="120" y="306" width="361" height="28" fill="#a78bfa" rx="4"/>
-<text x="489" y="326" fill="#f8fafc" font-family="monospace" font-size="12">840.9 µs</text>
-<text x="10" y="364" fill="#cbd5e1" font-family="monospace" font-size="13">DP07</text>
-<rect x="120" y="344" width="471" height="28" fill="#38bdf8" rx="4"/>
-<text x="599" y="364" fill="#f8fafc" font-family="monospace" font-size="12">1095.4 µs</text>
-<text x="10" y="402" fill="#cbd5e1" font-family="monospace" font-size="13">AE-E</text>
-<rect x="120" y="382" width="515" height="28" fill="#a78bfa" rx="4"/>
-<text x="643" y="402" fill="#f8fafc" font-family="monospace" font-size="12">1198.2 µs</text>
-<text x="10" y="440" fill="#cbd5e1" font-family="monospace" font-size="13">AE-P</text>
-<rect x="120" y="420" width="539" height="28" fill="#a78bfa" rx="4"/>
-<text x="667" y="440" fill="#f8fafc" font-family="monospace" font-size="12">1252.9 µs</text>
-<text x="10" y="478" fill="#cbd5e1" font-family="monospace" font-size="13">AD-P</text>
-<rect x="120" y="458" width="700" height="28" fill="#a78bfa" rx="4"/>
-<text x="828" y="478" fill="#f8fafc" font-family="monospace" font-size="12">1626.3 µs</text>
-<text x="120" y="505" fill="#94a3b8" font-family="monospace" font-size="12">blue=cann-ntt  purple=aiv-ntt  |  12/12 PASS · hang=0 · rounds=30</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="580" viewBox="0 0 1100 580">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="0" y="0" width="100%" height="46" fill="#f8fafc" stroke="#e5e7eb"/>
+<text x="20" y="30" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700">NPU 算子端到端 Σ Task Duration（µs）· 编一次跑 30 次</text>
+<text x="12" y="81" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.15 Decrypt  (aiv-ntt)</text>
+<rect x="300" y="58" width="122" height="34" fill="#6d28d9" rx="5"/>
+<text x="432" y="81" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">320.3 µs</text>
+<text x="12" y="123" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.15 Decrypt  (cann-ntt)</text>
+<rect x="300" y="100" width="173" height="34" fill="#1d4ed8" rx="5"/>
+<text x="483" y="123" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">455.1 µs</text>
+<text x="12" y="165" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.14 Encrypt  (cann-ntt)</text>
+<rect x="300" y="142" width="220" height="34" fill="#1d4ed8" rx="5"/>
+<text x="530" y="165" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">577.3 µs</text>
+<text x="12" y="207" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.13 PKE KeyGen  (cann-ntt)</text>
+<rect x="300" y="184" width="220" height="34" fill="#1d4ed8" rx="5"/>
+<text x="530" y="207" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">579.5 µs</text>
+<text x="12" y="249" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.17 Encaps  (cann-ntt)</text>
+<rect x="300" y="226" width="230" height="34" fill="#1d4ed8" rx="5"/>
+<text x="540" y="249" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">605.5 µs</text>
+<text x="12" y="291" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.16 KEM KeyGen  (cann-ntt)</text>
+<rect x="300" y="268" width="260" height="34" fill="#1d4ed8" rx="5"/>
+<text x="570" y="291" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">683.5 µs</text>
+<text x="12" y="333" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.13 PKE KeyGen  (aiv-ntt)</text>
+<rect x="300" y="310" width="298" height="34" fill="#6d28d9" rx="5"/>
+<text x="608" y="333" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">782.6 µs</text>
+<text x="12" y="375" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.16 KEM KeyGen  (aiv-ntt)</text>
+<rect x="300" y="352" width="320" height="34" fill="#6d28d9" rx="5"/>
+<text x="630" y="375" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">840.9 µs</text>
+<text x="12" y="417" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.18 Decaps  (cann-ntt)</text>
+<rect x="300" y="394" width="417" height="34" fill="#1d4ed8" rx="5"/>
+<text x="727" y="417" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">1095.4 µs</text>
+<text x="12" y="459" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.14 Encrypt  (aiv-ntt)</text>
+<rect x="300" y="436" width="456" height="34" fill="#6d28d9" rx="5"/>
+<text x="766" y="459" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">1198.2 µs</text>
+<text x="12" y="501" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.17 Encaps  (aiv-ntt)</text>
+<rect x="300" y="478" width="477" height="34" fill="#6d28d9" rx="5"/>
+<text x="787" y="501" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">1252.9 µs</text>
+<text x="12" y="543" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="600">Alg.18 Decaps  (aiv-ntt)</text>
+<rect x="300" y="520" width="620" height="34" fill="#6d28d9" rx="5"/>
+<text x="930" y="543" fill="#111827" font-family="DejaVu Sans Mono, monospace" font-size="13">1626.3 µs</text>
+<rect x="300" y="540" width="16" height="12" fill="#1d4ed8" rx="2"/>
+<text x="320" y="552" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13">cann-ntt</text>
+<rect x="410" y="540" width="16" height="12" fill="#6d28d9" rx="2"/>
+<text x="430" y="552" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="13">aiv-ntt</text>
+<text x="520" y="552" fill="#374151" font-family="DejaVu Sans, Arial, sans-serif" font-size="13">12/12 PASS · hang=0 · 主指标=Σ Task Duration</text>
 </svg>

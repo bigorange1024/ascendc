@@ -78,6 +78,7 @@ NTT 与 INTT（或两段深 GATE）共用 flag 1–3 且同 launch/无隔离 →
 | Decaps / 多段往返：一段一边界 + mid-sync | 同 session 无屏障会污染后续段 | 更多 launch | 禁止用「两段 aclFinalize」当生产基线 |
 | 结构假说先 **SIM**；粘性/污染挂只认**干净卡 NPU** | SIM≠粘性 | 排程更重 | — |
 | 不挂门禁 **NPU×30**（中间）/ **×100**（算子级）；预算约 180s/次；超时=缺陷 | 单轮绿不够；须排除杀挂污染 | 占卡 | — |
+| **性能主口径 = Σ Task Duration**（lean `op_summary`）；禁 host `wall_sec` | wall 含 Host/IO，不可比算子设备端到端 | 须 msprof/export | — |
 | 业务 GM：**UB + DataCopy**；权威：**同 ISA liboqs** | SetValue / 异架构假绿 | — | — |
 | NTT：**poly-batch**；limb 用算术低位；S1–S3 **禁 Gather** | 数学契约 | — | 换参数组须显式勾差清单 |
 | 禁整文件 fork 现 Encrypt `l18` / 旧 alg15·21 深 GATE 当模板 | 与粘性挂史高度相关（`Q-ENCRYPT-STICKY` 仍开） | 须自拼短握手 | 可参考契约与反卡死原则，禁抄同步 FSM |

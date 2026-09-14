@@ -1,6 +1,6 @@
 version: 1
 title: Encrypt × cann-ntt Host编排 · 推理图谱
-updated: '2026-09-13'
+updated: '2026-09-14'
 config:
   required_fields:
   - domain
@@ -23,8 +23,8 @@ config:
   require_repro_for_provenance:
   - measurement
 review:
-  last_reviewed: '2026-09-13'
-  note: 固定交付EN16/EP07；NPU×30+lean E2E已证；Q-CORRECTNESS-FULL由1launch liboqs回答；并列AIV AE-E/AE-P
+  last_reviewed: '2026-09-14'
+  note: 固定交付EN16/EP07；Ops12 NPU×30 hang=0；ΣTD Encrypt=577.320 Encaps=605.540；并列AIV已上NPU
 nodes:
 - id: F-USER-ROUTE-LOCK
   domain: foundation
@@ -485,25 +485,37 @@ nodes:
 - id: F-EN16-NPU30-NOHANG
   domain: evidence
   kind: fact
-  statement: Encrypt_cann_ntt_1launch（EN16）NPU×30 pass=30 hang=0 fail=0；lean E2E_COMPUTE_US=573.752
+  statement: Encrypt_cann_ntt_1launch（EN16）NPU×30 pass=30 hang=0 fail=0；Σ Task Duration E2E_COMPUTE_US=577.320
   deps:
   - F-EN16-1LAUNCH-SIM-LIBOQS
   status: verified
   basis: experiment
   provenance: measurement
-  repro: CANNLab 910B3；build_once + SKIP_BUILD×30 + nested lean msprof；见报告 SUMMARY
-  evidence: /opt/cursor/artifacts/1launch_npu_report_20260914/SUMMARY.md
+  repro: CANNLab 910B3；SKIP_BUILD=1 RUN_ROUNDS=30 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
+  evidence: qa/artifacts/ops12-npu30-20260914T061321Z/results.tsv; qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
 - id: F-EP07-NPU30-NOHANG
   domain: evidence
   kind: fact
-  statement: Encaps_cann_ntt_1launch（EP07）NPU×30 pass=30 hang=0 fail=0；lean E2E_COMPUTE_US=606.332
+  statement: Encaps_cann_ntt_1launch（EP07）NPU×30 pass=30 hang=0 fail=0；Σ Task Duration E2E_COMPUTE_US=605.540
   deps:
   - F-EP07-1LAUNCH-SIM-LIBOQS
   status: verified
   basis: experiment
   provenance: measurement
-  repro: CANNLab 910B3；build_once + SKIP_BUILD×30 + nested lean msprof
-  evidence: /opt/cursor/artifacts/1launch_npu_report_20260914/SUMMARY.md
+  repro: CANNLab 910B3；SKIP_BUILD=1 RUN_ROUNDS=30 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
+  evidence: qa/artifacts/ops12-npu30-20260914T061321Z/results.tsv; qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
+- id: F-OPS12-CANN-PERF-SHAPE
+  domain: evidence
+  kind: fact
+  statement: cann-ntt线上Encrypt≈PKE KeyGen（~580µs），故Encaps（Encrypt+FO）< KEM KeyGen（KeyGen+H(ek)尾）；Ops12实测Encaps=605.5 < KEM KeyGen=683.5
+  deps:
+  - F-EN16-NPU30-NOHANG
+  - F-EP07-NPU30-NOHANG
+  status: verified
+  basis: experiment
+  provenance: measurement
+  repro: 见 qa/active_npu_perf_summary.md 对照表
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
 - id: I-CORRECTNESS-1LAUNCH-ANSWERED
   domain: goals
   kind: inference
@@ -539,6 +551,8 @@ nodes:
   by: human
   evidence: AGENT_HANDOFF.md; graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/KB.md
 changelog:
+- date: '2026-09-14'
+  change: 刷新EN16/EP07 NPU×30 ΣTD为Ops12矩阵值；加F-OPS12-CANN-PERF-SHAPE（Encaps<KEM KeyGen成因）；证据改指向qa/artifacts。
 - date: '2026-09-13'
   change: 固定EN16/EP07交付；登记SIM+liboqs与NPU×30/lean E2E；闭合Q-CORRECTNESS-FULL；加D-LOCK与D-IO-FIPS-R-NAMING。
 - date: '2026-09-09'

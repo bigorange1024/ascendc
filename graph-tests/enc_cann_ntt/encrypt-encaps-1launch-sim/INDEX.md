@@ -1,11 +1,12 @@
 # Encrypt/Encaps cann-ntt **1 Host launch** · 固定交付战役
 
-> **状态（2026-09-13）**：**★固定 · cann-ntt 线** — EN16/EP07  
+> **状态（2026-09-14）**：**★固定 · cann-ntt 线** — EN16/EP07  
 > **SIM**：Host launch=1；c(/K)≡liboqs max=0  
-> **NPU×30**：pass=30 hang=0 fail=0；lean E2E Encrypt≈573.8 µs / Encaps≈606.3 µs  
+> **NPU×30**：pass=30 hang=0 fail=0；Σ Task Duration Encrypt=**577.320** µs / Encaps=**605.540** µs（Ops12 2026-09-14）  
 > **起点**：`EN15` / `EP06`（历史 launch=2）  
 > **并列版本**：AIV `AE-E` / `AE-P`（[`../../aiv-kem-vector-sim/`](../../aiv-kem-vector-sim/INDEX.md)）  
-> **范式**：Decrypt `RB-D09-decrypt-1launch`
+> **范式**：Decrypt `RB-D09-decrypt-1launch`  
+> **纪要**：[`qa/2026-09/2026-09-14-ops12-npu30-task-duration.md`](../../../qa/2026-09/2026-09-14-ops12-npu30-task-duration.md)
 
 ## 文档
 

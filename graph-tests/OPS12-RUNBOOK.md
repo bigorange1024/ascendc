@@ -1,4 +1,4 @@
-# 12 算子运行手册（编一次 · 跑 N 次 · SIM）
+# 12 算子运行手册（编一次 · 跑 N 次 · SIM/NPU）
 
 ## 契约
 
@@ -22,9 +22,24 @@ SIM_DIRECT=1 SKIP_BUILD=1 RUN_ROUNDS=5 GEN_DATA_EACH_ROUND=1 bash run.sh -r sim 
 ## 一键矩阵
 
 ```bash
+# SIM
 RUN_ROUNDS=2 bash scripts/ops12_sim_matrix.sh
 # 结果：qa/artifacts/ops12-sim-<stamp>/{ticks.tsv,SUMMARY.md,*-sim.log}
+
+# NPU（CANNLab）：编一次×30 + 每算子 1× lean msprof（Σ Task Duration）
+RUN_ROUNDS=30 bash scripts/cannlab/ops12_npu30_taskdur.sh
+# 结果：qa/artifacts/ops12-npu30-<stamp>/ 与 /mnt/workspace/ops12_npu30_*
 ```
+
+## NPU 性能口径（2026-09-14 锁）
+
+- **主指标**：`e2e_compute_us = Σ Task Duration`（`op_summary`）
+- **禁止**：host `[wall_sec]` 当作性能
+- **门禁**：`SKIP_BUILD`×30 正确性 + hang=0；再采 lean msprof
+- **登记表**：[`qa/active_npu_perf_summary.md`](../qa/active_npu_perf_summary.md)
+- **纪要**：[`qa/2026-09/2026-09-14-ops12-npu30-task-duration.md`](../qa/2026-09/2026-09-14-ops12-npu30-task-duration.md)
+
+最新实测（910B3，hang=0）：cann Encrypt/Encaps ≈ **577 / 606 µs**；aiv ≈ **1198 / 1253 µs**。
 
 ## 垃圾 / 无效编译清理
 

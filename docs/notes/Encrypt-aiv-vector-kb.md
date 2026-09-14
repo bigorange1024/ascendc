@@ -28,7 +28,8 @@
 | L10 | **Encaps 交付** = `AE-P-encaps`（Host launch=1；设备 FO+Encrypt） |
 | L11 | I/O：Encrypt `ek\|m\|r`+LUT→`c`；Encaps `ek\|m`+LUT→`c\|K`（FIPS **`r`**，禁生产 `coins`） |
 | L12 | 并列版本：**cann-ntt** = EN16 / EP07（见 `Encrypt-cann-ntt-kb.md`） |
-| L13 | NPU 防挂/perf：**未上**（另授权） |
+| L13 | NPU×30（2026-09-14 Ops12）：**hang=0**；Σ Task Duration：**Encrypt=1198.180 µs**、**Encaps=1252.860 µs** |
+| L14 | 相对 cann：Encrypt/Encaps ≈ **2.07–2.08×**；Decrypt 反而更快（320 vs 455）。Encaps≫KEM KeyGen，因纯向量路径上 Encrypt 族（含 INTT+compress）相对 KeyGen 更贵 |
 
 ## 1. 架构不变量
 
@@ -49,7 +50,7 @@
 | 并行 | 1 AIV↔1 任务自然映射 | 批摊销强，跨核编排重 |
 | 输入契约 | 全设备：`ek\|m(\|r)` | 全设备：`ek\|m(\|r)`（1launch 已对齐） |
 | SIM tick（Encrypt） | ≈1.89M | ≈0.99M（1launch） |
-| NPU | 未上 | ×30 hang=0；E2E≈574 µs |
+| NPU Σ Task Duration | Encrypt **1198.2** / Encaps **1252.9** µs（×30 hang=0） | Encrypt **577.3** / Encaps **605.5** µs（×30 hang=0） |
 
 资产入口：[`graph-tests/aiv-kem-vector-sim/ASSETS.md`](../../graph-tests/aiv-kem-vector-sim/ASSETS.md)
 
@@ -86,3 +87,4 @@
 | 2026-09-12 | L8加锁 | 用户：必须全部 AscendC；旧 HOST_SAMPLE 完成口径作废 | 下发 TASK-AE-FULL-ASCENDC |
 | 2026-09-12 | AE-FULL | **PASS**（主控复验） | 全 AscendC；AE-E tick≈1885458；AE-P tick≈1977711；c/K max=0；Host 仅 ek\|m(\|r)+表 |
 | 2026-09-13 | 双版本锁 | **★固定 AIV 线** = AE-E / AE-P | 与 cann-ntt EN16/EP07 并列 |
+| 2026-09-14 | Ops12 NPU×30 | **PASS** hang=0；AE-E ΣTD=1198.180；AE-P ΣTD=1252.860 | 见 `qa/2026-09/2026-09-14-ops12-npu30-task-duration.md` |

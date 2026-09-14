@@ -2,7 +2,7 @@
 
 > **用途**：一刀一目录的积木拼装 / 同步探针；**不是** `examples/` 交付树。  
 > **规范名**：仅用本目录 **`graph-tests/`**（连字符）。旧根 `graph_tests/` 已删。  
-> **最后标注**：2026-09-13（角色分层；**尚未**把 REFERENCE 整包迁入 `history/`）
+> **最后标注**：2026-09-14（Ops12 NPU×30 + Σ Task Duration 收口；**尚未**把 REFERENCE 整包迁入 `history/`）
 
 ## 角色分层（必读）
 
@@ -15,25 +15,25 @@
 
 **硬差**：达不到新门槛的绿实现 → `REFERENCE_BASELINE` / 将来 `history/`；**不要**丢进 `frozen/`。
 
-### FIXED · Encrypt / Encaps（2026-09-13 锁）
+### FIXED · Encrypt / Encaps（2026-09-13 锁 · 2026-09-14 NPU 收口）
 
-1. **cann-ntt** → [`enc_cann_ntt/EN16-encrypt-1launch`](enc_cann_ntt/EN16-encrypt-1launch/) · [`EP07-encaps-1launch`](enc_cann_ntt/EP07-encaps-1launch/)（Host launch=1；SIM+NPU×30）  
-2. **AIV NTT** → [`aiv-kem-vector-sim/AE-E-encrypt`](aiv-kem-vector-sim/AE-E-encrypt/) · [`AE-P-encaps`](aiv-kem-vector-sim/AE-P-encaps/)（Host launch=1；SIM 全 AscendC）  
+1. **cann-ntt** → [`enc_cann_ntt/EN16-encrypt-1launch`](enc_cann_ntt/EN16-encrypt-1launch/) · [`EP07-encaps-1launch`](enc_cann_ntt/EP07-encaps-1launch/)（Host launch=1；SIM+**NPU×30 hang=0**；ΣTD≈577/606 µs）  
+2. **AIV NTT** → [`aiv-kem-vector-sim/AE-E-encrypt`](aiv-kem-vector-sim/AE-E-encrypt/) · [`AE-P-encaps`](aiv-kem-vector-sim/AE-P-encaps/)（Host launch=1；SIM+**NPU×30 hang=0**；ΣTD≈1198/1253 µs）  
 
-战役文档：[`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) · [`aiv-kem-vector-sim/`](aiv-kem-vector-sim/INDEX.md)
+战役文档：[`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) · [`aiv-kem-vector-sim/`](aiv-kem-vector-sim/INDEX.md) · NPU 纪要 [`qa/2026-09/2026-09-14-ops12-npu30-task-duration.md`](../qa/2026-09/2026-09-14-ops12-npu30-task-duration.md)
 
-### FIXED · KeyGen / Decrypt / Decaps 双路线 1-launch（2026-09-13 夜 · cpu+SIM）
+### FIXED · KeyGen / Decrypt / Decaps 双路线 1-launch（2026-09-13 SIM · 2026-09-14 NPU×30）
 
-过夜战役：[`CAMPAIGN-kg-dec-1launch-overnight.md`](CAMPAIGN-kg-dec-1launch-overnight.md)（**仅 cpu/SIM**，不上 NPU）。板：`/opt/cursor/artifacts/kg-dec-1launch-overnight/BOARD.md`
+过夜战役：[`CAMPAIGN-kg-dec-1launch-overnight.md`](CAMPAIGN-kg-dec-1launch-overnight.md)。**NPU**：Ops12 矩阵 12/12 PASS / hang=0（见 [`OPS12-RUNBOOK.md`](OPS12-RUNBOOK.md)）。
 
-| 算子 | cann-ntt **FIXED** | aiv-ntt **FIXED** |
-|------|--------------------|-------------------|
-| PKE KeyGen | [`KG16`](kg_cann_ntt/KG16-pke-keygen-1launch/) tick=1026132 | [`AK-G`](aiv-kem-vector-sim/AK-G-pke-keygen/) tick=1276261 |
-| KEM KeyGen | [`KK07`](kg_cann_ntt/KK07-kem-keygen-1launch/) tick=1207411 | [`AK-K`](aiv-kem-vector-sim/AK-K-kem-keygen/) tick=1358318 |
-| Decrypt | [`DN16`](dec_cann_ntt/DN16-decrypt-1launch/) wall≈95s | [`AD-D`](aiv-kem-vector-sim/AD-D-decrypt/) tick=456623 |
-| Decaps | [`DP07`](dec_cann_ntt/DP07-decaps-1launch/) tick=1746262 | [`AD-P`](aiv-kem-vector-sim/AD-P-decaps/) tick=2511344 |
+| 算子 | cann-ntt **FIXED**（ΣTD µs） | aiv-ntt **FIXED**（ΣTD µs） |
+|------|------------------------------|-----------------------------|
+| PKE KeyGen | [`KG16`](kg_cann_ntt/KG16-pke-keygen-1launch/) **579.5** | [`AK-G`](aiv-kem-vector-sim/AK-G-pke-keygen/) **782.6** |
+| KEM KeyGen | [`KK07`](kg_cann_ntt/KK07-kem-keygen-1launch/) **683.5** | [`AK-K`](aiv-kem-vector-sim/AK-K-kem-keygen/) **840.9** |
+| Decrypt | [`DN16`](dec_cann_ntt/DN16-decrypt-1launch/) **455.1** | [`AD-D`](aiv-kem-vector-sim/AD-D-decrypt/) **320.3** |
+| Decaps | [`DP07`](dec_cann_ntt/DP07-decaps-1launch/) **1095.4** | [`AD-P`](aiv-kem-vector-sim/AD-P-decaps/) **1626.3** |
 
-判据：双路线 1-launch 已固定；对应旧 REFERENCE 树可迁 [`history/`](history/INDEX.md)（另任务）。
+判据：双路线 1-launch 已固定；NPU×30 不挂；性能见 [`qa/active_npu_perf_summary.md`](../qa/active_npu_perf_summary.md)。对应旧 REFERENCE 树可迁 [`history/`](history/INDEX.md)（另任务）。
 
 ## 目录
 
@@ -43,14 +43,15 @@
 | [`aiv-kem-vector-sim/AE-E-encrypt`](aiv-kem-vector-sim/AE-E-encrypt/) · [`AE-P-encaps`](aiv-kem-vector-sim/AE-P-encaps/) | **FIXED** | AIV NTT Encrypt/Encaps 1-launch 交付 |
 | [`kg_cann_ntt/`](kg_cann_ntt/INDEX.md) · [`dec_cann_ntt/`](dec_cann_ntt/INDEX.md) | **FIXED** | KeyGen/Decrypt/Decaps cann-ntt 1-launch |
 | [`aiv-kem-vector-sim/AK-*`](aiv-kem-vector-sim/INDEX.md) · [`AD-*`](aiv-kem-vector-sim/INDEX.md) | **FIXED** | AIV NTT KeyGen/Decrypt/Decaps 1-launch |
+| [`OPS12-RUNBOOK.md`](OPS12-RUNBOOK.md) · [`IO-CONTRACT-alg13-18.md`](IO-CONTRACT-alg13-18.md) | **FIXED**（契约） | 12 算子 I/O + 编一次跑 N / NPU 口径 |
 | [`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) | **FIXED**（文档） | cann-ntt 1-launch 战役 PLAN/KB |
 | [`aiv_ntt/`](aiv-kem-vector-sim/aiv_ntt/INDEX.md) | **FIXED**（积木） | 单 AIV ML-KEM NTT（AV01；AE 线地基） |
 | [`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) 内 EN01–EN15 / EP01–EP06 等 | **REFERENCE_BASELINE** | cann-ntt 积木与 2-launch 对照；非当前 Encrypt/Encaps 终点 |
 | [`encrypt-encaps-low-launch/`](encrypt-encaps-low-launch/INDEX.md) | **REFERENCE_BASELINE** | 少 launch 旧战役（cann-ntt 曾门槛=2） |
 | [`enc-encaps-cann-ntt-sim/`](enc-encaps-cann-ntt-sim/INDEX.md) | **REFERENCE_BASELINE** | cann-ntt SIM 积木强完成；非 1-launch 交付终点 |
 | [`encrypt-rebuild-ops/`](encrypt-rebuild-ops/INDEX.md) | **REFERENCE_BASELINE** | Encrypt 重建任务书（已收口） |
-| [`kg_related/`](kg_related/INDEX.md) · [`keygen-rebuild-ops/`](keygen-rebuild-ops/INDEX.md) | **REFERENCE_BASELINE** | KeyGen 旧实现/任务；**待**双路线 1-launch 重写后入 history |
-| [`dec_related/`](dec_related/INDEX.md) · [`decrypt-rebuild-ops/`](decrypt-rebuild-ops/INDEX.md) | **REFERENCE_BASELINE** | Decrypt/Decaps 旧实现/任务（含 D09 等）；**待**双路线 1-launch 重写后入 history |
+| [`kg_related/`](kg_related/INDEX.md) · [`keygen-rebuild-ops/`](keygen-rebuild-ops/INDEX.md) | **REFERENCE_BASELINE** | KeyGen 旧实现/任务；**待**入 history |
+| [`dec_related/`](dec_related/INDEX.md) · [`decrypt-rebuild-ops/`](decrypt-rebuild-ops/INDEX.md) | **REFERENCE_BASELINE** | Decrypt/Decaps 旧实现/任务（含 D09 等）；**待**入 history |
 | [`decrypt-scalar-opt/`](decrypt-scalar-opt/INDEX.md) | **REFERENCE_BASELINE** | Decrypt scalar/握手优化战役；非新 Decrypt 正典 |
 | [`decrypt-softsync-toy/`](decrypt-softsync-toy/INDEX.md) | **REFERENCE_BASELINE** | SoftSync/GATE 隔离玩具 + DGT；非交付入口 |
 | [`launch-reduce-ops/`](launch-reduce-ops/INDEX.md) | **REFERENCE_BASELINE** | 降 launch 全套计划（已收口） |

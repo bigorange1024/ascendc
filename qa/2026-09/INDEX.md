@@ -2,6 +2,7 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-14 | [Ops12 NPU 编一次×30 + Σ Task Duration](2026-09-14-ops12-npu30-task-duration.md)（12/12 PASS · hang=0 · 按路线/PKE·KEM 分组表图 · KeyGen/Encaps 相对排序解读） |
 | 2026-09-13 | [KeyGen/Decrypt/Decaps 双路线 1-launch 过夜](2026-09-13-kg-dec-dual-route-1launch-overnight.md) |
 | 2026-09-13 | [dec_cann_ntt DN16/DP07 1-launch SIM](2026-09-13-dec_cann_ntt-DN16-DP07-1launch.md) |
 | 2026-09-12 | [单 AIV 全向量 Encrypt/Encaps · SIM](2026-09-12-单AIV全向量-Encrypt-Encaps-SIM.md)（NPU 防挂死×30；**少 launch 收口** AIV=1 / cann-ntt=2 EN15+EP06；禁傻等） |

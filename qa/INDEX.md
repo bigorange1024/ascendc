@@ -10,6 +10,10 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-14 — [Ops12 NPU 编一次×30 + Σ Task Duration](2026-09/2026-09-14-ops12-npu30-task-duration.md)
+
+关键字：**12/12 PASS** · **hang=0** · **Σ Task Duration** · cann-ntt/aiv-ntt · PKE/KEM 分组 · Encaps↔KEM KeyGen 相对排序反转解读 · SKIP_BUILD×30
+
 ### 2026-09-13 — [KeyGen/Decrypt/Decaps 双路线 1-launch 过夜](2026-09/2026-09-13-kg-dec-dual-route-1launch-overnight.md)
 
 关键字：**KG16** · **KK07** · **DN16** · **DP07** · **AK-G/AK-K/AD-D/AD-P** · cann-ntt+aiv-ntt · launch=1 · 反卡死 · 仅 cpu/SIM

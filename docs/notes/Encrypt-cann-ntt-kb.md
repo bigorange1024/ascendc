@@ -28,9 +28,10 @@
 | L8 | **Encaps 交付** = `EP07-encaps-1launch`（Host launch=1；设备 FO+Decode+Encrypt）。 |
 | L9 | I/O：Encrypt `ek_pke\|m\|r`+LUT→`c`；Encaps `ek_kem\|m`+LUT→`c\|K`；禁 Host 中间态输入。 |
 | L10 | 命名：随机性 FIPS **`r`**（禁生产路径 `coins`）。 |
-| L11 | NPU×30：两实验 hang=0；lean E2E Encrypt≈573.8 µs、Encaps≈606.3 µs。 |
+| L11 | NPU×30：Encrypt/Encaps hang=0；Ops12（2026-09-14）Σ Task Duration：**Encrypt=577.320 µs**、**Encaps=605.540 µs**（见 `qa/active_npu_perf_summary.md`）。 |
 | L12 | 并列版本：**AIV NTT** = `AE-E` / `AE-P`（互不抄核）；见 `Encrypt-aiv-vector-kb.md`。 |
 | L13 | EN15/EP06（launch=2）保留为**历史对照**，非交付终点。 |
+| L14 | 相对排序：cann 上 **Encaps < KEM KeyGen**（605 < 683）；因 KeyGen≈Encrypt，KEM 尾部（H(ek)+拼 dk）重于 FO。对照 aiv 线 Encaps≫KeyGen（Encrypt 族更贵）。 |
 
 ---
 
@@ -94,8 +95,8 @@ Encrypt 需要且仓内已有（禁算子级抄码）：SHAKE/Keccak、SampleNTT
 | EN12 | NPU sticky SampleNTT | **PASS-NOHANG**；R=32/64 | S12；X41 |
 | EN15 | `EN15-encrypt-2launch/` | **PASS** SIM launch=2 | 历史对照 |
 | EP06 | `EP06-encaps-2launch/` | **PASS** SIM launch=2 | 历史对照 |
-| **EN16** | `EN16-encrypt-1launch/` | **★固定** SIM+NPU×30 | S13；L7 |
-| **EP07** | `EP07-encaps-1launch/` | **★固定** SIM+NPU×30 | S14；L8 |
+| **EN16** | `EN16-encrypt-1launch/` | **★固定** SIM+NPU×30；ΣTD=**577.320 µs**（2026-09-14） | S13；L7 |
+| **EP07** | `EP07-encaps-1launch/` | **★固定** SIM+NPU×30；ΣTD=**605.540 µs**（2026-09-14） | S14；L8 |
 
 ### 失败（优先）
 

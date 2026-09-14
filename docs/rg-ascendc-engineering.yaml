@@ -1,9 +1,10 @@
 version: 1
 title: AscendC · 正确∧不卡 · 推理图谱
 review:
-  last_reviewed: '2026-09-09'
+  last_reviewed: '2026-09-14'
   note: >-
-    2026-09-09 重写：以机制推理/证伪教训/设计权衡为主；战役现象与×30流水退回 QUEUE/MATRIX/KB附录。
+    Ops12 双路线 1-launch NPU×30：12/12 PASS hang=0；性能主口径=Σ Task Duration；
+    机制图仍保持薄关闸，战役数字见 qa/active_npu_perf_summary 与当日纪要。
 config:
   required_fields:
   - domain
@@ -546,9 +547,14 @@ nodes:
   status: verified
   basis: experiment
   evidence: >-
-    Encrypt T22–T24；Decrypt D04/K04；KeyGen RB-K04/K05/K06 NPU×30（细节见 QUEUE/MATRIX，不进本图展开）
+    Ops12 2026-09-14：Alg.13–18 × cann-ntt/aiv-ntt 共12刀 NPU×30 hang=0 且 liboqs I/O 绿
+    （qa/2026-09/2026-09-14-ops12-npu30-task-duration.md）；历史 Encrypt T22–T24 / Decrypt D04 / KeyGen RB-K*
 
 changelog:
+- date: '2026-09-14'
+  change: >-
+    关闸证据 J-REBUILD-TOPO-PASSES-GATES 追加 Ops12 双路线 1-launch NPU×30 指针；
+    review 指向 Σ Task Duration 登记表（细节仍不进机制图展开）。
 - date: '2026-09-09'
   change: >-
     全图重写：机制推理（J-HANG-UNREACHABLE-SET 等）+ 证伪教训 + 带代价决策为主；
