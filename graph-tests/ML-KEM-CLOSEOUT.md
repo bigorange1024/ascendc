@@ -19,18 +19,18 @@
 
 | Alg | cann-ntt | aiv-ntt |
 |-----|----------|---------|
-| 13 PKE KeyGen | `kg_cann_ntt/KG16-*` | `aiv-kem-vector-sim/AK-G-*` |
-| 14 Encrypt | `enc_cann_ntt/EN16-*` | `aiv-kem-vector-sim/AE-E-*` |
-| 15 Decrypt | `dec_cann_ntt/DN16-*` | `aiv-kem-vector-sim/AD-D-*` |
-| 16 KEM KeyGen | `kg_cann_ntt/KK07-*` | `aiv-kem-vector-sim/AK-K-*` |
-| 17 Encaps | `enc_cann_ntt/EP07-*` | `aiv-kem-vector-sim/AE-P-*` |
-| 18 Decaps | `dec_cann_ntt/DP07-*` | `aiv-kem-vector-sim/AD-P-*` |
+| 13 PKE KeyGen | `kg_cann_ntt/KG16-pke-keygen-1launch` | `aiv-kem-vector-sim/AK-G-pke-keygen` |
+| 14 Encrypt | `enc_cann_ntt/EN16-encrypt-1launch` | `aiv-kem-vector-sim/AE-E-encrypt` |
+| 15 Decrypt | `dec_cann_ntt/DN16-decrypt-1launch` | `aiv-kem-vector-sim/AD-D-decrypt` |
+| 16 KEM KeyGen | `kg_cann_ntt/KK07-kem-keygen-1launch` | `aiv-kem-vector-sim/AK-K-kem-keygen` |
+| 17 Encaps | `enc_cann_ntt/EP07-encaps-1launch` | `aiv-kem-vector-sim/AE-P-encaps` |
+| 18 Decaps | `dec_cann_ntt/DP07-decaps-1launch` | `aiv-kem-vector-sim/AD-P-decaps` |
 
 ## 1. 收尾待办（按优先级）
 
 ### P0 · 文档与入口收口（本周可做完）
 
-- [ ] 本清单挂到 [`INDEX.md`](INDEX.md) 顶栏（已挂则勾）
+- [x] 本清单挂到 [`INDEX.md`](INDEX.md) 顶栏（已挂则勾）
 - [ ] 写一页 **读者入口**：契约 → FIXED 表 → Ops12 跑法 → ΣTD 表 → 两线机制图（可并入 INDEX 或 `docs/notes/`）
 - [ ] Encrypt cann/aiv KB 头与图谱交叉链接无死链
 - [ ] PR #18 描述与「开发完成 / 仅余仓库整理」对齐；是否 `ready for review` 由人工定
