@@ -1,299 +1,259 @@
 version: 1
-title: Encrypt+Encaps · 单 AIV 全向量 · SIM 推理图谱
+title: Encrypt/Encaps · aiv-ntt 路线 · 推理图谱
 updated: '2026-09-14'
-changelog:
-  - date: '2026-09-14'
-    change: >-
-      闭合 Q-AIV-NPU30：改为「1-launch NPU 稳定面」机制事实 + Encrypt 主导 Encaps 成本推理；
-      删除 pass/µs 台账式主句。
-  - date: '2026-09-13'
-    change: |
-      固定双版本：本线AE-E/AE-P为AIV NTT交付；并列cann-ntt EN16/EP07；I/O命名r；挂D-LOCK-AIV-DELIVERABLE。
-  - date: '2026-09-12'
-    change: |
-      用户开单AIV全向量Encrypt/Encaps SIM战役；W0落盘；AV01为NTT基线；INTT须新建。
-  - date: '2026-09-12'
-    change: |
-      主控复验AE-E2 PASS、AE-P2弱PASS；挂F-AE-E2/F-AE-P2-WEAK；四问answered。
-  - date: '2026-09-12'
-    change: |
-      AE-P2强完成复验PASS（DEVICE_FO+CBD）；挂F-AE-P2-STRONG；Q-ENCAPS改answered_by强节点。
-  - date: '2026-09-12'
-    change: |
-      用户L8加锁：全AscendC；旧HOST_SAMPLE完成口径作废；挂F-USER-FULL-ASCENDC与Q-FULL-ASCENDC；AE-E2/AE-P2改superseded边界。
-  - date: '2026-09-12'
-    change: |
-      全AscendC兑现：挂F-AE-E2-FULL/F-AE-P2-FULL；Q-FULL-ASCENDC answered；主控复验cpu+SIM max=0。
+review:
+  last_reviewed: '2026-09-14'
+  note: >-
+    重做：删除刀号/tick/战役台账；只保留纯 AIV 线上可指导写码的问题→事实→推论→决策。
+    公共反卡死/假绿机制见 rg-ascendc-engineering.yaml；与 cann-ntt 正交，勿混读。
 config:
   required_fields: [domain]
-  id_prefix_by_kind: {fact: F, inference: I, decision: D, question: Q}
+  id_prefix_by_kind:
+    fact: F
+    inference: I
+    decision: D
+    question: Q
+  domain_pattern: ^(goals|route|impl|io|perf|deliver)$
   fact_provenance_values: [observation, measurement, doc, env-api]
   inference_derivation_values: [deductive, defeasible]
   decision_by_values: [human, agent]
   require_repro_for_provenance: [measurement]
-review:
-  last_reviewed: '2026-09-14'
-  note: 固定AIV交付AE-E/AE-P；1-launch NPU稳定面已证；Encrypt族相对KeyGen更贵→Encaps≫KEM KeyGen
+
 nodes:
-- id: F-USER-AIV-VECTOR-LINE
-  domain: foundation
-  kind: fact
-  statement: 用户要求新开单AIV全向量线：底层NTT/SHA3/内积/编解码/压缩均至少用Vector；目标单AIV单launch的ML-KEM-1024 Encrypt与Encaps；SIM做完不停顿；主控设计subagent编码；禁擅自分支推送
-  deps: []
-  status: verified
-  basis: stated
-  provenance: observation
-  evidence: user message 2026-09-12
-- id: F-USER-FULL-ASCENDC
-  domain: foundation
-  kind: fact
-  statement: 用户加锁：密码学步骤必须全部AscendC实现；Host不得预喂Â/t̂/y/e等中间态；仅允许ek|m(|coins)+常量表+workspace GM
-  deps: [F-USER-AIV-VECTOR-LINE]
-  status: verified
-  basis: stated
-  provenance: observation
-  evidence: user message 2026-09-12 full AscendC
-- id: Q-FULL-ASCENDC-LIBOQS
-  domain: goals
-  kind: question
-  statement: 在全AscendC输入契约下，单AIV单launch Encrypt与Encaps能否与liboqs一致（SIM）？
-  deps: [F-USER-FULL-ASCENDC, D-LOCK-AIV-VECTOR-CAMPAIGN]
-  status: answered
-  answered_by: F-AE-P2-FULL-ASCENDC-LIBOQS-PASS
-- id: F-AV01-AIV-NTT-PASS
-  domain: foundation
-  kind: fact
-  statement: AV01单AIV单poly ML-KEM正向NTT已在CPU+SIM对拍PASS，SIM Total tick≈7871
-  deps: []
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt/STATUS.md
-- id: F-CANN-NTT-LINE-ORTHOGONAL
-  domain: foundation
-  kind: fact
-  statement: enc_cann_ntt线为MIX/Cube多launch，与本线正交；本线禁抄其核、禁Cube
-  deps: []
-  status: verified
-  basis: stated
-  provenance: doc
-  evidence: docs/notes/Encrypt-cann-ntt-kb.md; docs/notes/Encrypt-aiv-vector-kb.md
-- id: F-NO-INTT-IN-AV01-PKG
-  domain: foundation
-  kind: fact
-  statement: thirdparty/ntt与AV01仅含正向NTT，无INTT；Encrypt所需INTT须本线新建向量实现
-  deps: []
-  status: verified
-  basis: experiment
-  provenance: observation
-  evidence: thirdparty/ntt; graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt/STATUS.md
-- id: F-W0-CAMPAIGN-LANDED
-  domain: experiments
-  kind: fact
-  statement: aiv-kem-vector-sim战役W0已落盘（INDEX/PLAN/QUEUE/KB/能力清单/本图谱）
-  deps: []
-  status: verified
-  basis: stated
-  provenance: doc
-  evidence: graph-tests/aiv-kem-vector-sim/
-- id: D-LOCK-AIV-VECTOR-CAMPAIGN
-  domain: architecture
-  kind: decision
-  statement: 开aiv-kem-vector-sim战役；不变量见Encrypt-aiv-vector-kb L1–L7；SIM-only直至用户授NPU
-  deps: [F-USER-AIV-VECTOR-LINE, F-AV01-AIV-NTT-PASS, F-CANN-NTT-LINE-ORTHOGONAL, F-W0-CAMPAIGN-LANDED]
-  status: active
-  by: human
-  evidence: graph-tests/aiv-kem-vector-sim/PLAN.md
-  targets: [Q-ENCRYPT-1LAUNCH-LIBOQS, Q-ENCAPS-1LAUNCH-LIBOQS]
-- id: D-ROLE-MAIN-SUBAGENT
-  domain: process
-  kind: decision
-  statement: 主控维护图谱/KB/QUEUE并下发；编码subagent实现；每刀sync_audit；禁空等用户直至AE-E2与AE-P2
-  deps: [F-USER-AIV-VECTOR-LINE, D-LOCK-AIV-VECTOR-CAMPAIGN]
-  status: active
-  by: human
-  evidence: user message 2026-09-12
-- id: I-NEED-INTT-BEFORE-ENCRYPT
-  domain: architecture
-  kind: inference
-  statement: 无向量INTT则无法在AIV-only单launch内完成Alg.14的u/v时域还原，故INTT为Encrypt前置硬缺口
-  deps: [F-NO-INTT-IN-AV01-PKG, D-LOCK-AIV-VECTOR-CAMPAIGN]
-  status: verified
-  basis: stated
-  derivation: deductive
-  evidence: docs/notes/Encrypt-aiv-vector-capability-inventory.md
-  targets: [Q-VECTOR-INTT]
-- id: F-AIV-PARALLEL-MODEL
-  domain: architecture
-  kind: fact
-  statement: 用户确认AIV线收益：单AIV可串行多用例且无需组件同步；有多少AIV即可并行多少用例（任务间无Sync）
-  deps: [F-USER-AIV-VECTOR-LINE]
-  status: verified
-  basis: stated
-  provenance: observation
-  evidence: user message 2026-09-12
-- id: Q-POLYVEC-NTT
-  domain: goals
-  kind: question
-  statement: 单AIV上k=4 polyvec正向NTT向量路径能否CPU+SIM对拍？
-  deps: [D-LOCK-AIV-VECTOR-CAMPAIGN, F-AV01-AIV-NTT-PASS]
-  status: answered
-  answered_by: F-AE-E2-FULL-ASCENDC-LIBOQS-PASS
-- id: Q-VECTOR-INTT
-  domain: goals
-  kind: question
-  statement: 与AV01同族的向量INTT能否对拍（互逆根正确）？
-  deps: [I-NEED-INTT-BEFORE-ENCRYPT, F-NO-INTT-IN-AV01-PKG]
-  status: answered
-  answered_by: F-AE-E2-FULL-ASCENDC-LIBOQS-PASS
-- id: Q-ENCRYPT-1LAUNCH-LIBOQS
-  domain: goals
-  kind: question
-  statement: 单AIV单launch Encrypt(c)能否与liboqs ML-KEM-1024逐字节一致（SIM）？
-  deps: [D-LOCK-AIV-VECTOR-CAMPAIGN, I-NEED-INTT-BEFORE-ENCRYPT, F-USER-FULL-ASCENDC]
-  status: answered
-  answered_by: F-AE-E2-FULL-ASCENDC-LIBOQS-PASS
-- id: Q-ENCAPS-1LAUNCH-LIBOQS
-  domain: goals
-  kind: question
-  statement: 单AIV单launch Encaps(c,K)能否与liboqs一致（SIM）？
-  deps: [D-LOCK-AIV-VECTOR-CAMPAIGN, F-USER-FULL-ASCENDC]
-  status: answered
-  answered_by: F-AE-P2-FULL-ASCENDC-LIBOQS-PASS
 
-- id: F-AE-E2-LIBOQS-PASS
-  domain: experiments
-  kind: fact
-  statement: 过渡刀：AE-E在HOST_SAMPLE边界下c≡liboqs max=0；SIM tick≈1200108（历史测量仍成立；最终口径见F-AE-E2-FULL）
-  deps: [D-LOCK-AIV-VECTOR-CAMPAIGN, I-NEED-INTT-BEFORE-ENCRYPT]
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/aiv-kem-vector-sim/AE-E-encrypt && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/aiv-kem-vector-sim/AE-E-encrypt/STATUS.md; /opt/cursor/artifacts/aiv-kem-vector-sim/VERIFY-AE-E-sim.log
-- id: F-AE-P2-WEAK-LIBOQS-PASS
-  domain: experiments
-  kind: fact
-  statement: 过渡刀：AE-P弱完成 Host FO + Encrypt；c/K≡liboqs；SIM tick≈1199602
-  deps: [F-AE-E2-LIBOQS-PASS]
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/aiv-kem-vector-sim/AE-P-encaps && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/aiv-kem-vector-sim/AE-P-encaps/STATUS.md; /opt/cursor/artifacts/aiv-kem-vector-sim/VERIFY-AE-P-sim.log
-- id: F-AE-P2-STRONG-LIBOQS-PASS
-  domain: experiments
-  kind: fact
-  statement: 过渡刀：AE-P DEVICE_FO+CBD+Encrypt；Â/t̂仍HOST；c/K≡liboqs；SIM tick≈1384945
-  deps: [F-AE-E2-LIBOQS-PASS, F-AE-P2-WEAK-LIBOQS-PASS]
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/aiv-kem-vector-sim/AE-P-encaps && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/aiv-kem-vector-sim/AE-P-encaps/STATUS.md; /opt/cursor/artifacts/aiv-kem-vector-sim/VERIFY-AE-P-strong-sim.log
+# ─── 要回答的问题 ─────────────────────────────────────────
+- id: Q-AIV-HOW-SHIP
+  domain: goals
+  kind: question
+  title: 纯 AIV Encrypt/Encaps 怎样才算可交付？
+  statement: >-
+    在禁 Cube、禁 SoftSync、禁 Host 预喂中间态的前提下，何种实现顺序与 I/O 形态
+    能使 Encrypt/Encaps 与 liboqs 一致，且 NPU 加压不挂、ΣTD 可解释？
+  deps: []
+  status: answered
+  answered_by: I-AIV-SHIP-BAR
 
-- id: F-AE-E2-FULL-ASCENDC-LIBOQS-PASS
-  domain: experiments
-  kind: fact
-  statement: AE-E全AscendC：输入仅ek|m|coins+表；同launch CBD+SampleNTT×16+ByteDecode12+Encrypt；cpu+SIM下c≡liboqs max=0；SIM Total tick≈1885458
-  deps: [F-USER-FULL-ASCENDC, D-LOCK-AIV-VECTOR-CAMPAIGN, I-NEED-INTT-BEFORE-ENCRYPT]
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/aiv-kem-vector-sim/AE-E-encrypt && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/aiv-kem-vector-sim/AE-E-encrypt/STATUS.md; /opt/cursor/artifacts/aiv-kem-vector-sim/MAIN-AE-E-full-sim.log
-- id: F-AE-P2-FULL-ASCENDC-LIBOQS-PASS
-  domain: experiments
-  kind: fact
-  statement: AE-P全AscendC：输入仅ek|m+表；同launch FO+CBD+SampleNTT+ByteDecode+Encrypt；cpu+SIM下c与K≡liboqs max=0；SIM Total tick≈1977711
-  deps: [F-USER-FULL-ASCENDC, F-AE-E2-FULL-ASCENDC-LIBOQS-PASS]
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/aiv-kem-vector-sim/AE-P-encaps && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/aiv-kem-vector-sim/AE-P-encaps/STATUS.md; /opt/cursor/artifacts/aiv-kem-vector-sim/MAIN-AE-P-full-sim.log
-- id: I-ENCRYPT-1LAUNCH-ANSWERED
+- id: Q-AIV-COST-SHAPE
   domain: goals
-  kind: inference
-  statement: Q-ENCRYPT-1LAUNCH-LIBOQS 已由 F-AE-E2-FULL-ASCENDC-LIBOQS-PASS 在全AscendC契约下肯定回答
-  deps: [F-AE-E2-FULL-ASCENDC-LIBOQS-PASS]
-  status: verified
-  basis: experiment
-  derivation: deductive
-  evidence: F-AE-E2-FULL-ASCENDC-LIBOQS-PASS
-- id: I-FULL-ASCENDC-ANSWERED
-  domain: goals
-  kind: inference
-  statement: Q-FULL-ASCENDC-LIBOQS 已由 F-AE-E2-FULL 与 F-AE-P2-FULL 肯定回答
-  deps: [F-AE-E2-FULL-ASCENDC-LIBOQS-PASS, F-AE-P2-FULL-ASCENDC-LIBOQS-PASS]
-  status: verified
-  basis: experiment
-  derivation: deductive
-  evidence: F-AE-P2-FULL-ASCENDC-LIBOQS-PASS
-- id: D-LOCK-AIV-NTT-DELIVERABLE
-  domain: architecture
-  kind: decision
-  statement: 固定AIV NTT Encrypt/Encaps交付形态为AE-E-encrypt与AE-P-encaps（单AIV单launch全AscendC）；与cann-ntt EN16/EP07并列；互不抄核
-  deps: [F-AE-E2-FULL-ASCENDC-LIBOQS-PASS, F-AE-P2-FULL-ASCENDC-LIBOQS-PASS, I-FULL-ASCENDC-ANSWERED]
-  status: active
-  by: human
-  evidence: AGENT_HANDOFF.md; docs/notes/Encrypt-aiv-vector-kb.md
-- id: D-AIV-IO-FIPS-R-NAMING
-  domain: architecture
-  kind: decision
-  statement: AIV线生产I/O随机性命名统一为FIPS r；禁生产路径coins；输入仅ek|m(|r)+LUT
-  deps: [D-LOCK-AIV-NTT-DELIVERABLE]
-  status: active
-  by: human
-  evidence: AGENT_HANDOFF.md; docs/notes/Encrypt-aiv-vector-kb.md
-- id: F-AIV-1LAUNCH-ENCRYPT-NPU-STABLE
-  domain: evidence
+  kind: question
+  title: aiv 线上为何 Encaps ≫ KEM KeyGen？
+  statement: >-
+    同路线内 Encaps 相对 KEM KeyGen 更贵的主因是 FO 还是 Encrypt 本体？优化预算应打哪段？
+  deps: []
+  status: answered
+  answered_by: I-AIV-ENC-DOMINATES
+
+# ─── 路线事实 ─────────────────────────────────────────────
+- id: F-AIV-IS-PURE-VECTOR
+  domain: route
   kind: fact
+  provenance: doc
+  title: aiv-ntt = 纯 AIV；NTT/INTT/矩阵全自建
   statement: >-
-    aiv-ntt 1-launch Encrypt（全设备 SampleNTT/Decode/CBD/Encrypt）在目标 NPU 上可稳定加压复跑且 Σ Task Duration 可采；
-    证明纯 AIV 无 CrossCore 拓扑在实机可闭环。
-  deps: [F-AE-E2-FULL-ASCENDC-LIBOQS-PASS]
+    本线无 Cube 可借力：NTT、INTT、点乘、矩阵积、压缩、采样、FO 均在 AIV 上实现。
+    与 cann-ntt（MIX/Cube）正交，禁止互抄核。
+  deps: []
   status: verified
-  basis: experiment
-  provenance: measurement
-  repro: CANNLab；SKIP_BUILD=1 连跑 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
-  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: F-AIV-1LAUNCH-ENCAPS-NPU-STABLE
-  domain: evidence
+  basis: stated
+  evidence: docs/notes/Encrypt-aiv-vector-kb.md；graph-tests/aiv-kem-vector-sim
+
+- id: F-AIV-ORTHOGONAL-TO-CANN
+  domain: route
   kind: fact
+  provenance: doc
+  title: 与 cann-ntt 线正交
   statement: >-
-    aiv-ntt 1-launch Encaps（设备 FO+Encrypt 全路径）在目标 NPU 上可稳定加压复跑且 Σ Task Duration 可采。
-  deps: [F-AE-P2-FULL-ASCENDC-LIBOQS-PASS]
+    cann 线允许短 CrossCore + Cube；本线禁 Cube、禁 SoftSync。两线 I/O 契约可对齐，实现不可混用。
+  deps: [F-AIV-IS-PURE-VECTOR]
+  status: verified
+  basis: stated
+  evidence: docs/rg-encrypt-cann-ntt.yaml；graph-tests 双 FIXED 索引
+
+- id: D-AIV-STAY-VECTOR
+  domain: route
+  kind: decision
+  by: human
+  title: 本图只谈纯 AIV；对照用 cann 图
+  statement: >-
+    不在此图展开 Cube/MIX。与 cann 对比时只引用结论（如 Encaps/KeyGen 相对秩序翻转），不复制其同步节点。
+  deps: [F-AIV-ORTHOGONAL-TO-CANN]
+  status: active
+
+# ─── 必须自建：INTT 硬门 ─────────────────────────────────
+- id: F-AIV-ENCRYPT-NEEDS-INTT
+  domain: impl
+  kind: fact
+  provenance: doc
+  title: Encrypt 必须出时域 → INTT 是硬门
+  statement: >-
+    Kyber Encrypt：NTT 域矩阵积之后仍要 INTT → Compress → 字节串。
+    KeyGen 可把公钥留在 NTT 域，故无此门。纯 AIV 没有 Cube 加速 INTT，整条须在 AIV 上正确可测。
+  deps: [F-AIV-IS-PURE-VECTOR]
+  status: verified
+  basis: stated
+  evidence: FIPS 203 Alg.14；docs/notes/Encrypt-aiv-vector-kb.md
+
+- id: I-AIV-INTT-GATE
+  domain: impl
+  kind: inference
+  derivation: deductive
+  title: INTT 未绿 = Encrypt/Encaps 不可交付
+  statement: >-
+    前提：F-AIV-ENCRYPT-NEEDS-INTT。结论：采样/矩阵/FO 再完整，INTT 或压缩错则整条 Encrypt 失败。
+    预测：先堆 Encaps 壳、后补 INTT 会反复假绿或永久假绿。
+  deps: [F-AIV-ENCRYPT-NEEDS-INTT]
+  status: verified
+  basis: stated
+  evidence: AV01 NTT 基线后仍须新建 INTT 的战役史
+
+- id: D-AIV-BUILD-INTT-FIRST
+  domain: impl
+  kind: decision
+  by: human
+  title: 先绿 INTT/压缩，再叠 FO 成 Encaps
+  statement: >-
+    顺序：INTT+Compress 对标 → Encrypt 端到端 → 再叠 FO 成 Encaps。
+    禁止「先把 Encaps 壳跑通、INTT 以后再说」。依据：I-AIV-INTT-GATE。
+  deps: [I-AIV-INTT-GATE]
+  status: active
+
+# ─── I/O：禁 Host 中转 ───────────────────────────────────
+- id: F-AIV-HOST-MIDSTATE-KILLS
+  domain: io
+  kind: fact
+  provenance: observation
+  title: Host 搬中间态对纯 AIV 致命
+  statement: >-
+    早期纯 AIV 用 Host 搬中间多项式/密文片段：端到端远超可接受范围，且破坏核内闭环。
+    规范：Host 仅边界 I/O；中间态只在 GM/UB。
+  deps: []
   status: verified
   basis: experiment
-  provenance: measurement
-  repro: 同 F-AIV-1LAUNCH-ENCRYPT-NPU-STABLE
-  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: I-AIV-ENCRYPT-DOMINATES-ENCAPS
-  domain: evidence
-  kind: inference
+  evidence: docs/notes/Encrypt-aiv-vector-kb.md（Host 中转负例）；用户全 AscendC 加锁
+
+- id: F-AIV-ENCAPS-EQ-ENCRYPT-PLUS-FO
+  domain: io
+  kind: fact
+  provenance: doc
+  title: Encaps = FO + Encrypt（同 launch 内）
   statement: >-
-    纯 AIV 路径无 Cube 摊销时，Encrypt 相对 KeyGen 更贵（INTT+compress）；Encaps≈Encrypt+FO 因此 ≫ KEM KeyGen。
-    指导：优化 aiv Encaps 优先打 Encrypt 变换段；勿用 cann 线「Encaps < KeyGen」先验。
-  deps: [F-AIV-1LAUNCH-ENCRYPT-NPU-STABLE, F-AIV-1LAUNCH-ENCAPS-NPU-STABLE]
+    Encaps 设备路径 = FO(H/G) + Encrypt；相对 Encrypt 只多哈希/FO，不重做整条变换。
+    I/O：`ek_kem|m` → `c|K`；Encrypt：`ek_pke|m|r` → `c`。
+  deps: []
   status: verified
+  basis: stated
+  evidence: FIPS 203 Alg.17；graph-tests/IO-CONTRACT-alg13-18.md
+
+- id: D-AIV-DEVICE-ONLY
+  domain: io
+  kind: decision
+  by: human
+  title: 仅 Device 闭环；Host 只做边界
+  statement: >-
+    Host：入参准备 + 一次（或固定次数）Launch + 收结果。禁止 Host 参与多项式/密文中间步骤。
+    生产输入仅契约字节+表。依据：F-AIV-HOST-MIDSTATE-KILLS、F-AIV-ENCAPS-EQ-ENCRYPT-PLUS-FO。
+  deps: [F-AIV-HOST-MIDSTATE-KILLS, F-AIV-ENCAPS-EQ-ENCRYPT-PLUS-FO]
+  status: active
+
+# ─── 性能机制 ─────────────────────────────────────────────
+- id: F-AIV-METRIC-SUM-TD
+  domain: perf
+  kind: fact
+  provenance: measurement
+  title: 性能主口径=Σ Task Duration
+  statement: Host wall_sec 含排程/搬运噪音；算子对比与优化门禁用 lean op_summary 的 Σ Task Duration。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: rg-ascendc-engineering F-PERF-SUM-TASK-DURATION；qa/active_npu_perf_summary.md
+  repro: python3 scripts/lean_msprof_e2e_report.py --help；对照 Ops12 lean msprof 产物
+
+- id: F-AIV-ENCRYPT-GT-KEYGEN
+  domain: perf
+  kind: fact
+  provenance: measurement
+  title: aiv 上 Encrypt ≫ PKE KeyGen（设备 ΣTD）
+  statement: >-
+    同口径 Σ Task Duration 下，纯 AIV 的 Encrypt 明显高于 PKE KeyGen（约 1.5–2× 量级）；
+    主因是 INTT+compress，而非契约差异。
+  deps: [F-AIV-IS-PURE-VECTOR, F-AIV-ENCRYPT-NEEDS-INTT, F-AIV-METRIC-SUM-TD]
+  status: verified
+  basis: experiment
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md（aiv Alg.13 vs Alg.14）
+  repro: >-
+    见 qa/artifacts/ops12-npu30-20260914T061321Z/results.tsv 与
+    qa/2026-09/2026-09-14-ops12-npu30-task-duration.md（aiv KeyGen vs Encrypt ΣTD）
+
+- id: I-AIV-ENC-DOMINATES
+  domain: perf
+  kind: inference
   derivation: defeasible
-  basis: experiment
-  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md；docs/rg-ascendc-engineering.yaml#J-AIV-ENCRYPT-HEAVIER-THAN-KEYGEN
-- id: I-AIV-NPU30-ANSWERED
-  domain: goals
-  kind: inference
-  statement: Q-AIV-NPU30 已肯定回答：1-launch 全 AscendC AE-E/AE-P 在目标 NPU 加压稳定且可采设备端 ΣTD
-  deps: [F-AIV-1LAUNCH-ENCRYPT-NPU-STABLE, F-AIV-1LAUNCH-ENCAPS-NPU-STABLE, I-AIV-ENCRYPT-DOMINATES-ENCAPS]
+  title: 优化 Encaps = 优化 Encrypt（INTT/压缩）
+  statement: >-
+    前提：Encaps≈Encrypt+FO，且 F-AIV-ENCRYPT-GT-KEYGEN。
+    结论：aiv 上 Encaps 必然跟 Encrypt 走高，可 ≫ KEM KeyGen；FO/SHA 增量通常远小于 INTT 段。
+    预测：继续抠 FO 收益有限；预算应投 INTT、压缩、向量吞吐。与 cann「Encaps 可低于 KEM KG」相反。
+  deps: [F-AIV-ENCAPS-EQ-ENCRYPT-PLUS-FO, F-AIV-ENCRYPT-GT-KEYGEN]
   status: verified
-  derivation: deductive
   basis: experiment
-  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: Q-AIV-NPU30
-  domain: goals
-  kind: question
-  statement: AE-E/AE-P 1-launch 全设备路径在目标 NPU 加压是否不挂且可采设备端 E2E（Σ Task Duration）？
-  deps: [D-LOCK-AIV-NTT-DELIVERABLE]
-  status: answered
-  answered_by: I-AIV-NPU30-ANSWERED
+  evidence: qa/.../results.tsv：Encaps−Enc 远小于 Enc−KG
+
+- id: D-AIV-OPT-ENCRYPT
+  domain: perf
+  kind: decision
+  by: human
+  title: 性能预算优先打 Encrypt 路径
+  statement: >-
+    登记与对比一律 Σ Task Duration。优化清单优先：INTT、Compress、矩阵向量化；
+    FO 仅在 Encrypt 已收敛后再做。依据：I-AIV-ENC-DOMINATES、F-AIV-METRIC-SUM-TD。
+  deps: [I-AIV-ENC-DOMINATES, F-AIV-METRIC-SUM-TD]
+  status: active
+
+# ─── 交付形态 ─────────────────────────────────────────────
+- id: F-AIV-1LAUNCH-NPU-OK
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  title: 1-launch 纯 AIV 在 NPU 加压可闭环
+  statement: >-
+    Host launch=1、设备完成采样/变换/FO+Encrypt 的形态，在目标 NPU 上可加压复跑不挂，且 ΣTD 可采。
+  deps: [D-AIV-DEVICE-ONLY, D-AIV-BUILD-INTT-FIRST]
+  status: verified
+  basis: experiment
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md（aiv Encrypt/Encaps）
+  repro: >-
+    SKIP_BUILD=1 RUN_ROUNDS=30 按 graph-tests/OPS12-RUNBOOK.md 跑 aiv Encrypt/Encaps；
+    或 scripts/cannlab/ops12_npu30_taskdur.sh
+
+- id: I-AIV-SHIP-BAR
+  domain: deliver
+  kind: inference
+  derivation: defeasible
+  title: 契约 + 无 Host 中转 + INTT 绿 + ΣTD 可解释 → 可交付
+  statement: >-
+    在 D-AIV-DEVICE-ONLY 与 D-AIV-BUILD-INTT-FIRST 下，1-launch Encrypt/Encaps 须同时满足：
+    liboqs 正确、无 Host 中间态、INTT/压缩有对标、Encaps 相对 Enc 的 ΣTD 增量合理。
+    预测：破任一条会重新打开假绿或性能不可解释。
+  deps: [F-AIV-1LAUNCH-NPU-OK, D-AIV-DEVICE-ONLY, D-AIV-BUILD-INTT-FIRST, I-AIV-ENC-DOMINATES]
+  status: verified
+  basis: experiment
+  evidence: Ops12 aiv 列；graph-tests/OPS12-RUNBOOK.md
+
+- id: D-AIV-LOCK-DELIVERABLE
+  domain: deliver
+  kind: decision
+  by: human
+  title: 锁定交付=1-launch 纯 AIV Encrypt/Encaps
+  statement: >-
+    aiv-ntt 交付形态固定为 1 Host launch（AE-E / AE-P）；并列 cann-ntt，互不抄核。
+    交付检查：I/O 契约一致、无 Host 中转、INTT/Compress 对标、Encaps=Encrypt+FO 且 ΣTD 增量合理、Ops12 门禁。
+    依据：I-AIV-SHIP-BAR。
+  deps: [I-AIV-SHIP-BAR, F-AIV-ORTHOGONAL-TO-CANN]
+  status: active
+
+changelog:
+- date: '2026-09-14'
+  change: >-
+    整图重做：砍掉刀号/tick/战役台账与「用户开单」流水；改为问题驱动的路线·实现·I/O·性能·交付五块机制图。
+- date: '2026-09-13'
+  change: 曾登记 1-launch 固定与 NPU 结果（已被本重做吸收为机制节点）。

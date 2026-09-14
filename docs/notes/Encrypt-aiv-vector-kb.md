@@ -2,7 +2,7 @@
 
 > **核心问题**：ML-KEM-1024 在 **单 AIV、单 launch、底层全向量** 下实现 Encrypt + Encaps，SIM 与 liboqs 交叉正确。  
 > **切割**：与 `Encrypt-cann-ntt-kb`（MIX/Cube）正交；禁抄其核。  
-> **战役**：`graph-tests/aiv-kem-vector-sim/` · 图谱 `docs/rg-encrypt-aiv-vector.yaml`  
+> **战役**：`graph-tests/aiv-kem-vector-sim/` · 图谱 `docs/rg-encrypt-aiv-vector.yaml`（**2026-09-14 机制图重做**：路线·INTT 硬门·禁 Host 中转·Encrypt 主导 Encaps 成本）  
 > **角色（2026-09-13）**：**★固定双版本之一 · AIV NTT 线**（并列 cann-ntt EN16/EP07）
 
 ## 0. 锁定

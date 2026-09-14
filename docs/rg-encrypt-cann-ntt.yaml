@@ -1,570 +1,250 @@
 version: 1
-title: Encrypt × cann-ntt Host编排 · 推理图谱
+title: Encrypt/Encaps · cann-ntt 路线 · 推理图谱
 updated: '2026-09-14'
+review:
+  last_reviewed: '2026-09-14'
+  note: >-
+    重做：删除战役台账与刀号叙事；只保留 cann-ntt 路线上可指导写码的问题→事实→推论→决策。
+    公共反卡死/假绿机制见 rg-ascendc-engineering.yaml，本图不重复堆叠。
 config:
-  required_fields:
-  - domain
+  required_fields: [domain]
   id_prefix_by_kind:
     fact: F
     inference: I
     decision: D
     question: Q
-  fact_provenance_values:
-  - observation
-  - measurement
-  - doc
-  - env-api
-  inference_derivation_values:
-  - deductive
-  - defeasible
-  decision_by_values:
-  - human
-  - agent
-  require_repro_for_provenance:
-  - measurement
-review:
-  last_reviewed: '2026-09-14'
-  note: 固定交付EN16/EP07；Ops12 NPU×30 hang=0；ΣTD Encrypt=577.320 Encaps=605.540；并列AIV已上NPU
+  domain_pattern: ^(goals|route|sync|io|perf|deliver)$
+  fact_provenance_values: [observation, measurement, doc, env-api]
+  inference_derivation_values: [deductive, defeasible]
+  decision_by_values: [human, agent]
+  require_repro_for_provenance: [measurement]
+
 nodes:
-- id: F-USER-ROUTE-LOCK
-  domain: foundation
+
+# ─── 要回答的问题 ─────────────────────────────────────────
+- id: Q-CANN-HOW-NOHANG
+  domain: goals
+  kind: question
+  title: cann-ntt Encrypt/Encaps 怎样写才不卡？
+  statement: >-
+    在 Host 编排 + 迁入 cann-ntt（MIX/Cube）的路线上，何种同步与 launch 形态能使
+    Encrypt/Encaps 在 NPU 加压下不挂，同时 liboqs I/O 正确？
+  deps: []
+  status: answered
+  answered_by: I-CANN-1LAUNCH-STABLE
+
+- id: Q-CANN-COST-SHAPE
+  domain: goals
+  kind: question
+  title: cann 线上 Encaps 相对 KEM KeyGen 谁更贵？
+  statement: >-
+    同路线内，Encaps 与 KEM KeyGen 的相对快慢由什么决定？优化时应盯哪一段？
+  deps: []
+  status: answered
+  answered_by: I-CANN-ENCAPS-LT-KEMKG
+
+# ─── 路线事实 ─────────────────────────────────────────────
+- id: F-CANN-IS-MIX-CUBE
+  domain: route
   kind: fact
-  statement: 用户锁定Encrypt×cann-ntt路线：Host多段编排+迁入cann-ntt；参数集ML-KEM-1024；主目标不卡死；落点graph-tests/enc_cann_ntt；主控不写核
+  provenance: doc
+  title: cann-ntt = MIX + Cube NTT，不是纯 AIV
+  statement: >-
+    本线 NTT/变换走迁入的 cann-ntt MIX/Cube 路径；与纯 AIV 向量线正交，禁止互抄核。
   deps: []
   status: verified
   basis: stated
+  evidence: docs/notes/Encrypt-cann-ntt-kb.md；thirdparty/cann-ntt
+
+- id: F-CANN-ORTHOGONAL-TO-AIV
+  domain: route
+  kind: fact
+  provenance: doc
+  title: 与 aiv-vector 线正交
+  statement: >-
+    aiv-vector 线禁 Cube/CrossCore；本线允许短 CrossCore + Cube。两线 I/O 契约可对齐，实现不可混用。
+  deps: [F-CANN-IS-MIX-CUBE]
+  status: verified
+  basis: stated
+  evidence: docs/notes/Encrypt-aiv-vector-kb.md；graph-tests 双 FIXED 索引
+
+# ─── 同步 / 反卡死（本线要遵守的子集） ───────────────────
+- id: F-CANN-BAN-FLAG-57
+  domain: sync
+  kind: fact
   provenance: observation
-  evidence: qa/2026-09/2026-09-08-Encrypt-cann-ntt文档底座.md
-- id: Q-ULT-NOHANG
-  kind: question
-  statement: Host多段+迁入cann-ntt的Encrypt形路径在目标NPU运行时是否绝对不卡死？
-  deps:
-  - F-SIM-BRICKS-COMPLETE-EN01-09
-  - F-EN10-NPU-NOHANG
-  - F-EN11-NPU-MULTI-OK
-  - F-EN12-NPU-STICKY-OK
-  status: answered
-  domain: goals
-  answered_by: I-HOST-ORCH-NPU-NOHANG
-- id: D-LOCK-20260908
+  title: CrossCore flag 5/7 会挂
+  statement: 本仓实测 CrossCore flag 5 或 7 导致超时/挂死；Encrypt 旧线亦同。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: Encrypt hang 禁令；rg-ascendc-engineering F-FLAG-57-HANGS
+
+- id: F-CANN-BAN-SOFTSYNC
+  domain: sync
+  kind: fact
+  provenance: observation
+  title: 自造 SoftSync 会挂
+  statement: 绕过硬件 CrossCore 的 AIC↔AIV SoftSync 在本仓复现为挂死。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: Decrypt/Encrypt SoftSync 史；rg-ascendc-engineering F-SOFTSYNC-HANGS
+
+- id: F-CANN-AIC-WAIT-THEN-SYNCALL
+  domain: sync
+  kind: fact
+  provenance: observation
+  title: AIC 在 Wait 中 SyncAll → 互锁
+  statement: AIC 已进入 CrossCore Wait 后再 SyncAll/IBWait，会与对端互锁。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: MIX 反卡死总结
+
+- id: D-CANN-SHORT-CROSSCORE
+  domain: sync
   kind: decision
-  statement: 采纳用户锁定的Encrypt×cann-ntt实现与协作约束（详见F-USER-ROUTE-LOCK）
-  deps:
-  - F-USER-ROUTE-LOCK
-  status: active
-  evidence: docs/notes/Encrypt-cann-ntt-kb.md; qa/2026-09/2026-09-08-改定位AIV-only-cann-ntt口述.md
-  domain: architecture
   by: human
-- id: F-CAP-INVENTORY
+  title: 默认可达短 CrossCore；禁 SoftSync/5/7
+  statement: >-
+    Wait(f) 必须对端本次路径可达 Set(f)；仅用已验证短 flag 表；禁 SoftSync；禁 flag 5/7；
+    AIC 在 Wait 中禁 SyncAll。代价：相对「深融合一锅粥」可能多 Host 段边界。
+  deps: [F-CANN-BAN-FLAG-57, F-CANN-BAN-SOFTSYNC, F-CANN-AIC-WAIT-THEN-SYNCALL]
+  status: active
+
+# ─── I/O 契约 ─────────────────────────────────────────────
+- id: F-CANN-ENCAPS-EQ-ENCRYPT-PLUS-FO
+  domain: io
   kind: fact
-  statement: Alg.14基础能力清单已落盘（哈希/采样/NTT缺口/内积/编解码/Compress；禁算子级抄码）
-  deps:
-  - D-LOCK-20260908
-  status: verified
-  evidence: docs/notes/Encrypt-cann-ntt-capability-inventory.md
-  domain: foundation
-  basis: stated
   provenance: doc
-- id: F-WORKMODE
-  kind: fact
-  statement: 工作模式清单已落盘（主控设计+cannbot；subagent编码；KB/DAG只读给subagent）
-  deps:
-  - D-LOCK-20260908
+  title: Encaps = FO + Encrypt（同 launch 内）
+  statement: >-
+    Encaps 设备路径 = FO(H/G) + Encrypt；相对 Encrypt 只多哈希/FO，不重做整条变换。
+  deps: []
   status: verified
-  evidence: docs/notes/Encrypt-cann-ntt-workmode.md
-  domain: foundation
   basis: stated
-  provenance: doc
-- id: F-KB-SEED
+  evidence: FIPS 203 Alg.17；EP07 核结构
+
+- id: F-CANN-HOST-NO-MIDSTATE
+  domain: io
   kind: fact
-  statement: 本线KB初建（架构不变量A1–A6；继承禁令B1–B7；迁入要点C1–C5）
-  deps:
-  - D-LOCK-20260908
-  - F-CAP-INVENTORY
-  - F-WORKMODE
+  provenance: observation
+  title: Host 预喂中间态会假绿
+  statement: >-
+    1-launch 契约要求 ρ/t̂/r 等在设备内生成或解码；Host 预置中间态可偶然对拍绿，但掩盖设备路径缺口。
+  deps: []
   status: verified
-  evidence: docs/notes/Encrypt-cann-ntt-kb.md
-  domain: foundation
-  basis: stated
-  provenance: doc
-- id: F-INHERIT-HANG-BANS
-  kind: fact
-  statement: 本线继承旧hang线已沉淀的同步禁令集合（见Encrypt-hang-rewrite-kb），不在本线复验为新发现
-  deps:
-  - D-LOCK-20260908
-  status: verified
-  evidence: docs/notes/Encrypt-hang-rewrite-kb.md; docs/notes/Encrypt-cann-ntt-kb.md
-  domain: foundation
-  basis: stated
-  provenance: doc
-- id: F-CANN-NTT-IS-MIX-BAT
-  kind: fact
-  statement: 已发表cann-ntt为MIX+Cube BAT矩阵NTT；ntt_vec为digit/Barrett；非AIV-only butterfly
-  deps:
-  - D-LOCK-20260908
-  status: verified
-  evidence: thirdparty/cann-ntt/README.md; docs/notes/Encrypt-cann-ntt-kb.md
-  domain: evidence
-  basis: stated
-  provenance: doc
-- id: D-ARCH-HOST-SEGMENTS
-  kind: decision
-  statement: Encrypt拆Host多段：Prep/Matvec/Pack偏AIV_ONLY；NTT/INTT独立短MIX launch；禁胖核GATE4/8
-  deps:
-  - F-KB-SEED
-  - F-INHERIT-HANG-BANS
-  - F-CANN-NTT-IS-MIX-BAT
-  status: active
-  evidence: docs/notes/Encrypt-cann-ntt-kb.md
-  domain: architecture
-  by: agent
-- id: D-DOC-BASE-READY
-  kind: decision
-  statement: 文档底座完成；允许主控写EN01任务书；未下发前禁止编码
-  deps:
-  - F-CAP-INVENTORY
-  - F-WORKMODE
-  - F-KB-SEED
-  - D-ARCH-HOST-SEGMENTS
-  status: active
-  evidence: graph-tests/enc_cann_ntt/INDEX.md
-  domain: architecture
-  by: agent
-- id: D-EXP-EN01
-  kind: decision
-  statement: EN01 PASS-NOHANG：迁入KEM-256正向NTT；CPU+SIM不挂；golden match；sync红线0（初扫SYNC-02已修）
-  deps:
-  - D-DOC-BASE-READY
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN01-TASK.md; graph-tests/enc_cann_ntt/EN01-kem256-ntt-port/STATUS.md; graph-tests/enc_cann_ntt/EN01-kem256-ntt-port/sync_audit.json
-  domain: experiments
-  by: agent
-- id: F-EN01-NTT-PORT-OK
-  kind: fact
-  statement: N0积木可用（作者包Kyber档迁入graph-tests）；SIM tick≈11356；X30迁入须先sync_audit
-  deps:
-  - D-EXP-EN01
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/EN01-kem256-ntt-port/STATUS.md
-  domain: evidence
   basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN01-kem256-ntt-port && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh
-    -r sim -v Ascend910B4
-- id: D-EXP-EN02
+  evidence: IO-CONTRACT-alg13-18；旧 2-launch coins/中间态清理
+
+- id: D-CANN-DEVICE-IO
+  domain: io
   kind: decision
-  statement: EN02 PASS-NOHANG：Host NTT→INTT双launch；CPU+SIM；tick≈20685；红线0；X31 M4打包对齐
-  deps:
-  - F-EN01-NTT-PORT-OK
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN02-TASK.md; graph-tests/enc_cann_ntt/EN02-ntt-intt-2launch/STATUS.md
-  domain: experiments
-  by: agent
-- id: F-EN02-INTT-2LAUNCH-OK
-  kind: fact
-  statement: INTT积木+同session双launch粘性可用；可开Encrypt形Host多段桩
-  deps:
-  - D-EXP-EN02
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/EN02-ntt-intt-2launch/STATUS.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN02-ntt-intt-2launch && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh
-    -r sim -v Ascend910B4
-- id: D-EXP-EN03
-  kind: decision
-  statement: EN03 PASS-NOHANG：Encrypt形Host五段桩；tick≈29824；红线0；X32桩核CPU AIV_ONLY/SIM MIX占位
-  deps:
-  - F-EN02-INTT-2LAUNCH-OK
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN03-TASK.md; graph-tests/enc_cann_ntt/EN03-encrypt-host-skel/STATUS.md
-  domain: experiments
-  by: agent
-- id: F-EN03-HOST-SKEL-OK
-  kind: fact
-  statement: Host五段壳可用；可换真Matvec积木
-  deps:
-  - D-EXP-EN03
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/EN03-encrypt-host-skel/STATUS.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN03-encrypt-host-skel && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh
-    -r sim -v Ascend910B4
-- id: D-EXP-EN04
-  kind: decision
-  statement: EN04 PASS-NOHANG：真Matvec接入五段壳；SIM tick≈194125；红线0；X33按笔记重写
-  deps:
-  - F-EN03-HOST-SKEL-OK
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN04-TASK.md; graph-tests/enc_cann_ntt/EN04-matvec-realbrick/STATUS.md
-  domain: experiments
-  by: agent
-- id: F-EN04-MATVEC-OK
-  kind: fact
-  statement: 真NTT域Matvec可独立AIV launch夹在迁入NTT/INTT之间不挂
-  deps:
-  - D-EXP-EN04
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/EN04-matvec-realbrick/STATUS.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN04-matvec-realbrick && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh
-    -r sim -v Ascend910B4
-- id: D-EXP-EN05
-  kind: decision
-  statement: EN05 PASS-NOHANG：Prep=设备PRF+CBD η2；tick≈246253；红线0；Â仍Host；X34
-  deps:
-  - F-EN04-MATVEC-OK
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN05-TASK.md; graph-tests/enc_cann_ntt/EN05-prep-sample-realbrick/STATUS.md
-  domain: experiments
-  by: agent
-- id: F-EN05-PREP-CBD-OK
-  kind: fact
-  statement: 设备CBD Prep可接入五段壳；SampleNTT设备端仍开
-  deps:
-  - D-EXP-EN05
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/EN05-prep-sample-realbrick/STATUS.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN05-prep-sample-realbrick && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash
-    run.sh -r sim -v Ascend910B4
-- id: D-EXP-EN06
-  kind: decision
-  statement: EN06 PASS-NOHANG：Pack Compress11/5+ByteEncode c=1568B；tick≈296054；红线0；X35
-  deps:
-  - F-EN05-PREP-CBD-OK
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN06-TASK.md; graph-tests/enc_cann_ntt/EN06-pack-compress-realbrick/STATUS.md
-  domain: experiments
-  by: agent
-- id: F-EN06-PACK-OK
-  kind: fact
-  statement: 五段积木形态齐（NTT/INTT/Matvec/CBD Prep/Pack）；缺段间贯通与设备SampleNTT
-  deps:
-  - D-EXP-EN06
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/EN06-pack-compress-realbrick/STATUS.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN06-pack-compress-realbrick && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash
-    run.sh -r sim -v Ascend910B4
-- id: D-EXP-EN07
-  kind: decision
-  statement: EN07 PASS-NOHANG：贯通Prep.y→NTT→Matvec→INTT→Pack.u；tick≈296064；红线0；X36
-  deps:
-  - F-EN06-PACK-OK
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN07-TASK.md; graph-tests/enc_cann_ntt/EN07-pipeline-wired/STATUS.md
-  domain: experiments
-  by: agent
-- id: F-EN07-WIRED-OK
-  kind: fact
-  statement: Host五段主路径GM贯通可用；可做粘性多轮
-  deps:
-  - D-EXP-EN07
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/EN07-pipeline-wired/STATUS.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN07-pipeline-wired && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh
-    -r sim -v Ascend910B4
-- id: D-EXP-EN08
-  kind: decision
-  statement: EN08 PASS-NOHANG：贯通链R=4粘性；SIM tick≈1168427；红线0；X37
-  deps:
-  - F-EN07-WIRED-OK
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN08-TASK.md; graph-tests/enc_cann_ntt/EN08-wired-sticky-rounds/STATUS.md
-  domain: experiments
-  by: agent
-- id: F-EN08-STICKY-OK
-  kind: fact
-  statement: SIM上真积木贯通链粘性多轮不挂
-  deps:
-  - D-EXP-EN08
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/EN08-wired-sticky-rounds/STATUS.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN08-wired-sticky-rounds && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh
-    -r sim -v Ascend910B4
-- id: F-SIM-MILESTONE-EN01-08
-  kind: fact
-  statement: EN01至EN08构成CPU+SIM不挂的Host编排Encrypt形主路径（当时仍缺设备SampleNTT）
-  deps:
-  - F-EN08-STICKY-OK
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/INDEX.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: 见 EN01–EN08 各 STATUS.md；汇总 graph-tests/enc_cann_ntt/INDEX.md
-- id: D-EXP-EN09
-  kind: decision
-  statement: EN09 PASS-NOHANG：设备SampleNTT全Â[4×4]喂Matvec；tick≈755040；红线0；X38
-  deps:
-  - F-SIM-MILESTONE-EN01-08
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN09-TASK.md; graph-tests/enc_cann_ntt/EN09-samplentt-device/STATUS.md
-  domain: experiments
-  by: agent
-- id: F-EN09-SAMPLENTT-OK
-  kind: fact
-  statement: 设备SampleNTT已能产出全矩阵Â并直喂Matvec
-  deps:
-  - D-EXP-EN09
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/EN09-samplentt-device/STATUS.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN09-samplentt-device && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh
-    -r sim -v Ascend910B4
-- id: F-SIM-BRICKS-COMPLETE-EN01-09
-  kind: fact
-  statement: EN01至EN09的CPU+SIM不挂用例齐套
-  deps:
-  - F-EN09-SAMPLENTT-OK
-  status: verified
-  evidence: graph-tests/enc_cann_ntt/INDEX.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: 见 EN01–EN09 STATUS；INDEX 里程碑
-- id: D-NPU-WAIT-ULT
-  kind: decision
-  statement: EN10已跑：NPU 910B3/dev4 上 EN09 贯通链 PASS-NOHANG+golden；见X39
-  deps:
-  - F-SIM-BRICKS-COMPLETE-EN01-09
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN10-TASK.md; docs/notes/Encrypt-cann-ntt-kb.md
-  domain: experiments
-  by: agent
-- id: F-EN10-NPU-NOHANG
-  kind: fact
-  statement: NPU910B3上EN09贯通链单轮kernel完成且SynchronizeStream未卡死；全段golden match；wall约2.25s
-  deps:
-  - D-NPU-WAIT-ULT
-  status: verified
-  evidence: /opt/cursor/artifacts/EN10-npu.log; graph-tests/enc_cann_ntt/EN10-TASK.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: 远程 EN09：ASCEND_DEVICE_ID=4 bash run.sh -r npu -v Ascend910B3；日志 /opt/cursor/artifacts/EN10-npu.log
-- id: D-EXP-EN11
-  kind: decision
-  statement: EN11 NPU进程级连续多轮EN09；主门禁不挂；保活加压
-  deps:
-  - F-EN10-NPU-NOHANG
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN11-TASK.md; docs/notes/Encrypt-cann-ntt-kb.md
-  domain: experiments
-  by: agent
-- id: F-EN11-NPU-MULTI-OK
-  kind: fact
-  statement: NPU上EN09链进程级连续多轮不挂（含R=200加压）
-  deps:
-  - D-EXP-EN11
-  status: verified
-  evidence: /opt/cursor/artifacts/EN11e-npu-loop.log
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: 远程 EN09 快路径 R=200；日志 /opt/cursor/artifacts/EN11e-npu-loop.log
-- id: D-EXP-EN12
-  kind: decision
-  statement: EN12同进程sticky SampleNTT贯通链；NPU R=32/64 PASS-NOHANG（X41 deviceId=0）
-  deps:
-  - F-EN11-NPU-MULTI-OK
-  status: active
-  evidence: graph-tests/enc_cann_ntt/EN12-TASK.md; docs/notes/Encrypt-cann-ntt-kb.md
-  domain: experiments
-  by: agent
-- id: F-EN12-NPU-STICKY-OK
-  kind: fact
-  statement: NPU上同session sticky SampleNTT贯通链不挂（R=32与R=64）且round-1 golden match
-  deps:
-  - D-EXP-EN12
-  status: verified
-  evidence: /opt/cursor/artifacts/EN12b-npu.log; graph-tests/enc_cann_ntt/EN12-samplentt-sticky/STATUS.md
-  domain: evidence
-  basis: experiment
-  provenance: measurement
-  repro: cd EN12-samplentt-sticky && ASCEND_DEVICE_ID=4 bash run.sh -r npu -v Ascend910B3；日志 /opt/cursor/artifacts/EN12b-npu.log
-- id: D-NO-COPY-PKE-KEM
-  kind: decision
-  statement: 禁止参考实现或照抄PKE/KEM算子级代码；准全链仅契约；frozen只读判决
-  deps:
-  - D-LOCK-20260908
-  status: active
-  evidence: docs/notes/Encrypt-cann-ntt-capability-inventory.md
-  domain: architecture
   by: human
-- id: D-CONTROLLER-NO-KERNEL
-  kind: decision
-  statement: 主控不写核；subagent按任务书编码；须用cannbot-skills设计与审计
-  deps:
-  - F-WORKMODE
+  title: 生产输入仅契约字节+表
+  statement: >-
+    Encrypt：`ek|m|r`+LUT→`c`；Encaps：`ek|m`+LUT→`c|K`。随机性名用 FIPS `r`，禁生产 `coins`。
+    中间态禁作 Host case 输入。依据：F-CANN-HOST-NO-MIDSTATE。
+  deps: [F-CANN-HOST-NO-MIDSTATE, F-CANN-ENCAPS-EQ-ENCRYPT-PLUS-FO]
   status: active
-  evidence: docs/notes/Encrypt-cann-ntt-workmode.md
-  domain: architecture
-  by: human
-- id: F-X41-SETDEVICE-LOGICAL0
-  domain: evidence
+
+# ─── 性能机制 ─────────────────────────────────────────────
+- id: F-CANN-ENCRYPT-NEAR-KEYGEN
+  domain: perf
   kind: fact
-  statement: 本仓Host用例aclrtSetDevice必须使用逻辑设备号0
-  deps:
-  - F-EN12-NPU-STICKY-OK
+  provenance: measurement
+  title: cann 上 Encrypt ≈ PKE KeyGen（设备 ΣTD）
+  statement: >-
+    Cube/MIX 摊销后，同口径 Σ Task Duration 下 Encrypt 与 PKE KeyGen 接近（同量级）。
+  deps: [F-CANN-IS-MIX-CUBE]
   status: verified
   basis: experiment
+  evidence: qa/active_npu_perf_summary.md（Alg.13 vs Alg.14 cann 列）
+  repro: >-
+    见 qa/artifacts/ops12-npu30-20260914T061321Z/results.tsv 与
+    qa/2026-09/2026-09-14-ops12-npu30-task-duration.md（cann KeyGen vs Encrypt ΣTD）
+
+- id: F-CANN-METRIC-SUM-TD
+  domain: perf
+  kind: fact
   provenance: measurement
-  evidence: /opt/cursor/artifacts/EN12b-npu.log; docs/notes/Encrypt-cann-ntt-kb.md
-  repro: 对照 EN12 初版 SetDevice(4) 失败 vs deviceId=0 成功；见 KB X41
-- id: I-HOST-ORCH-NPU-NOHANG
-  domain: evidence
+  title: 性能主口径=Σ Task Duration
+  statement: Host wall_sec 含排程/搬运噪音；算子对比与优化门禁用 lean op_summary 的 Σ Task Duration。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: rg-ascendc-engineering F-PERF-SUM-TASK-DURATION；用户纠正 Ops12 口径
+  repro: python3 scripts/lean_msprof_e2e_report.py --help；对照 Ops12 lean msprof 产物
+
+- id: I-CANN-ENCAPS-LT-KEMKG
+  domain: perf
   kind: inference
-  statement: Host多段编排+迁入cann-ntt的Encrypt形路径在910B3上未观察到SynchronizeStream卡死（含进程多轮与同session sticky）
-  deps:
-  - F-EN10-NPU-NOHANG
-  - F-EN11-NPU-MULTI-OK
-  - F-EN12-NPU-STICKY-OK
-  - F-X41-SETDEVICE-LOGICAL0
-  status: verified
   derivation: defeasible
-  basis: experiment
-  evidence: /opt/cursor/artifacts/EN10-npu.log; /opt/cursor/artifacts/EN11e-npu-loop.log; /opt/cursor/artifacts/EN12b-npu.log
-- id: Q-CORRECTNESS-FULL
-  domain: goals
-  kind: question
-  statement: 该Host编排路径是否达到与权威实现（liboqs/KAT）逐字节一致的全Encrypt正确性？
-  deps:
-  - I-HOST-ORCH-NPU-NOHANG
-  - F-EN16-1LAUNCH-SIM-LIBOQS
-  status: answered
-  answered_by: I-CORRECTNESS-1LAUNCH-ANSWERED
-- id: Q-OLD-L18-STILL-HANG
-  domain: goals
-  kind: question
-  statement: 旧胖MIX Encrypt（l18类）在同机910B3上是否仍SynchronizeStream卡死？（只读对照，禁抄核）
-  deps:
-  - I-HOST-ORCH-NPU-NOHANG
-  - F-INHERIT-HANG-BANS
-  status: open
-- id: F-EN16-1LAUNCH-SIM-LIBOQS
-  domain: experiments
-  kind: fact
-  statement: EN16-encrypt-1launch Host launch=1；cpu+SIM下c≡liboqs max=0；SIM tick≈985821
-  deps:
-  - I-HOST-ORCH-NPU-NOHANG
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EN16-encrypt-1launch && bash run.sh -r cpu && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/CLOSEOUT.md; graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/tasks/EE1-E1-encrypt-fuse/FEEDBACK.md
-- id: F-EP07-1LAUNCH-SIM-LIBOQS
-  domain: experiments
-  kind: fact
-  statement: EP07-encaps-1launch Host launch=1；设备FO+Decode+Encrypt；cpu+SIM下c与K≡liboqs max=0；SIM tick≈985822
-  deps:
-  - F-EN16-1LAUNCH-SIM-LIBOQS
-  status: verified
-  basis: experiment
-  provenance: measurement
-  repro: cd graph-tests/enc_cann_ntt/EP07-encaps-1launch && bash run.sh -r cpu && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/CLOSEOUT.md; graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/tasks/EE1-P1-encaps-fuse/FEEDBACK.md
-- id: F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
-  domain: evidence
-  kind: fact
+  title: cann 上 Encaps 可以低于 KEM KeyGen
   statement: >-
-    cann-ntt 1-launch Encrypt（设备 Decode+Encrypt，Host 无中间态）在目标 NPU 上可稳定加压复跑且 Σ Task Duration 可采；
-    说明该拓扑的 CrossCore/同步面在实机可闭环（非「某次矩阵绿了」叙事）。
-  deps:
-  - F-EN16-1LAUNCH-SIM-LIBOQS
+    前提：Encaps≈Encrypt+FO，KEM KeyGen≈PKE KeyGen+H(ek)尾，且 F-CANN-ENCRYPT-NEAR-KEYGEN。
+    结论：FO 增量小于 H(ek)/拼 dk 尾时，Encaps 的 ΣTD 可低于 KEM KeyGen。
+    预测：不要把「Encaps 必慢于 KeyGen」当 cann 线先验。
+  deps: [F-CANN-ENCAPS-EQ-ENCRYPT-PLUS-FO, F-CANN-ENCRYPT-NEAR-KEYGEN]
   status: verified
   basis: experiment
-  provenance: measurement
-  repro: CANNLab；SKIP_BUILD=1 连跑 + lean msprof；scripts/cannlab/ops12_npu30_taskdur.sh
-  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: F-CANN-1LAUNCH-ENCAPS-NPU-STABLE
-  domain: evidence
-  kind: fact
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md 对照表
+
+- id: D-CANN-PERF-RULES
+  domain: perf
+  kind: decision
+  by: human
+  title: 对比用 ΣTD；先分路线再分 PKE/KEM
   statement: >-
-    cann-ntt 1-launch Encaps（设备 FO+Decode+Encrypt）在目标 NPU 上可稳定加压复跑且 Σ Task Duration 可采。
-  deps:
-  - F-EP07-1LAUNCH-SIM-LIBOQS
+    登记与对比一律 Σ Task Duration；图表先 cann/aiv 分面，同面内 PKE(13–15)/KEM(16–18) 分组。
+    依据：F-CANN-METRIC-SUM-TD、I-CANN-ENCAPS-LT-KEMKG。
+  deps: [F-CANN-METRIC-SUM-TD, I-CANN-ENCAPS-LT-KEMKG]
+  status: active
+
+# ─── 交付形态 ─────────────────────────────────────────────
+- id: F-CANN-1LAUNCH-NPU-OK
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  title: 1-launch 设备全路径在 NPU 加压可闭环
+  statement: >-
+    Host launch=1、设备完成 Decode(+FO)+Encrypt 的形态，在目标 NPU 上可加压复跑不挂，且 ΣTD 可采。
+  deps: [D-CANN-SHORT-CROSSCORE, D-CANN-DEVICE-IO]
   status: verified
   basis: experiment
-  provenance: measurement
-  repro: 同 F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
-  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: I-CANN-ENCAPS-CHEAPER-THAN-KEMKG
-  domain: evidence
+  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md（cann Encrypt/Encaps）
+  repro: >-
+    SKIP_BUILD=1 RUN_ROUNDS=30 按 graph-tests/OPS12-RUNBOOK.md 跑 cann Encrypt/Encaps；
+    或 scripts/cannlab/ops12_npu30_taskdur.sh
+
+- id: I-CANN-1LAUNCH-STABLE
+  domain: deliver
   kind: inference
-  statement: >-
-    cann-ntt 上 Encrypt≈PKE KeyGen（Cube/MIX 摊销后），故 Encaps≈Encrypt+FO 仍可低于 KEM KeyGen≈KeyGen+H(ek)尾。
-    指导：cann 线不要用「Encaps 应天然慢于 KeyGen」的先验；对比必须按 ΣTD 且同分路线。
-  deps:
-  - F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
-  - F-CANN-1LAUNCH-ENCAPS-NPU-STABLE
-  status: verified
   derivation: defeasible
-  basis: experiment
-  evidence: qa/2026-09/2026-09-14-ops12-npu30-task-duration.md；docs/rg-ascendc-engineering.yaml#J-ENCAPS-MIRRORS-ENCRYPT-COST
-- id: I-CORRECTNESS-1LAUNCH-ANSWERED
-  domain: goals
-  kind: inference
-  statement: Q-CORRECTNESS-FULL 已由 EN16/EP07 1launch×liboqs（SIM）肯定回答；NPU 加压稳定另证不挂
-  deps:
-  - F-EN16-1LAUNCH-SIM-LIBOQS
-  - F-EP07-1LAUNCH-SIM-LIBOQS
-  - F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
-  - F-CANN-1LAUNCH-ENCAPS-NPU-STABLE
+  title: 短 CrossCore + 设备全 I/O + 1-launch → 可交付
+  statement: >-
+    在 D-CANN-SHORT-CROSSCORE 与 D-CANN-DEVICE-IO 下，1-launch Encrypt/Encaps 已同时满足：
+    liboqs 正确（SIM/权威交叉）与 NPU 加压不挂。预测：破短握手或 Host 中间态会重新打开门禁。
+  deps: [F-CANN-1LAUNCH-NPU-OK, D-CANN-SHORT-CROSSCORE, D-CANN-DEVICE-IO]
   status: verified
-  derivation: deductive
   basis: experiment
-  evidence: graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/CLOSEOUT.md; qa/2026-09/2026-09-14-ops12-npu30-task-duration.md
-- id: D-LOCK-CANN-NTT-1LAUNCH-DELIVERABLE
-  domain: architecture
+  evidence: CLOSEOUT encrypt-encaps-1launch-sim；Ops12 cann 列
+
+- id: D-CANN-LOCK-1LAUNCH
+  domain: deliver
   kind: decision
-  statement: 固定cann-ntt Encrypt/Encaps交付形态为EN16/EP07（1 Host launch）；EN15/EP06降为历史对照；并列AIV线AE-E/AE-P
-  deps:
-  - F-EN16-1LAUNCH-SIM-LIBOQS
-  - F-EP07-1LAUNCH-SIM-LIBOQS
-  - F-CANN-1LAUNCH-ENCRYPT-NPU-STABLE
-  - F-CANN-1LAUNCH-ENCAPS-NPU-STABLE
-  - I-CANN-ENCAPS-CHEAPER-THAN-KEMKG
-  status: active
   by: human
-  evidence: AGENT_HANDOFF.md; docs/notes/Encrypt-cann-ntt-kb.md
-- id: D-IO-FIPS-R-NAMING
-  domain: architecture
-  kind: decision
-  statement: 生产I/O随机性命名统一为FIPS 203的r；禁生产路径写coins；中间态不得作Host case输入
-  deps:
-  - D-LOCK-CANN-NTT-1LAUNCH-DELIVERABLE
+  title: 锁定交付=1 Host launch Encrypt/Encaps
+  statement: >-
+    cann-ntt 交付形态固定为 1 Host launch（Encrypt / Encaps）；旧 2-launch 仅作历史对照。
+    并列 aiv-vector 交付，互不抄核。依据：I-CANN-1LAUNCH-STABLE。
+  deps: [I-CANN-1LAUNCH-STABLE, F-CANN-ORTHOGONAL-TO-AIV]
   status: active
-  by: human
-  evidence: AGENT_HANDOFF.md; graph-tests/enc_cann_ntt/encrypt-encaps-1launch-sim/KB.md
+
 changelog:
 - date: '2026-09-14'
   change: >-
-    将 NPU×30 台账式节点改写为可复用机制：1-launch NPU 稳定面 + I-CANN-ENCAPS-CHEAPER-THAN-KEMKG；
-    µs/pass 计数退出 statement 主句，仅作 evidence。
+    整图重做：砍掉刀号/文档落盘/tick 台账；改为问题驱动的路线·同步·I/O·性能·交付五块机制图。
 - date: '2026-09-13'
-  change: 固定EN16/EP07交付；登记SIM+liboqs与NPU×30/lean E2E；闭合Q-CORRECTNESS-FULL；加D-LOCK与D-IO-FIPS-R-NAMING。
-- date: '2026-09-09'
-  change: rg_audit软警告收口：原子化statement、补STATUS/artifact evidence、Q-ULT answered_by=I-HOST-ORCH-NPU-NOHANG。
-- date: '2026-09-09'
-  change: 迁到reasoning-graph skill方言(kind/deps/status)；闭合Q-ULT→I-HOST-ORCH-NPU-NOHANG；开Q-CORRECTNESS-FULL与Q-OLD-L18-STILL-HANG；登记F-X41。
-- date: '2026-09-08'
-  change: 初建Encrypt×cann-ntt DAG（旧type/depends_on方言）。
+  change: 曾登记 1-launch 固定与 NPU 结果（已被本重做吸收为机制节点）。

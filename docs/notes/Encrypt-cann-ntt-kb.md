@@ -3,7 +3,7 @@
 > **核心问题**：ML-KEM-1024 Encrypt/Encaps 在 **迁入 cann-ntt NTT + 少 Host launch** 下正确且不卡死。  
 > **维护**：主控；每刀短更新；失败优先；无杂讯。  
 > **读者**：主控 + **subagent（只读）**。  
-> **配套**：[能力清单](Encrypt-cann-ntt-capability-inventory.md) · [工作模式](Encrypt-cann-ntt-workmode.md) · [DAG](../rg-encrypt-cann-ntt.yaml) · 试验场 [`graph-tests/enc_cann_ntt/`](../../graph-tests/enc_cann_ntt/)
+> **配套**：[能力清单](Encrypt-cann-ntt-capability-inventory.md) · [工作模式](Encrypt-cann-ntt-workmode.md) · [DAG](../rg-encrypt-cann-ntt.yaml)（**2026-09-14 机制图重做**：问题→事实→推论→决策；非战役台账） · 试验场 [`graph-tests/enc_cann_ntt/`](../../graph-tests/enc_cann_ntt/)
 
 ---
 
