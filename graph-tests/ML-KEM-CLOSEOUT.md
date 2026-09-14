@@ -37,8 +37,9 @@
 
 ### P1 · 仓库卫生（开发后整理，不改核）
 
-- [ ] 把已声明的 **REFERENCE_BASELINE** 整包迁入 [`history/`](history/INDEX.md)（INDEX 已点名：`kg_related` / `dec_related` / 旧 enc 积木等）
-- [ ] `history/INDEX.md` 写清「从哪迁来、为何不是 frozen」
+- [x] **第一批** REFERENCE 整包迁入 [`history/`](history/INDEX.md)：`kg_related` · `dec_related` · `*-rebuild-ops` · `launch-reduce-ops` · `encrypt-encaps-low-launch` · `enc-encaps-cann-ntt-sim` · `decrypt-scalar-opt` · `decrypt-softsync-toy`
+- [x] `history/INDEX.md` 写清「从哪迁来、为何不是 frozen、继任 FIXED」
+- [ ] `toys/`（用户暂缓）与 `enc_cann_ntt` 积木 EN01–EN15/EP01–EP06（FIXED 迁法待定）
 - [ ] 清理无跟踪垃圾：`qa/artifacts/ops12-live-*`、临时 waiter、误改 `library/documents/*`（勿进交付 commit）
 - [ ] 确认 `thirdparty/` 推理图谱 skill 仍 gitignore，不进 PR
 
@@ -66,7 +67,7 @@
 ## 3. 建议收尾顺序（执行）
 
 1. P0 入口文档 + PR 文案  
-2. P1 history 迁移（可分批：先 kg/dec_related，再旧 enc）  
+2. P1 history 迁移：**第一批已完成**；下一批等用户拍板 `enc_cann_ntt` 积木 / `toys`  
 3. 人工选 P2 A 或 B  
 4. 勾完后在 `qa/YYYY-MM/` 补一条「ML-KEM 1024 双路线开发收尾」纪要，并改 INDEX 顶栏状态为 **CLOSED**
 

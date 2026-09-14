@@ -30,7 +30,7 @@ SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 | SIM | 0 | max=0 | max=0 | **Total tick = 1977873**；wall≈440s |
 
 日志（少 launch · SIM 战役）：`/opt/cursor/artifacts/low-launch-sim/aiv-ae-p-{cpu,sim}.log`  
-Host launch 审计：`ACLRT_LAUNCH_KERNEL` ×**1**（`main.cpp`）；反馈见 `graph-tests/encrypt-encaps-low-launch/tasks/A2-aiv-encaps/FEEDBACK.md`
+Host launch 审计：`ACLRT_LAUNCH_KERNEL` ×**1**（`main.cpp`）；反馈见 `graph-tests/history/encrypt-encaps-low-launch/tasks/A2-aiv-encaps/FEEDBACK.md`
 
 ## 3. 已关闭残差
 

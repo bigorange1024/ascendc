@@ -2,7 +2,7 @@
 
 ## 决策 / 结论
 
-- **实验**：PKE Decrypt、Host 仅 1 次 launch 的融合核（`graph-tests/dec_related/RB-D09-decrypt-1launch`）。
+- **实验**：PKE Decrypt、Host 仅 1 次 launch 的融合核（`graph-tests/history/dec_related/RB-D09-decrypt-1launch`）。
 - **profiling 收口**：应用级 Chrome Trace JSON + cannbot HTML（details/roofline/cache）+ PipeUtilization cycle **已落盘**。
 - **核内指令 Timeline**：`TimelineDetail` dump kernel args 失败（复现）；本机 CLI 无 `PipeTimeline` → **无指令级时间轴**，属工具链限制，不是漏采。
 - **瓶颈证据**：vector0 scalar ≈ **96.8%** → scalar/跨核握手等待主导。

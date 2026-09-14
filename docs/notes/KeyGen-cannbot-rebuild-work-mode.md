@@ -35,8 +35,8 @@
 | `docs/notes/ascendc-engineering-kb.md` | **全工程唯一**短知识库 |
 | `docs/rg-ascendc-engineering.yaml` | **全工程唯一**机读 DAG（节点 `keygen/*`） |
 | `docs/rg-ascendc-engineering.viz.html` | Cytoscape 可视化（`scripts/rg_viz.py`） |
-| `graph-tests/keygen-rebuild-ops/` | 任务书 / FEEDBACK / MATRIX / LIVE（**仅运营**） |
-| `graph-tests/kg_related/` | 实现目录 `RB-K*` |
+| `graph-tests/history/keygen-rebuild-ops/` | 任务书 / FEEDBACK / MATRIX / LIVE（**仅运营**） |
+| `graph-tests/history/kg_related/` | 实现目录 `RB-K*` |
 | `graph-tests/{toys,bricks,enc_related,dec_related}` | 只读积木 / 前序证据 |
 | `thirdparty/cannbot-skills/` | 只读 |
 

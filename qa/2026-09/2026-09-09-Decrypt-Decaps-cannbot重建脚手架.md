@@ -24,7 +24,7 @@ Encrypt/Encaps（T22–T24）**已收口，勿重开**。
 | 工作模式 | `docs/notes/Decrypt-cannbot-rebuild-work-mode.md` |
 | KB | `docs/notes/Decrypt-cannbot-rebuild-kb.md`（X12–X16 + Decrypt 拆 launch） |
 | DAG | `docs/rg-decrypt-cannbot-rebuild.yaml`（`check_rg_dag` OK，30 nodes） |
-| 运营 | `graph-tests/decrypt-rebuild-ops/` |
+| 运营 | `graph-tests/history/decrypt-rebuild-ops/` |
 
 ---
 
@@ -95,15 +95,15 @@ Encrypt/Encaps（T22–T24）**已收口，勿重开**。
 |----|------|
 | inventory / work-mode / KB | `docs/notes/KeyGen-cannbot-rebuild-*.md` |
 | DAG | `docs/rg-keygen-cannbot-rebuild.yaml`（validate OK） |
-| 运营 / 实现 | `graph-tests/keygen-rebuild-ops/` · `kg_related/RB-K*` |
+| 运营 / 实现 | `graph-tests/history/keygen-rebuild-ops/` · `kg_related/RB-K*` |
 | S0 拓扑 | L1 prep → L2a NTT(ŝ/ê) → L2b dot+BE；KEM + L3 AIV-only（KB §B2/B3） |
 | 进度 | **P01–P04 PASS_CPU**（P04≡liboqs_pke；npu wait）；**K01 开刀**；云机已关 |
 | **工程 KB/DAG** | `ascendc-engineering-kb.md` + `rg-ascendc-engineering.yaml`；viz=**reasoning-graph-skill** `rg-viewer`（已废自造 Cytoscape） |
 | Decrypt DAG | `Q-KEYGEN-HANG-PROOF` → closed（移交新战役门禁） |
-| P04 回收 | [`KGR-P04`](../../graph-tests/keygen-rebuild-ops/tasks/KGR-P04-pke-full/FEEDBACK.md)；DAG `E-PKE-FULL` verified(CPU) |
+| P04 回收 | [`KGR-P04`](../../graph-tests/history/keygen-rebuild-ops/tasks/KGR-P04-pke-full/FEEDBACK.md)；DAG `E-PKE-FULL` verified(CPU) |
 | 图谱工具 | 解压 `thirdparty/reasoning-graph-skill-master.zip` → `thirdparty/reasoning-graph-skill/`；见 thirdparty 说明 |
-| K01 回收 | [`KGR-K01`](../../graph-tests/keygen-rebuild-ops/tasks/KGR-K01-kem-tail/FEEDBACK.md)；K02 已开 |
-| K02 回收 | [`KGR-K02`](../../graph-tests/keygen-rebuild-ops/tasks/KGR-K02-kem-full/FEEDBACK.md) PASS_CPU≡liboqs_kem；**待开机 NPU×30** |
+| K01 回收 | [`KGR-K01`](../../graph-tests/history/keygen-rebuild-ops/tasks/KGR-K01-kem-tail/FEEDBACK.md)；K02 已开 |
+| K02 回收 | [`KGR-K02`](../../graph-tests/history/keygen-rebuild-ops/tasks/KGR-K02-kem-full/FEEDBACK.md) PASS_CPU≡liboqs_kem；**待开机 NPU×30** |
 | Local→Cloud 交接 | 2026-09-09 下班：HANDOFF 已写给 Cloud Agent；推送 `chore/thirdparty-add-cannbot-skills` |
 
 ### 追加（同日 · Cloud NPU×30 收口）
@@ -151,7 +151,7 @@ Encrypt/Encaps（T22–T24）**已收口，勿重开**。
 
 | 项 | 结果 |
 |----|------|
-| 计划 | `graph-tests/launch-reduce-ops/PLAN.md` 全套波次（W0 基线→KG-F1/F2→DC-F1→Decaps→DC-F2） |
+| 计划 | `graph-tests/history/launch-reduce-ops/PLAN.md` 全套波次（W0 基线→KG-F1/F2→DC-F1→Decaps→DC-F2） |
 | 目标锁 | PKE/KEM KG→**2**；Decaps→**3**；Decrypt 中转 ≤2 优先试 1 |
 | 探活 | `which_npu` 失败 → **未启 keepalive**；短周期轮询等开机 |
 | Git | 计划已落盘工作区；**未 commit** |

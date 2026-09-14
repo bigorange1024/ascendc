@@ -36,8 +36,8 @@
 | `docs/notes/Decrypt-cannbot-rebuild-work-mode.md` | 本文件（角色/分流） |
 | `docs/notes/ascendc-engineering-kb.md` | **全工程唯一**短知识库 |
 | `docs/rg-ascendc-engineering.yaml` | **全工程唯一**机读 DAG（节点 `decrypt/*`） |
-| `graph-tests/decrypt-rebuild-ops/` | 任务书 / FEEDBACK / logs（**仅运营**） |
-| `graph-tests/dec_related/`（开刀后建） | Decrypt/Decaps 实现目录 `RB-D*` |
+| `graph-tests/history/decrypt-rebuild-ops/` | 任务书 / FEEDBACK / logs（**仅运营**） |
+| `graph-tests/history/dec_related/`（开刀后建） | Decrypt/Decaps 实现目录 `RB-D*` |
 | `graph-tests/{toys,bricks,enc_related}` | 只读积木 / Encaps 收口证据（禁把 T25–T27 当模板） |
 | `thirdparty/cannbot-skills/` | 只读；**不** vendor 进 `.cursor/skills`（除非用户确认） |
 | `.cannbot/mlkem-pke-decrypt-rebuild/` | cannbot 过程件（按需） |

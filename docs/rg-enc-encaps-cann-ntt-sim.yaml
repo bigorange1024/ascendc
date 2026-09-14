@@ -41,7 +41,7 @@ nodes:
   status: verified
   basis: stated
   provenance: observation
-  evidence: graph-tests/enc-encaps-cann-ntt-sim/PLAN.md§0
+  evidence: graph-tests/history/enc-encaps-cann-ntt-sim/PLAN.md§0
 
 - id: F-INHERIT-EN01-12-NOHANG
   domain: foundation
@@ -74,7 +74,7 @@ nodes:
   - F-CANN-NTT-IS-MIX
   status: active
   by: human
-  evidence: graph-tests/enc-encaps-cann-ntt-sim/PLAN.md
+  evidence: graph-tests/history/enc-encaps-cann-ntt-sim/PLAN.md
 
 - id: D-ARCH-HOST-MULTI-SHORT-MIX
   domain: architecture
@@ -95,7 +95,7 @@ nodes:
   status: verified
   basis: stated
   provenance: doc
-  evidence: graph-tests/enc-encaps-cann-ntt-sim/PLAN.md; QUEUE.md; INDEX.md
+  evidence: graph-tests/history/enc-encaps-cann-ntt-sim/PLAN.md; QUEUE.md; INDEX.md
 
 - id: I-SIM-FIRST-THEN-NPU
   domain: goals
@@ -242,7 +242,7 @@ nodes:
   basis: experiment
   provenance: measurement
   repro: cd graph-tests/enc_cann_ntt/EN13-encrypt-liboqs-cross && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/enc_cann_ntt/EN13-encrypt-liboqs-cross/STATUS.md; graph-tests/enc-encaps-cann-ntt-sim/tasks/EN13/FEEDBACK.md; /opt/cursor/artifacts/enc-encaps-sim/en13-sim.log
+  evidence: graph-tests/enc_cann_ntt/EN13-encrypt-liboqs-cross/STATUS.md; graph-tests/history/enc-encaps-cann-ntt-sim/tasks/EN13/FEEDBACK.md; /opt/cursor/artifacts/enc-encaps-sim/en13-sim.log
 
 - id: D-EXP-EN14-RUN
   domain: experiments
@@ -264,7 +264,7 @@ nodes:
   basis: experiment
   provenance: measurement
   repro: cd graph-tests/enc_cann_ntt/EP04-encaps-liboqs-cross && bash run.sh -r cpu -v Ascend910B4 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/enc_cann_ntt/EP04-encaps-liboqs-cross/STATUS.md; graph-tests/enc-encaps-cann-ntt-sim/tasks/EP04/FEEDBACK.md
+  evidence: graph-tests/enc_cann_ntt/EP04-encaps-liboqs-cross/STATUS.md; graph-tests/history/enc-encaps-cann-ntt-sim/tasks/EP04/FEEDBACK.md
 
 - id: F-EP05-STICKY-SIM-PASS
   domain: experiments
@@ -277,7 +277,7 @@ nodes:
   basis: experiment
   provenance: measurement
   repro: cd graph-tests/enc_cann_ntt/EP05-encaps-sticky-sim && EP05_ROUNDS=16 bash run.sh -r cpu -v Ascend910B4 && EP05_ROUNDS=16 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-  evidence: graph-tests/enc_cann_ntt/EP05-encaps-sticky-sim/STATUS.md; graph-tests/enc-encaps-cann-ntt-sim/tasks/EP05/FEEDBACK.md; /opt/cursor/artifacts/enc-encaps-sim/ep05-sim.log
+  evidence: graph-tests/enc_cann_ntt/EP05-encaps-sticky-sim/STATUS.md; graph-tests/history/enc-encaps-cann-ntt-sim/tasks/EP05/FEEDBACK.md; /opt/cursor/artifacts/enc-encaps-sim/ep05-sim.log
 
 - id: F-SIM-CAMPAIGN-STRONG-DONE
   domain: experiments
@@ -290,4 +290,4 @@ nodes:
   status: verified
   basis: experiment
   provenance: observation
-  evidence: graph-tests/enc-encaps-cann-ntt-sim/QUEUE.md
+  evidence: graph-tests/history/enc-encaps-cann-ntt-sim/QUEUE.md

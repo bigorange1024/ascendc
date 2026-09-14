@@ -101,4 +101,4 @@
 
 ---
 
-**状态**：2026-09-09 — incubating 关闸（CPU+NPU×30）；实现落 `graph-tests/kg_related/RB-K*`。
+**状态**：2026-09-09 — incubating 关闸（CPU+NPU×30）；实现落 `graph-tests/history/kg_related/RB-K*`。

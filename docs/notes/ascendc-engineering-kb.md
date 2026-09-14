@@ -183,9 +183,9 @@ Decrypt 子链 + Re-Encrypt + FO：**段边界清晰 + mid-sync**；勿把上一
 
 ### 7.4 KeyGen 类（重建默认）
 
-prep（采样/表）与带 Cube 的 NTT/内积/编码 **切开**；KEM 尾（H(ek)/z/拼 dk）可 AIV-only 另 launch。具体刀号 → `graph-tests/keygen-rebuild-ops/`。
+prep（采样/表）与带 Cube 的 NTT/内积/编码 **切开**；KEM 尾（H(ek)/z/拼 dk）可 AIV-only 另 launch。具体刀号 → `graph-tests/history/keygen-rebuild-ops/`。
 
-**Launch 压缩（进行中）**：目标对齐 stable 数量级——PKE/KEM KeyGen **→2**、Decaps **→3**（Encaps=2 为参照）。假说与波次见 `graph-tests/launch-reduce-ops/PLAN.md`。结案前不改写 §2 默认；成功/证伪后再立破例决策。
+**Launch 压缩（进行中）**：目标对齐 stable 数量级——PKE/KEM KeyGen **→2**、Decaps **→3**（Encaps=2 为参照）。假说与波次见 `graph-tests/history/launch-reduce-ops/PLAN.md`。结案前不改写 §2 默认；成功/证伪后再立破例决策。
 
 次数对照（仅库存，**≠拓扑同构**）：
 
@@ -225,7 +225,7 @@ prep（采样/表）与带 Cube 的 NTT/内积/编码 **切开**；KEM 尾（H(e
 | SIM 507000 / session | `AscendC-CAModel-SIM-funckey与单session约束知识库.md` |
 | Encrypt/Decrypt 拓扑案例附录 | `MIX-*-反卡死拓扑技术总结.md`（**以本文决策为准**；文中刀号仅附录） |
 
-**战役运营（非知识）**：`graph-tests/launch-reduce-ops/`（活跃）· `graph-tests/{encrypt,decrypt,keygen}-rebuild-ops/` · `AGENT_HANDOFF.md` · 当日 `qa/`。  
+**战役运营（非知识）**：`graph-tests/history/launch-reduce-ops/`（活跃）· `graph-tests/{encrypt,decrypt,keygen}-rebuild-ops/` · `AGENT_HANDOFF.md` · 当日 `qa/`。  
 **分算子旧 KB**：`*-cannbot-rebuild-kb.md` 仅为指针，勿双源维护。
 
 ---

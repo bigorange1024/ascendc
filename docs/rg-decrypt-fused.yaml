@@ -56,7 +56,7 @@ nodes:
     domain: goals
     kind: decision
     by: human
-    statement: "Decrypt 试验场为 graph-tests/decrypt-softsync-toy/ + ascendc-tests/fix-toy-decrypt-*；不把 stable decrypt 当主调试场"
+    statement: "Decrypt 试验场为 graph-tests/history/decrypt-softsync-toy/ + ascendc-tests/fix-toy-decrypt-*；不把 stable decrypt 当主调试场"
     deps: [D-NEAR]
     status: active
 
@@ -340,7 +340,7 @@ nodes:
     basis: experiment
     statement: "fix-toy-decrypt-fsm-softsync1 在 SIM 上 SoftSyncArrive 跑完：双 AIV TRACE 可见，slot0=1，tick 3979，wall≈0.83s，未 SynchronizeStream 挂死"
     repro: "cd ascendc-tests/fix-toy-decrypt-fsm-softsync1 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
-    evidence: "graph-tests/decrypt-softsync-toy/DGT-20260903-1.md；/opt/cursor/artifacts/DGT-20260903-1-sim.log；STATUS.md"
+    evidence: "graph-tests/history/decrypt-softsync-toy/DGT-20260903-1.md；/opt/cursor/artifacts/DGT-20260903-1-sim.log；STATUS.md"
     deps: []
     status: verified
 
@@ -359,7 +359,7 @@ nodes:
     basis: experiment
     statement: "fix-toy-decrypt-fsm-soft-gate1 在 SIM 上 SoftSync 后一轮 GATE 4↔8 跑完，tick 5073，wall≈1.04s，未挂"
     repro: "cd ascendc-tests/fix-toy-decrypt-fsm-soft-gate1 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
-    evidence: "graph-tests/decrypt-softsync-toy/DGT-20260903-2.md；/opt/cursor/artifacts/DGT-20260903-2-sim.log"
+    evidence: "graph-tests/history/decrypt-softsync-toy/DGT-20260903-2.md；/opt/cursor/artifacts/DGT-20260903-2-sim.log"
     deps: []
     status: verified
 
@@ -378,7 +378,7 @@ nodes:
     basis: experiment
     statement: "pass-toy-decrypt-fsm-fused-skel1 单 launch SIM 跑完双 SoftSync+双 GATE+NTT/INTT 1/3，tick 13056，wall≈1.84s，未 SynchronizeStream 挂死"
     repro: "cd ascendc-tests/pass-toy-decrypt-fsm-fused-skel1 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
-    evidence: "graph-tests/decrypt-softsync-toy/DGT-20260903-3.md；/opt/cursor/artifacts/DGT-20260903-3-sim.log；TRACE 7/8（AIC prep 槽偶发未落属可见性）"
+    evidence: "graph-tests/history/decrypt-softsync-toy/DGT-20260903-3.md；/opt/cursor/artifacts/DGT-20260903-3-sim.log；TRACE 7/8（AIC prep 槽偶发未落属可见性）"
     deps: []
     status: verified
 
@@ -397,7 +397,7 @@ nodes:
     basis: experiment
     statement: "pass-toy-decrypt-fsm-fused-skel1 同进程 16 launch SIM 均 synchronize done，tick 181191，wall≈22.8s，未挂"
     repro: "cd ascendc-tests/pass-toy-decrypt-fsm-fused-skel1 && TOY_LAUNCH_REPEAT=16 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
-    evidence: "graph-tests/decrypt-softsync-toy/DGT-20260903-4.md；/opt/cursor/artifacts/DGT-20260903-4-sim.log"
+    evidence: "graph-tests/history/decrypt-softsync-toy/DGT-20260903-4.md；/opt/cursor/artifacts/DGT-20260903-4-sim.log"
     deps: []
     status: verified
 

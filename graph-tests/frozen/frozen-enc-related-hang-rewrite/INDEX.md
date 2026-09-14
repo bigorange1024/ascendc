@@ -31,7 +31,7 @@
 | [`RB-T29-decaps-3launch/`](RB-T29-decaps-3launch/) | T29 / LR-DP-F2 | Decaps 3 launch：Decrypt(prep+NTT+INTT 融) + Encaps2；**PASS_NPU×30** |
 | [`RB-T30-decaps-2launch/`](RB-T30-decaps-2launch/) | T30 / LR-DP-F3 | Decaps **2** launch：**PASS_NPU×30**；Σ **1719µs** · [NPU表](../../qa/active_npu_perf_summary.md) |
 
-运营任务书：[`../encrypt-rebuild-ops/`](../encrypt-rebuild-ops/INDEX.md)。
+运营任务书：[`../encrypt-rebuild-ops/`](../history/encrypt-rebuild-ops/INDEX.md)。
 
 Encrypt **相关拼装**实验区（toys 结构维已穷尽 → 本区 dig 近生产体量）。
 

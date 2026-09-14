@@ -1,7 +1,7 @@
 # dec_cann_ntt — Decrypt/Decaps · cann-ntt · 1-launch
 
 > **角色**：**FIXED**（2026-09-13 过夜；cpu+`SIM_DIRECT=1`）。反卡死拓扑继承 `RB-D09` + `EN16/EP07` 纪律。  
-> **旧树**：`../dec_related/` = REFERENCE_BASELINE。
+> **旧树**：[`../history/dec_related/`](../history/dec_related/INDEX.md) = HISTORY（原 REFERENCE_BASELINE）。
 
 | 刀 | 算法 | 目录 | 状态 |
 |----|------|------|------|

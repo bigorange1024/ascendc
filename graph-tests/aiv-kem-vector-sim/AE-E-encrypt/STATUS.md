@@ -41,7 +41,7 @@ SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 | SIM | 0 | **c max=0** | **Total tick = 1885283**；wall≈357s（2026-09-14） |
 
 日志：`/opt/cursor/artifacts/ae-e-r-rename-{cpu,sim}.log`  
-Host launch 审计：`ACLRT_LAUNCH_KERNEL` ×**1**（`main.cpp`）；反馈见 `graph-tests/encrypt-encaps-low-launch/tasks/A1-aiv-encrypt/FEEDBACK.md`
+Host launch 审计：`ACLRT_LAUNCH_KERNEL` ×**1**（`main.cpp`）；反馈见 `graph-tests/history/encrypt-encaps-low-launch/tasks/A1-aiv-encrypt/FEEDBACK.md`
 
 ## 4. sync_audit
 

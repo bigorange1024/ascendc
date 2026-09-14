@@ -2,7 +2,7 @@
 
 > **用途**：一刀一目录的积木拼装 / 同步探针；**不是** `examples/` 交付树。  
 > **规范名**：仅用本目录 **`graph-tests/`**（连字符）。旧根 `graph_tests/` 已删。  
-> **最后标注**：2026-09-14（Ops12 NPU×30 + Σ Task Duration 收口；**尚未**把 REFERENCE 整包迁入 `history/`）  
+> **最后标注**：2026-09-14（Ops12 NPU×30 + Σ Task Duration 收口；**第一批 REFERENCE 已迁入** [`history/`](history/INDEX.md)；`toys` 与 `enc_cann_ntt` 积木暂留）  
 > **收尾准备**：[`ML-KEM-CLOSEOUT.md`](ML-KEM-CLOSEOUT.md)（12 算子门禁已齐 → 文档入口 / history 归档 / examples 晋级决策）
 
 ## 角色分层（必读）
@@ -34,7 +34,7 @@
 | Decrypt | [`DN16`](dec_cann_ntt/DN16-decrypt-1launch/) **455.1** | [`AD-D`](aiv-kem-vector-sim/AD-D-decrypt/) **320.3** |
 | Decaps | [`DP07`](dec_cann_ntt/DP07-decaps-1launch/) **1095.4** | [`AD-P`](aiv-kem-vector-sim/AD-P-decaps/) **1626.3** |
 
-判据：双路线 1-launch 已固定；NPU×30 不挂；性能见 [`qa/active_npu_perf_summary.md`](../qa/active_npu_perf_summary.md)。对应旧 REFERENCE 树可迁 [`history/`](history/INDEX.md)（另任务）。
+判据：双路线 1-launch 已固定；NPU×30 不挂；性能见 [`qa/active_npu_perf_summary.md`](../qa/active_npu_perf_summary.md)。旧 KeyGen/Decrypt REFERENCE 与战役 ops **已迁** [`history/`](history/INDEX.md)。
 
 ## 目录
 
@@ -47,17 +47,9 @@
 | [`OPS12-RUNBOOK.md`](OPS12-RUNBOOK.md) · [`IO-CONTRACT-alg13-18.md`](IO-CONTRACT-alg13-18.md) | **FIXED**（契约） | 12 算子 I/O + 编一次跑 N / NPU 口径 |
 | [`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) | **FIXED**（文档） | cann-ntt 1-launch 战役 PLAN/KB |
 | [`aiv_ntt/`](aiv-kem-vector-sim/aiv_ntt/INDEX.md) | **FIXED**（积木） | 单 AIV ML-KEM NTT（AV01；AE 线地基） |
-| [`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) 内 EN01–EN15 / EP01–EP06 等 | **REFERENCE_BASELINE** | cann-ntt 积木与 2-launch 对照；非当前 Encrypt/Encaps 终点 |
-| [`encrypt-encaps-low-launch/`](encrypt-encaps-low-launch/INDEX.md) | **REFERENCE_BASELINE** | 少 launch 旧战役（cann-ntt 曾门槛=2） |
-| [`enc-encaps-cann-ntt-sim/`](enc-encaps-cann-ntt-sim/INDEX.md) | **REFERENCE_BASELINE** | cann-ntt SIM 积木强完成；非 1-launch 交付终点 |
-| [`encrypt-rebuild-ops/`](encrypt-rebuild-ops/INDEX.md) | **REFERENCE_BASELINE** | Encrypt 重建任务书（已收口） |
-| [`kg_related/`](kg_related/INDEX.md) · [`keygen-rebuild-ops/`](keygen-rebuild-ops/INDEX.md) | **REFERENCE_BASELINE** | KeyGen 旧实现/任务；**待**入 history |
-| [`dec_related/`](dec_related/INDEX.md) · [`decrypt-rebuild-ops/`](decrypt-rebuild-ops/INDEX.md) | **REFERENCE_BASELINE** | Decrypt/Decaps 旧实现/任务（含 D09 等）；**待**入 history |
-| [`decrypt-scalar-opt/`](decrypt-scalar-opt/INDEX.md) | **REFERENCE_BASELINE** | Decrypt scalar/握手优化战役；非新 Decrypt 正典 |
-| [`decrypt-softsync-toy/`](decrypt-softsync-toy/INDEX.md) | **REFERENCE_BASELINE** | SoftSync/GATE 隔离玩具 + DGT；非交付入口 |
-| [`launch-reduce-ops/`](launch-reduce-ops/INDEX.md) | **REFERENCE_BASELINE** | 降 launch 全套计划（已收口） |
-| [`toys/`](toys/INDEX.md) | **REFERENCE_BASELINE** | 握手玩具 + 编解码积木（原 `bricks/` 已并入） |
-| [`history/`](history/INDEX.md) | **HISTORY** | 闲置历史资料架（非否决；当前仍多为空架） |
+| [`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) 内 EN01–EN15 / EP01–EP06 等 | **REFERENCE_BASELINE** | cann-ntt 积木与 2-launch 对照；非当前 Encrypt/Encaps 终点（**迁 history 方式待定**） |
+| [`toys/`](toys/INDEX.md) | **REFERENCE_BASELINE** | 握手玩具 + 编解码积木（原 `bricks/` 已并入；**暂不迁**） |
+| [`history/`](history/INDEX.md) | **HISTORY** | 闲置历史资料架（非否决）。**已入**：`kg_related` · `dec_related` · `*-rebuild-ops` · `launch-reduce-ops` · `encrypt-encaps-low-launch` · `enc-encaps-cann-ntt-sim` · `decrypt-scalar-opt` · `decrypt-softsync-toy` |
 | [`frozen/`](frozen/INDEX.md) | **FROZEN** | 否决路线/错误实现（含原 `enc_related`、EN13、GT 探针、hang toys） |
 
 ## 禁令
@@ -74,7 +66,7 @@
 > **Encrypt hang 重写（已冻结）**：[`frozen/frozen-enc-related-hang-rewrite/`](frozen/frozen-enc-related-hang-rewrite/) · [`frozen/frozen-hang-rewrite-2026-09/`](frozen/frozen-hang-rewrite-2026-09/) · 纪要 [`docs/notes/Encrypt-hang-rewrite-kb.md`](../docs/notes/Encrypt-hang-rewrite-kb.md) · [`docs/rg-encrypt-hang-rewrite.yaml`](../docs/rg-encrypt-hang-rewrite.yaml)  
  
 > **旧 Encrypt/l18 图（只读参考）**：[`docs/rg-encrypt-l18.yaml`](../docs/rg-encrypt-l18.yaml) + 历史 GT-*  
-> **Decrypt fused SoftSync toy**：**另立** [`decrypt-softsync-toy/INDEX.md`](decrypt-softsync-toy/INDEX.md) + [`docs/rg-decrypt-fused.yaml`](../docs/rg-decrypt-fused.yaml)  
+> **Decrypt fused SoftSync toy**：**另立** [`decrypt-softsync-toy/INDEX.md`](history/decrypt-softsync-toy/INDEX.md) + [`docs/rg-decrypt-fused.yaml`](../docs/rg-decrypt-fused.yaml)  
 > **最后刷新**：2026-09-08
 
 Decrypt 真理：[`docs/rg-decrypt-fused.yaml`](../docs/rg-decrypt-fused.yaml)  
@@ -103,7 +95,7 @@ DAG 检查：`python3 scripts/check_rg_dag.py --yaml docs/rg-encrypt-cann-ntt.ya
 **验证口径（强制）**：过程以 **SIM 为关键**；最终盯 **NPU**。  
 **CPU 测试及 CPU 经验：无参考价值，不进图谱、不作推理依据**（`D-RG-SIM-PRIMARY`）。
 
-Decrypt 卡死：**独立图谱与试验场**（用户 2026-09-03 订正，不再等 Encrypt 走通）：[`decrypt-softsync-toy/INDEX.md`](decrypt-softsync-toy/INDEX.md) · [`docs/rg-decrypt-fused.yaml`](../docs/rg-decrypt-fused.yaml)。
+Decrypt 卡死：**独立图谱与试验场**（用户 2026-09-03 订正，不再等 Encrypt 走通）：[`decrypt-softsync-toy/INDEX.md`](history/decrypt-softsync-toy/INDEX.md) · [`docs/rg-decrypt-fused.yaml`](../docs/rg-decrypt-fused.yaml)。
 
 ### 1.1 请用户上机前的清单（主控自检）
 
@@ -331,8 +323,8 @@ toy 绿了却解释不了 Encrypt 卡死 → 主控须收束假设，**禁止**�
 |------|------|
 | `INDEX.md` | 本文件（任务总说明；随目标/图谱治理刷新） |
 | [`frozen/frozen-gt-20260903-probes/`](frozen/frozen-gt-20260903-probes/) | **FROZEN**：原 `GT-20260903-1…7` + `NPU-TRIP-20260903-skel1`（早期探针文档包） |
-| [`decrypt-softsync-toy/`](decrypt-softsync-toy/INDEX.md) | Decrypt SoftSync toy + DGT（历史试验场；非当前交付入口） |
-| [`NPU-TRIP-20260904-decrypt.md`](decrypt-softsync-toy/NPU-TRIP-20260904-decrypt.md) | 上机清单：Decrypt toy + stable TRACE |
+| [`decrypt-softsync-toy/`](history/decrypt-softsync-toy/INDEX.md) | Decrypt SoftSync toy + DGT（历史试验场；非当前交付入口） |
+| [`NPU-TRIP-20260904-decrypt.md`](history/decrypt-softsync-toy/NPU-TRIP-20260904-decrypt.md) | 上机清单：Decrypt toy + stable TRACE |
 | [`history/`](history/INDEX.md) | 历史资料架（非 frozen） |
 | `<case>/` | 后续单点试验 |
 

@@ -7,7 +7,7 @@
 **读者**：需要对照重建 vs stable 拓扑细节时  
 **案例锚点**：`graph-tests/enc_related/RB-T22`–`RB-T24`；对照 `stable-*-kem-encaps-k4` / `pass-fix-*-alg20|alg14`  
 **讨论**：`qa/2026-09/2026-09-08-Encrypt-cannbot重建脚手架.md`  
-**运营**：`graph-tests/encrypt-rebuild-ops/`（非知识）
+**运营**：`graph-tests/history/encrypt-rebuild-ops/`（非知识）
 
 > **效力**：有证据的暂行案例，不是数学证明。修订机制/决策请改工程 KB 与 yaml，再视需要回写本节。
 
@@ -193,7 +193,7 @@ Launch2 内（示意）:
 | 设备 G Encaps | `graph-tests/enc_related/RB-T22-encaps-device-G/` |
 | liboqs CROSS | `…/RB-T23-encaps-liboqs-cross/` |
 | 往返 + ×30 压测 | `…/RB-T24-encaps-decaps-roundtrip/`；远程 log `encrypt-rebuild-hang-stress.log` |
-| 运营约束 | `graph-tests/encrypt-rebuild-ops/COMMON.md` |
+| 运营约束 | `graph-tests/history/encrypt-rebuild-ops/COMMON.md` |
 | KB | `docs/notes/Encrypt-cannbot-rebuild-kb.md` |
 
 ### 6.2 stable / pass-fix（对照 · 禁抄）

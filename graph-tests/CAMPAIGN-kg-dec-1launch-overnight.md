@@ -12,8 +12,8 @@
 
 REFERENCE（可对照积木/握手，**禁止**当 1-launch 终态模板照搬多 launch mid-sync）：
 
-- `graph-tests/kg_related/RB-K0*`（旧 KeyGen；K04 故意 3-launch）
-- `graph-tests/dec_related/RB-D09-decrypt-1launch/`（Decrypt 1-launch 反卡死定式可用）
+- `graph-tests/history/kg_related/RB-K0*`（旧 KeyGen；K04 故意 3-launch）
+- `graph-tests/history/dec_related/RB-D09-decrypt-1launch/`（Decrypt 1-launch 反卡死定式可用）
 
 ## 交付目录
 

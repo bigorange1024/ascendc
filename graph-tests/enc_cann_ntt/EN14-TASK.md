@@ -45,4 +45,4 @@ SIM 预算：建议 ≤7200s（对齐 EN12 量级）。
 
 ## 4. 反馈
 
-写 `graph-tests/enc-encaps-cann-ntt-sim/tasks/EN14/FEEDBACK.md`。
+写 `graph-tests/history/enc-encaps-cann-ntt-sim/tasks/EN14/FEEDBACK.md`。

@@ -64,7 +64,7 @@ SIM 预算：建议 ≤1800s（对齐 EN09 量级）。
 
 ## 5. 反馈
 
-写 `graph-tests/enc-encaps-cann-ntt-sim/tasks/EN13/FEEDBACK.md`：PASS/FAIL/BLOCKED + 命令 + tick + 红线 + 一句教训。
+写 `graph-tests/history/enc-encaps-cann-ntt-sim/tasks/EN13/FEEDBACK.md`：PASS/FAIL/BLOCKED + 命令 + tick + 红线 + 一句教训。
 
 ---
 
@@ -74,4 +74,4 @@ SIM 预算：建议 ≤1800s（对齐 EN09 量级）。
 - `/workspace/docs/notes/Encrypt-cann-ntt-capability-inventory.md`
 - `/workspace/docs/notes/Encrypt-cann-ntt-kb.md`
 - `/workspace/scripts/liboqs_pke_ref_mlkem1024.c` / `liboqs_pke_fixture.py` / `build_liboqs_pke_ref_mlkem1024.sh`
-- `/workspace/graph-tests/enc-encaps-cann-ntt-sim/PLAN.md`
+- `/workspace/graph-tests/history/enc-encaps-cann-ntt-sim/PLAN.md`

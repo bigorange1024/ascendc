@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(Ascend_c)
 
-# DN16：graph-tests/dec_related/<case> → 仓库根 ../../..
+# DN16：graph-tests/dec_cann_ntt/<case> → 仓库根 ../../..
 # 单 binary 单核：dn16_decrypt_fused_custom（prep+NTT+INTT 一 launch）
 set(TEST_ROOT "${CMAKE_CURRENT_LIST_DIR}")
 set(REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../..")

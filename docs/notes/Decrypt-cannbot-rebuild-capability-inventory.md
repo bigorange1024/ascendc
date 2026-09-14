@@ -61,7 +61,7 @@
 | **DG6** | 设备 FO | **closed**（K03；×30） |
 | **DG7** | Encaps↔Decaps 往返 | **closed**（K04；≈100 收口） |
 
-**战役外**：PKE/KEM KeyGen → **新战役已启动**（2026-09-09）：[`KeyGen-cannbot-rebuild-kb.md`](KeyGen-cannbot-rebuild-kb.md) · DAG `docs/rg-keygen-cannbot-rebuild.yaml` · ops `graph-tests/keygen-rebuild-ops/`。原 `Q-KEYGEN-HANG-PROOF` 由新门禁 `Q-PKE-KG` / `Q-KEM-KG` / `Q-KG-HANG` 承接。
+**战役外**：PKE/KEM KeyGen → **新战役已启动**（2026-09-09）：[`KeyGen-cannbot-rebuild-kb.md`](KeyGen-cannbot-rebuild-kb.md) · DAG `docs/rg-keygen-cannbot-rebuild.yaml` · ops `graph-tests/history/keygen-rebuild-ops/`。原 `Q-KEYGEN-HANG-PROOF` 由新门禁 `Q-PKE-KG` / `Q-KEM-KG` / `Q-KG-HANG` 承接。
 
 新建约束仍成立：**不得**从 Decrypt/Decaps 旧树搬码。定稿原理见 [`MIX-Decrypt-Decaps-反卡死拓扑技术总结.md`](MIX-Decrypt-Decaps-反卡死拓扑技术总结.md)。  
 为何重建不挂：KB §B2.1 / DAG `F-WHY-NO-HANG`。

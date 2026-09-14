@@ -5,7 +5,7 @@
 > 与工程 KB 冲突时 **以 KB + 机读图为准**（2026-09-09 起）。
 
 **读者**：需要 Decrypt 特有半写面 / NTT∥INTT 细节时  
-**案例锚点**：`graph-tests/dec_related/RB-D01`–`RB-D07`；运营 `graph-tests/decrypt-rebuild-ops/`  
+**案例锚点**：`graph-tests/history/dec_related/RB-D01`–`RB-D07`；运营 `graph-tests/history/decrypt-rebuild-ops/`  
 **讨论**：`qa/2026-09/2026-09-09-Decrypt-Decaps-cannbot重建脚手架.md`  
 **前序案例**：[`MIX-Encrypt-Encaps-反卡死拓扑技术总结.md`](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md)
 
@@ -78,7 +78,7 @@ Decaps = Decrypt + G + Re-Encrypt + FO。
 
 | 代码性质 | 建议反复次数 |
 |----------|--------------|
-| 实验 / 中间（`graph-tests/dec_related` 重建脚手架） | **×30** |
+| 实验 / 中间（`graph-tests/history/dec_related` 重建脚手架） | **×30** |
 | 最终算子级（`examples/stable` 等） | **×100** |
 
 超时预算默认 **180s/次**；超时=缺陷，不是「再加大 timeout」。

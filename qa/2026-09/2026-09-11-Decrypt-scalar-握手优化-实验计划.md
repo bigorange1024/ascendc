@@ -9,10 +9,10 @@
 
 | 资产 | 路径 |
 |------|------|
-| 战役入口 | `graph-tests/decrypt-scalar-opt/INDEX.md` |
-| 全套计划 | `graph-tests/decrypt-scalar-opt/PLAN.md` |
-| 队列 | `graph-tests/decrypt-scalar-opt/QUEUE.md` |
-| W1 热点清单 | `graph-tests/decrypt-scalar-opt/tasks/DS-W1/HOTSPOTS.md`（离线完成） |
+| 战役入口 | `graph-tests/history/decrypt-scalar-opt/INDEX.md` |
+| 全套计划 | `graph-tests/history/decrypt-scalar-opt/PLAN.md` |
+| 队列 | `graph-tests/history/decrypt-scalar-opt/QUEUE.md` |
+| W1 热点清单 | `graph-tests/history/decrypt-scalar-opt/tasks/DS-W1/HOTSPOTS.md`（离线完成） |
 | 推理图谱 | `docs/rg-decrypt-scalar-opt.yaml` |
 | 交接 | `AGENT_HANDOFF.md` P0 已指向本战役 |
 

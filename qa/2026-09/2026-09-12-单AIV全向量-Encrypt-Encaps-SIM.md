@@ -66,7 +66,7 @@ Host 不再预喂 Â/t̂/y/e。主控复验：
 
 - 历史收口：Encrypt/Encaps **Host 2 launch**；Decrypt **1 launch**。  
 - 真机 cann-ntt 接线版出现 **8 次 kernel launch** → **不是正确交付形态**。  
-- 已新开战役：[`graph-tests/encrypt-encaps-low-launch/`](../../graph-tests/encrypt-encaps-low-launch/INDEX.md)。
+- 已新开战役：[`graph-tests/history/encrypt-encaps-low-launch/`](../../graph-tests/history/encrypt-encaps-low-launch/INDEX.md)。
 
 ## 少 launch · SIM 全实验收口（同日夜 · 用户睡眠授权自主）
 

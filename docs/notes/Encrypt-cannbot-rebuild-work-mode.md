@@ -26,7 +26,7 @@
 | `docs/notes/Encrypt-cannbot-rebuild-work-mode.md` | 本文件（角色说明） |
 | `docs/notes/ascendc-engineering-kb.md` | **全工程唯一**短知识库 |
 | `docs/rg-ascendc-engineering.yaml` | **全工程唯一**机读 DAG（节点 `encrypt/*`） |
-| `graph-tests/encrypt-rebuild-ops/` | 任务书 / FEEDBACK（**仅运营**） |
+| `graph-tests/history/encrypt-rebuild-ops/` | 任务书 / FEEDBACK（**仅运营**） |
 | `.cannbot/mlkem-pke-encrypt-rebuild/` | cannbot 过程件（需求/审计 JSON/state） |
 | `thirdparty/cannbot-skills/` | 只读引用；**不** vendor 进 `.cursor/skills`（除非用户当次确认） |
 
@@ -53,7 +53,7 @@
 
 ```text
 主控：查 KB + DAG → cannbot 设计本刀假设与验收
-  → 写/更新 graph-tests/encrypt-rebuild-ops/tasks/<ID>/TASK.md
+  → 写/更新 graph-tests/history/encrypt-rebuild-ops/tasks/<ID>/TASK.md
   → Task subagent 在 TASK 指定代码目录编码 + SIM（获权则 NPU）
   → 回收：FEEDBACK.md + logs/ + 实现 STATUS
   → 主控刷新 KB（成功台账 + 失败 X*）与 DAG；更新 QUEUE.md 状态
@@ -77,7 +77,7 @@
 
 ## 5. 下发任务书
 
-- 预写队列：[`graph-tests/encrypt-rebuild-ops/QUEUE.md`](../../graph-tests/encrypt-rebuild-ops/QUEUE.md)  
+- 预写队列：[`graph-tests/history/encrypt-rebuild-ops/QUEUE.md`](../../graph-tests/history/encrypt-rebuild-ops/QUEUE.md)  
 - 单刀：`tasks/<ID>/TASK.md` + 回收 `FEEDBACK.md` + `logs/`  
 - 模板：`_templates/TASK.md` · `_templates/FEEDBACK.md`
 

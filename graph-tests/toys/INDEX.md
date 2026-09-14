@@ -1,7 +1,7 @@
 # graph-tests/toys
 
 > Wave A 同步玩具 + 原 `bricks/` 编解码积木（2026-09-13 并入）。  
-> 运营任务书：[`../encrypt-rebuild-ops/`](../encrypt-rebuild-ops/INDEX.md)。
+> 运营任务书：[`../encrypt-rebuild-ops/`](../history/encrypt-rebuild-ops/INDEX.md)。
 
 ## RB-T*（Wave A / 积木）
 
@@ -27,4 +27,4 @@
 | T07 | [`T07-sampling-then-fsm`](T07-sampling-then-fsm/) | **PASS** | SAMPLE 前置 |
 
 **闸门（X15）**：同质 SIM toys 已穷尽。  
-**继任（2026-09-07）**：见 [`../encrypt-rebuild-ops/`](../encrypt-rebuild-ops/INDEX.md) / cann-ntt·AIV 固定交付线；每刀用 cannbot skills。
+**继任（2026-09-07）**：见 [`../encrypt-rebuild-ops/`](../history/encrypt-rebuild-ops/INDEX.md) / cann-ntt·AIV 固定交付线；每刀用 cannbot skills。

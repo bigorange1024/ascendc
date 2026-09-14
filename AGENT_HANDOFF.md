@@ -84,7 +84,7 @@
 
 ### 可选下一刀（需授权）
 
-1. 旧 `kg_related`/`dec_related` → `history/`（双路线已 FIXED）。  
+1. ~~旧 `kg_related`/`dec_related` → `history/`~~ **已完成（2026-09-14 第一批）**；`enc_cann_ntt` 积木 / `toys` 待定。  
 2. 双路线 NPU×30 / lean msprof（用户开服务器后再做）。  
 3. Decaps 拒绝路径向量。  
 4. 独立 brick msprof 细拆 NTT vs SHA3。
@@ -95,15 +95,15 @@
 
 | 战役 | 状态 |
 |------|------|
-| [`encrypt-encaps-low-launch/`](graph-tests/encrypt-encaps-low-launch/INDEX.md) | 历史：AIV=1；cann-ntt **当时**交付门槛=2（已被 EN16/EP07 超越） |
-| [`enc-encaps-cann-ntt-sim/`](graph-tests/enc-encaps-cann-ntt-sim/INDEX.md) | SIM 积木强完成（EN13–EP05） |
-| [`aiv_ntt/AV01`](graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt/) | 单 AIV NTT 积木 PASS |
+| [`encrypt-encaps-low-launch/`](graph-tests/history/encrypt-encaps-low-launch/INDEX.md) | **history**：AIV=1；cann-ntt **当时**交付门槛=2（已被 EN16/EP07 超越） |
+| [`enc-encaps-cann-ntt-sim/`](graph-tests/history/enc-encaps-cann-ntt-sim/INDEX.md) | **history**：SIM 积木强完成（EN13–EP05） |
+| [`aiv_ntt/AV01`](graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt/) | 单 AIV NTT 积木 PASS（仍属 FIXED 地基，未迁） |
 
 ---
 
 ## ★ 错峰
 
-**Decrypt scalar 优化**（NPU）：[`decrypt-scalar-opt/`](graph-tests/decrypt-scalar-opt/INDEX.md) — 与 Encrypt 双版本错峰。
+**Decrypt scalar 优化**（NPU，已归档）：[`decrypt-scalar-opt/`](graph-tests/history/decrypt-scalar-opt/INDEX.md) — 与 Encrypt 双版本错峰；非 DN16 正典。
 
 ---
 

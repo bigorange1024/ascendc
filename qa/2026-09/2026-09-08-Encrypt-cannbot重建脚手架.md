@@ -12,7 +12,7 @@
 | 角色 | 路径 |
 |------|------|
 | Encaps 终态用例 | `graph-tests/enc_related/RB-T22` / `RB-T23` / `RB-T24` |
-| 运营 | `graph-tests/encrypt-rebuild-ops/`（QUEUE · COMMON · RHYTHM · tasks/*/FEEDBACK） |
+| 运营 | `graph-tests/history/encrypt-rebuild-ops/`（QUEUE · COMMON · RHYTHM · tasks/*/FEEDBACK） |
 | KB / DAG / 清单 | `docs/notes/Encrypt-cannbot-rebuild-*.md` · `docs/rg-encrypt-cannbot-rebuild.yaml` |
 
 ## 验收摘要

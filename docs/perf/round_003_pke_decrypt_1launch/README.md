@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **实验** | ML-KEM / PKE **Decrypt**：Host 只 launch **1** 次的融合 kernel（目录 `graph-tests/dec_related/RB-D09-decrypt-1launch`） |
+| **实验** | ML-KEM / PKE **Decrypt**：Host 只 launch **1** 次的融合 kernel（目录 `graph-tests/history/dec_related/RB-D09-decrypt-1launch`） |
 | **平台** | Ascend 910B3 真机；物理卡 davinci6 → `ASCEND_DEVICE_ID=0`；Freq **1800/1800 MHz（满频）** |
 | **时间** | 2026-09-11 |
 | **远端全集** | `/mnt/workspace/launch-reduce-logs/pke-decrypt-1launch-prof-20260911-104959/` |

@@ -30,7 +30,7 @@ nodes:
     title: "D09 已是 1 launch 且正确性绿"
     statement: "RB-D09-decrypt-1launch Host 1 launch；NPU×30 PASS；MAGIC/m 契约成立"
     provenance: measurement
-    evidence: "graph-tests/dec_related/RB-D09-decrypt-1launch/STATUS.md"
+    evidence: "graph-tests/history/dec_related/RB-D09-decrypt-1launch/STATUS.md"
     status: established
 
   - id: F-US-BASE
@@ -66,7 +66,7 @@ nodes:
     title: "设备流结构"
     statement: "AIV0 PrepUnpack → SyncAll（Wait 环外）→ 两轮 flag{1,3}：AIC Cube NTT/INTT ↔ AIV0 NTT+dot / INTT+extract；AIV1 仅握手"
     provenance: code
-    evidence: "graph-tests/dec_related/RB-D09-decrypt-1launch/d09_decrypt_fused_custom.cpp"
+    evidence: "graph-tests/history/dec_related/RB-D09-decrypt-1launch/d09_decrypt_fused_custom.cpp"
     status: established
 
   - id: F-CODE-SCALAR-LOOPS
