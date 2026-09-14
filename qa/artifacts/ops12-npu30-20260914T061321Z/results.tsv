@@ -1,0 +1,13 @@
+id	alg	route	status	hang	pass_rounds	rounds	host_wall_s	task_dur_us	task_span_us	n_kernels	log
+KG16	13	cann	PASS	0	30	30	91	579.480	579.480	1	/mnt/workspace/ops12_npu30_20260914T061321Z/KG16.log
+KK07	16	cann	PASS	0	30	30	91	683.480	683.480	1	/mnt/workspace/ops12_npu30_20260914T061321Z/KK07.log
+EN16	14	cann	PASS	0	30	30	91	577.320	577.320	1	/mnt/workspace/ops12_npu30_20260914T061321Z/EN16.log
+EP07	17	cann	PASS	0	30	30	92	605.540	605.540	1	/mnt/workspace/ops12_npu30_20260914T061321Z/EP07.log
+DN16	15	cann	PASS	0	30	30	86	455.100	455.100	1	/mnt/workspace/ops12_npu30_20260914T061321Z/DN16.log
+DP07	18	cann	PASS	0	30	30	91	1095.380	1095.380	1	/mnt/workspace/ops12_npu30_20260914T061321Z/DP07.log
+AK-G	13	aiv	PASS	0	30	30	91	782.560	782.560	1	/mnt/workspace/ops12_npu30_20260914T061321Z/AK-G.log
+AK-K	16	aiv	PASS	0	30	30	91	840.940	840.940	1	/mnt/workspace/ops12_npu30_20260914T061321Z/AK-K.log
+AE-E	14	aiv	PASS	0	30	30	91	1198.180	1198.180	1	/mnt/workspace/ops12_npu30_20260914T061321Z/AE-E.log
+AE-P	17	aiv	PASS	0	30	30	91	1252.860	1252.860	1	/mnt/workspace/ops12_npu30_20260914T061321Z/AE-P.log
+AD-D	15	aiv	PASS	0	30	30	90	320.340	320.340	1	/mnt/workspace/ops12_npu30_20260914T061321Z/AD-D.log
+AD-P	18	aiv	PASS	0	30	30	91	1626.320	1626.320	1	/mnt/workspace/ops12_npu30_20260914T061321Z/AD-P.log

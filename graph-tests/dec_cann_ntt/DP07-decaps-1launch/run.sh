@@ -73,8 +73,8 @@ export ASCEND_HOME_PATH="${_ASCEND_INSTALL_PATH}"
 export ASCEND_CANN_PACKAGE_PATH="${_ASCEND_INSTALL_PATH}"
 
 if [ "${RUN_MODE}" = "npu" ]; then
-    echo "[ERROR] DP07 本战役禁 -r npu（仅 cpu/sim）" >&2
-    exit 2
+    # ops12 NPU matrix: gate lifted 2026-09-14
+    :
 elif [ "${RUN_MODE}" = "sim" ]; then
     export ASCEND_DEVICE_ID=0
 fi

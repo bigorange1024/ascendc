@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="520">
+<rect width="100%" height="100%" fill="#0f172a"/>
+<text x="20" y="28" fill="#e2e8f0" font-family="monospace" font-size="16">Ops12 NPU Σ Task Duration (µs) — SKIP_BUILD ×30</text>
+<text x="10" y="60" fill="#cbd5e1" font-family="monospace" font-size="13">AD-D</text>
+<rect x="120" y="40" width="137" height="28" fill="#a78bfa" rx="4"/>
+<text x="265" y="60" fill="#f8fafc" font-family="monospace" font-size="12">320.3 µs</text>
+<text x="10" y="98" fill="#cbd5e1" font-family="monospace" font-size="13">DN16</text>
+<rect x="120" y="78" width="195" height="28" fill="#38bdf8" rx="4"/>
+<text x="323" y="98" fill="#f8fafc" font-family="monospace" font-size="12">455.1 µs</text>
+<text x="10" y="136" fill="#cbd5e1" font-family="monospace" font-size="13">EN16</text>
+<rect x="120" y="116" width="248" height="28" fill="#38bdf8" rx="4"/>
+<text x="376" y="136" fill="#f8fafc" font-family="monospace" font-size="12">577.3 µs</text>
+<text x="10" y="174" fill="#cbd5e1" font-family="monospace" font-size="13">KG16</text>
+<rect x="120" y="154" width="249" height="28" fill="#38bdf8" rx="4"/>
+<text x="377" y="174" fill="#f8fafc" font-family="monospace" font-size="12">579.5 µs</text>
+<text x="10" y="212" fill="#cbd5e1" font-family="monospace" font-size="13">EP07</text>
+<rect x="120" y="192" width="260" height="28" fill="#38bdf8" rx="4"/>
+<text x="388" y="212" fill="#f8fafc" font-family="monospace" font-size="12">605.5 µs</text>
+<text x="10" y="250" fill="#cbd5e1" font-family="monospace" font-size="13">KK07</text>
+<rect x="120" y="230" width="294" height="28" fill="#38bdf8" rx="4"/>
+<text x="422" y="250" fill="#f8fafc" font-family="monospace" font-size="12">683.5 µs</text>
+<text x="10" y="288" fill="#cbd5e1" font-family="monospace" font-size="13">AK-G</text>
+<rect x="120" y="268" width="336" height="28" fill="#a78bfa" rx="4"/>
+<text x="464" y="288" fill="#f8fafc" font-family="monospace" font-size="12">782.6 µs</text>
+<text x="10" y="326" fill="#cbd5e1" font-family="monospace" font-size="13">AK-K</text>
+<rect x="120" y="306" width="361" height="28" fill="#a78bfa" rx="4"/>
+<text x="489" y="326" fill="#f8fafc" font-family="monospace" font-size="12">840.9 µs</text>
+<text x="10" y="364" fill="#cbd5e1" font-family="monospace" font-size="13">DP07</text>
+<rect x="120" y="344" width="471" height="28" fill="#38bdf8" rx="4"/>
+<text x="599" y="364" fill="#f8fafc" font-family="monospace" font-size="12">1095.4 µs</text>
+<text x="10" y="402" fill="#cbd5e1" font-family="monospace" font-size="13">AE-E</text>
+<rect x="120" y="382" width="515" height="28" fill="#a78bfa" rx="4"/>
+<text x="643" y="402" fill="#f8fafc" font-family="monospace" font-size="12">1198.2 µs</text>
+<text x="10" y="440" fill="#cbd5e1" font-family="monospace" font-size="13">AE-P</text>
+<rect x="120" y="420" width="539" height="28" fill="#a78bfa" rx="4"/>
+<text x="667" y="440" fill="#f8fafc" font-family="monospace" font-size="12">1252.9 µs</text>
+<text x="10" y="478" fill="#cbd5e1" font-family="monospace" font-size="13">AD-P</text>
+<rect x="120" y="458" width="700" height="28" fill="#a78bfa" rx="4"/>
+<text x="828" y="478" fill="#f8fafc" font-family="monospace" font-size="12">1626.3 µs</text>
+<text x="120" y="505" fill="#94a3b8" font-family="monospace" font-size="12">blue=cann-ntt  purple=aiv-ntt  |  12/12 PASS · hang=0 · rounds=30</text>
+</svg>
