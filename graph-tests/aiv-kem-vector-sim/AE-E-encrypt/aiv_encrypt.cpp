@@ -1,14 +1,14 @@
 /**
  * @file aiv_encrypt.cpp
- * @brief AE-E：ML-KEM-1024 单 AIV 单 launch 全 AscendC Encrypt。
+ * @brief AE-E：ML-KEM-1024 单 AIV 单 launch 全 AscendC Encrypt（FIPS 203 Alg.14）。
  *
  * 流水线（同 launch）：
- *   (a) coins → SHAKE256+CBD η=2 → y/e₁/e₂（写 workspace GM）
+ *   (a) r → SHAKE256+CBD η=2 → y/e₁/e₂（写 workspace GM）
  *   (b) ρ=ek[1536:1568] → SampleNTT×16 → Â（写 workspace GM）
  *   (c) ek[0:1536] → ByteDecode₁₂×4 → t̂（写 workspace GM）
  *   (d) NTT(y) → Âᵀ∘ŷ / ⟨t̂,ŷ⟩ → INTT → +e/+μ → Compress+ByteEncode → c
  *
- * Host 仅喂 ek|m|coins + NTT 常量表；Â/t̂/y/e/ŷ 为设备写 workspace。
+ * Host 仅喂 ek_pke|m|r + NTT 常量表；Â/t̂/y/e/ŷ 为设备写 workspace。
  * 约束：KERNEL_TYPE_AIV_ONLY、blockDim=1、禁 Cube/CrossCore。
  */
 #include "kernel_operator.h"
@@ -29,7 +29,7 @@ constexpr int U_BYTES = 1408; // 4 * 352
 constexpr int DU = 11;
 constexpr int DV = 5;
 constexpr int EK_BYTES = 1568;
-constexpr int COINS_BYTES = 32;
+constexpr int R_BYTES = 32;  // FIPS 203 Alg.14 随机性 r
 /** Alg.7 固定挤出：224 候选对 × 3B = 672B（与 host golden / EN09 一致）。 */
 constexpr int XOF_BYTES = 672;
 constexpr int CAND_PAIRS = 224;
@@ -42,13 +42,13 @@ class AivEncrypt {
 public:
     /**
      * @param ekGm     ek_pke[1568]：前 1536B=ByteEncode₁₂(t̂)，末 32B=ρ
-     * @param coinsGm  coins[32]：Encrypt 随机币（CBD 种子）
+     * @param rGm      r[32]：Alg.14 Encrypt 随机性（CBD 种子）
      * @param mGm      m[32] 消息
      * @param rootsGm…gammaGm  NTT/INTT/basemul 常量表
      * @param yGm…yHatGm  workspace（设备写；Host 仅 GmAlloc）
-     * @param cGm      输出密文 uint8[1568]
+     * @param cGm      输出密文 uint8[1568]（Host 写出 c.bin）
      */
-    __aicore__ inline void Run(GM_ADDR ekGm, GM_ADDR coinsGm, GM_ADDR mGm, GM_ADDR rootsGm,
+    __aicore__ inline void Run(GM_ADDR ekGm, GM_ADDR rGm, GM_ADDR mGm, GM_ADDR rootsGm,
                                GM_ADDR mapGm, GM_ADDR invRootsGm, GM_ADDR invMapGm,
                                GM_ADDR gammaGm, GM_ADDR yGm, GM_ADDR e1Gm, GM_ADDR e2Gm,
                                GM_ADDR aHatGm, GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cGm)
@@ -76,7 +76,7 @@ public:
         pipe.InitBuffer(msgBuf, 32);
         pipe.InitBuffer(cPackBuf, 352);
         pipe.InitBuffer(ekBuf, EK_BYTES);
-        pipe.InitBuffer(coinsBuf, COINS_BYTES);
+        pipe.InitBuffer(rBuf, R_BYTES);
 
         auto data = dataBuf.Get<int32_t>();
         auto spare = packBuf.Get<int32_t>();
@@ -94,7 +94,7 @@ public:
 
         GlobalTensor<int32_t> yG, e1G, e2G, aG, tG, yHatG, rootsG, invRootsG, gammaG;
         GlobalTensor<uint32_t> mapG, invMapG;
-        GlobalTensor<uint8_t> mG, cG, ekG, coinsG;
+        GlobalTensor<uint8_t> mG, cG, ekG, rG;
 
         yG.SetGlobalBuffer((__gm__ int32_t *)yGm, K * N);
         e1G.SetGlobalBuffer((__gm__ int32_t *)e1Gm, K * N);
@@ -110,7 +110,7 @@ public:
         mG.SetGlobalBuffer((__gm__ uint8_t *)mGm, 32);
         cG.SetGlobalBuffer((__gm__ uint8_t *)cGm, CT_BYTES);
         ekG.SetGlobalBuffer((__gm__ uint8_t *)ekGm, EK_BYTES);
-        coinsG.SetGlobalBuffer((__gm__ uint8_t *)coinsGm, COINS_BYTES);
+        rG.SetGlobalBuffer((__gm__ uint8_t *)rGm, R_BYTES);
 
         DataCopy(rt, rootsG, kKemRootWords);
         DataCopy(irt, invRootsG, kKemRootWords);
@@ -135,25 +135,25 @@ public:
         // —— (a)(b)(c)：设备采样与公钥展开，写 workspace ——
         {
             auto ekLocal = ekBuf.Get<uint8_t>();
-            auto coinsLocal = coinsBuf.Get<uint8_t>();
+            auto rLocal = rBuf.Get<uint8_t>();
             DataCopy(ekLocal, ekG, EK_BYTES);
-            DataCopy(coinsLocal, coinsG, COINS_BYTES);
+            DataCopy(rLocal, rG, R_BYTES);
             PipeBarrier<PIPE_ALL>();
 
             uint8_t ekStack[EK_BYTES];
             for (int i = 0; i < EK_BYTES; ++i) {
                 ekStack[i] = ekLocal.GetValue(i);
             }
-            uint8_t coins[COINS_BYTES];
-            for (int i = 0; i < COINS_BYTES; ++i) {
-                coins[i] = coinsLocal.GetValue(i);
+            uint8_t r[R_BYTES];
+            for (int i = 0; i < R_BYTES; ++i) {
+                r[i] = rLocal.GetValue(i);
             }
 
-            // (a) PRF=SHAKE256(coins‖nonce)→128B → CBD η=2 → y[0..3]/e1[0..3]/e2
+            // (a) PRF=SHAKE256(r‖nonce)→128B → CBD η=2 → y[0..3]/e1[0..3]/e2
             for (int nonce = 0; nonce < 9; ++nonce) {
                 uint8_t seed[33];
                 for (int i = 0; i < 32; ++i) {
-                    seed[i] = coins[i];
+                    seed[i] = r[i];
                 }
                 seed[32] = static_cast<uint8_t>(nonce & 0xFF);
                 uint8_t prf[128];
@@ -579,19 +579,19 @@ private:
     TBuf<TPosition::VECCALC> a0Buf, a1Buf, b0Buf, b1Buf, h0Buf, h1Buf;
     TBuf<TPosition::VECCALC> rootBuf, invRootBuf, mapBuf, invMapBuf, gammaBuf;
     TBuf<TPosition::VECCALC> evenMapBuf, oddMapBuf, packMapBuf, accBuf, tmpBuf, msgBuf, cPackBuf;
-    TBuf<TPosition::VECCALC> ekBuf, coinsBuf;
+    TBuf<TPosition::VECCALC> ekBuf, rBuf;
 };
 
 /**
- * @brief 单 AIV Encrypt 入口：ek|coins|m + 表 → c；workspace 由设备填充。
+ * @brief 单 AIV Encrypt 入口：ek_pke|r|m + 表 → c；workspace 由设备填充。
  */
 extern "C" __global__ __aicore__ void aiv_encrypt(
-    GM_ADDR ekGm, GM_ADDR coinsGm, GM_ADDR mGm, GM_ADDR rootsGm, GM_ADDR mapGm,
+    GM_ADDR ekGm, GM_ADDR rGm, GM_ADDR mGm, GM_ADDR rootsGm, GM_ADDR mapGm,
     GM_ADDR invRootsGm, GM_ADDR invMapGm, GM_ADDR gammaGm, GM_ADDR yGm, GM_ADDR e1Gm,
     GM_ADDR e2Gm, GM_ADDR aHatGm, GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cGm)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     AivEncrypt kernel;
-    kernel.Run(ekGm, coinsGm, mGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, yGm, e1Gm,
+    kernel.Run(ekGm, rGm, mGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, yGm, e1Gm,
                e2Gm, aHatGm, tHatGm, yHatGm, cGm);
 }

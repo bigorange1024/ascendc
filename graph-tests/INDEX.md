@@ -28,8 +28,8 @@
 
 | 算子 | cann-ntt **FIXED** | aiv-ntt **FIXED** |
 |------|--------------------|-------------------|
-| PKE KeyGen | [`KG16`](kg_cann_ntt/KG16-pke-keygen-1launch/) tick=1053934 | [`AK-G`](aiv-kem-vector-sim/AK-G-pke-keygen/) tick=1276261 |
-| KEM KeyGen | [`KK07`](kg_cann_ntt/KK07-kem-keygen-1launch/) tick=1222494 | [`AK-K`](aiv-kem-vector-sim/AK-K-kem-keygen/) tick=1358318 |
+| PKE KeyGen | [`KG16`](kg_cann_ntt/KG16-pke-keygen-1launch/) tick=1026132 | [`AK-G`](aiv-kem-vector-sim/AK-G-pke-keygen/) tick=1276261 |
+| KEM KeyGen | [`KK07`](kg_cann_ntt/KK07-kem-keygen-1launch/) tick=1207411 | [`AK-K`](aiv-kem-vector-sim/AK-K-kem-keygen/) tick=1358318 |
 | Decrypt | [`DN16`](dec_cann_ntt/DN16-decrypt-1launch/) wall≈95s | [`AD-D`](aiv-kem-vector-sim/AD-D-decrypt/) tick=456623 |
 | Decaps | [`DP07`](dec_cann_ntt/DP07-decaps-1launch/) tick=1746262 | [`AD-P`](aiv-kem-vector-sim/AD-P-decaps/) tick=2511344 |
 

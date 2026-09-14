@@ -1,6 +1,6 @@
 /**
  * @file aiv_kem_keygen.cpp
- * @brief AK-K：ML-KEM-1024 单 AIV 单 launch 全 AscendC KEM.KeyGen（FIPS 203 Alg.19）。
+ * @brief AK-K：ML-KEM-1024 单 AIV 单 launch 全 AscendC KEM.KeyGen（FIPS 203 Alg.16）。
  *
  * 流水线（同 launch）：
  *   (a) G(d‖k)=SHA3-512 → ρ‖σ
@@ -236,7 +236,7 @@ public:
             PipeBarrier<PIPE_ALL>();
             ByteEncode12(dkG, i * POLY12_BYTES, data);
         }
-        // —— Alg.19 尾：dk_kem ← dk_pke‖ek‖H(ek)‖z ——
+        // —— Alg.16 尾：dk_kem ← dk_pke‖ek‖H(ek)‖z ——
         {
             // 拷 ek → dk[1536:3104]
             auto enc = encBuf.Get<uint8_t>();

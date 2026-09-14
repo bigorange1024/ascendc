@@ -1,6 +1,6 @@
 /**
  * @file aiv_decaps.cpp
- * @brief AD-P：ML-KEM-1024 单 AIV 单 launch 全 AscendC Decaps（FIPS 203 Alg.21）。
+ * @brief AD-P：ML-KEM-1024 单 AIV 单 launch 全 AscendC Decaps（FIPS 203 Alg.18）。
  *
  * 流水线（同 launch）：
  *   (1) Decrypt(dk_pke,c) → m′

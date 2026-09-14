@@ -1,4 +1,4 @@
-# DP07-decaps-1launch：Alg.21 Decaps × liboqs；Host launch=1（dp07_decaps_fused_1）。
+# DP07-decaps-1launch：Alg.18 Decaps × liboqs；Host launch=1（dp07_decaps_fused_1）。
 # 全算法设备 AscendC（Decrypt+G+ReEnc+FO）；Host 仅 I/O。本战役禁默认 -r npu。
 cmake_minimum_required(VERSION 3.16)
 project(Ascend_c)

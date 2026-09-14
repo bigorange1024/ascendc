@@ -1,9 +1,9 @@
-# LAYOUT — KK07-kem-keygen-1launch
+# LAYOUT — KK07-kem-keygen-1launch（Alg.16 KeyGen_internal）
 
 ## Host（1 launch）
 
 ```
-Load seed_d[4B→32B垫] + M4_ntt + gammas + shake tiling
+Load dz[64]=d‖z + M4_ntt + gammas + shake tiling
     │
     ▼
 ACLRT_LAUNCH(kk_fused_1)   ← 唯一设备核
@@ -12,26 +12,28 @@ ACLRT_LAUNCH(kk_fused_1)   ← 唯一设备核
 aclrtSynchronizeStream
     │
     ▼
-D2H：ek[1568] · dk_kem[3168]（+ 诊断 ek_pke/dk_pke/h/z）
+D2H：ek_kem[1568] · dk_kem[3168]（+ 诊断 ek_pke/dk_pke/h/z）
 ```
 
 ## Device（同核串行；复用 KG16）
 
 | 段 | 角色 | 动作 |
 |----|------|------|
-| 0 | AIV0 | Prep：ρ←G(d)；Â←SampleNTT；ŝ/ê←CBD |
+| 0 | AIV0 | Prep：ρ‖σ←G(d=dz[0:32])；Â←SampleNTT；ŝ/ê←CBD |
 | 0b | ALL | `SyncAll()`（Wait 环外） |
 | 1 | MIX | cann-ntt(ŝ) → SyncAll → cann-ntt(ê) → SyncAll → DotEncode→ek/dk_pke |
-| 2 | AIV0 | kem_tail：H(ek)+z → 拼 `dk_kem` |
+| 2 | AIV0 | kem_tail：H(ek)+z←dz[32:64] → 拼 `dk_kem` |
 
-## I/O 契约
+## I/O 契约（与 aiv AK-K 密码学面一致；LUT 可不同）
 
 | 方向 | 对象 |
 |------|------|
-| in | `seed_d`（SEED_D Derand 入口）+ LUT |
-| out | `ek_kem=ek_pke[1568]`；`dk_kem[3168]=dk_pke‖ek‖H(ek)‖z` |
+| in | `dz.bin` = `d[32]‖z[32]` + cann-ntt LUT |
+| out | `ek_kem[1568]`；`dk_kem[3168]=dk_pke‖ek‖H(ek)‖z` |
 
-`z = SHA3-256("exp-mlkem-f203-kem-k4:SEED_Z=<SEED_D>")`（与 `liboqs_kem_fixture` 一致）
+**禁止**：设备内 `SEED_D`/`DerandZFromSeedD`；Host mid-sync；SoftSync。
+
+Host 夹具可离线 `SEED_D→d/z` 写 `dz.bin`；该 Derand **不在**算子内。
 
 ## Flag / 反卡死
 

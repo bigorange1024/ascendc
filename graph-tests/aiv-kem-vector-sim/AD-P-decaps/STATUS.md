@@ -11,7 +11,7 @@
 | 形态 | `KERNEL_TYPE_AIV_ONLY`，blockDim=1，**单 launch** |
 | 禁令 | 无 Cube / CrossCore / SoftSync |
 | I/O | in: `dk_kem\|c`+LUT；out: `K[32]` |
-| DEVICE | Decrypt + G(m′‖h) + Encrypt → c′ + J(z‖c) + cmov（Alg.21） |
+| DEVICE | Decrypt + G(m′‖h) + Encrypt → c′ + J(z‖c) + cmov（Alg.18） |
 | 权威 | `liboqs_kem_ref decaps`（SEED_D=20260619） |
 
 ## 2. 验收

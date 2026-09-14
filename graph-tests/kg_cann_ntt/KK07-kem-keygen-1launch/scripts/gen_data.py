@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-KK07-kem-keygen-1launch · Host 输入 + liboqs KEM golden
+KK07-kem-keygen-1launch · Host 输入 + liboqs KEM golden（Alg.16 KeyGen_internal）
 
-权威：liboqs_kem_ref KeyGen(d‖z) → ek[1568] / dk_kem[3168]
-设备输入仅：seed_d + M4_ntt + gammas + tiling（禁预喂 ρ/Â/ŝ/ê/t̂/z）
-z 由设备 Derand（与 liboqs_kem_fixture 同域分离）生成。
+权威：liboqs_kem_ref KeyGen(d‖z) → ek_kem[1568] / dk_kem[3168]
+设备输入仅：dz[64]=d‖z + M4_ntt + gammas + tiling
+禁预喂 ρ/Â/ŝ/ê/t̂；禁 SEED_D uint32 入核；禁设备 DerandZ
+Host 夹具可离线 SEED_D→d/z 写 dz.bin。
 """
 from __future__ import annotations
 
 import hashlib
 import os
-import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -33,6 +33,7 @@ K = 4
 SEED_D_DEFAULT = 20260619
 EK_LEN = 1568
 DK_KEM_LEN = 3168
+DZ_LEN = 64
 n = int(os.environ.get("NTT_N", "256"))
 bench = int(os.environ.get("NTT_BENCH", "4"))
 q = int(os.environ.get("NTT_Q", "3329"))
@@ -43,7 +44,7 @@ BUILD_REF = _REPO / "scripts" / "build_liboqs_kem_ref.sh"
 
 
 def derand_z_from_seed(seed_d: int) -> bytes:
-    """对齐 scripts/liboqs_kem_fixture.py::derand_z_from_seed(k=4) 与 kem_tail_device。"""
+    """Host fixture only：对齐 liboqs_kem_fixture k=4；不进算子。"""
     msg = f"exp-mlkem-f203-kem-k4:SEED_Z={seed_d}".encode()
     return hashlib.sha3_256(msg).digest()
 
@@ -100,15 +101,17 @@ def main() -> int:
     ref = _require_liboqs_ref()
     d = derand_bytes_from_seed(seed_d, kyber_k=K)
     z = derand_z_from_seed(seed_d)
-    kem_seed = d + z
-    hex_seed = kem_seed.hex()
+    dz = d + z
+    if len(dz) != DZ_LEN:
+        raise SystemExit(f"[FAIL] dz len={len(dz)}")
+    hex_seed = dz.hex()
 
     inp = _CASE / "input"
     out = _CASE / "output"
     inp.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
 
-    ek_path = out / "golden_ek.bin"
+    ek_path = out / "golden_ek_kem.bin"
     dk_path = out / "golden_dk_kem.bin"
     subprocess.check_call([str(ref), "keygen", str(ek_path), str(dk_path), hex_seed])
     if ek_path.stat().st_size != EK_LEN or dk_path.stat().st_size != DK_KEM_LEN:
@@ -128,20 +131,23 @@ def main() -> int:
     tiling[4] = b_mu
     tiling[5] = 0
 
-    (inp / "seed_d.bin").write_bytes(struct.pack("<I", seed_d))
+    (inp / "dz.bin").write_bytes(dz)
+    old_seed = inp / "seed_d.bin"
+    if old_seed.exists():
+        old_seed.unlink()
     m4.tofile(inp / "M4_ntt.bin")
     gammas.tofile(inp / "gammas.bin")
     tiling.tofile(inp / "tiling.bin")
 
     (out / "cross_backend.txt").write_text(
-        f"liboqs_kem_ref:{ref}\nSEED_D={seed_d}\n"
-        f"z_msg=exp-mlkem-f203-kem-k4:SEED_Z={seed_d}\n"
-        f"kem_seed_len={len(kem_seed)}\nhost_launch=1\n",
+        f"liboqs_kem_ref:{ref}\nSEED_D={seed_d} (host-fixture-only)\n"
+        f"alg=16\nin=dz[64]=d|z+LUT\nout=ek_kem|dk_kem\n"
+        f"kem_seed_len={len(dz)}\nhost_launch=1\n",
         encoding="utf-8",
     )
     print(
-        f"[gen_data] SEED_D={seed_d} oracle=liboqs_kem_ref "
-        f"ek={EK_LEN} dk_kem={DK_KEM_LEN} NTT_BENCH={bench} (no mid-state inputs)"
+        f"[gen_data] Alg.16 dz[64] (fixture SEED_D={seed_d}) oracle=liboqs_kem_ref "
+        f"ek={EK_LEN} dk_kem={DK_KEM_LEN} NTT_BENCH={bench} (z from input; no device derand)"
     )
     return 0
 

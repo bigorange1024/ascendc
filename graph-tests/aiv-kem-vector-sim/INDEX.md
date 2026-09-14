@@ -5,9 +5,9 @@
 > - **AE-E FIXED**：纯 `ek|m|r`+LUT；DEVICE CBD+SampleNTT+ByteDecode+Encrypt；`c`≡liboqs  
 > - **AE-P FIXED**：纯 `ek|m`+LUT；DEVICE FO+CBD+SampleNTT+ByteDecode+Encrypt；`c/K`≡liboqs  
 > - **AK-G FIXED**：`d`+LUT → `ek_pke|dk_pke`（Alg.13）；cpu+SIM ≡liboqs；tick=1276261  
-> - **AK-K FIXED**：`d|z`+LUT → `ek_kem|dk_kem`（Alg.19）；cpu+SIM ≡liboqs；tick=1358318  
+> - **AK-K FIXED**：`d|z`+LUT → `ek_kem|dk_kem`（Alg.16）；cpu+SIM ≡liboqs；tick=1358318  
 > - **AD-D FIXED**：`dk_pke|c`+LUT → `m`（Alg.15）；cpu+SIM ≡liboqs；tick=456623  
-> - **AD-P FIXED**：`dk_kem|c`+LUT → `K`（Alg.21）；cpu+SIM ≡liboqs；tick=2511344 · wall≈519s  
+> - **AD-P FIXED**：`dk_kem|c`+LUT → `K`（Alg.18）；cpu+SIM ≡liboqs；tick=2511344 · wall≈519s  
 > - Host launch=**1**；禁 Cube / CrossCore / GATE 胖 MIX  
 > - NPU：未上（另授权）
 

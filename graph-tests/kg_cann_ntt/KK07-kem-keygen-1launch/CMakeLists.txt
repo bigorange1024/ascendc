@@ -1,4 +1,4 @@
-# KK07-kem-keygen-1launch：Alg.19 KEM.KeyGen × liboqs；Host launch=1（kk_fused_1）。
+# KK07-kem-keygen-1launch：Alg.16 KeyGen_internal × liboqs；Host launch=1（kk_fused_1）。
 # 核：复用 KG16 Prep+cann-ntt+DotEncode，同核 AIV0 内嵌 kem_tail；本战役禁默认 -r npu。
 cmake_minimum_required(VERSION 3.16)
 project(Ascend_c)

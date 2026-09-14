@@ -1,12 +1,11 @@
 /**
- * KK07-kem-keygen-1launch · Alg.19 KEM.KeyGen × liboqs · Host launch = 1
+ * KK07-kem-keygen-1launch · Alg.16 KeyGen_internal × liboqs · Host launch = 1
  *
- * 允许读入：seed_d（d 的 Derand 入口）+ LUT（M4_ntt / gammas / shake tiling）
- * 禁止读入：ρ / Â / ŝ / ê / t̂ / z 等中间 .bin；禁止 Host mid-sync 当设备屏障
- * 设备 1× kk_fused_1：KG16 PKE.KeyGen + 设备 H(ek)+z 拼 dk_kem
+ * 允许读入：dz[64]=d‖z + LUT（M4_ntt / gammas / shake tiling）
+ * 禁止读入：ρ / Â / ŝ / ê / t̂ / SEED_D；禁止 Host mid-sync 当设备屏障
+ * 设备 1× kk_fused_1：KG16 PKE.KeyGen + 设备 H(ek)+输入 z 拼 dk_kem
  * 输出：ek_kem[1568]（=ek_pke）、dk_kem[3168]=dk_pke‖ek‖H(ek)‖z
- *
- * 共享积木：同树 KG16（prep/compute）；尾段 kem_tail_device（对齐 RB-K09 设备语义）。
+ * I/O 与 aiv AK-K 密码学面一致（LUT 可不同）
  */
 #include "data_utils.h"
 #include "shake_general_tiling_data.h"
@@ -27,11 +26,11 @@
 #define GM_ADDR int8_t *
 #endif
 extern "C" void kk_fused_1(GM_ADDR ek_out, GM_ADDR dk_out, GM_ADDR h_out, GM_ADDR z_out,
-                                      GM_ADDR dk_kem_out, GM_ADDR a_hat, GM_ADDR s_in, GM_ADDR e_in,
-                                      GM_ADDR rho, GM_ADDR s_ntt, GM_ADDR e_ntt, GM_ADDR t_hat,
-                                      GM_ADDR gammas, GM_ADDR ws_ntt, GM_ADDR seed_d, GM_ADDR prf_ws,
-                                      GM_ADDR src_ws, GM_ADDR x_ws, GM_ADDR len_ws,
-                                      GM_ADDR shake_tiling, TilingData tiling);
+                           GM_ADDR dk_kem_out, GM_ADDR a_hat, GM_ADDR s_in, GM_ADDR e_in,
+                           GM_ADDR rho, GM_ADDR s_ntt, GM_ADDR e_ntt, GM_ADDR t_hat,
+                           GM_ADDR gammas, GM_ADDR ws_ntt, GM_ADDR dz, GM_ADDR prf_ws,
+                           GM_ADDR src_ws, GM_ADDR x_ws, GM_ADDR len_ws, GM_ADDR shake_tiling,
+                           TilingData tiling);
 #endif
 
 /** Host launch 审计：仅计设备核。 */
@@ -52,9 +51,8 @@ static void ResolveNttSizes(const TilingData *tiling, size_t *srcFileSize, size_
 namespace {
 constexpr size_t kK = 4;
 constexpr size_t kPolyN = 256;
-/** seed_d.bin：32B 垫（前 4B=SEED_D）；kem_tail DataCopy 按 32B 对齐读。 */
-constexpr size_t kSeedPadBytes = 32;
-constexpr size_t kSeedRawBytes = sizeof(uint32_t);
+/** Alg.16 输入 d‖z[64]（非 SEED_D） */
+constexpr size_t kDzBytes = 64;
 constexpr size_t kRhoBytes = 32;
 constexpr size_t kHashBytes = 32;
 constexpr size_t kEkBytes = 1568;
@@ -78,20 +76,17 @@ constexpr uint32_t kMixBlockDim = 1U;
 } // namespace
 
 /**
- * Host 仅 I/O：读 seed_d（4B）落 32B 垫 + M4_ntt + gammas。
- * 禁止预填 ρ/Â/ŝ/ê/z。
+ * Host 仅 I/O：读 dz[64] + M4_ntt + gammas。
+ * 禁止预填 ρ/Â/ŝ/ê；z 在 dz 内，禁设备 DerandZ。
  */
-static bool HostLoadIoOnly(uint8_t *seedPad, uint8_t *wsNtt, uint8_t *gammas, size_t matMFileSize,
+static bool HostLoadIoOnly(uint8_t *dz, uint8_t *wsNtt, uint8_t *gammas, size_t matMFileSize,
                            size_t gammaBytes)
 {
-    size_t sR = kSeedRawBytes, nttR = matMFileSize, gR = gammaBytes;
-    uint8_t raw[4] = {0, 0, 0, 0};
-    if (!ReadFile("./input/seed_d.bin", sR, raw, kSeedRawBytes) || sR != kSeedRawBytes) {
-        std::printf("[KK07] need input/seed_d.bin (4B SEED_D LE)\n");
+    size_t dzR = kDzBytes, nttR = matMFileSize, gR = gammaBytes;
+    if (!ReadFile("./input/dz.bin", dzR, dz, kDzBytes) || dzR != kDzBytes) {
+        std::printf("[KK07] need input/dz.bin (64B = d‖z Alg.16)\n");
         return false;
     }
-    std::memset(seedPad, 0, kSeedPadBytes);
-    std::memcpy(seedPad, raw, kSeedRawBytes);
     if (!ReadFile("./input/M4_ntt.bin", nttR, wsNtt, matMFileSize)) {
         std::printf("[KK07] need input/M4_ntt.bin\n");
         return false;
@@ -103,6 +98,34 @@ static bool HostLoadIoOnly(uint8_t *seedPad, uint8_t *wsNtt, uint8_t *gammas, si
     return true;
 }
 
+/** 落盘 ek_kem / dk_kem（+ 诊断 ek_pke/dk_pke/h/z） */
+static bool HostWriteOutputs(const uint8_t *ek, const uint8_t *dkPke, const uint8_t *dkKem,
+                             const uint8_t *h, const uint8_t *z)
+{
+    bool ok = WriteFile("./output/ek_kem.bin", ek, kEkBytes);
+    if (!ok) {
+        return false;
+    }
+    ok = WriteFile("./output/ek_pke.bin", ek, kEkBytes);
+    if (!ok) {
+        return false;
+    }
+    ok = WriteFile("./output/dk_pke.bin", dkPke, kDkPkeBytes);
+    if (!ok) {
+        return false;
+    }
+    ok = WriteFile("./output/dk_kem.bin", dkKem, kDkKemBytes);
+    if (!ok) {
+        return false;
+    }
+    ok = WriteFile("./output/h.bin", h, kHashBytes);
+    if (!ok) {
+        return false;
+    }
+    ok = WriteFile("./output/z.bin", z, kHashBytes);
+    return ok;
+}
+
 int32_t main(int32_t argc, char *argv[])
 {
     (void)argc;
@@ -110,7 +133,6 @@ int32_t main(int32_t argc, char *argv[])
     size_t tilingSize = 64;
     static_assert(sizeof(TilingData) <= 64, "");
     size_t matMFileSize = tiling_one::n * tiling_one::n * 4;
-    bool ok;
 
     ShakeGeneralTilingData shakeTiling{};
     FillShakeTiling(&shakeTiling, kPrfBatch, kPrfMaxMsgLen, kPrfOutLen, SHAKE256_RATE_BYTES);
@@ -146,8 +168,7 @@ int32_t main(int32_t argc, char *argv[])
     uint8_t *tHat = (uint8_t *)AscendC::GmAlloc(kVecBytes);
     uint8_t *gammas = (uint8_t *)AscendC::GmAlloc(kGammaBytes);
     uint8_t *wsNtt = (uint8_t *)AscendC::GmAlloc(wsFileSize);
-    uint8_t *seedD =
-        (uint8_t *)AscendC::GmAlloc(kSeedPadBytes > kMinAlloc ? kSeedPadBytes : kMinAlloc);
+    uint8_t *dz = (uint8_t *)AscendC::GmAlloc(kDzBytes > kMinAlloc ? kDzBytes : kMinAlloc);
     uint8_t *prfWs = (uint8_t *)AscendC::GmAlloc(kPrfBytes);
     uint8_t *srcWs = (uint8_t *)AscendC::GmAlloc(kSrcBytes);
     uint8_t *xWs = (uint8_t *)AscendC::GmAlloc(kXBytes > kMinAlloc ? kXBytes : kMinAlloc);
@@ -155,7 +176,7 @@ int32_t main(int32_t argc, char *argv[])
     uint8_t *shakeTil =
         (uint8_t *)AscendC::GmAlloc(kShakeTilingBytes > kMinAlloc ? kShakeTilingBytes : kMinAlloc);
 
-    if (!HostLoadIoOnly(seedD, wsNtt, gammas, matMFileSize, kGammaBytes)) {
+    if (!HostLoadIoOnly(dz, wsNtt, gammas, matMFileSize, kGammaBytes)) {
         return 11;
     }
     std::memset(ek, 0, kEkBytes);
@@ -172,38 +193,16 @@ int32_t main(int32_t argc, char *argv[])
     std::memset(tHat, 0, kVecBytes);
     std::memcpy(shakeTil, &shakeTiling, kShakeTilingBytes);
 
-    std::printf("[KK07] CPU fused kk_fused_1 begin (expect 1 launch; Alg.19)\n");
+    std::printf("[KK07] CPU fused kk_fused_1 begin (expect 1 launch; Alg.16)\n");
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
-    ICPU_RUN_KF(kk_fused_1, kMixBlockDim, ek, dk, hOut, zOut, dkKem, aHat, sIn, eIn, rho,
-                sNtt, eNtt, tHat, gammas, wsNtt, seedD, prfWs, srcWs, xWs, lenWs, shakeTil, *tiling);
+    ICPU_RUN_KF(kk_fused_1, kMixBlockDim, ek, dk, hOut, zOut, dkKem, aHat, sIn, eIn, rho, sNtt,
+                eNtt, tHat, gammas, wsNtt, dz, prfWs, srcWs, xWs, lenWs, shakeTil, *tiling);
     ++g_hostLaunchCount;
 
-    // ek_kem ≡ ek_pke；落盘双名便于对拍与下游
-    ok = WriteFile("./output/ek_pke.bin", ek, kEkBytes);
-    if (!ok) {
+    if (!HostWriteOutputs(ek, dk, dkKem, hOut, zOut)) {
         return 53;
     }
-    ok = WriteFile("./output/ek.bin", ek, kEkBytes);
-    if (!ok) {
-        return 54;
-    }
-    ok = WriteFile("./output/dk_pke.bin", dk, kDkPkeBytes);
-    if (!ok) {
-        return 55;
-    }
-    ok = WriteFile("./output/dk_kem.bin", dkKem, kDkKemBytes);
-    if (!ok) {
-        return 56;
-    }
-    ok = WriteFile("./output/h.bin", hOut, kHashBytes);
-    if (!ok) {
-        return 57;
-    }
-    ok = WriteFile("./output/z.bin", zOut, kHashBytes);
-    if (!ok) {
-        return 58;
-    }
-    std::printf("[KK07] CPU fused done (device Alg.19 KEM.KeyGen)\n");
+    std::printf("[KK07] CPU fused done (device Alg.16 KeyGen_internal)\n");
 
     AscendC::GmFree((void *)ek);
     AscendC::GmFree((void *)dk);
@@ -219,7 +218,7 @@ int32_t main(int32_t argc, char *argv[])
     AscendC::GmFree((void *)tHat);
     AscendC::GmFree((void *)gammas);
     AscendC::GmFree((void *)wsNtt);
-    AscendC::GmFree((void *)seedD);
+    AscendC::GmFree((void *)dz);
     AscendC::GmFree((void *)prfWs);
     AscendC::GmFree((void *)srcWs);
     AscendC::GmFree((void *)xWs);
@@ -247,10 +246,10 @@ int32_t main(int32_t argc, char *argv[])
         return 7;
     }
 
-    uint8_t *ekHost, *dkHost, *hHost, *zHost, *dkKemHost, *wsNttHost, *gammaHost, *seedHost,
+    uint8_t *ekHost, *dkHost, *hHost, *zHost, *dkKemHost, *wsNttHost, *gammaHost, *dzHost,
         *shakeHost;
     uint8_t *ekDev, *dkDev, *hDev, *zDev, *dkKemDev, *aHatDev, *sInDev, *eInDev, *rhoDev, *sNttDev,
-        *eNttDev, *tHatDev, *gammaDev, *wsNttDev, *seedDev, *prfDev, *srcDev, *xDev, *lenDev,
+        *eNttDev, *tHatDev, *gammaDev, *wsNttDev, *dzDev, *prfDev, *srcDev, *xDev, *lenDev,
         *shakeDev;
 
     CHECK_ACL(aclrtMallocHost((void **)(&ekHost), kEkBytes));
@@ -260,7 +259,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMallocHost((void **)(&dkKemHost), kDkKemBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&wsNttHost), wsFileSize));
     CHECK_ACL(aclrtMallocHost((void **)(&gammaHost), kGammaBytes));
-    CHECK_ACL(aclrtMallocHost((void **)(&seedHost), kSeedPadBytes));
+    CHECK_ACL(aclrtMallocHost((void **)(&dzHost), kDzBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&shakeHost), kShakeTilingBytes));
 
     CHECK_ACL(aclrtMalloc((void **)&ekDev, kEkBytes, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -277,19 +276,19 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMalloc((void **)&tHatDev, kVecBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&gammaDev, kGammaBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&wsNttDev, wsFileSize, ACL_MEM_MALLOC_HUGE_FIRST));
-    CHECK_ACL(aclrtMalloc((void **)&seedDev, kSeedPadBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&dzDev, kDzBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&prfDev, kPrfBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&srcDev, kSrcBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&xDev, kXBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&lenDev, kLenBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&shakeDev, kShakeTilingBytes, ACL_MEM_MALLOC_HUGE_FIRST));
 
-    if (!HostLoadIoOnly(seedHost, wsNttHost, gammaHost, matMFileSize, kGammaBytes)) {
+    if (!HostLoadIoOnly(dzHost, wsNttHost, gammaHost, matMFileSize, kGammaBytes)) {
         return 11;
     }
     std::memcpy(shakeHost, &shakeTiling, kShakeTilingBytes);
 
-    CHECK_ACL(aclrtMemcpy(seedDev, kSeedPadBytes, seedHost, kSeedPadBytes, ACL_MEMCPY_HOST_TO_DEVICE));
+    CHECK_ACL(aclrtMemcpy(dzDev, kDzBytes, dzHost, kDzBytes, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(gammaDev, kGammaBytes, gammaHost, kGammaBytes, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsNttDev, wsFileSize, wsNttHost, wsFileSize, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(shakeDev, kShakeTilingBytes, shakeHost, kShakeTilingBytes,
@@ -307,10 +306,10 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemset(eNttDev, kVecBytes, 0, kVecBytes));
     CHECK_ACL(aclrtMemset(tHatDev, kVecBytes, 0, kVecBytes));
 
-    std::printf("[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.19)\n");
+    std::printf("[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)\n");
     ACLRT_LAUNCH_KERNEL(kk_fused_1)
     (kMixBlockDim, stream, ekDev, dkDev, hDev, zDev, dkKemDev, aHatDev, sInDev, eInDev, rhoDev,
-     sNttDev, eNttDev, tHatDev, gammaDev, wsNttDev, seedDev, prfDev, srcDev, xDev, lenDev, shakeDev,
+     sNttDev, eNttDev, tHatDev, gammaDev, wsNttDev, dzDev, prfDev, srcDev, xDev, lenDev, shakeDev,
      tiling);
     ++g_hostLaunchCount;
     CHECK_ACL(aclrtSynchronizeStream(stream));
@@ -320,31 +319,10 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemcpy(zHost, kHashBytes, zDev, kHashBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(dkKemHost, kDkKemBytes, dkKemDev, kDkKemBytes, ACL_MEMCPY_DEVICE_TO_HOST));
 
-    ok = WriteFile("./output/ek_pke.bin", ekHost, kEkBytes);
-    if (!ok) {
+    if (!HostWriteOutputs(ekHost, dkHost, dkKemHost, hHost, zHost)) {
         return 53;
     }
-    ok = WriteFile("./output/ek.bin", ekHost, kEkBytes);
-    if (!ok) {
-        return 54;
-    }
-    ok = WriteFile("./output/dk_pke.bin", dkHost, kDkPkeBytes);
-    if (!ok) {
-        return 55;
-    }
-    ok = WriteFile("./output/dk_kem.bin", dkKemHost, kDkKemBytes);
-    if (!ok) {
-        return 56;
-    }
-    ok = WriteFile("./output/h.bin", hHost, kHashBytes);
-    if (!ok) {
-        return 57;
-    }
-    ok = WriteFile("./output/z.bin", zHost, kHashBytes);
-    if (!ok) {
-        return 58;
-    }
-    std::printf("[KK07] SIM fused done (device Alg.19; no Host mid-sync)\n");
+    std::printf("[KK07] SIM fused done (device Alg.16; no Host mid-sync)\n");
 
     CHECK_ACL(aclrtFree(ekDev));
     CHECK_ACL(aclrtFree(dkDev));
@@ -360,7 +338,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtFree(tHatDev));
     CHECK_ACL(aclrtFree(gammaDev));
     CHECK_ACL(aclrtFree(wsNttDev));
-    CHECK_ACL(aclrtFree(seedDev));
+    CHECK_ACL(aclrtFree(dzDev));
     CHECK_ACL(aclrtFree(prfDev));
     CHECK_ACL(aclrtFree(srcDev));
     CHECK_ACL(aclrtFree(xDev));
@@ -373,7 +351,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtFreeHost(dkKemHost));
     CHECK_ACL(aclrtFreeHost(wsNttHost));
     CHECK_ACL(aclrtFreeHost(gammaHost));
-    CHECK_ACL(aclrtFreeHost(seedHost));
+    CHECK_ACL(aclrtFreeHost(dzHost));
     CHECK_ACL(aclrtFreeHost(shakeHost));
     CHECK_ACL(aclrtFreeHost(tiling));
     CHECK_ACL(aclrtDestroyStream(stream));
@@ -385,6 +363,6 @@ int32_t main(int32_t argc, char *argv[])
         std::printf("[KK07] FATAL launch audit failed\n");
         return 99;
     }
-    std::printf("[KK07] segments finished OK (KEM.KeyGen 1-launch full-device AscendC)\n");
+    std::printf("[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)\n");
     return 0;
 }

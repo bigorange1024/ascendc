@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 # coding=utf-8
 """
-DP07-decaps-1launch · Alg.21 Decaps Host golden + 设备输入
+DP07-decaps-1launch · Alg.18 Decaps Host golden + 设备输入
 
 权威：liboqs KEM KeyGen+Encaps(+Decaps 自洽) → dk_kem|c|golden_K。
 设备输入仅 dk_kem|c + LUT；禁止预填 m'/K'/r'/c'/ρ/t̂。

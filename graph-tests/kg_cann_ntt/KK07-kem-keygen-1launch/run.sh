@@ -1,12 +1,13 @@
 #!/bin/bash
-# KK07-kem-keygen-1launch：Alg.19 KEM.KeyGen × liboqs；Host launch=1（kk_fused_1）。
-# 设备：G/SampleNTT/CBD + cann-ntt + DotEncode；Host 仅 seed_d+LUT。本战役默认 cpu+SIM。
+# KK07-kem-keygen-1launch：Alg.16 KEM.KeyGen × liboqs；Host launch=1（kk_fused_1）。
+# 设备：G/SampleNTT/CBD + cann-ntt + DotEncode；Host 仅 dz[64]+LUT。本战役默认 cpu+SIM。
 #
 # Usage（默认）：
 #   bash run.sh -r cpu -v Ascend910B4
 #   SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 #
 # 主门禁：host_launch_count=1 + ek/dk_kem vs liboqs max=0。
+# SKIP_BUILD=1 复用已有二进制；RUN_ROUNDS=N 同二进制连跑 N 轮；GEN_DATA_EACH_ROUND=1 每轮重刷输入。
 # KERNEL_COMPUTE_BUDGET_SEC：CPU 默认 600；SIM 默认 1800
 # 已锁：NTT_N=256 NTT_Q=3329 NTT_REF=kyber NTT_BENCH=4；K=4；SEED_D=20260619
 CURRENT_DIR=$(
@@ -152,8 +153,9 @@ for ((_r=1; _r<=RUN_ROUNDS; _r++)); do
         mkdir -p input output
         python3 "${CURRENT_DIR}/scripts/gen_data.py"
     else
-        rm -rf output
+        # 保留 gen_data 写入的 golden_* / cross_backend（禁整目录抹掉导致第2轮 verify missing）
         mkdir -p output
+        find output -mindepth 1 -maxdepth 1 ! -name 'golden_*' ! -name 'cross_backend.txt' -exec rm -rf {} +
     fi
     bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" "./${BIN_NAME}"
     _rc=$?

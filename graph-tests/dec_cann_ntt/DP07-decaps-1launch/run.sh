@@ -1,5 +1,5 @@
 #!/bin/bash
-# DP07-decaps-1launch：Alg.21 Decaps 单 Host launch（Decrypt+G+ReEnc+FO 融合 MIX）
+# DP07-decaps-1launch：Alg.18 Decaps 单 Host launch（Decrypt+G+ReEnc+FO 融合 MIX）
 #
 # Usage（默认 = 全量验收路径）：
 #   bash run.sh -r cpu -v Ascend910B4
@@ -7,6 +7,7 @@
 #
 # 调试（非默认）：SIM_DIRECT=0 bash run.sh -r sim -v Ascend910B4  # msprof
 #
+# SKIP_BUILD=1 复用已有二进制；RUN_ROUNDS=N 同二进制连跑 N 轮；GEN_DATA_EACH_ROUND=1 每轮重刷输入。
 # 防挂死：KERNEL_COMPUTE_BUDGET_SEC 默认 cpu=300 / sim=1200
 # 本战役禁默认 -r npu（ASCENDC_CASE_SUPPORTS_NPU=0）
 CURRENT_DIR=$(
@@ -86,22 +87,29 @@ elif [ "${RUN_MODE}" = "cpu" ]; then
 fi
 
 set -e
-rm -rf build out
-mkdir -p build
-cmake -B build \
-    -DRUN_MODE=${RUN_MODE} \
-    -DSOC_VERSION=${SOC_VERSION} \
-    -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
-    -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
-    -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
-cmake --build build -j
-cmake --install build
+# SKIP_BUILD=1：复用已有二进制（编一次连跑 N 次）
+# RUN_ROUNDS=N：同二进制连跑 N 轮（每轮可 GEN_DATA_EACH_ROUND=1 重刷输入）
+SKIP_BUILD="${SKIP_BUILD:-0}"
+RUN_ROUNDS="${RUN_ROUNDS:-1}"
+GEN_DATA_EACH_ROUND="${GEN_DATA_EACH_ROUND:-0}"
+BIN_NAME="ascendc_kernels_bbit"
 
-rm -f ascendc_kernels_bbit
-cp ./out/bin/ascendc_kernels_bbit ./
-rm -rf input output
-mkdir -p input output
-python3 "${CURRENT_DIR}/scripts/gen_data.py"
+if [ "${SKIP_BUILD}" = "1" ] && [ -x "./${BIN_NAME}" ] && [ -x "./out/bin/${BIN_NAME}" ]; then
+    echo "[build] SKIP_BUILD=1 reuse ./${BIN_NAME}"
+else
+    rm -rf build out
+    mkdir -p build
+    cmake -B build \
+        -DRUN_MODE=${RUN_MODE} \
+        -DSOC_VERSION=${SOC_VERSION} \
+        -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+        -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
+        -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
+    cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
+    cmake --install build
+    rm -f "${BIN_NAME}"
+    cp "./out/bin/${BIN_NAME}" ./
+fi
 
 export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
 
@@ -115,10 +123,39 @@ if [ "${RUN_MODE}" = "sim" ]; then
 else
     export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-300}"
 fi
-bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" ./ascendc_kernels_bbit
-if [ "${RUN_MODE}" = "sim" ]; then
-    camodel_sim_collect_stray "${CURRENT_DIR}"
-fi
 
-python3 "${CURRENT_DIR}/scripts/verify_result.py"
-echo "[SUCCESS] DP07-decaps-1launch (${RUN_MODE})"
+_pass=0
+for ((_r=1; _r<=RUN_ROUNDS; _r++)); do
+    echo "[round] ${_r}/${RUN_ROUNDS} SKIP_BUILD=${SKIP_BUILD}"
+    if [ "${_r}" -eq 1 ] || [ "${GEN_DATA_EACH_ROUND}" = "1" ]; then
+        rm -rf input output
+        mkdir -p input output
+        python3 "${CURRENT_DIR}/scripts/gen_data.py"
+    else
+        # 保留 gen_data 写入的 golden_* / cross_backend（禁整目录抹掉导致第2轮 verify missing）
+        mkdir -p output
+        find output -mindepth 1 -maxdepth 1 ! -name 'golden_*' ! -name 'cross_backend.txt' -exec rm -rf {} +
+    fi
+    bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" "./${BIN_NAME}"
+    _rc=$?
+    if [ "${RUN_MODE}" = "sim" ]; then
+        camodel_sim_collect_stray "${CURRENT_DIR}"
+    fi
+    if [ "${_rc}" -ne 0 ]; then
+        echo "[FAIL] kernel exit=${_rc} (${RUN_MODE}) round=${_r}/${RUN_ROUNDS}" >&2
+        exit "${_rc}"
+    fi
+    set +e
+    python3 "${CURRENT_DIR}/scripts/verify_result.py"
+    _vr=$?
+    set -e
+    if [ "${_vr}" -ne 0 ]; then
+        echo "[FAIL] DP07 verify 未过（${RUN_MODE}）round=${_r}/${RUN_ROUNDS}" >&2
+        exit "${_vr}"
+    fi
+    _pass=$((_pass + 1))
+    echo "[round] ${_r}/${RUN_ROUNDS} PASS"
+done
+
+echo "[SUCCESS] DP07-decaps-1launch (${RUN_MODE}) rounds=${_pass}/${RUN_ROUNDS}"
+exit 0

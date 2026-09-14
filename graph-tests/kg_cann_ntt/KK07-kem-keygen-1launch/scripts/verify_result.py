@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""KK07 verify：ek / dk_kem ≡ liboqs_kem_ref（max abs diff = 0）；host_launch=1 由 main 审计。"""
+"""KK07 verify：ek_kem / dk_kem ≡ liboqs_kem_ref（max abs diff = 0）；host_launch=1 由 main 审计。"""
 from __future__ import annotations
 
 import sys
@@ -34,12 +34,12 @@ def main() -> int:
     bp = OUT / "cross_backend.txt"
     if bp.is_file() and bp.stat().st_size:
         backend = bp.read_text(encoding="utf-8").strip().splitlines()[0]
-    ok_ek, mx_ek = _cmp(OUT / "ek.bin", OUT / "golden_ek.bin", "ek")
+    ok_ek, mx_ek = _cmp(OUT / "ek_kem.bin", OUT / "golden_ek_kem.bin", "ek_kem")
     ok_dk, mx_dk = _cmp(OUT / "dk_kem.bin", OUT / "golden_dk_kem.bin", "dk_kem")
     if ok_ek and ok_dk:
-        print(f"[SUCCESS] KK07 ek/dk_kem ≡ liboqs max=0 oracle={backend} host_launch=1")
+        print(f"[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle={backend} host_launch=1 alg=16")
         return 0
-    print(f"[FAIL] KK07 maxdiff ek={mx_ek} dk_kem={mx_dk}", file=sys.stderr)
+    print(f"[FAIL] KK07 maxdiff ek_kem={mx_ek} dk_kem={mx_dk}", file=sys.stderr)
     return 1
 
 

@@ -1,6 +1,6 @@
 /**
  * @file main.cpp
- * @brief DP07 Host：Alg.21 Decaps 单 launch（Decrypt+G+ReEnc+FO 全设备）。
+ * @brief DP07 Host：Alg.18 Decaps 单 launch（Decrypt+G+ReEnc+FO 全设备）。
  *
  * 允许读入：dk_kem、c + LUT（Decrypt ζ/γ/mat + Encrypt M4/gammas/tiling）
  * 禁止读入：m'/K'/r'/c'/ρ/t̂ 等中间 .bin；禁 Host H/G/FO 中途同步。

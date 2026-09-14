@@ -1,6 +1,6 @@
 /**
  * @file dp07_decaps_fused_1.cpp
- * @brief DP07 · Alg.21 Decaps 单 Host launch 融合核（cann-ntt）。
+ * @brief DP07 · Alg.18 Decaps 单 Host launch 融合核（cann-ntt）。
  *
  * 设备流（反卡死：SyncAll 仅在 CrossCore Wait 环外；flag∈{1,3}；禁 SoftSync）：
  *   PhaseD: Decrypt(prep→SyncAll→NTT/INTT) → m'

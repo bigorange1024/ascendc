@@ -20,9 +20,9 @@ REFERENCE（可对照积木/握手，**禁止**当 1-launch 终态模板照搬�
 | 算子 | FIPS | cann-ntt | aiv-ntt |
 |------|------|----------|---------|
 | PKE KeyGen | Alg.13 | `kg_cann_ntt/KG16-pke-keygen-1launch/` | `aiv-kem-vector-sim/AK-G-pke-keygen/` |
-| KEM KeyGen | Alg.19 | `kg_cann_ntt/KK07-kem-keygen-1launch/` | `aiv-kem-vector-sim/AK-K-kem-keygen/` |
+| KEM KeyGen | Alg.16 KeyGen_internal | `kg_cann_ntt/KK07-kem-keygen-1launch/` | `aiv-kem-vector-sim/AK-K-kem-keygen/` |
 | Decrypt | Alg.15 | `dec_cann_ntt/DN16-decrypt-1launch/` | `aiv-kem-vector-sim/AD-D-decrypt/` |
-| Decaps | Alg.21 | `dec_cann_ntt/DP07-decaps-1launch/` | `aiv-kem-vector-sim/AD-P-decaps/` |
+| Decaps | Alg.18 Decaps_internal | `dec_cann_ntt/DP07-decaps-1launch/` | `aiv-kem-vector-sim/AD-P-decaps/` |
 
 ## 硬门槛（写进每个 STATUS）
 
@@ -45,13 +45,13 @@ ML-KEM-1024：`k=4,n=256,q=3329,η1=η2=2,du=11,dv=5`；`ek_pke=1568,dk_pke=1536
 
 | 刀 | 目录 | CPU | SIM | 备注 |
 |----|------|-----|-----|------|
-| KG16 | `kg_cann_ntt/KG16-pke-keygen-1launch/` | **PASS** max=0 | **PASS** tick=1053934 · wall≈206s | Alg.13；launch=1 · **FIXED** |
-| KK07 | `kg_cann_ntt/KK07-kem-keygen-1launch/` | **PASS** max=0 | **PASS** tick=1222494 · wall≈286s | Alg.19；launch=1 · **FIXED** |
+| KG16 | `kg_cann_ntt/KG16-pke-keygen-1launch/` | **PASS** max=0 | **PASS** tick=1026132 · wall≈165s | Alg.13；IN `d[32]`；launch=1 · **FIXED** |
+| KK07 | `kg_cann_ntt/KK07-kem-keygen-1launch/` | **PASS** max=0 | **PASS** tick=1207411 · wall≈230s | Alg.16；IN `d‖z`；launch=1 · **FIXED** |
 | DN16 | `dec_cann_ntt/DN16-decrypt-1launch/` | **PASS** max=0 | **PASS** tick=624698 · wall≈95s | Alg.15；launch=1 · **FIXED** |
-| DP07 | `dec_cann_ntt/DP07-decaps-1launch/` | **PASS** max=0 | **PASS** tick=1746262 · wall≈417s | Alg.21；设备 FO；launch=1 · **FIXED** |
+| DP07 | `dec_cann_ntt/DP07-decaps-1launch/` | **PASS** max=0 | **PASS** tick=1746262 · wall≈417s | Alg.18；设备 FO；launch=1 · **FIXED** |
 | AK-G | `aiv-kem-vector-sim/AK-G-pke-keygen/` | **PASS** max=0 | **PASS** tick=1276261 · wall≈220s | Alg.13 · **FIXED** |
-| AK-K | `aiv-kem-vector-sim/AK-K-kem-keygen/` | **PASS** max=0 | **PASS** tick=1358318 · wall≈289s | Alg.19 · **FIXED** |
+| AK-K | `aiv-kem-vector-sim/AK-K-kem-keygen/` | **PASS** max=0 | **PASS** tick=1358318 · wall≈289s | Alg.16 · **FIXED** |
 | AD-D | `aiv-kem-vector-sim/AD-D-decrypt/` | **PASS** max=0 | **PASS** tick=456623 · wall≈101s | Alg.15 · **FIXED** |
-| AD-P | `aiv-kem-vector-sim/AD-P-decaps/` | **PASS** max=0 | **PASS** tick=2511344 · wall≈519s | Alg.21 · **FIXED** |
+| AD-P | `aiv-kem-vector-sim/AD-P-decaps/` | **PASS** max=0 | **PASS** tick=2511344 · wall≈519s | Alg.18 · **FIXED** |
 
 总览：`graph-tests/INDEX.md` · `aiv-kem-vector-sim/INDEX.md`。

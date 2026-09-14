@@ -1,7 +1,7 @@
 # 资产清单 · aiv-kem-vector-sim（单 AIV · 全 AscendC）
 
 > 刷新：2026-09-12  
-> 口径：ML-KEM-1024；SIM cpu + `SIM_DIRECT=1`；权威 liboqs；Host 仅 `ek|m(|coins)` + NTT 常量表 + workspace GM
+> 口径：ML-KEM-1024；SIM cpu + `SIM_DIRECT=1`；权威 liboqs；Host 仅 `ek_pke|m|r`（Encrypt）/`ek_kem|m`（Encaps）+ NTT 常量表 + workspace GM
 
 ## 1. 架构收益（沉淀）
 
@@ -29,7 +29,7 @@
 | 路径 | 角色 |
 |------|------|
 | `aiv_encrypt.cpp` | 单 AIV：CBD + SampleNTT×16 + ByteDecode₁₂ + NTT/matvec/INTT/pack |
-| `main.cpp` | Host：读 `ek\|m\|coins`+表，workspace 仅 GmAlloc |
+| `main.cpp` | Host：读 `ek_pke\|m\|r`+表，workspace 仅 GmAlloc |
 | `scripts/gen_data.py` / `verify_result.py` | liboqs fixture + 对拍 |
 | `run.sh` / `CMakeLists.txt` / `cmake/*` | cpu/sim 壳 |
 | `STATUS.md` | 验收；SIM tick≈**1885458**；c max=0 |
@@ -69,7 +69,7 @@
 
 | 实现 | Encrypt | Encaps | 说明 |
 |------|---------|--------|------|
-| **本线 DEVICE_FULL** | ≈1.89M | ≈1.98M | 全设备；输入纯 ek\|m(\|coins) |
+| **本线 DEVICE_FULL** | ≈1.89M | ≈1.98M | 全设备；输入纯 ek_pke\|m\|r / ek_kem\|m |
 | 本线 HOST_SAMPLE 过渡 | ≈1.20M | ≈1.38M | Â/t̂ 曾 Host |
 | cann-ntt EN13/EP04 | ≈0.81M | ≈0.81M | MIX+Cube；部分 Prep 仍 Host |
 

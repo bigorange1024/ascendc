@@ -1,15 +1,15 @@
 /**
- * KK07 · kk_fused_1：单 Host launch 融合核（Alg.19 KEM.KeyGen）
+ * KK07 · kk_fused_1：单 Host launch 融合核（Alg.16 ML-KEM.KeyGen_internal）
  *
  * 本文件在流水线中的位置：唯一设备核；Host 仅一次 ACLRT_LAUNCH。
  *
  * 设备流（复用 KG16 积木；禁 GATE 4/8；禁 SoftSync；禁 Host mid-sync）：
- *   Phase0 AIV0: G(d)→ρ；SampleNTT Â；CBD ŝ/ê；AIC/AIV1 空转
+ *   Phase0 AIV0: G(d)→ρ‖σ；SampleNTT Â；CBD ŝ/ê；AIC/AIV1 空转（d=dz[0:32]）
  *   ALL: SyncAll()  // CrossCore Wait 环外
  *   Phase1+: cann-ntt(ŝ)→cann-ntt(ê)→Â∘ŝ̂+ê̂→ByteEncode → ek_pke‖dk_pke
- *   Tail AIV0: H(ek)+Derand(z) → 拼 dk_kem=dk_pke‖ek‖H(ek)‖z
+ *   Tail AIV0: H(ek)+z(from dz[32:64]) → 拼 dk_kem=dk_pke‖ek‖H(ek)‖z
  *
- * Host 仅 H2D seed_d|LUT，D2H ek_kem|dk_kem；禁止导出 Â/ŝ/ê/t̂/ρ。
+ * Host 仅 H2D dz[64]|LUT，D2H ek_kem|dk_kem；禁止导出 Â/ŝ/ê/t̂/ρ；禁设备 Derand。
  * 共享积木来源：同树 `KG16-pke-keygen-1launch`（prep/compute）；尾段见 kem_tail_device.hpp。
  */
 #include "kernel_operator.h"
@@ -19,16 +19,16 @@
 #include "kem_tail_device.hpp"
 
 /**
- * 单 MIX 融合入口（KEM.KeyGen = PKE.KeyGen + FO 尾）。
+ * 单 MIX 融合入口（KeyGen_internal = PKE.KeyGen + FO 尾）。
  * @param ek_out / dk_out  [out] ek_pke[1568] / dk_pke[1536]（亦作 kem_tail 输入）
  * @param h_out / z_out    [out] H(ek)[32] / z[32]
  * @param dk_kem_out       [out] dk_kem[3168]
- * @param seed_d           [in]  32B 垫块（前 4B=SEED_D LE；供 prep + kem_tail）
+ * @param dz               [in]  d‖z[64]（prep 用前 32B；tail 用后 32B）
  */
 extern "C" __global__ __aicore__ void kk_fused_1(
     GM_ADDR ek_out, GM_ADDR dk_out, GM_ADDR h_out, GM_ADDR z_out, GM_ADDR dk_kem_out, GM_ADDR a_hat,
     GM_ADDR s_in, GM_ADDR e_in, GM_ADDR rho, GM_ADDR s_ntt, GM_ADDR e_ntt, GM_ADDR t_hat,
-    GM_ADDR gammas, GM_ADDR ws_ntt, GM_ADDR seed_d, GM_ADDR prf_ws, GM_ADDR src_ws, GM_ADDR x_ws,
+    GM_ADDR gammas, GM_ADDR ws_ntt, GM_ADDR dz, GM_ADDR prf_ws, GM_ADDR src_ws, GM_ADDR x_ws,
     GM_ADDR len_ws, GM_ADDR shake_tiling, TilingData tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
@@ -36,9 +36,9 @@ extern "C" __global__ __aicore__ void kk_fused_1(
     const bool AIC = AscendC::GetSubBlockNum() == 1;
     const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
 
-    // -------- Phase0：AIV0 prep；AIC/AIV1 空转 --------
+    // -------- Phase0：AIV0 prep（d=dz[0:32]）；AIC/AIV1 空转 --------
     if (!AIC && subBlockID == 0) {
-        kg_prep_phase::KgPrepPhaseBody(seed_d, a_hat, s_in, e_in, rho, prf_ws, src_ws, x_ws, len_ws,
+        kg_prep_phase::KgPrepPhaseBody(dz, a_hat, s_in, e_in, rho, prf_ws, src_ws, x_ws, len_ws,
                                        shake_tiling);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
@@ -48,10 +48,10 @@ extern "C" __global__ __aicore__ void kk_fused_1(
     kg_compute_phase::KgComputePhaseBody(ek_out, dk_out, a_hat, s_in, e_in, rho, s_ntt, e_ntt, t_hat,
                                          gammas, ws_ntt, tiling);
 
-    // -------- Tail：同 AIV0 内嵌 H(ek)+z+拼 dk_kem（无新 CrossCore / 无 Host mid-sync）--------
+    // -------- Tail：H(ek)+z(from input)+拼 dk_kem --------
     if (!AIC && subBlockID == 0) {
         AscendC::PipeBarrier<PIPE_ALL>();
-        kem_tail_device::KemTailRun(ek_out, dk_out, seed_d, h_out, z_out, dk_kem_out);
+        kem_tail_device::KemTailRun(ek_out, dk_out, dz, h_out, z_out, dk_kem_out);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
 }

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-KG16-pke-keygen-1launch · Host 输入 + liboqs golden
+KG16-pke-keygen-1launch · Host 输入 + liboqs golden（Alg.13）
 
 权威：liboqs_pke_ref KeyGen(d) → ek_pke[1568] / dk_pke[1536]
-设备输入仅：seed_d + M4_ntt + gammas + tiling（禁预喂 ρ/Â/ŝ/ê/t̂）
+设备输入仅：d[32] + M4_ntt + gammas + tiling（禁预喂 ρ/Â/ŝ/ê/t̂；禁 SEED_D uint32 入核）
+Host 夹具可离线 SEED_D→d 写 d.bin；Derand 不在算子内。
 """
 from __future__ import annotations
 
 import os
-import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -31,6 +31,7 @@ K = 4
 SEED_D_DEFAULT = 20260619
 EK_LEN = 1568
 DK_LEN = 1536
+D_LEN = 32
 n = int(os.environ.get("NTT_N", "256"))
 bench = int(os.environ.get("NTT_BENCH", "4"))
 q = int(os.environ.get("NTT_Q", "3329"))
@@ -88,9 +89,12 @@ def gen_gammas() -> np.ndarray:
 
 
 def main() -> int:
+    # Host fixture only：离线 SEED_D→d；算子输入是 d[32]
     seed_d = int(os.environ.get("SEED_D", str(SEED_D_DEFAULT)))
     ref = _require_liboqs_ref()
     d = derand_bytes_from_seed(seed_d, kyber_k=K)
+    if len(d) != D_LEN:
+        raise SystemExit(f"[FAIL] derand d len={len(d)} expect {D_LEN}")
     hex_d = d.hex()
 
     inp = _CASE / "input"
@@ -119,19 +123,24 @@ def main() -> int:
     tiling[4] = b_mu
     tiling[5] = 0
 
-    (inp / "seed_d.bin").write_bytes(struct.pack("<I", seed_d))
+    (inp / "d.bin").write_bytes(d)
+    # 清理旧 SEED_D 夹具，避免误用
+    old_seed = inp / "seed_d.bin"
+    if old_seed.exists():
+        old_seed.unlink()
     m4.tofile(inp / "M4_ntt.bin")
     gammas.tofile(inp / "gammas.bin")
     tiling.tofile(inp / "tiling.bin")
 
     # 禁止写入设备输入中间态（ρ/Â/ŝ/ê）；仅 golden 留 output/
     (out / "cross_backend.txt").write_text(
-        f"liboqs_pke_ref:{ref}\nSEED_D={seed_d}\nhex_d={hex_d}\nhost_launch=1\n",
+        f"liboqs_pke_ref:{ref}\nSEED_D={seed_d} (host-fixture-only)\n"
+        f"hex_d={hex_d}\nhost_launch=1\nalg=13\nin=d[32]+LUT\nout=ek_pke|dk_pke\n",
         encoding="utf-8",
     )
     print(
-        f"[gen_data] SEED_D={seed_d} oracle=liboqs_pke_ref "
-        f"ek={EK_LEN} dk={DK_LEN} NTT_BENCH={bench} (no mid-state inputs)"
+        f"[gen_data] Alg.13 d[32] (fixture SEED_D={seed_d}) oracle=liboqs_pke_ref "
+        f"ek={EK_LEN} dk={DK_LEN} NTT_BENCH={bench} (no mid-state / no device derand)"
     )
     return 0
 

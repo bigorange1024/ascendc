@@ -75,10 +75,10 @@
 
 | 算子 | cann-ntt | aiv-ntt |
 |------|----------|---------|
-| Alg.13 PKE KeyGen | `KG16` **PASS** tick=1053934 | `AK-G` **PASS** tick=1276042 |
-| Alg.19 KEM KeyGen | `KK07` **PASS** tick=1222309 | `AK-K` **PASS** tick=1358318 |
+| Alg.13 PKE KeyGen | `KG16` **PASS** tick=1026132 · IN `d[32]` | `AK-G` **PASS** tick=1276042 · IN `d[32]` |
+| Alg.16 KeyGen_internal | `KK07` **PASS** tick=1207411 · IN `d‖z` | `AK-K` **PASS** tick=1358318 · IN `d‖z` |
 | Alg.15 Decrypt | `DN16` **PASS** tick=624698 | `AD-D` **PASS** tick=456623 |
-| Alg.21 Decaps | `DP07` **PASS** tick=1746262 | `AD-P` **PASS** tick=2511344 |
+| Alg.18 Decaps_internal | `DP07` **PASS** tick=1746262 | `AD-P` **PASS** tick=2511344 |
 
 硬门槛：Host launch=1；禁 SoftSync / Host mid-sync；FIPS I/O 命名；liboqs max=0。
 

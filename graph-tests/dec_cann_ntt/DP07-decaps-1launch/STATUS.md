@@ -1,7 +1,7 @@
 # DP07-decaps-1launch · STATUS
 
 > 日期：2026-09-13（过夜战役）  
-> 结论：**PASS** — Alg.21 KEM.Decaps；Host launch=1；cpu + `SIM_DIRECT=1` sim；`K≡liboqs` Decaps max=0
+> 结论：**PASS** — Alg.18 KEM.Decaps；Host launch=1；cpu + `SIM_DIRECT=1` sim；`K≡liboqs` Decaps max=0
 
 ## 外形
 

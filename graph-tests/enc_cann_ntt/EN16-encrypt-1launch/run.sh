@@ -145,8 +145,9 @@ for ((_r=1; _r<=RUN_ROUNDS; _r++)); do
         mkdir -p input output
         python3 "${CURRENT_DIR}/scripts/gen_data.py"
     else
-        rm -rf output
+        # 保留 gen_data 写入的 golden_* / cross_backend（禁整目录抹掉导致第2轮 verify missing）
         mkdir -p output
+        find output -mindepth 1 -maxdepth 1 ! -name 'golden_*' ! -name 'cross_backend.txt' -exec rm -rf {} +
     fi
     bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" "./${BIN_NAME}"
     _rc=$?

@@ -1,6 +1,6 @@
 /**
  * @file decaps_fo_tail_phase.hpp
- * @brief DP07 · Alg.21 FO 尾：equal(c,c') ? K' : J(z‖c)；UB+DataCopy 写 K。
+ * @brief DP07 · Alg.18 FO 尾：equal(c,c') ? K' : J(z‖c)；UB+DataCopy 写 K。
  *
  * z = dk_kem[3136:3168)；禁 Host 预喂最终 K / 中途 memcmp。
  */

@@ -1,9 +1,10 @@
 /**
- * KG16-pke-keygen-1launch · Alg.13 PKE.KeyGen × liboqs · Host launch = 1
+ * KG16-pke-keygen-1launch · Alg.13 K-PKE.KeyGen × liboqs · Host launch = 1
  *
- * 允许读入：seed_d + LUT（M4_ntt / gammas / shake tiling）
- * 禁止读入：ρ / Â / ŝ / ê / t̂ 等中间 .bin；禁止 Host mid-sync 当设备屏障
+ * 允许读入：d[32] + LUT（M4_ntt / gammas / shake tiling）
+ * 禁止读入：ρ / Â / ŝ / ê / t̂ / SEED_D uint32；禁止 Host mid-sync 当设备屏障
  * 设备 1× kg_fused_1：G→SampleNTT/CBD + cann-ntt + DotEncode；仅 ek_pke|dk_pke 出
+ * I/O 与 aiv AK-G 密码学面一致（LUT 可不同）：in d[32]+LUT → out ek_pke[1568]|dk_pke[1536]
  */
 #include "data_utils.h"
 #include "shake_general_tiling_data.h"
@@ -24,7 +25,7 @@
 #endif
 extern "C" void kg_fused_1(GM_ADDR ek_out, GM_ADDR dk_out, GM_ADDR a_hat, GM_ADDR s_in, GM_ADDR e_in,
                            GM_ADDR rho, GM_ADDR s_ntt, GM_ADDR e_ntt, GM_ADDR t_hat, GM_ADDR gammas,
-                           GM_ADDR ws_ntt, GM_ADDR seed_d, GM_ADDR prf_ws, GM_ADDR src_ws,
+                           GM_ADDR ws_ntt, GM_ADDR d, GM_ADDR prf_ws, GM_ADDR src_ws,
                            GM_ADDR x_ws, GM_ADDR len_ws, GM_ADDR shake_tiling, TilingData tiling);
 #endif
 
@@ -46,7 +47,8 @@ static void ResolveNttSizes(const TilingData *tiling, size_t *srcFileSize, size_
 namespace {
 constexpr size_t kK = 4;
 constexpr size_t kPolyN = 256;
-constexpr size_t kSeedBytes = sizeof(uint32_t);
+/** FIPS 203 Alg.13 输入 d[32]（非 SEED_D uint32） */
+constexpr size_t kDBytes = 32;
 constexpr size_t kRhoBytes = 32;
 constexpr size_t kEkBytes = 1568;
 constexpr size_t kDkBytes = 1536;
@@ -64,13 +66,13 @@ constexpr size_t kShakeTilingBytes = sizeof(ShakeGeneralTilingData);
 constexpr uint32_t kMixBlockDim = 1U;
 } // namespace
 
-/** Host 仅 I/O：读 seed_d|M4_ntt|gammas。禁止预填 ρ/Â/ŝ/ê。 */
-static bool HostLoadIoOnly(uint8_t *seedD, uint8_t *wsNtt, uint8_t *gammas, size_t matMFileSize,
+/** Host 仅 I/O：读 d[32]|M4_ntt|gammas。禁止预填 ρ/Â/ŝ/ê。 */
+static bool HostLoadIoOnly(uint8_t *dBuf, uint8_t *wsNtt, uint8_t *gammas, size_t matMFileSize,
                            size_t gammaBytes)
 {
-    size_t sR = kSeedBytes, nttR = matMFileSize, gR = gammaBytes;
-    if (!ReadFile("./input/seed_d.bin", sR, seedD, kSeedBytes) || sR != kSeedBytes) {
-        std::printf("[KG16] need input/seed_d.bin\n");
+    size_t dR = kDBytes, nttR = matMFileSize, gR = gammaBytes;
+    if (!ReadFile("./input/d.bin", dR, dBuf, kDBytes) || dR != kDBytes) {
+        std::printf("[KG16] need input/d.bin (32B Alg.13 d)\n");
         return false;
     }
     if (!ReadFile("./input/M4_ntt.bin", nttR, wsNtt, matMFileSize)) {
@@ -125,7 +127,7 @@ int32_t main(int32_t argc, char *argv[])
     uint8_t *tHat = (uint8_t *)AscendC::GmAlloc(kVecBytes);
     uint8_t *gammas = (uint8_t *)AscendC::GmAlloc(kGammaBytes);
     uint8_t *wsNtt = (uint8_t *)AscendC::GmAlloc(wsFileSize);
-    uint8_t *seedD = (uint8_t *)AscendC::GmAlloc(kSeedBytes > kMinAlloc ? kSeedBytes : kMinAlloc);
+    uint8_t *dBuf = (uint8_t *)AscendC::GmAlloc(kDBytes > kMinAlloc ? kDBytes : kMinAlloc);
     uint8_t *prfWs = (uint8_t *)AscendC::GmAlloc(kPrfBytes);
     uint8_t *srcWs = (uint8_t *)AscendC::GmAlloc(kSrcBytes);
     uint8_t *xWs = (uint8_t *)AscendC::GmAlloc(kXBytes > kMinAlloc ? kXBytes : kMinAlloc);
@@ -133,7 +135,7 @@ int32_t main(int32_t argc, char *argv[])
     uint8_t *shakeTil =
         (uint8_t *)AscendC::GmAlloc(kShakeTilingBytes > kMinAlloc ? kShakeTilingBytes : kMinAlloc);
 
-    if (!HostLoadIoOnly(seedD, wsNtt, gammas, matMFileSize, kGammaBytes)) {
+    if (!HostLoadIoOnly(dBuf, wsNtt, gammas, matMFileSize, kGammaBytes)) {
         return 11;
     }
     std::memset(ek, 0, kEkBytes);
@@ -150,7 +152,7 @@ int32_t main(int32_t argc, char *argv[])
     std::printf("[KG16] CPU fused kg_fused_1 begin (expect 1 launch; full-device KeyGen)\n");
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
     ICPU_RUN_KF(kg_fused_1, kMixBlockDim, ek, dk, aHat, sIn, eIn, rho, sNtt, eNtt, tHat, gammas,
-                wsNtt, seedD, prfWs, srcWs, xWs, lenWs, shakeTil, *tiling);
+                wsNtt, dBuf, prfWs, srcWs, xWs, lenWs, shakeTil, *tiling);
     ++g_hostLaunchCount;
 
     ok = WriteFile("./output/ek_pke.bin", ek, kEkBytes);
@@ -174,7 +176,7 @@ int32_t main(int32_t argc, char *argv[])
     AscendC::GmFree((void *)tHat);
     AscendC::GmFree((void *)gammas);
     AscendC::GmFree((void *)wsNtt);
-    AscendC::GmFree((void *)seedD);
+    AscendC::GmFree((void *)dBuf);
     AscendC::GmFree((void *)prfWs);
     AscendC::GmFree((void *)srcWs);
     AscendC::GmFree((void *)xWs);
@@ -199,15 +201,15 @@ int32_t main(int32_t argc, char *argv[])
         return 7;
     }
 
-    uint8_t *ekHost, *dkHost, *wsNttHost, *gammaHost, *seedHost, *shakeHost;
+    uint8_t *ekHost, *dkHost, *wsNttHost, *gammaHost, *dHost, *shakeHost;
     uint8_t *ekDev, *dkDev, *aHatDev, *sInDev, *eInDev, *rhoDev, *sNttDev, *eNttDev, *tHatDev;
-    uint8_t *gammaDev, *wsNttDev, *seedDev, *prfDev, *srcDev, *xDev, *lenDev, *shakeDev;
+    uint8_t *gammaDev, *wsNttDev, *dDev, *prfDev, *srcDev, *xDev, *lenDev, *shakeDev;
 
     CHECK_ACL(aclrtMallocHost((void **)(&ekHost), kEkBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&dkHost), kDkBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&wsNttHost), wsFileSize));
     CHECK_ACL(aclrtMallocHost((void **)(&gammaHost), kGammaBytes));
-    CHECK_ACL(aclrtMallocHost((void **)(&seedHost), kSeedBytes));
+    CHECK_ACL(aclrtMallocHost((void **)(&dHost), kDBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&shakeHost), kShakeTilingBytes));
 
     CHECK_ACL(aclrtMalloc((void **)&ekDev, kEkBytes, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -221,19 +223,19 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMalloc((void **)&tHatDev, kVecBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&gammaDev, kGammaBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&wsNttDev, wsFileSize, ACL_MEM_MALLOC_HUGE_FIRST));
-    CHECK_ACL(aclrtMalloc((void **)&seedDev, kSeedBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&dDev, kDBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&prfDev, kPrfBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&srcDev, kSrcBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&xDev, kXBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&lenDev, kLenBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&shakeDev, kShakeTilingBytes, ACL_MEM_MALLOC_HUGE_FIRST));
 
-    if (!HostLoadIoOnly(seedHost, wsNttHost, gammaHost, matMFileSize, kGammaBytes)) {
+    if (!HostLoadIoOnly(dHost, wsNttHost, gammaHost, matMFileSize, kGammaBytes)) {
         return 11;
     }
     std::memcpy(shakeHost, &shakeTiling, kShakeTilingBytes);
 
-    CHECK_ACL(aclrtMemcpy(seedDev, kSeedBytes, seedHost, kSeedBytes, ACL_MEMCPY_HOST_TO_DEVICE));
+    CHECK_ACL(aclrtMemcpy(dDev, kDBytes, dHost, kDBytes, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(gammaDev, kGammaBytes, gammaHost, kGammaBytes, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsNttDev, wsFileSize, wsNttHost, wsFileSize, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(shakeDev, kShakeTilingBytes, shakeHost, kShakeTilingBytes,
@@ -251,7 +253,7 @@ int32_t main(int32_t argc, char *argv[])
     std::printf("[KG16] SIM fused kg_fused_1 begin (expect 1 launch; full-device KeyGen)\n");
     ACLRT_LAUNCH_KERNEL(kg_fused_1)
     (kMixBlockDim, stream, ekDev, dkDev, aHatDev, sInDev, eInDev, rhoDev, sNttDev, eNttDev, tHatDev,
-     gammaDev, wsNttDev, seedDev, prfDev, srcDev, xDev, lenDev, shakeDev, tiling);
+     gammaDev, wsNttDev, dDev, prfDev, srcDev, xDev, lenDev, shakeDev, tiling);
     ++g_hostLaunchCount;
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(ekHost, kEkBytes, ekDev, kEkBytes, ACL_MEMCPY_DEVICE_TO_HOST));
@@ -277,7 +279,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtFree(tHatDev));
     CHECK_ACL(aclrtFree(gammaDev));
     CHECK_ACL(aclrtFree(wsNttDev));
-    CHECK_ACL(aclrtFree(seedDev));
+    CHECK_ACL(aclrtFree(dDev));
     CHECK_ACL(aclrtFree(prfDev));
     CHECK_ACL(aclrtFree(srcDev));
     CHECK_ACL(aclrtFree(xDev));
@@ -287,7 +289,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtFreeHost(dkHost));
     CHECK_ACL(aclrtFreeHost(wsNttHost));
     CHECK_ACL(aclrtFreeHost(gammaHost));
-    CHECK_ACL(aclrtFreeHost(seedHost));
+    CHECK_ACL(aclrtFreeHost(dHost));
     CHECK_ACL(aclrtFreeHost(shakeHost));
     CHECK_ACL(aclrtFreeHost(tiling));
     CHECK_ACL(aclrtDestroyStream(stream));

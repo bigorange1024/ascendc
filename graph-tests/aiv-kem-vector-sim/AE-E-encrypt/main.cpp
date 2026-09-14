@@ -1,7 +1,8 @@
 /**
  * @file main.cpp
- * @brief AE-E host：读 ek|m|coins + NTT 表 → aiv_encrypt 单 launch → output/c.bin。
+ * @brief AE-E host：读 ek_pke|m|r + NTT 表 → aiv_encrypt 单 launch → output/c.bin。
  *
+ * FIPS 203 Alg.14：随机性文件名为 r（禁生产路径 coins.bin）。
  * workspace（y/e1/e2/ahat/that/yhat）仅 GmAlloc，由设备写入；禁 ReadFile 喂采样中间态。
  * CPU：ICPU_RUN_KF + AIV_MODE；SIM：ACLRT_LAUNCH_KERNEL。禁 -r npu。
  */
@@ -16,7 +17,7 @@
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif
-extern "C" void aiv_encrypt(GM_ADDR ekGm, GM_ADDR coinsGm, GM_ADDR mGm, GM_ADDR rootsGm,
+extern "C" void aiv_encrypt(GM_ADDR ekGm, GM_ADDR rGm, GM_ADDR mGm, GM_ADDR rootsGm,
                             GM_ADDR mapGm, GM_ADDR invRootsGm, GM_ADDR invMapGm, GM_ADDR gammaGm,
                             GM_ADDR yGm, GM_ADDR e1Gm, GM_ADDR e2Gm, GM_ADDR aHatGm,
                             GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cGm);
@@ -33,7 +34,7 @@ constexpr size_t AHAT_BYTES = K * K * POLY;
 constexpr size_t THAT_BYTES = K * POLY;
 constexpr size_t M_BYTES = 32;
 constexpr size_t EK_BYTES = 1568;
-constexpr size_t COINS_BYTES = 32;
+constexpr size_t R_BYTES = 32;  // FIPS 203 Alg.14 随机性 r
 constexpr size_t ROOT_BYTES = 1024 * sizeof(int32_t);
 constexpr size_t MAP_BYTES = 1792 * sizeof(uint32_t);
 constexpr size_t GAMMA_BYTES = 128 * sizeof(int32_t);
@@ -56,7 +57,7 @@ int32_t main(int32_t argc, char *argv[])
         return p;
     };
     uint8_t *ek = alloc(EK_BYTES);
-    uint8_t *coins = alloc(COINS_BYTES);
+    uint8_t *r = alloc(R_BYTES);
     uint8_t *m = alloc(M_BYTES);
     uint8_t *roots = alloc(ROOT_BYTES);
     uint8_t *map = alloc(MAP_BYTES);
@@ -74,7 +75,7 @@ int32_t main(int32_t argc, char *argv[])
 
     size_t rs = 0;
     if (!ReadFile("./input/ek_pke.bin", rs, ek, EK_BYTES) || rs != EK_BYTES) return 1;
-    if (!ReadFile("./input/coins.bin", rs, coins, COINS_BYTES) || rs != COINS_BYTES) return 2;
+    if (!ReadFile("./input/r.bin", rs, r, R_BYTES) || rs != R_BYTES) return 2;
     if (!ReadFile("./input/m.bin", rs, m, M_BYTES) || rs != M_BYTES) return 3;
     if (!ReadFile("./input/roots.bin", rs, roots, ROOT_BYTES) || rs != ROOT_BYTES) return 4;
     if (!ReadFile("./input/indices.bin", rs, map, MAP_BYTES) || rs != MAP_BYTES) return 5;
@@ -82,12 +83,12 @@ int32_t main(int32_t argc, char *argv[])
     if (!ReadFile("./input/inv_indices.bin", rs, invMap, MAP_BYTES) || rs != MAP_BYTES) return 7;
     if (!ReadFile("./input/gammas.bin", rs, gamma, GAMMA_BYTES) || rs != GAMMA_BYTES) return 8;
 
-    ICPU_RUN_KF(aiv_encrypt, blockDim, ek, coins, m, roots, map, invRoots, invMap, gamma, y, e1,
-                e2, ahat, that, yhat, c);
+    ICPU_RUN_KF(aiv_encrypt, blockDim, ek, r, m, roots, map, invRoots, invMap, gamma, y, e1, e2,
+                ahat, that, yhat, c);
 
     if (!WriteFile("./output/c.bin", c, C_BYTES)) return 9;
     AscendC::GmFree((void *)ek);
-    AscendC::GmFree((void *)coins);
+    AscendC::GmFree((void *)r);
     AscendC::GmFree((void *)m);
     AscendC::GmFree((void *)roots);
     AscendC::GmFree((void *)map);
@@ -117,16 +118,16 @@ int32_t main(int32_t argc, char *argv[])
         CHECK_ACL(aclrtMemset(*p, n, 0, n));
     };
 
-    uint8_t *hek = nullptr, *hcoins = nullptr, *hm = nullptr;
+    uint8_t *hek = nullptr, *hr = nullptr, *hm = nullptr;
     uint8_t *hroots = nullptr, *hmap = nullptr, *hinvR = nullptr, *hinvM = nullptr;
     uint8_t *hgamma = nullptr, *hc = nullptr;
-    uint8_t *dek = nullptr, *dcoins = nullptr, *dm = nullptr;
+    uint8_t *dek = nullptr, *dr = nullptr, *dm = nullptr;
     uint8_t *droots = nullptr, *dmap = nullptr, *dinvR = nullptr, *dinvM = nullptr;
     uint8_t *dgamma = nullptr, *dy = nullptr, *de1 = nullptr, *de2 = nullptr;
     uint8_t *dahat = nullptr, *dthat = nullptr, *dyhat = nullptr, *dc = nullptr;
 
     hostAlloc(EK_BYTES, &hek);
-    hostAlloc(COINS_BYTES, &hcoins);
+    hostAlloc(R_BYTES, &hr);
     hostAlloc(M_BYTES, &hm);
     hostAlloc(ROOT_BYTES, &hroots);
     hostAlloc(MAP_BYTES, &hmap);
@@ -136,7 +137,7 @@ int32_t main(int32_t argc, char *argv[])
     hostAlloc(C_BYTES, &hc);
 
     devAlloc(EK_BYTES, &dek);
-    devAlloc(COINS_BYTES, &dcoins);
+    devAlloc(R_BYTES, &dr);
     devAlloc(M_BYTES, &dm);
     devAlloc(ROOT_BYTES, &droots);
     devAlloc(MAP_BYTES, &dmap);
@@ -154,7 +155,7 @@ int32_t main(int32_t argc, char *argv[])
 
     size_t rs = 0;
     if (!ReadFile("./input/ek_pke.bin", rs, hek, EK_BYTES) || rs != EK_BYTES) return 1;
-    if (!ReadFile("./input/coins.bin", rs, hcoins, COINS_BYTES) || rs != COINS_BYTES) return 2;
+    if (!ReadFile("./input/r.bin", rs, hr, R_BYTES) || rs != R_BYTES) return 2;
     if (!ReadFile("./input/m.bin", rs, hm, M_BYTES) || rs != M_BYTES) return 3;
     if (!ReadFile("./input/roots.bin", rs, hroots, ROOT_BYTES) || rs != ROOT_BYTES) return 4;
     if (!ReadFile("./input/indices.bin", rs, hmap, MAP_BYTES) || rs != MAP_BYTES) return 5;
@@ -163,7 +164,7 @@ int32_t main(int32_t argc, char *argv[])
     if (!ReadFile("./input/gammas.bin", rs, hgamma, GAMMA_BYTES) || rs != GAMMA_BYTES) return 8;
 
     CHECK_ACL(aclrtMemcpy(dek, EK_BYTES, hek, EK_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
-    CHECK_ACL(aclrtMemcpy(dcoins, COINS_BYTES, hcoins, COINS_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
+    CHECK_ACL(aclrtMemcpy(dr, R_BYTES, hr, R_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(dm, M_BYTES, hm, M_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(droots, ROOT_BYTES, hroots, ROOT_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(dmap, MAP_BYTES, hmap, MAP_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
@@ -172,15 +173,15 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemcpy(dgamma, GAMMA_BYTES, hgamma, GAMMA_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
 
     ACLRT_LAUNCH_KERNEL(aiv_encrypt)
-    (blockDim, stream, dek, dcoins, dm, droots, dmap, dinvR, dinvM, dgamma, dy, de1, de2, dahat,
-     dthat, dyhat, dc);
+    (blockDim, stream, dek, dr, dm, droots, dmap, dinvR, dinvM, dgamma, dy, de1, de2, dahat, dthat,
+     dyhat, dc);
     CHECK_ACL(aclrtSynchronizeStream(stream));
 
     CHECK_ACL(aclrtMemcpy(hc, C_BYTES, dc, C_BYTES, ACL_MEMCPY_DEVICE_TO_HOST));
     if (!WriteFile("./output/c.bin", hc, C_BYTES)) return 9;
 
     CHECK_ACL(aclrtFree(dek));
-    CHECK_ACL(aclrtFree(dcoins));
+    CHECK_ACL(aclrtFree(dr));
     CHECK_ACL(aclrtFree(dm));
     CHECK_ACL(aclrtFree(droots));
     CHECK_ACL(aclrtFree(dmap));
@@ -195,7 +196,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtFree(dyhat));
     CHECK_ACL(aclrtFree(dc));
     CHECK_ACL(aclrtFreeHost(hek));
-    CHECK_ACL(aclrtFreeHost(hcoins));
+    CHECK_ACL(aclrtFreeHost(hr));
     CHECK_ACL(aclrtFreeHost(hm));
     CHECK_ACL(aclrtFreeHost(hroots));
     CHECK_ACL(aclrtFreeHost(hmap));

@@ -2,7 +2,7 @@
  * @file decaps_g_decode_phase.hpp
  * @brief DP07 · 设备侧 Decaps 中段：G(m'‖h)→(K'‖r') + ByteDecode₁₂(ek)→t̂；ρ←ek 尾。
  *
- * Alg.21：h/z 取自 dk_kem 切片（禁 Host 中途喂 G 产物）；仅 AIV0 / subBlock0。
+ * Alg.18：h/z 取自 dk_kem 切片（禁 Host 中途喂 G 产物）；仅 AIV0 / subBlock0。
  * 风格对齐 EP07 enc_fo_init（设备 SHA3 + UB+DataCopy），语义改为 Decaps（h 预存、不重算 H）。
  */
 #pragma once
