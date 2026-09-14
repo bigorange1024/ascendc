@@ -1,3 +1,5 @@
+> **已归档（2026-09-14）**：迁自 `aiv-kem-vector-sim/aiv_ntt/`；活跃算子已 vendor 表，不再依赖本目录编译。
+
 # aiv_ntt — 单 AIV NTT 积木
 
 > 来源：`thirdparty/ntt`（纯 AIV · Gather 蝶形 · 支持 ML-KEM）  

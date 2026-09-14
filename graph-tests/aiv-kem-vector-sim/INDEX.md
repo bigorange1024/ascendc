@@ -33,4 +33,4 @@
 
 ## Nested foundation
 
-- [`aiv_ntt/`](aiv_ntt/) — AIV NTT/INTT vector-sim foundation (host+NPU)
+- AIV NTT 积木 **AV01** 已迁 [`../history/aiv_ntt/`](../history/aiv_ntt/INDEX.md)（表已 vendor 进各 FIXED 算子的 `generated/`；不再作编译依赖）。

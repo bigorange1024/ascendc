@@ -1,7 +1,7 @@
 # graph-tests/history — 历史资料架
 
 > **用途**：装**既不是冻结/错误实现**、**后续大概率也不会再当活跃入口**的材料（旧绿基线、已收口战役 ops、对照积木）。  
-> **最后刷新**：2026-09-14（第一批整目录迁入）
+> **最后刷新**：2026-09-14（第一批 + 第二批 enc 积木 / AV01）
 
 ## 与 `frozen/` 的硬差
 
@@ -29,12 +29,19 @@
 | [`enc-encaps-cann-ntt-sim/`](enc-encaps-cann-ntt-sim/INDEX.md) | cann-ntt SIM 积木强完成战役 | 非 1-launch 交付本体 | EN16/EP07 + `aiv-kem-vector-sim` |
 | [`launch-reduce-ops/`](launch-reduce-ops/INDEX.md) | 降 launch 全套计划 | 计划已收口 | Ops12 FIXED 十二算子 |
 
+## 第二批（2026-09-14 · 方案 A）
+
+| 路径 | 原角色 | 迁入原因 | 继任 |
+|------|--------|----------|------|
+| [`enc_cann_ntt-bricks/`](enc_cann_ntt-bricks/INDEX.md) | EN01–EN15 / EP01–EP06 中间积木 | 只保留 EN16/EP07 活跃交付 | [`../enc_cann_ntt/`](../enc_cann_ntt/INDEX.md) |
+| [`aiv_ntt/`](aiv_ntt/INDEX.md)（含 AV01） | 单 AIV NTT 积木基线 | 表已 vendor 进六算子；AV01 不再作活跃入口 | [`../aiv-kem-vector-sim/`](../aiv-kem-vector-sim/INDEX.md) |
+
 ## 暂不迁（已知）
 
 | 项 | 原因 |
 |----|------|
 | [`../toys/`](../toys/INDEX.md) | 用户指定先不动 |
-| `enc_cann_ntt` 内 EN01–EN15 / EP01–EP06 | FIXED 积木迁法待定（先标后迁 vs 外科手术） |
+| [`../enc_cann_ntt/encrypt-encaps-1launch-sim/`](../enc_cann_ntt/encrypt-encaps-1launch-sim/) | 用户指定保留在活跃 enc 树 |
 | 十二 FIXED 算子 / 契约 / Ops12 | **禁止**入 history |
 
 ## 迁入约定

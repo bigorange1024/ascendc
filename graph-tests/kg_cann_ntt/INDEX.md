@@ -9,3 +9,7 @@
 | KK07 | Alg.16 KeyGen_internal | [`KK07-kem-keygen-1launch/`](KK07-kem-keygen-1launch/) | `d‖z[64]` → `ek_kem\|dk_kem`；launch=1；SIM≡liboqs | **FIXED** cpu+SIM；tick=1207411 · wall≈230s — [`STATUS`](KK07-kem-keygen-1launch/STATUS.md) |
 
 过夜战役总纲：[`../CAMPAIGN-kg-dec-1launch-overnight.md`](../CAMPAIGN-kg-dec-1launch-overnight.md) · 板：`/opt/cursor/artifacts/kg-dec-1launch-overnight/BOARD.md`
+
+## Vendor
+
+- [`vendor/f203/`](vendor/f203/README.md) — F203 prep 头（ALG7/Â/se/CBD），供 KG16/KK07 本地编译，不依赖仓库根 `ascendc-tests/`。

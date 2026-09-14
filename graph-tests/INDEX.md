@@ -45,11 +45,10 @@
 | [`kg_cann_ntt/`](kg_cann_ntt/INDEX.md) · [`dec_cann_ntt/`](dec_cann_ntt/INDEX.md) | **FIXED** | KeyGen/Decrypt/Decaps cann-ntt 1-launch |
 | [`aiv-kem-vector-sim/AK-*`](aiv-kem-vector-sim/INDEX.md) · [`AD-*`](aiv-kem-vector-sim/INDEX.md) | **FIXED** | AIV NTT KeyGen/Decrypt/Decaps 1-launch |
 | [`OPS12-RUNBOOK.md`](OPS12-RUNBOOK.md) · [`IO-CONTRACT-alg13-18.md`](IO-CONTRACT-alg13-18.md) | **FIXED**（契约） | 12 算子 I/O + 编一次跑 N / NPU 口径 |
-| [`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) | **FIXED**（文档） | cann-ntt 1-launch 战役 PLAN/KB |
-| [`aiv_ntt/`](aiv-kem-vector-sim/aiv_ntt/INDEX.md) | **FIXED**（积木） | 单 AIV ML-KEM NTT（AV01；AE 线地基） |
-| [`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) 内 EN01–EN15 / EP01–EP06 等 | **REFERENCE_BASELINE** | cann-ntt 积木与 2-launch 对照；非当前 Encrypt/Encaps 终点（**迁 history 方式待定**） |
+| [`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) | **FIXED**（文档） | cann-ntt 1-launch 战役 PLAN/KB（保留在 enc 活跃树） |
+| [`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) | **FIXED** | 仅 EN16/EP07 + 上述战役文档；中间积木已入 history |
 | [`toys/`](toys/INDEX.md) | **REFERENCE_BASELINE** | 握手玩具 + 编解码积木（原 `bricks/` 已并入；**暂不迁**） |
-| [`history/`](history/INDEX.md) | **HISTORY** | 闲置历史资料架（非否决）。**已入**：`kg_related` · `dec_related` · `*-rebuild-ops` · `launch-reduce-ops` · `encrypt-encaps-low-launch` · `enc-encaps-cann-ntt-sim` · `decrypt-scalar-opt` · `decrypt-softsync-toy` |
+| [`history/`](history/INDEX.md) | **HISTORY** | 闲置历史资料架。**已入**：第一批 related/ops + **第二批** `enc_cann_ntt-bricks` · `aiv_ntt/AV01` |
 | [`frozen/`](frozen/INDEX.md) | **FROZEN** | 否决路线/错误实现（含原 `enc_related`、EN13、GT 探针、hang toys） |
 
 ## 禁令

@@ -53,7 +53,7 @@
 |------|------|
 | `library/shared/keccak_f1600_kernel/fips203_device_sha3.hpp` | SHA3/SHAKE256；本线补 **Shake128OneShot** |
 | `library/shared/f203_byte_codec/byte_decode12_vec.hpp` | ByteDecode₁₂ |
-| `graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-*` | 正向 NTT 积木基线（Gather 蝶形；SIM≈7871） |
+| `graph-tests/history/aiv_ntt/AV01-*` | 正向 NTT 积木基线（已归档；表已 vendor 进 FIXED 算子） |
 
 ## 4. 文档 / 图谱 / 纪要
 
