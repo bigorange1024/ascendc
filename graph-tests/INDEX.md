@@ -2,7 +2,7 @@
 
 > **用途**：一刀一目录的积木拼装 / 同步探针；**不是** `examples/` 交付树。  
 > **规范名**：仅用本目录 **`graph-tests/`**（连字符）。旧根 `graph_tests/` 已删。  
-> **最后标注**：2026-09-15（Ops12 收口；history 一～三批已迁；`toys` 暂留）  
+> **最后标注**：2026-09-15（Ops12 收口；history 一～三批已迁；`toys` 刻意保留）  
 > **收尾准备**：[`ML-KEM-CLOSEOUT.md`](ML-KEM-CLOSEOUT.md)（12 算子门禁已齐 → 文档入口 / history 归档 / examples 晋级决策）
 
 ## 角色分层（必读）
@@ -47,7 +47,7 @@
 | [`OPS12-RUNBOOK.md`](OPS12-RUNBOOK.md) · [`IO-CONTRACT-alg13-18.md`](IO-CONTRACT-alg13-18.md) | **FIXED**（契约） | 12 算子 I/O + 编一次跑 N / NPU 口径 |
 | [`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) | **FIXED**（文档） | cann-ntt 1-launch 战役 PLAN/KB（保留在 enc 活跃树） |
 | [`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) | **FIXED** | 仅 EN16/EP07 + 上述战役文档；中间积木已入 history |
-| [`toys/`](toys/INDEX.md) | **REFERENCE_BASELINE** | 握手玩具 + 编解码积木（原 `bricks/` 已并入；**暂不迁**） |
+| [`toys/`](toys/INDEX.md) | **能力探针** | 测基本能力（握手 / 编解码等）；**非交付、不进 history** |
 | [`history/`](history/INDEX.md) | **HISTORY** | 闲置历史资料架。**已入**：一～二批实现/积木 + **第三批** `campaigns/`；文档旧图谱见 `docs/history/` |
 | [`frozen/`](frozen/INDEX.md) | **FROZEN** | 否决路线/错误实现（含原 `enc_related`、EN13、GT 探针、hang toys） |
 

@@ -43,11 +43,11 @@
 | [`campaigns/`](campaigns/INDEX.md) | 过夜战役书、aiv PLAN/QUEUE/tasks |
 | （文档侧）[`../../docs/history/`](../../docs/history/INDEX.md) | 旧 rg 图谱 + cannbot/hang 笔记 |
 
-## 暂不迁（已知）
+## 明确不迁（非 history 候选）
 
 | 项 | 原因 |
 |----|------|
-| [`../toys/`](../toys/INDEX.md) | 用户指定先不动 |
+| [`../toys/`](../toys/INDEX.md) | **刻意保留**：测基本能力（握手/编解码等）；不是交付、也不归档 |
 | [`../enc_cann_ntt/encrypt-encaps-1launch-sim/`](../enc_cann_ntt/encrypt-encaps-1launch-sim/) | 用户指定保留在活跃 enc 树 |
 | 十二 FIXED 算子 / 契约 / Ops12 | **禁止**入 history |
 

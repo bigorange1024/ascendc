@@ -84,7 +84,7 @@
 
 ### 可选下一刀（需授权）
 
-1. ~~旧 `kg_related`/`dec_related` → `history/`~~ **第一批完成**；~~`enc_cann_ntt` 积木 / AV01~~ **第二批完成**；~~旧图谱/战役叙事~~ **第三批完成**；`toys` 仍暂缓。  
+1. ~~旧 `kg_related`/`dec_related` → `history/`~~ **第一批完成**；~~`enc_cann_ntt` 积木 / AV01~~ **第二批完成**；~~旧图谱/战役叙事~~ **第三批完成**；`toys` **刻意保留**（基本能力探针，不归档）。  
 2. 双路线 NPU×30 / lean msprof（用户开服务器后再做）。  
 3. Decaps 拒绝路径向量。  
 4. 独立 brick msprof 细拆 NTT vs SHA3。

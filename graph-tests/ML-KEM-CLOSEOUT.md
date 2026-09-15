@@ -42,7 +42,7 @@
 - [x] **第二批（方案 A）**：`enc_cann_ntt` 中间积木 → `history/enc_cann_ntt-bricks/`（保留 EN16/EP07 + `encrypt-encaps-1launch-sim/`）；`aiv_ntt/AV01` → `history/aiv_ntt/`
 - [x] KeyGen F203 头 vendor 进 `kg_cann_ntt/vendor/f203/`（自 `pass-test-f203-*` 拷贝；CMake 改指本地）
 - [x] **第三批**：旧推理图谱 → `docs/history/rg/`；cannbot/hang 笔记 → `docs/history/notes/`；旧战役 PLAN/QUEUE/CAMPAIGN → `graph-tests/history/campaigns/`
-- [ ] `toys/`（用户暂缓）
+- [x] `toys/`：**不迁**——本职就是测基本能力（非交付、非归档候选）
 - [ ] 清理无跟踪垃圾：`qa/artifacts/ops12-live-*`、临时 waiter、误改 `library/documents/*`（勿进交付 commit）
 - [ ] 确认 `thirdparty/` 推理图谱 skill 仍 gitignore，不进 PR
 
@@ -70,7 +70,7 @@
 ## 3. 建议收尾顺序（执行）
 
 1. P0 入口文档 + PR 文案  
-2. P1 history 迁移：**第一批 + 第二批（方案 A）已完成**；`toys` 仍暂缓  
+2. P1 history 迁移：**第一～三批已完成**；`toys` 刻意保留为能力探针（不归档）  
 3. 人工选 P2 A 或 B  
 4. 勾完后在 `qa/YYYY-MM/` 补一条「ML-KEM 1024 双路线开发收尾」纪要，并改 INDEX 顶栏状态为 **CLOSED**
 
