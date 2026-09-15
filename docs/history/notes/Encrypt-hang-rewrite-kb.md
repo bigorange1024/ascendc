@@ -3,9 +3,9 @@
 > **只服务核心问题**：NPU 上 Encrypt **不再 SynchronizeStream 卡死**，并最终正确。  
 > **非目标（本阶段）**：liboqs 数值对齐、性能打满、修旧核补丁叙事。  
 > **维护纪律**：短、准、无歧义；失败优先；每刀实验后更新。流水账不进本库。  
-> **配套图谱**：[`docs/rg-encrypt-hang-rewrite.yaml`](../rg-encrypt-hang-rewrite.yaml)  
-> **计划**：[`docs/plans/2026-09-06-Encrypt重写工作计划.md`](../plans/2026-09-06-Encrypt重写工作计划.md)  
-> **状态（2026-09-08）**：本库为 **hang 旧线**（ER01–05 SIM 加压暂停）。**当前主线**已切至 Host+迁入 cann-ntt：[`Encrypt-cann-ntt-kb.md`](Encrypt-cann-ntt-kb.md) · [`rg-encrypt-cann-ntt.yaml`](../rg-encrypt-cann-ntt.yaml) · [`graph-tests/enc_cann_ntt/`](../../graph-tests/enc_cann_ntt/)。本库禁令仍作继承只读。
+> **配套图谱**：[`docs/history/rg/rg-encrypt-hang-rewrite.yaml`](../rg/rg-encrypt-hang-rewrite.yaml)  
+> **计划**：[`docs/plans/2026-09-06-Encrypt重写工作计划.md`](../../plans/2026-09-06-Encrypt重写工作计划.md)  
+> **状态（2026-09-08）**：本库为 **hang 旧线**（ER01–05 SIM 加压暂停）。**当前主线**已切至 Host+迁入 cann-ntt：[`Encrypt-cann-ntt-kb.md`](../../notes/Encrypt-cann-ntt-kb.md) · [`rg-encrypt-cann-ntt.yaml`](../../rg-encrypt-cann-ntt.yaml) · [`graph-tests/enc_cann_ntt/`](../../../graph-tests/enc_cann_ntt/)。本库禁令仍作继承只读。
 
 ---
 

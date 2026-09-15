@@ -32,8 +32,8 @@
 
 | 路径 | 职责 |
 |------|------|
-| `docs/notes/Decrypt-cannbot-rebuild-capability-inventory.md` | 积木与缺口 |
-| `docs/notes/Decrypt-cannbot-rebuild-work-mode.md` | 本文件（角色/分流） |
+| `docs/history/notes/Decrypt-cannbot-rebuild-capability-inventory.md` | 积木与缺口 |
+| `docs/history/notes/Decrypt-cannbot-rebuild-work-mode.md` | 本文件（角色/分流） |
 | `docs/notes/ascendc-engineering-kb.md` | **全工程唯一**短知识库 |
 | `docs/rg-ascendc-engineering.yaml` | **全工程唯一**机读 DAG（节点 `decrypt/*`） |
 | `graph-tests/history/decrypt-rebuild-ops/` | 任务书 / FEEDBACK / logs（**仅运营**） |

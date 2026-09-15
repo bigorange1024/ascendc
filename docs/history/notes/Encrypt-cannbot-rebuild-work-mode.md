@@ -22,8 +22,8 @@
 
 | 路径 | 职责 |
 |------|------|
-| `docs/notes/Encrypt-cannbot-rebuild-capability-inventory.md` | 积木与缺口 |
-| `docs/notes/Encrypt-cannbot-rebuild-work-mode.md` | 本文件（角色说明） |
+| `docs/history/notes/Encrypt-cannbot-rebuild-capability-inventory.md` | 积木与缺口 |
+| `docs/history/notes/Encrypt-cannbot-rebuild-work-mode.md` | 本文件（角色说明） |
 | `docs/notes/ascendc-engineering-kb.md` | **全工程唯一**短知识库 |
 | `docs/rg-ascendc-engineering.yaml` | **全工程唯一**机读 DAG（节点 `encrypt/*`） |
 | `graph-tests/history/encrypt-rebuild-ops/` | 任务书 / FEEDBACK（**仅运营**） |
@@ -77,7 +77,7 @@
 
 ## 5. 下发任务书
 
-- 预写队列：[`graph-tests/history/encrypt-rebuild-ops/QUEUE.md`](../../graph-tests/history/encrypt-rebuild-ops/QUEUE.md)  
+- 预写队列：[`graph-tests/history/encrypt-rebuild-ops/QUEUE.md`](../../../graph-tests/history/encrypt-rebuild-ops/QUEUE.md)  
 - 单刀：`tasks/<ID>/TASK.md` + 回收 `FEEDBACK.md` + `logs/`  
 - 模板：`_templates/TASK.md` · `_templates/FEEDBACK.md`
 

@@ -8,4 +8,4 @@
 | DN16 | Alg.15 PKE.Decrypt | [`DN16-decrypt-1launch/`](DN16-decrypt-1launch/) | **FIXED** cpu+SIM；`m≡liboqs` max=0；launch=1；tick=624698 · wall≈95s — [`STATUS`](DN16-decrypt-1launch/STATUS.md) |
 | DP07 | Alg.18 Decaps_internal | [`DP07-decaps-1launch/`](DP07-decaps-1launch/) | **FIXED** cpu+SIM；`K≡liboqs` max=0；launch=1；设备 FO；tick=1746262 · wall≈417s — [`STATUS`](DP07-decaps-1launch/STATUS.md) |
 
-过夜战役总纲：[`../CAMPAIGN-kg-dec-1launch-overnight.md`](../CAMPAIGN-kg-dec-1launch-overnight.md) · 板：`/opt/cursor/artifacts/kg-dec-1launch-overnight/BOARD.md`
+过夜战役总纲：[`../history/campaigns/CAMPAIGN-kg-dec-1launch-overnight.md`](../history/campaigns/CAMPAIGN-kg-dec-1launch-overnight.md) · 板：`/opt/cursor/artifacts/kg-dec-1launch-overnight/BOARD.md`

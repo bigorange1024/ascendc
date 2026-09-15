@@ -55,7 +55,7 @@
 ## 允许参考（只读）
 
 - `graph-tests/toys/T01-mix-ntt13-handshake/`（推荐 fork 壳）  
-- KB §2 / §3 / X1–X13；`docs/rg-encrypt-hang-rewrite.yaml` 节点 `F-GATE-SEMANTICS-DIFF`  
+- KB §2 / §3 / X1–X13；`docs/history/rg/rg-encrypt-hang-rewrite.yaml` 节点 `F-GATE-SEMANTICS-DIFF`  
 - AscendC API 查阅索引（新 API 必查并写回）
 
 ## 反馈模板

@@ -6,7 +6,7 @@
 # 入库门禁：只收服务 Decrypt 卡死 debug 的断言；失败实验一等公民；
 #   禁止把「严重伤效率/性能却只保 correctness」的反模式当推荐知识沉淀；
 #   最终 NPU、迭代 SIM；不沉淀 CPU 孪生经验
-# 正交：K 错见 docs/rg-kem-decrypt-k131.yaml；Encaps 粘性见 docs/rg-kem-encrypt-hang.yaml
+# 正交：K 错见 docs/history/rg/rg-kem-decrypt-k131.yaml；Encaps 粘性见 docs/history/rg/rg-kem-encrypt-hang.yaml
 
 version: 1
 title: "ML-KEM Decrypt 卡死 · 推理图谱"
@@ -327,7 +327,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "docs/rg-kem-encrypt-hang.yaml F-omit-set4-hangs-sim；FB-TASK-004"
+    evidence: "docs/history/rg/rg-kem-encrypt-hang.yaml F-omit-set4-hangs-sim；FB-TASK-004"
 
   - id: F-encrypt-falsified-dual-cube-only
     domain: verify
@@ -338,7 +338,7 @@ nodes:
     deps: []
     status: verified
     basis: experiment
-    evidence: "docs/rg-kem-encrypt-hang.yaml J-only-dual-cube retracted；qa/2026-09-03"
+    evidence: "docs/history/rg/rg-kem-encrypt-hang.yaml J-only-dual-cube retracted；qa/2026-09-03"
 
   # ================= 假说（待 toy） =================
   - id: J-omit-set4-hangs-decrypt

@@ -7,7 +7,7 @@
 - max_retries: 1
 - silent_hang_min: 10
 - abort_on: [timeout, no_progress, scope_breach, sim_hang]
-- graph: docs/rg-kem-decrypt-hang.yaml
+- graph: docs/history/rg/rg-kem-decrypt-hang.yaml
 - related_nodes: [D-next-dirty-softsync, J-dirty-softsync-hang-vs-race, F-host-zeros-softsync, J-sim-empty-gm-spin-not-hang]
 - hypothesis_under_test: [J-dirty-softsync-hang-vs-race]
 - write_graph: no

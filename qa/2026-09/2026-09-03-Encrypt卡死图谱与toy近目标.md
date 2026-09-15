@@ -13,7 +13,7 @@
 
 ## 2. 图谱
 
-- 文件：[`docs/rg-encrypt-l18.yaml`](../../docs/rg-encrypt-l18.yaml)
+- 文件：[`docs/history/rg/rg-encrypt-l18.yaml`](../../docs/history/rg/rg-encrypt-l18.yaml)
 - 校验：`rg_validate` **OK**（约 48 节点；audit 仅 WARN）
 - domain：`goals` / `impl-tech` / `verify-test` / `perf-opt`
 - 已收入 sticky 分支证伪与失败 decision（SyncAll / SoftSync / INTT 5/7 / 拆双 Cube 当充分修复）
@@ -104,7 +104,7 @@
 
 用户订正：不得把 Decrypt 卡死挂在 Encrypt 线后面空等上机。须：
 
-- 独立图谱 [`docs/rg-decrypt-fused.yaml`](../../docs/rg-decrypt-fused.yaml)
+- 独立图谱 [`docs/history/rg/rg-decrypt-fused.yaml`](../../docs/history/rg/rg-decrypt-fused.yaml)
 - 试验场 [`graph-tests/history/decrypt-softsync-toy/`](../../graph-tests/history/decrypt-softsync-toy/INDEX.md)
 - 像 Encrypt GT 一样做 toy、刷新图谱；主控指挥、1 个 subagent 干活
 

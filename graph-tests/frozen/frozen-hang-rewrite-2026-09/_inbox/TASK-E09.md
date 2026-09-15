@@ -4,7 +4,7 @@
 - task_id: E09
 - issued_at: 2026-09-06T08:24:00Z
 - deadline_min: 40
-- graph: docs/rg-encrypt-npu-hangfree.yaml
+- graph: docs/history/rg/rg-encrypt-npu-hangfree.yaml
 - related_nodes: [D-exp-e09, F-e08-cbd-chain-sim-pass, J-sim-rewrite-blocks-ready]
 - write_graph: no
 

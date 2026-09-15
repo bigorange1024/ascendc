@@ -1,9 +1,9 @@
 # decrypt-rebuild-ops — Decrypt/Decaps 任务运营目录
 
 > **用途**：主控任务队列；与实现代码目录分离。  
-> **知识**：[`Decrypt-cannbot-rebuild-kb.md`](../../../docs/notes/Decrypt-cannbot-rebuild-kb.md) · [Decrypt 反卡死总结](../../../docs/notes/MIX-Decrypt-Decaps-反卡死拓扑技术总结.md) · DAG [`rg-decrypt-cannbot-rebuild.yaml`](../../../docs/rg-decrypt-cannbot-rebuild.yaml)  
-> **积木**：[`Decrypt-cannbot-rebuild-capability-inventory.md`](../../../docs/notes/Decrypt-cannbot-rebuild-capability-inventory.md)  
-> **工作模式**：[`Decrypt-cannbot-rebuild-work-mode.md`](../../../docs/notes/Decrypt-cannbot-rebuild-work-mode.md) · [`COMMON.md`](COMMON.md) · [`RHYTHM.md`](RHYTHM.md)  
+> **知识**：[`Decrypt-cannbot-rebuild-kb.md`](../../../docs/history/notes/Decrypt-cannbot-rebuild-kb.md) · [Decrypt 反卡死总结](../../../docs/notes/MIX-Decrypt-Decaps-反卡死拓扑技术总结.md) · DAG [`rg-decrypt-cannbot-rebuild.yaml`](../../../docs/history/rg/rg-decrypt-cannbot-rebuild.yaml)  
+> **积木**：[`Decrypt-cannbot-rebuild-capability-inventory.md`](../../../docs/history/notes/Decrypt-cannbot-rebuild-capability-inventory.md)  
+> **工作模式**：[`Decrypt-cannbot-rebuild-work-mode.md`](../../../docs/history/notes/Decrypt-cannbot-rebuild-work-mode.md) · [`COMMON.md`](COMMON.md) · [`RHYTHM.md`](RHYTHM.md)  
 > **前序**：Encrypt 战役已收口 → [`../encrypt-rebuild-ops/`](../history/encrypt-rebuild-ops/INDEX.md)（只读继承）
 
 ## 布局

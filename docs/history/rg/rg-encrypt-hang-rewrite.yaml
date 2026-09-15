@@ -326,8 +326,8 @@ nodes:
   kind: fact
   provenance: doc
   basis: stated
-  statement: 专属知识库 docs/notes/Encrypt-hang-rewrite-kb.md 已初建
-  evidence: docs/notes/Encrypt-hang-rewrite-kb.md
+  statement: 专属知识库 docs/history/notes/Encrypt-hang-rewrite-kb.md 已初建
+  evidence: docs/history/notes/Encrypt-hang-rewrite-kb.md
   deps:
   - D-STEP1-KB-GRAPH
   status: verified
@@ -337,7 +337,7 @@ nodes:
   provenance: doc
   basis: stated
   statement: 本 DAG 已初建，供后续每刀实验回写
-  evidence: docs/rg-encrypt-hang-rewrite.yaml
+  evidence: docs/history/rg/rg-encrypt-hang-rewrite.yaml
   deps:
   - D-STEP1-KB-GRAPH
   - F-KB-BOOTSTRAPPED

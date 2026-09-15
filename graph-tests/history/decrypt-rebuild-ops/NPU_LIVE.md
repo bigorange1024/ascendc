@@ -25,4 +25,4 @@
 | K03 | **FO**：合法用 K' / 拒绝用 J(z‖c) | 两路 `K` ≡ liboqs Decaps | NPU 绿；**30/30** |
 | K04 | 设备 Encaps 再设备 Decaps **往返** | `K_dec≡K_enc≡liboqs` | NPU×30 + 累计约×100 + 抽测×10 全绿 |
 
-细表：[`MATRIX.md`](MATRIX.md)。原理：[`MIX-Decrypt-Decaps-反卡死拓扑技术总结.md`](../../../docs/notes/MIX-Decrypt-Decaps-反卡死拓扑技术总结.md) §4（为何不挂 + KeyGen 对照）。KB：[`Decrypt-cannbot-rebuild-kb.md`](../../../docs/notes/Decrypt-cannbot-rebuild-kb.md) §B2.1–B2.2。
+细表：[`MATRIX.md`](MATRIX.md)。原理：[`MIX-Decrypt-Decaps-反卡死拓扑技术总结.md`](../../../docs/notes/MIX-Decrypt-Decaps-反卡死拓扑技术总结.md) §4（为何不挂 + KeyGen 对照）。KB：[`Decrypt-cannbot-rebuild-kb.md`](../../../docs/history/notes/Decrypt-cannbot-rebuild-kb.md) §B2.1–B2.2。

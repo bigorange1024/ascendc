@@ -1,7 +1,7 @@
 # KB · cann-ntt 1-launch 知识条目
 
 > 只收 **可证伪 / 可复用** 结论。流水账放各刀 `FEEDBACK.md`。  
-> 工程总 KB：[docs/notes/ascendc-engineering-kb.md](../../../docs/notes/ascendc-engineering-kb.md)（Encrypt 指针：[Encrypt-cannbot-rebuild-kb.md](../../../docs/notes/Encrypt-cannbot-rebuild-kb.md)）。  
+> 工程总 KB：[docs/notes/ascendc-engineering-kb.md](../../../docs/notes/ascendc-engineering-kb.md)（Encrypt 指针：[Encrypt-cannbot-rebuild-kb.md](../../../docs/history/notes/Encrypt-cannbot-rebuild-kb.md)）。  
 > 本战役细则 Checklist：[docs/SYNC_CHECKLIST.md](docs/SYNC_CHECKLIST.md) · 时间线：[docs/EXPERIENCE_MAP.md](docs/EXPERIENCE_MAP.md)。
 
 ## K1 — 外形事实

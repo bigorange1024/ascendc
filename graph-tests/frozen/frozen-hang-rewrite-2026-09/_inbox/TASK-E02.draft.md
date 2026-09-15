@@ -3,7 +3,7 @@
 ## 元数据（预定）
 - task_id: E02
 - deadline_min: 30
-- graph: docs/rg-encrypt-npu-hangfree.yaml
+- graph: docs/history/rg/rg-encrypt-npu-hangfree.yaml
 - related_nodes: [D-softsync-follow, D-set4-invariant, D-short-experiments]
 - write_graph: no
 

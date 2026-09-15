@@ -6,7 +6,7 @@
 > **勿**再开「改现有 encaps l18 消挂」刀；后续本 Agent 侧重验收/测试。
 
 **焦点（历史）**：Encrypt **实机无卡死且正确**；粘性挂根因 **未钉死**。  
-**配套图谱**：[`docs/rg-encrypt-npu-hangfree.yaml`](../rg-encrypt-npu-hangfree.yaml)  
+**配套图谱**：[`docs/history/rg/rg-encrypt-npu-hangfree.yaml`](../rg-encrypt-npu-hangfree.yaml)  
 **计划**：[`docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md`](../../docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md)  
 **本版**：2026-09-07 **从头刷新**——领域证据保留，**工程层以 cannbot-skills 为准**；探索期实验/写码曾要求 **图谱 + cannbot** 双开。
 
@@ -193,7 +193,7 @@
 | `thirdparty/cannbot-skills/ops/ascendc-crash-debug/` | 卡死调试 |
 | `docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/EARLY_EMPTY_TRACE.md` | 空 TRACE 收窄与 EARLY 实验 |
 | `docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md#甄别结论2026-09-13-` | 上机套件 |
-| `docs/rg-encrypt-npu-hangfree.yaml` | 推理 DAG |
+| `docs/history/rg/rg-encrypt-npu-hangfree.yaml` | 推理 DAG |
 | 冻结 skel / clean | 只读判决；出门不带码 |
 
 ---

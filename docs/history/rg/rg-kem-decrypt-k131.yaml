@@ -5,7 +5,7 @@ title: "ML-KEM Decaps K 错 · 推理图谱"
 
 review:
   last_reviewed: "2026-09-03"
-  note: "W1：补 H1–H4 / A·B·C / J(z‖c) 诊断 / 与 Encaps Hostμ 差；计划见 docs/rg-kem-decrypt-k131.yaml"
+  note: "W1：补 H1–H4 / A·B·C / J(z‖c) 诊断 / 与 Encaps Hostμ 差；计划见 docs/history/rg/rg-kem-decrypt-k131.yaml"
 
 config:
   required_fields: [domain]
@@ -264,7 +264,7 @@ changelog:
   - date: "2026-09-03"
     change: |
       W1：H1–H4、A/B/C 决策、J(z‖c) 诊断、FORCE 纪律、Decaps 仍设备 μ；
-      计划 docs/rg-kem-decrypt-k131.yaml；下一刀仍 D-next-reverify-sim（等 Encaps P0 子任务释放 SIM）。
+      计划 docs/history/rg/rg-kem-decrypt-k131.yaml；下一刀仍 D-next-reverify-sim（等 Encaps P0 子任务释放 SIM）。
   - date: "2026-09-03"
     change: |
       W0：从 qa/2026-09-03 抽取 Decaps K=131 与 Cloud SIM 曾绿、FO 拒绝假说、D/E 分位；

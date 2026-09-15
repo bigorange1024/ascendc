@@ -3,7 +3,7 @@
 
 # 推理图谱 · Decrypt fused（Alg.15）卡死排查
 # 用途：服务 debug 的可推翻知识 +「提假设 → toy 实验 → 反向审查」。
-# 与 Encrypt 图分离：docs/rg-encrypt-l18.yaml 不回答本线问题。
+# 与 Encrypt 图分离：docs/history/rg/rg-encrypt-l18.yaml 不回答本线问题。
 # 工具：thirdparty/reasoning-graph-skill/scripts/rg_{validate,audit,query,render}.py --yaml 本文件
 # 准入：只收直接服务 Decrypt SynchronizeStream 卡死 / FSM / SoftSync / GATE / TRACE 的知识。
 # 必收：失败实验与失败教训；禁止只堆「测过绿」。
@@ -160,7 +160,7 @@ nodes:
     deps: [F-INTT-FLAGS-13]
     status: verified
     basis: experiment
-    evidence: "docs/rg-encrypt-l18.yaml J-FAIL-INTT-FLAGS-57；qa/2026-09-02"
+    evidence: "docs/history/rg/rg-encrypt-l18.yaml J-FAIL-INTT-FLAGS-57；qa/2026-09-02"
 
   - id: J-FAIL-SYNCALL-ON-AIC-WAIT
     domain: fail-lessons
@@ -170,7 +170,7 @@ nodes:
     deps: [F-MIX-TYPE]
     status: verified
     basis: experiment
-    evidence: "docs/rg-encrypt-l18.yaml J-FAIL-SYNCALL-SOFTSYNC；qa/2026-09-03"
+    evidence: "docs/history/rg/rg-encrypt-l18.yaml J-FAIL-SYNCALL-SOFTSYNC；qa/2026-09-03"
 
   - id: J-FAIL-TPIPE-MARK-IN-FUSED
     domain: fail-lessons
@@ -299,7 +299,7 @@ nodes:
     provenance: doc
     basis: stated
     statement: "Decrypt SoftSync 只在 AIV0↔AIV1；AIC 不同时参与该忙等。Encrypt 失败的是 AIC Wait 路径上的 SyncAll/自造 AIC-AIV SoftSync，不是本定式"
-    evidence: "docs/rg-encrypt-l18.yaml D-FOLLOW-DECRYPT-SOFTSYNC vs J-FAIL-SYNCALL-SOFTSYNC"
+    evidence: "docs/history/rg/rg-encrypt-l18.yaml D-FOLLOW-DECRYPT-SOFTSYNC vs J-FAIL-SYNCALL-SOFTSYNC"
     deps: [F-SOFTSYNC-ARRIVE]
     status: verified
 

@@ -2,8 +2,8 @@
 
 > **用途**：主控任务队列；与实现代码目录分离。  
 > **知识**：[`ascendc-engineering-kb.md`](../../../docs/notes/ascendc-engineering-kb.md) · DAG [`rg-ascendc-engineering.yaml`](../../../docs/rg-ascendc-engineering.yaml) · viz [`rg-ascendc-engineering.viz.html`](../../../docs/rg-ascendc-engineering.viz.html)  
-> **积木**：[`KeyGen-cannbot-rebuild-capability-inventory.md`](../../../docs/notes/KeyGen-cannbot-rebuild-capability-inventory.md)  
-> **工作模式**：[`KeyGen-cannbot-rebuild-work-mode.md`](../../../docs/notes/KeyGen-cannbot-rebuild-work-mode.md) · [`COMMON.md`](COMMON.md)  
+> **积木**：[`KeyGen-cannbot-rebuild-capability-inventory.md`](../../../docs/history/notes/KeyGen-cannbot-rebuild-capability-inventory.md)  
+> **工作模式**：[`KeyGen-cannbot-rebuild-work-mode.md`](../../../docs/history/notes/KeyGen-cannbot-rebuild-work-mode.md) · [`COMMON.md`](COMMON.md)  
 > **前序**：Encrypt / Decrypt 战役已收口（只读继承反卡死）
 
 ## 布局

@@ -6,7 +6,7 @@
 - deadline_min: 35
 - max_retries: 1
 - silent_hang_min: 8
-- graph: docs/rg-encrypt-npu-hangfree.yaml
+- graph: docs/history/rg/rg-encrypt-npu-hangfree.yaml
 - related_nodes: [D-exp-e01, D-layer-handshake, D-set4-invariant, D-trace-digits, D-short-experiments, D-no-repeat-retracted, F-omit-set4-sim124, F-set4-ok-sim]
 - hypothesis_under_test: [D-exp-e01]
 - write_graph: no

@@ -29,7 +29,7 @@ examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4/
 # --- 文档（可选但建议）---
 docs/engineering/Encrypt卡死重写-实机一次测清单.md
 docs/engineering/Encrypt卡死重写-sync清单.txt
-docs/notes/Encrypt-hang-rewrite-kb.md
+docs/history/notes/Encrypt-hang-rewrite-kb.md
 
 # --- 一键打包示例（开发机）---
 # tar -czf hang-rewrite-npu-pack.tgz \
@@ -44,4 +44,4 @@ docs/notes/Encrypt-hang-rewrite-kb.md
 #   examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4 \
 #   docs/engineering/Encrypt卡死重写-实机一次测清单.md \
 #   docs/engineering/Encrypt卡死重写-sync清单.txt \
-#   docs/notes/Encrypt-hang-rewrite-kb.md
+#   docs/history/notes/Encrypt-hang-rewrite-kb.md

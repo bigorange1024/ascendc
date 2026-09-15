@@ -68,7 +68,7 @@ Sync 不回时设备卡点；可证伪改法（如 tail 外置 launch）**未做
 | `docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/`（本包；evidence 可只留 INDEX 点名的关键 FEEDBACK） |
 | `docs/notes/Encrypt-实机无卡死-知识库.md` + `docs/notes/INDEX.md` |
 | `docs/research/INDEX.md` |
-| `docs/rg-encrypt-npu-hangfree.yaml` |
+| `docs/history/rg/rg-encrypt-npu-hangfree.yaml` |
 | `docs/engineering/CANNLab接入与远程驱动.md`（文档即可） |
 | `qa/2026-09/2026-09-08-防断连与NPU-AB投递__br-kem-2launch-sticky-1534.md` |
 | `qa/2026-09/2026-09-09-粘性挂探索收官与转向新写__br-kem-2launch-sticky-1534.md` |

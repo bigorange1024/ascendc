@@ -7,7 +7,7 @@
 - max_retries: 1
 - silent_hang_min: 10
 - abort_on: [timeout, no_progress, scope_breach, sim_hang]
-- graph: docs/rg-kem-encrypt-hang.yaml
+- graph: docs/history/rg/rg-kem-encrypt-hang.yaml
 - related_nodes: [J-real-aiv0-before-mu-mark, J-empty-trace-aic-wait4, D-next-host-fold-mu, F-omit-set4-hangs-sim, Q-root-cause]
 - hypothesis_under_test: [J-real-aiv0-before-mu-mark, D-next-host-fold-mu]
 - write_graph: no

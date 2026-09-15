@@ -85,8 +85,8 @@
 
 ## 4. 推理图谱用法（强制）
 
-本战役图：[`docs/rg-enc-encaps-cann-ntt-sim.yaml`](../../../docs/rg-enc-encaps-cann-ntt-sim.yaml)  
-校验：`python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/rg-enc-encaps-cann-ntt-sim.yaml`  
+本战役图：[`docs/history/rg/rg-enc-encaps-cann-ntt-sim.yaml`](../../../docs/history/rg/rg-enc-encaps-cann-ntt-sim.yaml)  
+校验：`python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/history/rg/rg-enc-encaps-cann-ntt-sim.yaml`  
 渲染：`rg_render.py --yaml … --out /opt/cursor/artifacts/rg-enc-encaps-cann-ntt-sim.html`
 
 | 动作 | 图谱 |

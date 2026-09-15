@@ -14,7 +14,7 @@
 | D-softsync-follow-decrypt | n/a | 未引入自造 SoftSync |
 | D-reject-correctness-antipattern | **support** | 固定 2 launch（prep+skipNtt），非滥增 |
 | D-verify-sim-for-npu | **support** | 本线仅 SIM；未沉淀 CPU |
-| docs/rg-kem-encrypt-hang.yaml | n/a | **未改** yaml（write_graph=no） |
+| docs/history/rg/rg-kem-encrypt-hang.yaml | n/a | **未改** yaml（write_graph=no） |
 
 ## 实际改动
 - files:

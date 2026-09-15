@@ -194,7 +194,7 @@ Launch2 内（示意）:
 | liboqs CROSS | `…/RB-T23-encaps-liboqs-cross/` |
 | 往返 + ×30 压测 | `…/RB-T24-encaps-decaps-roundtrip/`；远程 log `encrypt-rebuild-hang-stress.log` |
 | 运营约束 | `graph-tests/history/encrypt-rebuild-ops/COMMON.md` |
-| KB | `docs/notes/Encrypt-cannbot-rebuild-kb.md` |
+| KB | `docs/history/notes/Encrypt-cannbot-rebuild-kb.md` |
 
 ### 6.2 stable / pass-fix（对照 · 禁抄）
 

@@ -69,7 +69,7 @@
 
 ## ★ 过夜战役 · KeyGen / Decrypt / Decaps 双路线 1-launch（2026-09-13）
 
-战役书：[`CAMPAIGN-kg-dec-1launch-overnight.md`](graph-tests/CAMPAIGN-kg-dec-1launch-overnight.md)  
+战役书：[`CAMPAIGN-kg-dec-1launch-overnight.md`](graph-tests/history/campaigns/CAMPAIGN-kg-dec-1launch-overnight.md)  
 证据板：`/opt/cursor/artifacts/kg-dec-1launch-overnight/BOARD.md`  
 **本夜禁 NPU**（仅 cpu + `SIM_DIRECT=1`）。
 
@@ -84,7 +84,7 @@
 
 ### 可选下一刀（需授权）
 
-1. ~~旧 `kg_related`/`dec_related` → `history/`~~ **已完成（2026-09-14 第一批）**；`enc_cann_ntt` 积木 / `toys` 待定。  
+1. ~~旧 `kg_related`/`dec_related` → `history/`~~ **第一批完成**；~~`enc_cann_ntt` 积木 / AV01~~ **第二批完成**；~~旧图谱/战役叙事~~ **第三批完成**；`toys` 仍暂缓。  
 2. 双路线 NPU×30 / lean msprof（用户开服务器后再做）。  
 3. Decaps 拒绝路径向量。  
 4. 独立 brick msprof 细拆 NTT vs SHA3。
@@ -97,7 +97,7 @@
 |------|------|
 | [`encrypt-encaps-low-launch/`](graph-tests/history/encrypt-encaps-low-launch/INDEX.md) | **history**：AIV=1；cann-ntt **当时**交付门槛=2（已被 EN16/EP07 超越） |
 | [`enc-encaps-cann-ntt-sim/`](graph-tests/history/enc-encaps-cann-ntt-sim/INDEX.md) | **history**：SIM 积木强完成（EN13–EP05） |
-| [`aiv_ntt/AV01`](graph-tests/aiv-kem-vector-sim/aiv_ntt/AV01-single-aiv-mlkem-ntt/) | 单 AIV NTT 积木 PASS（仍属 FIXED 地基，未迁） |
+| [`aiv_ntt/AV01`](graph-tests/history/aiv_ntt/) | 单 AIV NTT 积木（**history**；表已 vendor 进六算子） |
 
 ---
 

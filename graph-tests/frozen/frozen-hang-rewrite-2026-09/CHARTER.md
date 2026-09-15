@@ -13,9 +13,9 @@
 
 | 线 | 图谱 | 近程 |
 |----|------|------|
-| Encaps 粘性 | `docs/rg-kem-encrypt-hang.yaml` | Hostμ SIM 绿；等 NPU；clean P0 已绿 |
-| **PKE Decrypt 卡死** | `docs/rg-kem-decrypt-hang.yaml` | **当前主控焦点**：toy 沉 SoftSync/GATE 机制，**未沉前不上机** |
-| Decaps K≠0 | `docs/rg-kem-decrypt-k131.yaml` | Cloud SIM 仍绿；K 错与 hang 正交 |
+| Encaps 粘性 | `docs/history/rg/rg-kem-encrypt-hang.yaml` | Hostμ SIM 绿；等 NPU；clean P0 已绿 |
+| **PKE Decrypt 卡死** | `docs/history/rg/rg-kem-decrypt-hang.yaml` | **当前主控焦点**：toy 沉 SoftSync/GATE 机制，**未沉前不上机** |
+| Decaps K≠0 | `docs/history/rg/rg-kem-decrypt-k131.yaml` | Cloud SIM 仍绿；K 错与 hang 正交 |
 
 ### 1.1 最终目标
 
@@ -41,7 +41,7 @@
 | 图谱 yaml | Encrypt hang / **Decrypt hang** / Decaps K 三份，见 [`INDEX.md`](INDEX.md) |
 | Viewer HTML | 同名 `.html`（本地打开） |
 | 工具 skill | `thirdparty/reasoning-graph-skill-master/`（**不**拷进 `.cursor/skills/`） |
-| 协议模板 | [`docs/rg/AGENT_TASK_PROTOCOL.md`](../docs/rg/AGENT_TASK_PROTOCOL.md) |
+| 协议模板 | [`docs/history/rg-protocol/AGENT_TASK_PROTOCOL.md`](../../../docs/history/rg-protocol/AGENT_TASK_PROTOCOL.md) |
 | 谁写图 | **仅主控**刷新；subagent 默认可读、默认不改 yaml |
 
 图谱作用：**沉淀有效知识 + 可推翻的推理**。推论被证伪 → 沿 `deps` **整链撤回/降级**，不能只堆成功。
@@ -120,7 +120,7 @@
     → 主控刷新图谱 → 下一刀或止损改假说
 ```
 
-模板：[`docs/rg/AGENT_TASK_PROTOCOL.md`](../docs/rg/AGENT_TASK_PROTOCOL.md)
+模板：[`docs/history/rg-protocol/AGENT_TASK_PROTOCOL.md`](../../../docs/history/rg-protocol/AGENT_TASK_PROTOCOL.md)
 
 ---
 
@@ -141,6 +141,6 @@
 
 ## 6. 相关索引
 
-- 交接：[`AGENT_HANDOFF.md`](../AGENT_HANDOFF.md)  
-- qa：[`qa/2026-09/2026-09-03-Encaps-Decaps真2launch与GATE.md`](../qa/2026-09/2026-09-03-Encaps-Decaps真2launch与GATE.md)  
+- 交接：[`AGENT_HANDOFF.md`](../../../AGENT_HANDOFF.md)  
+- qa：[`qa/2026-09/2026-09-03-Encaps-Decaps真2launch与GATE.md`](../../../qa/2026-09/2026-09-03-Encaps-Decaps真2launch与GATE.md)  
 - 用例表：[`INDEX.md`](INDEX.md)

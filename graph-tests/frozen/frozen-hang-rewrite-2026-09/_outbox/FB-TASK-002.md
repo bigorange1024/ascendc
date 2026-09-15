@@ -26,7 +26,7 @@
   - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/scripts/verify_result.py` / `STATUS.md`
   - `graph_tests/INDEX.md`（一行）
   - `graph_tests/_outbox/FB-TASK-002.md`（本文件）
-- 未改（说明）：`docs/rg-kem-encrypt-hang.yaml`（write_graph: no）；未动 stable/frozen；API 复用已查 `CrossCoreSetFlag`/`WaitFlag`，未改查阅索引（白名单外）
+- 未改（说明）：`docs/history/rg/rg-kem-encrypt-hang.yaml`（write_graph: no）；未动 stable/frozen；API 复用已查 `CrossCoreSetFlag`/`WaitFlag`，未改查阅索引（白名单外）
 
 ## 命令与关键日志
 ```bash

@@ -7,7 +7,7 @@
 - max_retries: 1
 - silent_hang_min: 10
 - abort_on: [timeout, no_progress, scope_breach, sim_hang]
-- graph: docs/rg-encrypt-npu-hangfree.yaml
+- graph: docs/history/rg/rg-encrypt-npu-hangfree.yaml
 - related_nodes: [D-exp-e15, F-e14-samplentt-urow-sim-pass, F-samplentt-needs-own-launch]
 - write_graph: no
 - rules: graph_tests/SUBAGENT_RULES.md

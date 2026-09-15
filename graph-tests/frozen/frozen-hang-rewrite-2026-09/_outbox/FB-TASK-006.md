@@ -26,7 +26,7 @@
   - `…/run.sh`（头注释：默认 Host 折；调试 `F203_HOST_FOLD_MU=0`）
   - `graph_tests/INDEX.md`（一行）
   - `graph_tests/_outbox/FB-TASK-006.md`（本文件）
-- 未改：`docs/rg-kem-encrypt-hang.yaml`；Decaps / 其它树；无新增 AscendC API；无 commit/push
+- 未改：`docs/history/rg/rg-kem-encrypt-hang.yaml`；Decaps / 其它树；无新增 AscendC API；无 commit/push
 
 ## 命令与关键日志
 ```bash

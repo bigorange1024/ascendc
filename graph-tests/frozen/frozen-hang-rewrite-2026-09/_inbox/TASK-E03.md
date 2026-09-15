@@ -6,7 +6,7 @@
 - deadline_min: 35
 - max_retries: 1
 - silent_hang_min: 8
-- graph: docs/rg-encrypt-npu-hangfree.yaml
+- graph: docs/history/rg/rg-encrypt-npu-hangfree.yaml
 - related_nodes: [D-exp-e03, F-e02-softsync-set4-sim-pass, D-host-mu-default, D-use-blocks, D-short-experiments]
 - hypothesis_under_test: [D-exp-e03]
 - write_graph: no

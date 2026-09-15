@@ -1,6 +1,6 @@
 # Decaps K≈131 — 排查计划（从图谱导出）
 
-> 主控维护。图谱：`docs/rg-kem-decrypt-k131.yaml` · Viewer：`docs/rg-kem-decrypt-k131.html`  
+> 主控维护。图谱：`docs/history/rg/rg-kem-decrypt-k131.yaml` · Viewer：`docs/history/rg/rg-kem-decrypt-k131.html`  
 > 与 Encaps 粘性正交；**同时仅一个 subagent**；迭代门禁 = **SIM**。  
 > 最终：NPU 上 `K.bin` 与 accept golden `max_abs_diff=0`。
 

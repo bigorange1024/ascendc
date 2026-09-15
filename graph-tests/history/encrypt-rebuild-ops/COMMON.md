@@ -11,7 +11,7 @@
    `pass-fix-f203-alg14*`、`alg20*`、`alg21*`、`examples/**/*encrypt*`、`*encaps*`、`*decaps*`、任何 `f203_encrypt_*` / `l18_l19` 实现文件。  
 2. CrossCore **flag 5 / 7**；自造 SoftSync；AIC **Wait 等待环内** `SyncAll` / 阻塞 Sync。  
 3. NTT S1–S3：**limbsplit**、**Gather**（见 KB §A2）。  
-4. 改 `docs/notes/Encrypt-cannbot-rebuild-kb.md`、`docs/rg-encrypt-cannbot-rebuild.yaml`。  
+4. 改 `docs/history/notes/Encrypt-cannbot-rebuild-kb.md`、`docs/history/rg/rg-encrypt-cannbot-rebuild.yaml`。  
 5. `git commit` / `push` / 开分支（除非用户当次授权）。  
 6. 并行多路 `run.sh -r sim`。  
 7. 否决 `sync_audit` 红线（SIM 绿 ≠ 同步干净）。

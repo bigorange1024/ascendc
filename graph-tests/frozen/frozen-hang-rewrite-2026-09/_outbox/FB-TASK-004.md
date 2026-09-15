@@ -35,7 +35,7 @@
   - `tiling.h`（`kMagicSkipNttMark=0x14`）
   - `CMakeLists.txt` / `cmake/*.cmake` / `run.sh` / `scripts/verify_result.py` / `STATUS.md`
   - `graph_tests/_outbox/FB-TASK-004.md`（本文件）
-- 未改（说明）：`docs/rg-kem-encrypt-hang.yaml`（write_graph: no）；未动 stable/frozen；无新增 AscendC API；未 commit/push
+- 未改（说明）：`docs/history/rg/rg-kem-encrypt-hang.yaml`（write_graph: no）；未动 stable/frozen；无新增 AscendC API；未 commit/push
 
 ## 命令与关键日志
 ```bash

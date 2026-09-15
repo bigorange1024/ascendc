@@ -7,7 +7,7 @@
 > 2. **反卡死**：同路径反复 `-r npu`（中间×30 / 算子级×100）；`KERNEL_COMPUTE_BUDGET_SEC` 默认 **180**；超时=缺陷。  
 > **禁抄（算子级）**：`examples/**/*keygen*`、`pass-fix-f203-alg13*keygen*`、`pass-fix-f203-alg19*keygen*`、任意 `f203_keygen_*` / `mmad_custom` KeyGen 树、`**/frozen/**` KeyGen 源码。  
 > **可参考**：`docs/notes` 定稿与 **算法契约**；独立分项探针 STATUS（SampleNTT/CBD/NTT/内积/ByteEncode）；`library/shared`；`graph-tests/toys`；Encaps/Decrypt 重建 **LAYOUT/反卡死思路**（禁抄其核当 KeyGen 模板）。  
-> **配套**：[`KeyGen-cannbot-rebuild-work-mode.md`](KeyGen-cannbot-rebuild-work-mode.md) · 工程 KB [`ascendc-engineering-kb.md`](ascendc-engineering-kb.md) · DAG [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) · 反卡死 notes。
+> **配套**：[`KeyGen-cannbot-rebuild-work-mode.md`](KeyGen-cannbot-rebuild-work-mode.md) · 工程 KB [`ascendc-engineering-kb.md`](../../notes/ascendc-engineering-kb.md) · DAG [`docs/rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml) · 反卡死 notes。
 
 ---
 

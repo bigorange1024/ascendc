@@ -7,7 +7,7 @@
 | **瓶颈证据** | vector0 **scalar ≈ 96.8%**（msopprof PipeUtilization）；见 [`../../../docs/perf/round_003_pke_decrypt_1launch/`](../../../docs/perf/round_003_pke_decrypt_1launch/) |
 | **计划** | [`PLAN.md`](PLAN.md) |
 | **队列** | [`QUEUE.md`](QUEUE.md) |
-| **推理图谱** | [`../../../docs/rg-decrypt-scalar-opt.yaml`](../../../docs/rg-decrypt-scalar-opt.yaml) |
+| **推理图谱** | [`../../../docs/history/rg/rg-decrypt-scalar-opt.yaml`](../../../docs/history/rg/rg-decrypt-scalar-opt.yaml) |
 | **性能总表** | [`../../../qa/active_npu_perf_summary.md`](../../../qa/active_npu_perf_summary.md) |
 | **分支** | 只在 `cursor/kem-2launch-sticky-1534` 上改；**禁止擅自开分支** |
 

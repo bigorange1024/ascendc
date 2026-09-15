@@ -1,7 +1,7 @@
 # 2026-09-11 · Encrypt+Encaps × cann-ntt · SIM-only 战役计划落盘
 
 - **入口**：`graph-tests/history/enc-encaps-cann-ntt-sim/`（INDEX / PLAN / QUEUE）
-- **图谱**：`docs/rg-enc-encaps-cann-ntt-sim.yaml`（`rg_validate` OK；HTML → `/opt/cursor/artifacts/rg-enc-encaps-cann-ntt-sim.html`）
+- **图谱**：`docs/history/rg/rg-enc-encaps-cann-ntt-sim.yaml`（`rg_validate` OK；HTML → `/opt/cursor/artifacts/rg-enc-encaps-cann-ntt-sim.html`）
 - **锁定**：Host 多段 + 迁入 cann-ntt MIX NTT/INTT；ML-KEM-1024；主目标不挂 + 本阶段补 SIM 正确性与 Encaps
 - **运行**：仅 CPU + `SIM_DIRECT=1`；**禁 NPU / 禁 keepalive**（用户休息勿空转）
 - **继承**：`enc_cann_ntt` EN01–EN12 不挂已齐；不重做同质不挂刀

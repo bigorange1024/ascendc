@@ -5,7 +5,7 @@
 
 | # | ID | 状态 | 目录/动作 | 门禁 | 依赖 |
 |---|-----|------|-----------|------|------|
-| 1 | EE-W0a | **PASS** | 本战役 INDEX/PLAN/QUEUE + `docs/rg-enc-encaps-cann-ntt-sim.yaml` | `rg_validate` OK | — |
+| 1 | EE-W0a | **PASS** | 本战役 INDEX/PLAN/QUEUE + `docs/history/rg/rg-enc-encaps-cann-ntt-sim.yaml` | `rg_validate` OK | — |
 | 2 | EE-W0b | **PASS** | 复跑 `enc_cann_ntt/EN09` cpu+SIM_DIRECT | 不挂；无 stray | W0a |
 | 3 | EN13 | **PASS** | `EN13-encrypt-liboqs-cross` | Encrypt `c`≡liboqs；cpu+SIM | W0b |
 | 4 | EN14 | **PASS** | `EN14-encrypt-cross-sticky` | SIM sticky R=8；每轮 c≡liboqs | EN13 |

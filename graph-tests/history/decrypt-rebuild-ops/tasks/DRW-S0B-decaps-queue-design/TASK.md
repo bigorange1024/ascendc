@@ -21,10 +21,10 @@
 
 ## 必读（只读）
 
-1. `docs/notes/Decrypt-cannbot-rebuild-capability-inventory.md` §2–§3  
-2. `docs/notes/Decrypt-cannbot-rebuild-kb.md` §A2、§B、§C（X12/X13/X16）  
-3. `docs/rg-decrypt-cannbot-rebuild.yaml`（`G-DG4..7`、`Q-*`、`E-S0B-QUEUE`）  
-4. `docs/notes/Encrypt-cannbot-rebuild-kb.md` §A2、§B2（只读继承）  
+1. `docs/history/notes/Decrypt-cannbot-rebuild-capability-inventory.md` §2–§3  
+2. `docs/history/notes/Decrypt-cannbot-rebuild-kb.md` §A2、§B、§C（X12/X13/X16）  
+3. `docs/history/rg/rg-decrypt-cannbot-rebuild.yaml`（`G-DG4..7`、`Q-*`、`E-S0B-QUEUE`）  
+4. `docs/history/notes/Encrypt-cannbot-rebuild-kb.md` §A2、§B2（只读继承）  
 5. `graph-tests/history/encrypt-rebuild-ops/tasks/T22-encaps-device-G/FEEDBACK.md`（若存在）思路  
 6. `graph-tests/history/encrypt-rebuild-ops/tasks/T24-encaps-decaps-roundtrip/FEEDBACK.md` 压测口径  
 7. `graph-tests/history/encrypt-rebuild-ops/tasks/T26-decaps-device/FEEDBACK.md`、`T27-…/FEEDBACK.md` **判决句 only**  

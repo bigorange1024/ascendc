@@ -7,7 +7,7 @@
 - max_retries: 1
 - silent_hang_min: 15
 - abort_on: [timeout, no_progress, scope_breach, sim_hang]
-- graph: docs/rg-kem-decrypt-k131.yaml
+- graph: docs/history/rg/rg-kem-decrypt-k131.yaml
 - related_nodes: [D-next-reverify-sim, Q-sim-repro-now, D-diag-k-vs-jzc, Q-k-equals-jzc, F-force-rebuild-discipline]
 - hypothesis_under_test: [D-next-reverify-sim, J-k131-reject-path]
 - write_graph: no

@@ -36,7 +36,7 @@
   - `CMakeLists.txt` / `cmake/*.cmake` / `run.sh` / `scripts/verify_result.py` / `STATUS.md`
   - `ascendc-tests/INDEX.md`、`graph_tests/INDEX.md`
   - `graph_tests/_outbox/FB-TASK-005.md`（本文件）
-- 未改（说明）：`docs/rg-kem-encrypt-hang.yaml`；stable Encaps 整树；无新增 AscendC API（复用 DataCopy/Adds/PipeBarrier）；未 commit/push
+- 未改（说明）：`docs/history/rg/rg-kem-encrypt-hang.yaml`；stable Encaps 整树；无新增 AscendC API（复用 DataCopy/Adds/PipeBarrier）；未 commit/push
 
 ## 命令与关键日志
 ```bash

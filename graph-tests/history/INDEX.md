@@ -1,7 +1,7 @@
 # graph-tests/history — 历史资料架
 
 > **用途**：装**既不是冻结/错误实现**、**后续大概率也不会再当活跃入口**的材料（旧绿基线、已收口战役 ops、对照积木）。  
-> **最后刷新**：2026-09-14（第一批 + 第二批 enc 积木 / AV01）
+> **最后刷新**：2026-09-15（+ 第三批：战役叙事；文档侧图谱见 docs/history）
 
 ## 与 `frozen/` 的硬差
 
@@ -35,6 +35,13 @@
 |------|--------|----------|------|
 | [`enc_cann_ntt-bricks/`](enc_cann_ntt-bricks/INDEX.md) | EN01–EN15 / EP01–EP06 中间积木 | 只保留 EN16/EP07 活跃交付 | [`../enc_cann_ntt/`](../enc_cann_ntt/INDEX.md) |
 | [`aiv_ntt/`](aiv_ntt/INDEX.md)（含 AV01） | 单 AIV NTT 积木基线 | 表已 vendor 进六算子；AV01 不再作活跃入口 | [`../aiv-kem-vector-sim/`](../aiv-kem-vector-sim/INDEX.md) |
+
+## 第三批（2026-09-15 · 旧计划/叙事）
+
+| 路径 | 说明 |
+|------|------|
+| [`campaigns/`](campaigns/INDEX.md) | 过夜战役书、aiv PLAN/QUEUE/tasks |
+| （文档侧）[`../../docs/history/`](../../docs/history/INDEX.md) | 旧 rg 图谱 + cannbot/hang 笔记 |
 
 ## 暂不迁（已知）
 

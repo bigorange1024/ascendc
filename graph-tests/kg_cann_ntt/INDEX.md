@@ -8,7 +8,7 @@
 | KG16 | Alg.13 PKE.KeyGen | [`KG16-pke-keygen-1launch/`](KG16-pke-keygen-1launch/) | `d[32]` → `ek_pke\|dk_pke`；launch=1；SIM≡liboqs | **FIXED** cpu+SIM；tick=1026132 · wall≈165s — [`STATUS`](KG16-pke-keygen-1launch/STATUS.md) |
 | KK07 | Alg.16 KeyGen_internal | [`KK07-kem-keygen-1launch/`](KK07-kem-keygen-1launch/) | `d‖z[64]` → `ek_kem\|dk_kem`；launch=1；SIM≡liboqs | **FIXED** cpu+SIM；tick=1207411 · wall≈230s — [`STATUS`](KK07-kem-keygen-1launch/STATUS.md) |
 
-过夜战役总纲：[`../CAMPAIGN-kg-dec-1launch-overnight.md`](../CAMPAIGN-kg-dec-1launch-overnight.md) · 板：`/opt/cursor/artifacts/kg-dec-1launch-overnight/BOARD.md`
+过夜战役总纲：[`../history/campaigns/CAMPAIGN-kg-dec-1launch-overnight.md`](../history/campaigns/CAMPAIGN-kg-dec-1launch-overnight.md) · 板：`/opt/cursor/artifacts/kg-dec-1launch-overnight/BOARD.md`
 
 ## Vendor
 

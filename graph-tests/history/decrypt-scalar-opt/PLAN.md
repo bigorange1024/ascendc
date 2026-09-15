@@ -47,7 +47,7 @@
 
 ## 2. 图谱推理（本战役专用）
 
-机器可读图：[`docs/rg-decrypt-scalar-opt.yaml`](../../../docs/rg-decrypt-scalar-opt.yaml)。
+机器可读图：[`docs/history/rg/rg-decrypt-scalar-opt.yaml`](../../../docs/history/rg/rg-decrypt-scalar-opt.yaml)。
 
 ```text
 F1..F6（已测）
@@ -108,7 +108,7 @@ F1..F6（已测）
 | 1.1 | 通读 `d09_decrypt_fused_custom.cpp`、`prep_*`、`ntt_*`、`intt_*` | — |
 | 1.2 | 统计 CrossSet/Wait 次数、每侧 PipeBarrier、prep/NTT/INTT 标量环 | `tasks/DS-W1/HOTSPOTS.md` |
 | 1.3 | 给 H1–H4 排出唯一推荐上板序 | 写入 [`QUEUE.md`](QUEUE.md) |
-| 1.4 | 回写图谱 Q1–Q4 倾向 | `docs/rg-decrypt-scalar-opt.yaml` |
+| 1.4 | 回写图谱 Q1–Q4 倾向 | `docs/history/rg/rg-decrypt-scalar-opt.yaml` |
 
 ### Wave 2+ — 按 QUEUE 推荐序逐刀
 
@@ -178,8 +178,8 @@ python3 thirdparty/cannbot-skills/ops/ascendc-sync-audit/scripts/sync_audit.py \
 
 | 资产 | 关系 |
 |------|------|
-| `docs/rg-decrypt-fused.yaml`、hang 图 | **只读**；管卡死，不替代本性能图 |
-| `docs/rg-decrypt-scalar-opt.yaml` | **本战役**假说/证伪落点 |
+| `docs/history/rg/rg-decrypt-fused.yaml`、hang 图 | **只读**；管卡死，不替代本性能图 |
+| `docs/history/rg/rg-decrypt-scalar-opt.yaml` | **本战役**假说/证伪落点 |
 | `graph-tests/history/launch-reduce-ops/` | Launch 数战役 **已收口**；本战役是其 **性能后续** |
 
 ---

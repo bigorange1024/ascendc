@@ -41,6 +41,7 @@
 - [x] `history/INDEX.md` 写清「从哪迁来、为何不是 frozen、继任 FIXED」
 - [x] **第二批（方案 A）**：`enc_cann_ntt` 中间积木 → `history/enc_cann_ntt-bricks/`（保留 EN16/EP07 + `encrypt-encaps-1launch-sim/`）；`aiv_ntt/AV01` → `history/aiv_ntt/`
 - [x] KeyGen F203 头 vendor 进 `kg_cann_ntt/vendor/f203/`（自 `pass-test-f203-*` 拷贝；CMake 改指本地）
+- [x] **第三批**：旧推理图谱 → `docs/history/rg/`；cannbot/hang 笔记 → `docs/history/notes/`；旧战役 PLAN/QUEUE/CAMPAIGN → `graph-tests/history/campaigns/`
 - [ ] `toys/`（用户暂缓）
 - [ ] 清理无跟踪垃圾：`qa/artifacts/ops12-live-*`、临时 waiter、误改 `library/documents/*`（勿进交付 commit）
 - [ ] 确认 `thirdparty/` 推理图谱 skill 仍 gitignore，不进 PR

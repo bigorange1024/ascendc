@@ -35,10 +35,10 @@ dk_pke[1536] + c[1568]
 
 ## 必读（只读）
 
-1. `docs/notes/Decrypt-cannbot-rebuild-kb.md` §B2（拓扑表）、§C X12/X13  
-2. `docs/rg-decrypt-cannbot-rebuild.yaml` 节点 `F-DEC-TOPO`、`E-D01-PREP`、`G-DG1-PREP`  
+1. `docs/history/notes/Decrypt-cannbot-rebuild-kb.md` §B2（拓扑表）、§C X12/X13  
+2. `docs/history/rg/rg-decrypt-cannbot-rebuild.yaml` 节点 `F-DEC-TOPO`、`E-D01-PREP`、`G-DG1-PREP`  
 3. S0A FEEDBACK §1 / §7：`…/DRW-S0A-decrypt-topo-design/FEEDBACK.md`  
-4. inventory DG1：`docs/notes/Decrypt-cannbot-rebuild-capability-inventory.md`  
+4. inventory DG1：`docs/history/notes/Decrypt-cannbot-rebuild-capability-inventory.md`  
 5. `docs/notes/F203-ByteEncode-ByteDecode-d-向量与标量选型.md`、`F203-Compress-Decompress-向量实现指南.md`（契约）  
 6. `library/shared/f203_byte_codec/` 头（允许 `#include`）  
 7. toys `RB-T05` STATUS（壳参考）  

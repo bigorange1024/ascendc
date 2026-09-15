@@ -6,7 +6,7 @@
 - deadline_min: 40
 - max_retries: 1
 - silent_hang_min: 10
-- graph: docs/rg-encrypt-npu-hangfree.yaml
+- graph: docs/history/rg/rg-encrypt-npu-hangfree.yaml
 - related_nodes: [D-exp-e04, F-e03-stage-skel-sim-pass, D-layer-real-compute, D-use-blocks]
 - write_graph: no
 

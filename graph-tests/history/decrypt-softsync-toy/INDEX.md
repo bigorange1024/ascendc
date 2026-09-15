@@ -5,10 +5,10 @@
 > **不是** stable 交付树；**不是** 全量 Alg.15；**不是** 当前 Decrypt 主交付入口（见 `dec_related/`、`decrypt-scalar-opt/`）。  
 > **最后刷新**：2026-09-13
 
-相关机读真理：[`docs/rg-decrypt-fused.yaml`](../../../docs/rg-decrypt-fused.yaml)  
-Encrypt 线（对照，不替代本目录）：[`docs/rg-encrypt-l18.yaml`](../../../docs/rg-encrypt-l18.yaml) · [`../INDEX.md`](../INDEX.md)  
+相关机读真理：[`docs/history/rg/rg-decrypt-fused.yaml`](../../../docs/history/rg/rg-decrypt-fused.yaml)  
+Encrypt 线（对照，不替代本目录）：[`docs/history/rg/rg-encrypt-l18.yaml`](../../../docs/history/rg/rg-encrypt-l18.yaml) · [`../INDEX.md`](../INDEX.md)  
 工具：[`thirdparty/reasoning-graph-skill/`](../../thirdparty/reasoning-graph-skill/)  
-看图：[`docs/rg-decrypt-fused.html`](../../../docs/rg-decrypt-fused.html)
+看图：[`docs/history/rg/rg-decrypt-fused.html`](../../../docs/history/rg/rg-decrypt-fused.html)
 
 **与 Encrypt 试验场的硬差**：Encrypt GT-1..7 **没有** `SoftSyncArrive`（AIV1 `while(s[slot]==0)`）。本线第一刀必须先隔离它。
 
@@ -40,7 +40,7 @@ Encrypt 线（对照，不替代本目录）：[`docs/rg-encrypt-l18.yaml`](../.
 
 ## 2. 图谱
 
-真理源：`docs/rg-decrypt-fused.yaml`。主控唯一可改 yaml；subagent 只读。
+真理源：`docs/history/rg/rg-decrypt-fused.yaml`。主控唯一可改 yaml；subagent 只读。
 
 工作环：查图 → 挂假设 → 下发 toy → 收 SIM 反馈 → 刷新图谱 → `rg_validate` → 重渲 HTML。
 
@@ -59,12 +59,12 @@ Encrypt 线（对照，不替代本目录）：[`docs/rg-encrypt-l18.yaml`](../.
 ### 2.2 命令
 
 ```bash
-python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/rg-decrypt-fused.yaml
-python3 thirdparty/reasoning-graph-skill/scripts/rg_query.py --yaml docs/rg-decrypt-fused.yaml --status open
+python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/history/rg/rg-decrypt-fused.yaml
+python3 thirdparty/reasoning-graph-skill/scripts/rg_query.py --yaml docs/history/rg/rg-decrypt-fused.yaml --status open
 python3 thirdparty/reasoning-graph-skill/scripts/rg_render.py \
-  --yaml docs/rg-decrypt-fused.yaml \
+  --yaml docs/history/rg/rg-decrypt-fused.yaml \
   --out /opt/cursor/artifacts/rg-decrypt-fused.html
-cp /opt/cursor/artifacts/rg-decrypt-fused.html docs/rg-decrypt-fused.html
+cp /opt/cursor/artifacts/rg-decrypt-fused.html docs/history/rg/rg-decrypt-fused.html
 ```
 
 ---

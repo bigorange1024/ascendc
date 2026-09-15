@@ -7,7 +7,7 @@
 - max_retries: 1
 - silent_hang_min: 10
 - abort_on: [timeout, no_progress, scope_breach, sim_hang]
-- graph: docs/rg-kem-decrypt-hang.yaml
+- graph: docs/history/rg/rg-kem-decrypt-hang.yaml
 - related_nodes: [D-next-omit-set4-r2, J-omit-slot1-hangs-after-ntt, J-sim-empty-gm-spin-not-hang, F-decrypt-omit-set4-hangs-sim, Q-hang-which-layer]
 - hypothesis_under_test: [J-omit-slot1-hangs-after-ntt]
 - write_graph: no

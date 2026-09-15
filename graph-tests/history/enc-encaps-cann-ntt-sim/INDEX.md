@@ -11,7 +11,7 @@
 | 能力清单（Encrypt 继承） | [`docs/notes/Encrypt-cann-ntt-capability-inventory.md`](../../../docs/notes/Encrypt-cann-ntt-capability-inventory.md) |
 | 工作模式（继承+本战役补丁） | [`docs/notes/Encrypt-cann-ntt-workmode.md`](../../../docs/notes/Encrypt-cann-ntt-workmode.md) · 本战役 §PLAN「SIM-only 门禁」 |
 | KB（Encrypt 线） | [`docs/notes/Encrypt-cann-ntt-kb.md`](../../../docs/notes/Encrypt-cann-ntt-kb.md) |
-| **本战役推理图谱** | [`docs/rg-enc-encaps-cann-ntt-sim.yaml`](../../../docs/rg-enc-encaps-cann-ntt-sim.yaml) |
+| **本战役推理图谱** | [`docs/history/rg/rg-enc-encaps-cann-ntt-sim.yaml`](../../../docs/history/rg/rg-enc-encaps-cann-ntt-sim.yaml) |
 | 既有 Encrypt 不挂线（基线） | [`../enc_cann_ntt/`](../enc_cann_ntt/) EN01–EN12 |
 
 ## 继承结论（勿重做）

@@ -7,7 +7,7 @@
 - max_retries: 1
 - silent_hang_min: 12
 - abort_on: [timeout, no_progress, scope_breach, sim_hang]
-- graph: docs/rg-kem-encrypt-hang.yaml
+- graph: docs/history/rg/rg-kem-encrypt-hang.yaml
 - related_nodes: [F-skel-toy-sim-pass, J-hang-needs-extra-factor, J-empty-trace-aic-wait4, J-common-mix-flag13, Q-toy-repro, D-next-stress-skel, D-forbid-syncall-while-wait, F-gate-4-8]
 - hypothesis_under_test: [J-hang-needs-extra-factor, J-empty-trace-aic-wait4, Q-toy-repro]
 - write_graph: no

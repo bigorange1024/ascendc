@@ -1,9 +1,9 @@
 # encrypt-rebuild-ops — 任务 / 反馈 / 日志运营目录
 
 > **用途**：主控任务队列；与实现代码目录分离。  
-> **知识**：[`Encrypt-cannbot-rebuild-kb.md`](../../../docs/notes/Encrypt-cannbot-rebuild-kb.md) · [**反卡死拓扑总结（暂行）**](../../../docs/notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md) · DAG [`rg-encrypt-cannbot-rebuild.yaml`](../../../docs/rg-encrypt-cannbot-rebuild.yaml)  
-> **积木**：[`Encrypt-cannbot-rebuild-capability-inventory.md`](../../../docs/notes/Encrypt-cannbot-rebuild-capability-inventory.md)  
-> **工作模式**：[`Encrypt-cannbot-rebuild-work-mode.md`](../../../docs/notes/Encrypt-cannbot-rebuild-work-mode.md) · [`COMMON.md`](COMMON.md) · [`RHYTHM.md`](RHYTHM.md)
+> **知识**：[`Encrypt-cannbot-rebuild-kb.md`](../../../docs/history/notes/Encrypt-cannbot-rebuild-kb.md) · [**反卡死拓扑总结（暂行）**](../../../docs/notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md) · DAG [`rg-encrypt-cannbot-rebuild.yaml`](../../../docs/history/rg/rg-encrypt-cannbot-rebuild.yaml)  
+> **积木**：[`Encrypt-cannbot-rebuild-capability-inventory.md`](../../../docs/history/notes/Encrypt-cannbot-rebuild-capability-inventory.md)  
+> **工作模式**：[`Encrypt-cannbot-rebuild-work-mode.md`](../../../docs/history/notes/Encrypt-cannbot-rebuild-work-mode.md) · [`COMMON.md`](COMMON.md) · [`RHYTHM.md`](RHYTHM.md)
 
 ## 布局
 

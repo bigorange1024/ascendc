@@ -1,13 +1,13 @@
 # 主控 ↔ Subagent 协议（Encrypt 卡死排查）
 
 图谱真理源（按 TASK 元数据 `graph:` 字段）：
-- Encaps hang：[`../rg-kem-encrypt-hang.yaml`](../rg-kem-encrypt-hang.yaml)
-- **Decrypt hang**：[`../rg-kem-decrypt-hang.yaml`](../rg-kem-decrypt-hang.yaml)
-- Decaps K：[`../rg-kem-decrypt-k131.yaml`](../rg-kem-decrypt-k131.yaml)  
+- Encaps hang：[`../rg-kem-encrypt-hang.yaml`](../rg/rg-kem-encrypt-hang.yaml)
+- **Decrypt hang**：[`../rg-kem-decrypt-hang.yaml`](../rg/rg-kem-decrypt-hang.yaml)
+- Decaps K：[`../rg-kem-decrypt-k131.yaml`](../rg/rg-kem-decrypt-k131.yaml)  
 工具：`thirdparty/reasoning-graph-skill-master/scripts/`  
 实验根：**现行** `graph-tests/` · **hang 归档** `docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/`（原误名 `docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/` (archived; live=`graph-tests/`)）· 探针根：`ascendc-tests/`  
-**总章程**：[`../../graph-tests/frozen/INDEX.md`](../../graph-tests/frozen/INDEX.md)  
-**单工/时限**：[`../../docs/rg/AGENT_TASK_PROTOCOL.md`](../../docs/rg/AGENT_TASK_PROTOCOL.md)  
+**总章程**：[`../../graph-tests/frozen/INDEX.md`](../../../graph-tests/frozen/INDEX.md)  
+**单工/时限**：本文件（已自 `docs/rg/` 迁入）  
 **Git**：不得自主推送。
 
 ---
@@ -53,7 +53,7 @@
 - deadline_min:          # 必填；到点无 FEEDBACK → 主控 ABORT
 - max_retries: 1
 - silent_hang_min: 10
-- graph: docs/rg-kem-encrypt-hang.yaml
+- graph: docs/history/rg/rg-kem-encrypt-hang.yaml
 - related_nodes: [ ]   # 必读
 - hypothesis_under_test: []  # 本次要支持/削弱/证伪的 J*/Q*
 - write_graph: no | yes(only: id1,id2)  # 默认 no
@@ -67,7 +67,7 @@
 - 禁止：改 stable Encaps 全量、改 .cursor/rules|skills、从 frozen 抄码、未授权 commit/push、并行 SIM、无限返工超过 max_retries
 
 ## 必读材料（按序）
-1. 图谱节点：用下面摘录；需要时 `python3 thirdparty/reasoning-graph-skill-master/scripts/rg_query.py --yaml docs/rg-kem-encrypt-hang.yaml --show <id>`
+1. 图谱节点：用下面摘录；需要时 `python3 thirdparty/reasoning-graph-skill-master/scripts/rg_query.py --yaml docs/history/rg/rg-kem-encrypt-hang.yaml --show <id>`
 2. …
 
 ### 图谱摘录（主控粘贴）
@@ -146,7 +146,7 @@
 ## 查询速查
 
 ```bash
-RG=docs/rg-kem-encrypt-hang.yaml
+RG=docs/history/rg/rg-kem-encrypt-hang.yaml
 S=thirdparty/reasoning-graph-skill-master/scripts
 python3 $S/rg_query.py --yaml $RG --stats
 python3 $S/rg_query.py --yaml $RG --status unverified

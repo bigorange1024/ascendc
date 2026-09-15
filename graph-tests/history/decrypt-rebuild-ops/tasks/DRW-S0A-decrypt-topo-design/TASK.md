@@ -21,9 +21,9 @@
 
 ## 必读（只读）
 
-1. `docs/notes/Decrypt-cannbot-rebuild-capability-inventory.md`  
-2. `docs/notes/Decrypt-cannbot-rebuild-kb.md` §B2、§C（X12–X15）  
-3. `docs/rg-decrypt-cannbot-rebuild.yaml`（节点 `C-DEC-SPLIT`、`G-DG1..3`、`E-S0A-TOPO`）  
+1. `docs/history/notes/Decrypt-cannbot-rebuild-capability-inventory.md`  
+2. `docs/history/notes/Decrypt-cannbot-rebuild-kb.md` §B2、§C（X12–X15）  
+3. `docs/history/rg/rg-decrypt-cannbot-rebuild.yaml`（节点 `C-DEC-SPLIT`、`G-DG1..3`、`E-S0A-TOPO`）  
 4. `docs/notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md` §5 检查单  
 5. `docs/notes/F203-Alg15-Decrypt-2launch编排技术总结.md`（**原理**；禁对照生产源码）  
 6. cannbot：  

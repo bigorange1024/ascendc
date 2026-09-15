@@ -2,7 +2,7 @@
 
 > **用途**：一刀一目录的积木拼装 / 同步探针；**不是** `examples/` 交付树。  
 > **规范名**：仅用本目录 **`graph-tests/`**（连字符）。旧根 `graph_tests/` 已删。  
-> **最后标注**：2026-09-14（Ops12 NPU×30 + Σ Task Duration 收口；**第一批 REFERENCE 已迁入** [`history/`](history/INDEX.md)；`toys` 与 `enc_cann_ntt` 积木暂留）  
+> **最后标注**：2026-09-15（Ops12 收口；history 一～三批已迁；`toys` 暂留）  
 > **收尾准备**：[`ML-KEM-CLOSEOUT.md`](ML-KEM-CLOSEOUT.md)（12 算子门禁已齐 → 文档入口 / history 归档 / examples 晋级决策）
 
 ## 角色分层（必读）
@@ -25,7 +25,7 @@
 
 ### FIXED · KeyGen / Decrypt / Decaps 双路线 1-launch（2026-09-13 SIM · 2026-09-14 NPU×30）
 
-过夜战役：[`CAMPAIGN-kg-dec-1launch-overnight.md`](CAMPAIGN-kg-dec-1launch-overnight.md)。**NPU**：Ops12 矩阵 12/12 PASS / hang=0（见 [`OPS12-RUNBOOK.md`](OPS12-RUNBOOK.md)）。
+过夜战役：[`CAMPAIGN-kg-dec-1launch-overnight.md`](history/campaigns/CAMPAIGN-kg-dec-1launch-overnight.md)。**NPU**：Ops12 矩阵 12/12 PASS / hang=0（见 [`OPS12-RUNBOOK.md`](OPS12-RUNBOOK.md)）。
 
 | 算子 | cann-ntt **FIXED**（ΣTD µs） | aiv-ntt **FIXED**（ΣTD µs） |
 |------|------------------------------|-----------------------------|
@@ -48,7 +48,7 @@
 | [`encrypt-encaps-1launch-sim/`](enc_cann_ntt/encrypt-encaps-1launch-sim/INDEX.md) | **FIXED**（文档） | cann-ntt 1-launch 战役 PLAN/KB（保留在 enc 活跃树） |
 | [`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) | **FIXED** | 仅 EN16/EP07 + 上述战役文档；中间积木已入 history |
 | [`toys/`](toys/INDEX.md) | **REFERENCE_BASELINE** | 握手玩具 + 编解码积木（原 `bricks/` 已并入；**暂不迁**） |
-| [`history/`](history/INDEX.md) | **HISTORY** | 闲置历史资料架。**已入**：第一批 related/ops + **第二批** `enc_cann_ntt-bricks` · `aiv_ntt/AV01` |
+| [`history/`](history/INDEX.md) | **HISTORY** | 闲置历史资料架。**已入**：一～二批实现/积木 + **第三批** `campaigns/`；文档旧图谱见 `docs/history/` |
 | [`frozen/`](frozen/INDEX.md) | **FROZEN** | 否决路线/错误实现（含原 `enc_related`、EN13、GT 探针、hang toys） |
 
 ## 禁令
@@ -62,15 +62,15 @@
 # graph-tests — 卡死排查 · 图谱驱动试验场
 
 > **Encrypt × cann-ntt（2026-09-08 起主线）**：[`enc_cann_ntt/`](enc_cann_ntt/INDEX.md) · KB [`docs/notes/Encrypt-cann-ntt-kb.md`](../docs/notes/Encrypt-cann-ntt-kb.md) · DAG [`docs/rg-encrypt-cann-ntt.yaml`](../docs/rg-encrypt-cann-ntt.yaml) · [能力清单](../docs/notes/Encrypt-cann-ntt-capability-inventory.md) · [工作模式](../docs/notes/Encrypt-cann-ntt-workmode.md)  
-> **Encrypt hang 重写（已冻结）**：[`frozen/frozen-enc-related-hang-rewrite/`](frozen/frozen-enc-related-hang-rewrite/) · [`frozen/frozen-hang-rewrite-2026-09/`](frozen/frozen-hang-rewrite-2026-09/) · 纪要 [`docs/notes/Encrypt-hang-rewrite-kb.md`](../docs/notes/Encrypt-hang-rewrite-kb.md) · [`docs/rg-encrypt-hang-rewrite.yaml`](../docs/rg-encrypt-hang-rewrite.yaml)  
+> **Encrypt hang 重写（已冻结）**：[`frozen/frozen-enc-related-hang-rewrite/`](frozen/frozen-enc-related-hang-rewrite/) · [`frozen/frozen-hang-rewrite-2026-09/`](frozen/frozen-hang-rewrite-2026-09/) · 纪要 [`docs/history/notes/Encrypt-hang-rewrite-kb.md`](../docs/history/notes/Encrypt-hang-rewrite-kb.md) · [`docs/history/rg/rg-encrypt-hang-rewrite.yaml`](../docs/history/rg/rg-encrypt-hang-rewrite.yaml)  
  
-> **旧 Encrypt/l18 图（只读参考）**：[`docs/rg-encrypt-l18.yaml`](../docs/rg-encrypt-l18.yaml) + 历史 GT-*  
-> **Decrypt fused SoftSync toy**：**另立** [`decrypt-softsync-toy/INDEX.md`](history/decrypt-softsync-toy/INDEX.md) + [`docs/rg-decrypt-fused.yaml`](../docs/rg-decrypt-fused.yaml)  
+> **旧 Encrypt/l18 图（只读参考）**：[`docs/history/rg/rg-encrypt-l18.yaml`](../docs/history/rg/rg-encrypt-l18.yaml) + 历史 GT-*  
+> **Decrypt fused SoftSync toy**：**另立** [`decrypt-softsync-toy/INDEX.md`](history/decrypt-softsync-toy/INDEX.md) + [`docs/history/rg/rg-decrypt-fused.yaml`](../docs/history/rg/rg-decrypt-fused.yaml)  
 > **最后刷新**：2026-09-08
 
-Decrypt 真理：[`docs/rg-decrypt-fused.yaml`](../docs/rg-decrypt-fused.yaml)  
+Decrypt 真理：[`docs/history/rg/rg-decrypt-fused.yaml`](../docs/history/rg/rg-decrypt-fused.yaml)  
 DAG 检查：`python3 scripts/check_rg_dag.py --yaml docs/rg-encrypt-cann-ntt.yaml`  
-（旧 hang 图：`--yaml docs/rg-encrypt-hang-rewrite.yaml`）
+（旧 hang 图：`--yaml docs/history/rg/rg-encrypt-hang-rewrite.yaml`）
 
 **知识来源（强制）**：不限当前检出分支。须主动 `git fetch` 并阅读**其它分支**上刚做的实验笔记（尤其 `origin/cursor/kem-2launch-sticky-1534` 的 `qa/2026-09/*`、HANDOFF），按准入规则沉淀进图谱；evidence 写明分支/路径。当前工作区没有的纪要 ≠ 可以当没发生。
 
@@ -94,7 +94,7 @@ DAG 检查：`python3 scripts/check_rg_dag.py --yaml docs/rg-encrypt-cann-ntt.ya
 **验证口径（强制）**：过程以 **SIM 为关键**；最终盯 **NPU**。  
 **CPU 测试及 CPU 经验：无参考价值，不进图谱、不作推理依据**（`D-RG-SIM-PRIMARY`）。
 
-Decrypt 卡死：**独立图谱与试验场**（用户 2026-09-03 订正，不再等 Encrypt 走通）：[`decrypt-softsync-toy/INDEX.md`](history/decrypt-softsync-toy/INDEX.md) · [`docs/rg-decrypt-fused.yaml`](../docs/rg-decrypt-fused.yaml)。
+Decrypt 卡死：**独立图谱与试验场**（用户 2026-09-03 订正，不再等 Encrypt 走通）：[`decrypt-softsync-toy/INDEX.md`](history/decrypt-softsync-toy/INDEX.md) · [`docs/history/rg/rg-decrypt-fused.yaml`](../docs/history/rg/rg-decrypt-fused.yaml)。
 
 ### 1.1 请用户上机前的清单（主控自检）
 
@@ -110,7 +110,7 @@ Decrypt 卡死：**独立图谱与试验场**（用户 2026-09-03 订正，不�
 
 ## 2. 图谱：必须做的事
 
-机读文件：`docs/rg-encrypt-l18.yaml`（唯一真理源；HTML 只是渲染）。
+机读文件：`docs/history/rg/rg-encrypt-l18.yaml`（唯一真理源；HTML 只是渲染）。
 
 ### 2.0 来源范围（跨分支）
 
@@ -175,15 +175,15 @@ Decrypt 卡死：**独立图谱与试验场**（用户 2026-09-03 订正，不�
 
 ```bash
 # 结构校验
-python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/rg-encrypt-l18.yaml
+python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/history/rg/rg-encrypt-l18.yaml
 
 # 检索
-python3 thirdparty/reasoning-graph-skill/scripts/rg_query.py --yaml docs/rg-encrypt-l18.yaml --search 'TRACE'
-python3 thirdparty/reasoning-graph-skill/scripts/rg_query.py --yaml docs/rg-encrypt-l18.yaml --status open
+python3 thirdparty/reasoning-graph-skill/scripts/rg_query.py --yaml docs/history/rg/rg-encrypt-l18.yaml --search 'TRACE'
+python3 thirdparty/reasoning-graph-skill/scripts/rg_query.py --yaml docs/history/rg/rg-encrypt-l18.yaml --status open
 
 # 重渲（改 yaml 后）
 python3 thirdparty/reasoning-graph-skill/scripts/rg_render.py \
-  --yaml docs/rg-encrypt-l18.yaml \
+  --yaml docs/history/rg/rg-encrypt-l18.yaml \
   --out /opt/cursor/artifacts/rg-encrypt-l18.html
 # 若 8765 服务于 methodology-demo：再 cp 一份到该目录同名 html
 ```
@@ -276,7 +276,7 @@ Skill 本体留在 `thirdparty/reasoning-graph-skill/`，**暂不**整包迁入 
 ```text
 【任务 id】GT-YYYYMMDD-N
 【目标】一句话
-【图谱】docs/rg-encrypt-l18.yaml
+【图谱】docs/history/rg/rg-encrypt-l18.yaml
 【必读节点】id 列表 + 各一句话
 【禁止】勿重试 inactive/retracted；勿 CPU 验收；勿 SyncAll@AIC-Wait；勿 frozen 抄码；勿改图谱；勿 git push
 【要做】目录路径、实现范围、SIM 命令

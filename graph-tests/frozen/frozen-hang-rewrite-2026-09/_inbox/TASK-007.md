@@ -7,7 +7,7 @@
 - max_retries: 1
 - silent_hang_min: 12
 - abort_on: [timeout, no_progress, scope_breach, sim_hang]
-- graph: docs/rg-kem-encrypt-hang.yaml
+- graph: docs/history/rg/rg-kem-encrypt-hang.yaml
 - related_nodes: [D-clean-rewrite-encrypt, D-next-clean-p0, J-empty-trace-aic-wait4, F-host-mu-ok-sim, D-forbid-syncall-while-wait]
 - hypothesis_under_test: [D-next-clean-p0]
 - write_graph: no

@@ -7,7 +7,7 @@
 > 2. **反卡死**：同路径反复 `-r npu`（建议 ×30）墙钟内返回；`KERNEL_COMPUTE_BUDGET_SEC` 默认 **180**；超时=有问题。  
 > **禁抄**：完整 PKE Decrypt / KEM Decaps 算子树，以及临时 `RB-T25/26/27` **源码当模板**（STATUS/FEEDBACK 判决式教训可参考）。  
 > **可参考**：`docs/notes` 定稿、独立基础探针 STATUS、`library/shared`、`graph-tests/toys`、活跃 Encaps 路径 **思路**（T22–T24）、NTT+编解码准链探针（契约可参考，**禁止大段照抄**）。  
-> **配套**：[`Decrypt-cannbot-rebuild-work-mode.md`](Decrypt-cannbot-rebuild-work-mode.md) · [`Decrypt-cannbot-rebuild-kb.md`](Decrypt-cannbot-rebuild-kb.md) · DAG [`docs/rg-decrypt-cannbot-rebuild.yaml`](../rg-decrypt-cannbot-rebuild.yaml) · 反卡死 [`MIX-Encrypt-Encaps-反卡死拓扑技术总结.md`](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md)。
+> **配套**：[`Decrypt-cannbot-rebuild-work-mode.md`](Decrypt-cannbot-rebuild-work-mode.md) · [`Decrypt-cannbot-rebuild-kb.md`](Decrypt-cannbot-rebuild-kb.md) · DAG [`docs/history/rg/rg-decrypt-cannbot-rebuild.yaml`](../rg/rg-decrypt-cannbot-rebuild.yaml) · 反卡死 [`MIX-Encrypt-Encaps-反卡死拓扑技术总结.md`](../../notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md)。
 
 ---
 
@@ -61,9 +61,9 @@
 | **DG6** | 设备 FO | **closed**（K03；×30） |
 | **DG7** | Encaps↔Decaps 往返 | **closed**（K04；≈100 收口） |
 
-**战役外**：PKE/KEM KeyGen → **新战役已启动**（2026-09-09）：[`KeyGen-cannbot-rebuild-kb.md`](KeyGen-cannbot-rebuild-kb.md) · DAG `docs/rg-keygen-cannbot-rebuild.yaml` · ops `graph-tests/history/keygen-rebuild-ops/`。原 `Q-KEYGEN-HANG-PROOF` 由新门禁 `Q-PKE-KG` / `Q-KEM-KG` / `Q-KG-HANG` 承接。
+**战役外**：PKE/KEM KeyGen → **新战役已启动**（2026-09-09）：[`KeyGen-cannbot-rebuild-kb.md`](KeyGen-cannbot-rebuild-kb.md) · DAG `docs/history/rg/rg-keygen-cannbot-rebuild.yaml` · ops `graph-tests/history/keygen-rebuild-ops/`。原 `Q-KEYGEN-HANG-PROOF` 由新门禁 `Q-PKE-KG` / `Q-KEM-KG` / `Q-KG-HANG` 承接。
 
-新建约束仍成立：**不得**从 Decrypt/Decaps 旧树搬码。定稿原理见 [`MIX-Decrypt-Decaps-反卡死拓扑技术总结.md`](MIX-Decrypt-Decaps-反卡死拓扑技术总结.md)。  
+新建约束仍成立：**不得**从 Decrypt/Decaps 旧树搬码。定稿原理见 [`MIX-Decrypt-Decaps-反卡死拓扑技术总结.md`](../../notes/MIX-Decrypt-Decaps-反卡死拓扑技术总结.md)。  
 为何重建不挂：KB §B2.1 / DAG `F-WHY-NO-HANG`。
 
 ---
@@ -108,4 +108,4 @@
 
 ---
 
-**状态**：2026-09-09 — DG1–DG7 **战役内已关**（D01–D07 / K01–K04）；补砖级 NPU×30 进行中。定稿见 [`MIX-Decrypt-Decaps-反卡死拓扑技术总结.md`](MIX-Decrypt-Decaps-反卡死拓扑技术总结.md)。
+**状态**：2026-09-09 — DG1–DG7 **战役内已关**（D01–D07 / K01–K04）；补砖级 NPU×30 进行中。定稿见 [`MIX-Decrypt-Decaps-反卡死拓扑技术总结.md`](../../notes/MIX-Decrypt-Decaps-反卡死拓扑技术总结.md)。

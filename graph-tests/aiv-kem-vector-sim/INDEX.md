@@ -14,8 +14,8 @@
 | 文档 | 路径 |
 |------|------|
 | 资产清单 | [ASSETS.md](ASSETS.md) |
-| PLAN / QUEUE | [PLAN.md](PLAN.md) · [QUEUE.md](QUEUE.md) |
-| 任务书 | [tasks/TASK-AE-FULL-ASCENDC.md](tasks/TASK-AE-FULL-ASCENDC.md) |
+| PLAN / QUEUE | [PLAN](../history/campaigns/aiv-kem-vector-sim-PLAN.md) · [QUEUE](../history/campaigns/aiv-kem-vector-sim-QUEUE.md)（已归档） |
+| 任务书 | [tasks](../history/campaigns/aiv-kem-vector-sim-tasks/)（已归档） |
 | KB | [Encrypt-aiv-vector-kb.md](../../docs/notes/Encrypt-aiv-vector-kb.md) |
 | 图谱 | [rg-encrypt-aiv-vector.yaml](../../docs/rg-encrypt-aiv-vector.yaml) |
 | Encrypt | [AE-E-encrypt/STATUS.md](AE-E-encrypt/STATUS.md) |
@@ -24,7 +24,7 @@
 | KEM KeyGen | [AK-K-kem-keygen/STATUS.md](AK-K-kem-keygen/STATUS.md) |
 | Decrypt | [AD-D-decrypt/STATUS.md](AD-D-decrypt/STATUS.md) |
 | Decaps | [AD-P-decaps/STATUS.md](AD-P-decaps/STATUS.md) |
-| 过夜战役 | [../CAMPAIGN-kg-dec-1launch-overnight.md](../CAMPAIGN-kg-dec-1launch-overnight.md) |
+| 过夜战役 | [../history/campaigns/CAMPAIGN-kg-dec-1launch-overnight.md](../history/campaigns/CAMPAIGN-kg-dec-1launch-overnight.md) |
 | 双版本总览 | [AGENT_HANDOFF.md](../../AGENT_HANDOFF.md) |
 
 与 `enc_cann_ntt` / `kg_cann_ntt` / `dec_cann_ntt`（Cube/MIX 1-launch）**正交**。

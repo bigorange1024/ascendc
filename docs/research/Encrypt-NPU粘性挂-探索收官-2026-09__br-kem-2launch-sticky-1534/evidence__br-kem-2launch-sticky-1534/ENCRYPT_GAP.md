@@ -112,6 +112,6 @@
 |------|------|
 | `BRANCHING.md` §B3 / ENCRYPT-GAP | 分支树 |
 | `docs/notes/Encrypt-实机无卡死-知识库.md` | 领域事实 |
-| `docs/rg-encrypt-npu-hangfree.yaml` | 图谱 |
+| `docs/history/rg/rg-encrypt-npu-hangfree.yaml` | 图谱 |
 | `thirdparty/cannbot-skills/ops/ascendc-sync-audit/` | 审计 |
 | `SUBAGENT_RULES.md` | 单 subagent / 时限 |

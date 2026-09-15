@@ -1,6 +1,6 @@
 # Decrypt hang — 排查计划（从图谱导出）
 
-> 主控维护。图谱：`docs/rg-kem-decrypt-hang.yaml` · Viewer：`docs/rg-kem-decrypt-hang.html`  
+> 主控维护。图谱：`docs/history/rg/rg-kem-decrypt-hang.yaml` · Viewer：`docs/history/rg/rg-kem-decrypt-hang.html`  
 > **不是** Decaps K=131（那是 `DECRYPT_K131_PLAN.md` / `rg-kem-decrypt-k131.yaml`）。  
 > **不是** Encaps 粘性（`rg-kem-encrypt-hang.yaml`）。  
 > 同时仅一个 subagent；迭代门禁 = **SIM**；**未沉握手机制前不请用户上机**。

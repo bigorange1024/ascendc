@@ -7,7 +7,7 @@
 - max_retries: 1
 - silent_hang_min: 12
 - abort_on: [timeout, no_progress, scope_breach, sim_hang]
-- graph: docs/rg-kem-decrypt-hang.yaml
+- graph: docs/history/rg/rg-kem-decrypt-hang.yaml
 - related_nodes: [D-near-toy, D-next-build-decrypt-toy, D-verify-sim-for-npu, D-sim-enough-before-npu, D-softsync-is-prod-not-homemade, D-forbid-syncall-while-wait, D-reject-correctness-antipattern, J-omit-set4-hangs-decrypt, J-hang-needs-handshake-break, Q-toy-repro]
 - hypothesis_under_test: [J-omit-set4-hangs-decrypt, J-hang-needs-handshake-break, Q-toy-repro]
 - write_graph: no
@@ -35,7 +35,7 @@
 
 ## 必读材料（按序）
 1. `graph_tests/CHARTER.md`、`graph_tests/SUBAGENT_RULES.md`、`graph_tests/DECRYPT_HANG_PLAN.md`
-2. 本 TASK 图谱摘录（下表）；完整图 `docs/rg-kem-decrypt-hang.yaml`（只读）
+2. 本 TASK 图谱摘录（下表）；完整图 `docs/history/rg/rg-kem-decrypt-hang.yaml`（只读）
 3. 生产握手规格（**只读同步顺序，禁止移植 unpack/NTT 实现**）：
    `examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-decrypt-k4/compute/g4_full/f203_decrypt_device_fused_entry.cpp`
 4. 工程壳参考（**只抄壳**）：活跃 `ascendc-tests/fix-encrypt-skel-mix-chain-toy/` 的 `CMakeLists.txt` / `cmake/` / `run.sh` / `aic_func.hpp` / `aiv_func.hpp` / `basic.hpp` / `kyber_limb6.hpp` / 轻量 `tiling.h`

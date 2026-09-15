@@ -8,7 +8,7 @@
 - **加压**：中间用例 **×30**；最终算子 **×100**。  
 - **Subagent**：本机 **设计 / 编码 / CPU / SIM**；**禁止** SSH/NPU/读云密钥/空等上板授权。云机已开时主控应并行推 NPU，勿等 subagent CPU 空转。  
 - **可读**：Decrypt KB / DAG / inventory / 本 COMMON / 反卡死 note / cannbot ops / toys STATUS。  
-- **禁改**：`docs/notes/Decrypt-cannbot-rebuild-kb.md`、`docs/rg-decrypt-cannbot-rebuild.yaml`、Encrypt KB/DAG。
+- **禁改**：`docs/history/notes/Decrypt-cannbot-rebuild-kb.md`、`docs/history/rg/rg-decrypt-cannbot-rebuild.yaml`、Encrypt KB/DAG。
 
 ## 永禁
 

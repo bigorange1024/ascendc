@@ -20,10 +20,10 @@ Encrypt/Encaps（T22–T24）**已收口，勿重开**。
 
 | 件 | 路径 |
 |----|------|
-| 积木清单 | `docs/notes/Decrypt-cannbot-rebuild-capability-inventory.md`（DG1–DG7） |
-| 工作模式 | `docs/notes/Decrypt-cannbot-rebuild-work-mode.md` |
-| KB | `docs/notes/Decrypt-cannbot-rebuild-kb.md`（X12–X16 + Decrypt 拆 launch） |
-| DAG | `docs/rg-decrypt-cannbot-rebuild.yaml`（`check_rg_dag` OK，30 nodes） |
+| 积木清单 | `docs/history/notes/Decrypt-cannbot-rebuild-capability-inventory.md`（DG1–DG7） |
+| 工作模式 | `docs/history/notes/Decrypt-cannbot-rebuild-work-mode.md` |
+| KB | `docs/history/notes/Decrypt-cannbot-rebuild-kb.md`（X12–X16 + Decrypt 拆 launch） |
+| DAG | `docs/history/rg/rg-decrypt-cannbot-rebuild.yaml`（`check_rg_dag` OK，30 nodes） |
 | 运营 | `graph-tests/history/decrypt-rebuild-ops/` |
 
 ---
@@ -93,8 +93,8 @@ Encrypt/Encaps（T22–T24）**已收口，勿重开**。
 
 | 项 | 落点 |
 |----|------|
-| inventory / work-mode / KB | `docs/notes/KeyGen-cannbot-rebuild-*.md` |
-| DAG | `docs/rg-keygen-cannbot-rebuild.yaml`（validate OK） |
+| inventory / work-mode / KB | `docs/history/notes/KeyGen-cannbot-rebuild-*.md` |
+| DAG | `docs/history/rg/rg-keygen-cannbot-rebuild.yaml`（validate OK） |
 | 运营 / 实现 | `graph-tests/history/keygen-rebuild-ops/` · `kg_related/RB-K*` |
 | S0 拓扑 | L1 prep → L2a NTT(ŝ/ê) → L2b dot+BE；KEM + L3 AIV-only（KB §B2/B3） |
 | 进度 | **P01–P04 PASS_CPU**（P04≡liboqs_pke；npu wait）；**K01 开刀**；云机已关 |

@@ -26,7 +26,7 @@
   - `ascendc-tests/INDEX.md`（一行）
   - `graph_tests/INDEX.md`（用例表/工单状态）
   - `graph_tests/_outbox/FB-TASK-001.md`（本文件）
-- 未改（说明）：`docs/rg-kem-encrypt-hang.yaml`（write_graph: no）；未动 stable/frozen/rules/skills；API 均复用查阅索引已有记录，未改索引文件（白名单外）
+- 未改（说明）：`docs/history/rg/rg-kem-encrypt-hang.yaml`（write_graph: no）；未动 stable/frozen/rules/skills；API 均复用查阅索引已有记录，未改索引文件（白名单外）
 
 ## 命令与关键日志
 ```bash

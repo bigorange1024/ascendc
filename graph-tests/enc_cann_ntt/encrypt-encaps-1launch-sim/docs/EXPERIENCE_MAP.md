@@ -90,5 +90,5 @@ Host launch = 8    →     cann-ntt = 2         →    试 cann-ntt = 1
 | EN15/EP06 实现头注释 | `enc_cann_ntt/EN15-…/{enc_prep_l1,enc_compute_l2,main}.cpp` |
 | D09 段序 | `dec_related/RB-D09-decrypt-1launch/LAYOUT.md` |
 | 反卡死案例 | `docs/notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md` |
-| Encrypt KB 入口 | `docs/notes/Encrypt-cannbot-rebuild-kb.md` → engineering-kb |
+| Encrypt KB 入口 | `docs/history/notes/Encrypt-cannbot-rebuild-kb.md` → engineering-kb |
 | 本战役假说/门禁 | `../PLAN.md` |

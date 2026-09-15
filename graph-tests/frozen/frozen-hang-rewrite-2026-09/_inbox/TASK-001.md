@@ -7,7 +7,7 @@
 - max_retries: 1
 - silent_hang_min: 12
 - abort_on: [timeout, no_progress, scope_breach, sim_hang]
-- graph: docs/rg-kem-encrypt-hang.yaml
+- graph: docs/history/rg/rg-kem-encrypt-hang.yaml
 - related_nodes: [D-near-toy, D-next-build-toy, D-verify-sim-for-npu, D-sim-enough-before-npu, J-common-mix-flag13, Q-toy-repro, D-forbid-syncall-while-wait, D-softsync-follow-decrypt, D-reject-correctness-antipattern, D-solo-subagent-timebox, D-no-autonomous-push]
 - hypothesis_under_test: [Q-toy-repro, J-common-mix-flag13]
 - write_graph: no
