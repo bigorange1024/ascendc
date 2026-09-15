@@ -1,7 +1,8 @@
 # graph-tests/toys
 
+> **角色**：测基本能力（握手 / GATE / 编解码等）的探针场；**不是** FIXED 交付，也**不是** history 归档候选。  
 > Wave A 同步玩具 + 原 `bricks/` 编解码积木（2026-09-13 并入）。  
-> 运营任务书：[`../encrypt-rebuild-ops/`](../history/encrypt-rebuild-ops/INDEX.md)。
+> 运营任务书（历史）：[`../history/encrypt-rebuild-ops/`](../history/encrypt-rebuild-ops/INDEX.md)。
 
 ## RB-T*（Wave A / 积木）
 
