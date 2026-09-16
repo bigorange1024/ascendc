@@ -6,6 +6,6 @@
 |------|------|
 | **状态** | **废弃冻结**（2026-06-11） |
 | **路线** | F203 Stage2 纯 AIC `Matmul<>` 隔离（**已关闭**） |
-| **继任** | `exp-sepolyvec8-ntt-k8/`；`AicMmad` + merged_kyber FSM |
+| **继任** | `examples/history/history-exp-sepolyvec8-ntt-k8/`；`AicMmad` + merged_kyber FSM |
 
 见 [examples/frozen/INDEX.md](../INDEX.md)。

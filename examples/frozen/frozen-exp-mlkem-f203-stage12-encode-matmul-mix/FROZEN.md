@@ -13,7 +13,7 @@
 
 ## 继任（勿抄本目录）
 
-- NTT 工程壳：`merged_kyber` FSM + `AicMmad` — 见活跃 `examples/incubating/exp-sepolyvec8-ntt-k8/`
+- NTT 工程壳：`merged_kyber` FSM + `AicMmad` — 历史对照 [`../../history/history-exp-sepolyvec8-ntt-k8/`](../../history/history-exp-sepolyvec8-ntt-k8/HISTORY.md)（已过时）；当前交付见 `graph-tests/`
 - F203 Tag5T 集成：`ascendc-tests/frozen/frozen-fix-f203-2s1e-alg13-16171820-k4`
 
 **禁止** fork 本目录、禁止抄 MIX 三段壳、禁止 NTT 内 `Matmul<>` 融合路线。

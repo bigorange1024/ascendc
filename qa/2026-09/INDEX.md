@@ -2,6 +2,7 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-16 | [2s1e→frozen · sepolyvec8-ntt-k8→history](2026-09-16-examples-2s1e-freeze-nttk8-history.md) |
 | 2026-09-16 | [examples 1024：KeyGen→history，Enc/Dec/KEM→frozen](2026-09-16-examples-1024-keygen-history-enc-frozen.md) |
 | 2026-09-16 | [冻结 incubating ML-KEM-768/512 整包](2026-09-16-freeze-incubating-mlkem-768-512.md)（NPU Encaps/Decaps 卡死风险；探针树未迁） |
 | 2026-09-14 | [ML-KEM 完整开发收尾清单](../graph-tests/ML-KEM-CLOSEOUT.md)（门禁已齐 → 文档入口 / history / examples 决策） |

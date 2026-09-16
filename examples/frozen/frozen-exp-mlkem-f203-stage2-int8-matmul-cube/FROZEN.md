@@ -12,7 +12,7 @@
 
 ## 继任
 
-- `examples/incubating/exp-sepolyvec8-ntt-k8/`（交错批 NTT）
+- `examples/history/history-exp-sepolyvec8-ntt-k8/`（交错批 NTT）
 - `ascendc-tests/frozen/frozen-fix-f203-2s1e-alg13-16171820-k4`（F203 Tag5T）
 
 **禁止** fork、禁止把本 exp 作 Stage2 `Matmul<>` 模板。

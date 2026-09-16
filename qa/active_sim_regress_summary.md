@@ -114,8 +114,8 @@ W2 device：D13/D14/D15 已登记；ML-KEM-768 PKE 三段 device 均 CPU+SIM 绿
 | [`exp-fips203-mlkem-kem-encaps-k4`](../examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-encaps-k4/) | **721211** | 已晋级 stable；副本 tick（非零 `m` **721033**） | STATUS 2026-07-15 |
 | [`exp-fips203-mlkem-kem-decaps-k4`](../examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-decaps-k4/) | **1050781**（D**286846**+E**763935**） | Alg.21 **交付**副本（无 `-ct`）；**T19i** SIM **3**；已晋级 stable | STATUS 2026-07-20 |
 | [`exp-fips203-mlkem-kem-decaps-ct-k4`](../examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-decaps-ct-k4/) | **1050487**（D**286829**+E**763658**） | Alg.21 **CT 专题**；合法 SIM；拒绝≈D**286666**+E**763697**；已复制晋级 `stable-…-decaps-ct-k4` | STATUS 2026-07-24 |
-| [`exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/) | ~77958 | 对齐 vec-k4-v2 prefetch | INDEX/customspec |
-| [`exp-sepolyvec8-ntt-k8`](../examples/incubating/ml-kem/ml-kem-1024/exp-sepolyvec8-ntt-k8/) | n/a | CPU+SIM PASS；STATUS 未记 tick | INDEX |
+| [`exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4`](../examples/frozen/frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/) | ~77958 | **2026-09-16 冻结（不再使用）**；对齐 vec-k4-v2 prefetch | FROZEN |
+| [`exp-sepolyvec8-ntt-k8`](../examples/history/history-exp-sepolyvec8-ntt-k8/) | n/a | **2026-09-16 闲置（已过时）**；CPU+SIM 曾 PASS | HISTORY |
 | [`exp-fips203-mlkem-pke-stage1-encode-vec`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-stage1-encode-vec/) | 8520 | 历史 aiv=1 剖面 | legacy-summary |
 | [`exp-fips203-mlkem-pke-stage3-routea-mod-vec`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-stage3-routea-mod-vec/) | 28781 | 历史 aiv=1 剖面 | legacy-summary |
 | [`exp-fips203-compress-unified-int-vec-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-compress-unified-int-vec-k4/) | 3377 | 向量默认 d=1；d4–11≈3382–3415 | STATUS |

@@ -29,5 +29,6 @@
 | [history-stable-fips203-mlkem-kem-keygen-k4/](history-stable-fips203-mlkem-kem-keygen-k4/) | `…/stable-fips203-mlkem-kem-keygen-k4` | 同上（Alg.19） | [`KK07`](../../graph-tests/kg_cann_ntt/) · [`AK-K`](../../graph-tests/aiv-kem-vector-sim/) |
 | [history-exp-fips203-mlkem-pke-keygen-k4/](history-exp-fips203-mlkem-pke-keygen-k4/) | `examples/incubating/…/exp-fips203-mlkem-pke-keygen-k4` | 晋级前副本随 stable 一并闲置 | 同上 |
 | [history-exp-fips203-mlkem-kem-keygen-k4/](history-exp-fips203-mlkem-kem-keygen-k4/) | `…/exp-fips203-mlkem-kem-keygen-k4` | 同上 | 同上 |
+| [history-exp-sepolyvec8-ntt-k8/](history-exp-sepolyvec8-ntt-k8/) | `…/exp-sepolyvec8-ntt-k8` | **已过时**；纯 \(k{=}8\) NTT 对照不再作活跃入口 | [`kg_cann_ntt/`](../../graph-tests/kg_cann_ntt/) · polyvec8 探针 |
 
-各包见 [`HISTORY.md`](history-stable-fips203-mlkem-pke-keygen-k4/HISTORY.md)（同文）。
+各包见目录内 `HISTORY.md`。

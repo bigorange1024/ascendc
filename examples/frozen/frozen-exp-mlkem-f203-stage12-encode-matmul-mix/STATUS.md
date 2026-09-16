@@ -6,7 +6,7 @@
 |------|------|
 | **状态** | **废弃冻结**（2026-06-10 标废弃，2026-06-11 迁入 `examples/frozen/`） |
 | **原因** | LeakyRelu 融合 MIX + `Matmul<>`；CrossCore 不透明；sim encode 写 GM 失败 |
-| **继任** | `exp-sepolyvec8-ntt-k8/`；F203：`fix-f203-2s1e-alg13-16171820-k4` |
+| **继任** | `examples/history/history-exp-sepolyvec8-ntt-k8/`；F203：`fix-f203-2s1e-alg13-16171820-k4` |
 
 ## 勿再使用
 

@@ -21,10 +21,9 @@
 
 | 树 | 路径 |
 |----|------|
-| 预研残留 | `examples/incubating/ml-kem/ml-kem-1024/` — 仅 NTT/compress/stage 积木；**无** KeyGen/Enc/Dec/KEM 六算子 |
-| 定型 | `examples/stable/ml-kem/ml-kem-1024/` — **空壳 INDEX**（六算子已迁出） |
-| 闲置 | [`history/`](history/INDEX.md) — 1024 PKE/KEM KeyGen（stable+exp） |
-| 冻结 | [`frozen/frozen-*-mlkem-1024-enc-decaps/`](frozen/frozen-stable-mlkem-1024-enc-decaps/FROZEN.md) · [`frozen-exp-mlkem-{768,512}-incubating/`](frozen/INDEX.md) |
+| 预研残留 | `examples/incubating/ml-kem/ml-kem-1024/` — stage1/stage3/compress 积木 |
+| 闲置 | [`history/`](history/INDEX.md) — 1024 KeyGen · `history-exp-sepolyvec8-ntt-k8` |
+| 冻结 | [`frozen/frozen-*-mlkem-1024-enc-decaps/`](frozen/frozen-stable-mlkem-1024-enc-decaps/FROZEN.md) · [`frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/`](frozen/frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/FROZEN.md) · 768/512 incubating |
 
 ---
 

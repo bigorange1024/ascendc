@@ -159,7 +159,7 @@
 
 | 查阅主题 | PDF / 在线位置 | 概括 |
 |----------|----------------|------|
-| **2s1e Alg13 customspec** | — | [`exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4-实现方案-customspec.tex`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4-实现方案-customspec.tex)：行 16–20；MIX `blockDim=1`；平面 mat\_c；UB 融合；**Host FIPS SamplePolyCBD s/e**（禁止 FIXED\_POLY）。 |
+| **2s1e Alg13 customspec** | — | [`exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4-实现方案-customspec.tex`](../../examples/frozen/frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4-实现方案-customspec.tex)：行 16–20；MIX `blockDim=1`；平面 mat\_c；UB 融合；**Host FIPS SamplePolyCBD s/e**（禁止 FIXED\_POLY）。 |
 | **CrossCore / DataCopy / Add** | 见 Stage12、Stage1 查阅记录 | 与 vec-k4-v2 同构；NTT S1–S3 无 Gather。 |
 | **Alg.11 Gather** | 2.3.3 | 仅行 18 basemul；非 NTT 平面读。 |
 

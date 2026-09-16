@@ -18,9 +18,10 @@
 
 **替代路线**（**勿抄本 frozen 目录**）：
 
-- `examples/incubating/exp-sepolyvec8-ntt-k8/` — **纯 $k{=}8$** 批 NTT 回归对照（交错 S0；**非** KeyGen 集成）
-- `ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/` — Alg.13 行 16–20 向量全链路
-- `examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/` — 同上【预研】
+- [`../../history/history-exp-sepolyvec8-ntt-k8/`](../../history/history-exp-sepolyvec8-ntt-k8/HISTORY.md) — 原纯 \(k{=}8\) 批 NTT 对照（**已过时**，闲置）
+- `ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/` — Alg.13 行 16–20 向量全链路（探针）
+- [`frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/`](frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/FROZEN.md) — 原 incubating 2s1e 预研（**2026-09-16 停用冻结**）
+- **当前交付**：[`../../graph-tests/`](../../graph-tests/INDEX.md) Ops12 FIXED
 
 ---
 
@@ -42,8 +43,9 @@
 |------|--------|------------------|
 | [frozen-stable-mlkem-1024-enc-decaps/](frozen-stable-mlkem-1024-enc-decaps/) | `examples/stable/…` Alg.14/15/20/21(+ct) | NPU 卡死 **根因未找到** → 本路线不可用 |
 | [frozen-exp-mlkem-1024-enc-decaps/](frozen-exp-mlkem-1024-enc-decaps/) | `examples/incubating/…` 同代 exp 副本 | 同上 |
+| [frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/](frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/) | Alg.13 行 16–20 2s1e 预研 | **不再使用**（停用；非卡死包） |
 
-同日 **KeyGen**（无已知卡死、仅路线闲置）→ [`../history/`](../history/INDEX.md)，**不**进 frozen。
+同日 **KeyGen** 与 **`exp-sepolyvec8-ntt-k8`**（已过时）→ [`../history/`](../history/INDEX.md)，**不**进 frozen。
 
 ### 2026-09-16 — ML-KEM-768 / 512 incubating 整包风险冻结
 
