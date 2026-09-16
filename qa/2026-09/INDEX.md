@@ -2,6 +2,7 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-16 | [incubating 双路线 NTT（cann-mix / aiv-only）](2026-09-16-incubating-ntt-cann-aiv.md) CPU+SIM 绿 |
 | 2026-09-16 | [2s1e→frozen · sepolyvec8-ntt-k8→history](2026-09-16-examples-2s1e-freeze-nttk8-history.md) |
 | 2026-09-16 | [examples 1024：KeyGen→history，Enc/Dec/KEM→frozen](2026-09-16-examples-1024-keygen-history-enc-frozen.md) |
 | 2026-09-16 | [冻结 incubating ML-KEM-768/512 整包](2026-09-16-freeze-incubating-mlkem-768-512.md)（NPU Encaps/Decaps 卡死风险；探针树未迁） |

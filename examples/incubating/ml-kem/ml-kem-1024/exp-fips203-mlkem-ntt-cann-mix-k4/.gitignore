@@ -1,0 +1,9 @@
+build/
+out/
+input/
+output/
+sim_log/
+*.bin
+ascendc_kernels_bbit
+stub_reg.log
+core*

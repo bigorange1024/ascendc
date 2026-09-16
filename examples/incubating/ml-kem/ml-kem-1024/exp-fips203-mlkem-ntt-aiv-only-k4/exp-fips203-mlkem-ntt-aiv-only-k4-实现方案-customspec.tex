@@ -1,0 +1,141 @@
+% exp-fips203-mlkem-ntt-aiv-only-k4 — aiv-ntt（纯 AIV Gather 蝶形）正向 NTT 预研规格
+% 编译：bash scripts/xelatex-clean.sh examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-ntt-aiv-only-k4/exp-fips203-mlkem-ntt-aiv-only-k4-实现方案-customspec.tex
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{seqsplit}
+\geometry{margin=2.2cm}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\apiname}[1]{\texttt{\seqsplit{#1}}}
+\newcommand{\dirname}[1]{\texttt{\seqsplit{#1}}}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+
+\title{exp-fips203-mlkem-ntt-aiv-only-k4\\ML-KEM 正向 NTT · aiv-ntt（纯 AIV）预研规格}
+\author{ascendc 工程（预研）}
+\date{2026-09-16}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文档描述 \dirname{examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-ntt-aiv-only-k4/}：
+在 Atlas A2 / Ascend910B 上实现 FIPS~203 / Kyber（$n{=}256$，$q{=}3329$）\textbf{正向 NTT} 的 \textbf{aiv-ntt} 路线——
+\texttt{KERNEL\_TYPE\_AIV\_ONLY}，单 AIV、单 poly；层间 \texttt{Gather} 置换 + lazy Montgomery 蝶形；\textbf{无 Cube / 无 CrossCore}。
+\textbf{原作者已授权本仓随意使用}；实现须\textbf{自包含}于本 \texttt{exp-*}（常量表、核、脚本均落本目录），
+\textbf{禁止}引用 \texttt{thirdparty/ntt} 或 \texttt{graph-tests/history/aiv\_ntt} 作编译依赖。
+与 cann-ntt MIX 用例正交，互不抄核。
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{数学语义}
+
+\subsection{输入输出}
+\begin{itemize}
+  \item 输入 \texttt{input}：\texttt{int32} $[256]$，系数 $\in[0,q)$，$q{=}3329$。
+  \item 输出 \texttt{output}：\texttt{int32} $[256]$，正向 NTT 结果（末次 Gather 到标准 bit-reversed 二次因子对序后 lazy 收到 $[0,q)$）。
+  \item 常量表（GM，Host 一次 H2D）：
+  \begin{itemize}
+    \item \texttt{roots}：\texttt{int32} $[1024]$（7 层 $\times$ 128 Montgomery 根，布局锁作者 KEM 表）。
+    \item \texttt{indices}：\texttt{uint32} $[7\times256]$（\texttt{Gather} \textbf{字节偏移}置换表）。
+  \end{itemize}
+  \item \textbf{本用例不做}：INTT、polyvec 批、Encrypt 全链、NPU 上机。
+\end{itemize}
+
+\subsection{公式（一层蝶形）}
+对半段 $(a,b)$ 与根 $\zeta$：
+\[
+  t \leftarrow \mathrm{MontMul}(b,\zeta),\quad
+  b \leftarrow a-t,\quad
+  a \leftarrow a+t.
+\]
+共 7 层；层间用 \texttt{Gather} 重排。Golden：独立 DFT oracle（Host \texttt{reference.hpp} / Python），与设备 \texttt{max=0}。
+
+\subsection{与 Tag5T「NTT 禁 Gather」的关系}
+Tag5T S1–S3 encode/matmul 路径\textbf{禁 Gather}；本 aiv-ntt 路径的 Gather \textbf{仅}层间置换/收序，属另一条合法积木（AV01 已证），须在 STATUS 标明正交。
+
+\section{AscendC 实现规划}
+
+\subsection{AI Core 规模}
+\label{sec:aicore}
+
+\begin{longtable}{@{}L{2.8cm}L{10.5cm}@{}}
+\toprule
+项 & 本用例约定 \\
+\midrule
+核类型 & \texttt{KERNEL\_TYPE\_AIV\_ONLY}：仅 Vector AI Core，\textbf{不用} Cube。 \\
+计划 AI Core 数 & \textbf{默认} \texttt{aiv=1} $\Rightarrow$ \texttt{blockDim=1}（单 AIV 单 poly）。 \\
+数据划分 & 整核处理 1 条 poly（256 系数）；无跨核划分。 \\
+多档验证 & 预研首轮仅 \texttt{aiv=1}。扩 polyvec 批属后续 \texttt{exp-*}，不在本规格改 \texttt{blockDim}。 \\
+选型理由 & 对齐作者单 AIV NTT 与 AV01 基线；无 CrossCore，便于与 cann-ntt 对照正确性/SIM tick。 \\
+\bottomrule
+\end{longtable}
+
+\subsection{流水}
+\begin{enumerate}
+  \item \texttt{DataCopy}：input / roots / indices $\rightarrow$ UB。
+  \item \texttt{PipeBarrier<PIPE\_ALL>}。
+  \item for stage $=0..6$：可选 \texttt{Gather} 重排 $\rightarrow$ \texttt{Butterfly}（\texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub}）。
+  \item 末次 \texttt{Gather} + lazy 收尾（\texttt{Muls}/\texttt{Adds}/\texttt{ShiftRight}/\texttt{Sub}/\texttt{Add}）。
+  \item \texttt{DataCopy} 写 output。
+\end{enumerate}
+
+\subsection{自研注释}
+同 cann 用例：中文文件头/函数头/体内注释与实现同轮。
+
+\section{全量 API 清单（查阅 CANN 9.0.0）}
+\label{sec:api-table}
+
+\begin{longtable}{@{}L{2.6cm}L{1.5cm}L{2.4cm}L{0.8cm}L{3.6cm}L{3.5cm}@{}}
+\toprule
+API & 分类 & 在线文档 ID & A2 & 输入/输出 dtype & 备注 \\
+\midrule
+\endhead
+\apiname{GlobalTensor}/\apiname{LocalTensor} & 2.2 & 07\_0007/0006 & $\checkmark$ & GM/UB & \\
+\apiname{KERNEL\_TYPE\_AIV\_ONLY} & Utils & 编程指南 & $\checkmark$ & 纯 AIV & \\
+\apiname{TPipe}/\apiname{TBuf} & 2.3 & 07\_0108 & $\checkmark$ & VECCALC 缓冲 & 多 TBuf 分区 \\
+\apiname{DataCopy} & 2.3.1 & 07\_0101 & $\checkmark$ & int32/uint32 & \\
+\apiname{PipeBarrier} & 2.3 & 既有 & $\checkmark$ & \texttt{PIPE\_ALL} & \\
+\apiname{Gather} & 2.3.3 & 既有（ByteEncode/AV01） & $\checkmark$ & dst,src,offsetU32,0,count & \textbf{字节偏移}；层间置换 \\
+\apiname{Mul}/\apiname{Muls}/\apiname{Adds}/\apiname{Add}/\apiname{Sub} & 2.3.3 & 既有 & $\checkmark$ & int32 & 蝶形/收尾 \\
+\apiname{ShiftLeft}/\apiname{ShiftRight} & 2.3.3 & 07\_0059 & $\checkmark$ & int32 & Montgomery 截断 \\
+\bottomrule
+\end{longtable}
+
+\subsection{评估未采用}
+\begin{itemize}
+  \item Cube/\texttt{AicMmad}/CrossCore：属 cann-ntt 用例。
+  \item \texttt{TQue} 双缓冲：单 poly 全量 UB 可放下，首轮不引入。
+\end{itemize}
+
+\section{覆盖率}
+
+\begin{longtable}{@{}L{4.5cm}L{4cm}L{2cm}L{4cm}@{}}
+\toprule
+数学步骤 & API & 覆盖 & 缺口 \\
+\midrule
+层间置换 & \texttt{Gather} & 100\% 向量 & — \\
+Montgomery 蝶形 & Mul/Muls/Shift*/Add/Sub & 100\% 向量 & — \\
+lazy 收尾 & 同上 & 100\% & — \\
+\bottomrule
+\end{longtable}
+
+主路径目标：\textbf{100\% 向量}（无标量缺口）。
+
+\section{验收}
+
+\begin{verbatim}
+bash run.sh -r cpu -v Ascend910B4
+SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+\end{verbatim}
+期望：exit 0；golden match；SIM Total tick 量级对照 AV01（$\approx 8\mathrm{k}$）。
+
+\section{本阶段不做}
+NPU；INTT；\texttt{aiv>1} poly 并行；引用 \texttt{thirdparty/ntt}。
+
+\end{document}
