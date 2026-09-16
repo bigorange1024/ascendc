@@ -1,0 +1,5 @@
+===== START SIM exp-fips203-mlkem-pke-encrypt-cann-ntt-k4 09:55:47 =====
+exp-fips203-mlkem-pke-encrypt-cann-ntt-k4 FAIL rc=0 Total tick: 1004940
+===== START SIM exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4 10:00:21 =====
+exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4 FAIL rc=0 Total tick: 1885307
+SIM_ALL_DONE 10:06:24

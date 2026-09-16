@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-16**（剔除 history/frozen；统一维护本表；已删旧分表与手工 ch9 TSV） |
+| **刷新** | **2026-09-16**（Ops12 6×2 迁入 incubating；CPU 全绿；Encrypt cann/aiv SIM 抽测） |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`ascendc-tests/` 本层玩具（`ml-kem/` 与 hang `fix-*` 已迁 `history/`） |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
@@ -49,10 +49,24 @@
 
 ---
 
+
 ## A2. examples/incubating（现存预研）
 
 > 路径根：[`examples/incubating/ml-kem/ml-kem-1024/`](../examples/incubating/ml-kem/ml-kem-1024/INDEX.md)。  
-> 768/512 incubating、1024 六算子/2s1e/sepolyvec8 已迁 history·frozen → **已删出本表**。
+> 768/512 incubating 已迁 history·frozen。  
+> **Ops12 6×2 全链**已迁入 incubating（2026-09-16）：CPU 全绿；Encrypt cann/aiv 已抽测 SIM。
+
+### A2a. Ops12 全链 incubating（CPU 2026-09-16；SIM 抽测）
+
+| 目录 | SIM tick | 备注 | 来源 |
+|------|----------|------|------|
+| [`exp-fips203-mlkem-pke-encrypt-cann-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-encrypt-cann-ntt-k4/) | **1004940** | CPU✓ SIM✓ | STATUS 2026-09-16 |
+| [`exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4/) | **1885307** | CPU✓ SIM✓ | STATUS 2026-09-16 |
+| 其余 10× Ops12 incubating | *pending* | CPU✓；tick 暂见 A1 Ops12 对照 | cpu_summary |
+
+日志：[`artifacts/ops12-incubating-20260916/`](artifacts/ops12-incubating-20260916/)
+
+### A2b. 积木
 
 | 目录 | SIM tick | 备注 | 来源 |
 |------|----------|------|------|
@@ -62,6 +76,7 @@
 | [`exp-fips203-mlkem-pke-stage3-routea-mod-vec`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-stage3-routea-mod-vec/) | 28781 | 历史 aiv=1 剖面 | legacy-summary |
 | [`exp-fips203-compress-unified-int-vec-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-compress-unified-int-vec-k4/) | 3377 | 向量默认 d=1；d4–11≈3382–3415 | STATUS |
 | [`exp-fips203-decompress-unified-int-vec-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-decompress-unified-int-vec-k4/) | 3215 | 已验 d=4；d=11 有验、未单记 | STATUS |
+
 
 ---
 

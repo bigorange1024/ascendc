@@ -1,0 +1,76 @@
+% exp-fips203-mlkem-pke-decrypt-aiv-ntt-k4 — ML-KEM-1024 PKE Decrypt · aiv-ntt 预研规格
+% 编译：bash scripts/xelatex-clean.sh examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-decrypt-aiv-ntt-k4/exp-fips203-mlkem-pke-decrypt-aiv-ntt-k4-实现方案-customspec.tex
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb,booktabs,geometry,hyperref,longtable,array,seqsplit}
+\geometry{margin=2.2cm}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\apiname}[1]{\texttt{\seqsplit{#1}}}
+\newcommand{\dirname}[1]{\texttt{\seqsplit{#1}}}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\title{exp-fips203-mlkem-pke-decrypt-aiv-ntt-k4\\ML-KEM-1024 PKE Decrypt · aiv-ntt 预研规格}
+\author{ascendc 工程（预研）}
+\date{2026-09-16}
+\begin{document}
+\maketitle
+\begin{abstract}
+\dirname{examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-decrypt-aiv-ntt-k4/}：将 Ops12 FIXED 算子 \texttt{AD-D}（\dirname{graph-tests/aiv-kem-vector-sim/AD-D-decrypt}）
+按 examples 流程\textbf{重新命名并自包含重写}。路线：\textbf{纯 AIV Gather aiv-ntt}；FIPS~203 Alg.15；参数组 ML-KEM-1024（$k=4$）。
+\textbf{禁止} CMake/\texttt{\#include}/Python 指向 \texttt{graph-tests/}、\texttt{ascendc-tests/}、\texttt{thirdparty/} 或其它 \texttt{exp-*}；
+除 \texttt{library/shared/} 与仓库 \texttt{scripts/} CANN 壳外，所需代码须\textbf{复制}进本目录。
+\end{abstract}
+\tableofcontents
+\newpage
+\section{数学语义}
+\subsection{I/O}
+\begin{itemize}
+  \item in: dk\_pke\|c；out: m；dtype 与 Ops12 \texttt{AD-D} / liboqs ML-KEM-1024 一致。
+  \item Golden：liboqs 交叉对拍（\texttt{max=0}）；Host \textbf{禁止}辅助密码计算冒充设备输出。
+  \item 本阶段默认验收：\texttt{-r cpu} + \texttt{SIM\_DIRECT=1 -r sim}；NPU 非本轮门禁。
+\end{itemize}
+\subsection{行为对齐}
+算法步骤、FO、打包几何与 FIXED \texttt{AD-D} 一致；本用例是 examples 侧独立副本，不共享其构建图。
+\section{AscendC 实现规划}
+\subsection{AI Core 规模}
+\begin{longtable}{@{}L{3.0cm}L{10.5cm}@{}}
+\toprule 项 & 约定 \\
+\midrule
+核类型 & \texttt{KERNEL\_TYPE\_AIV\_ONLY} \\
+计划核数 & \texttt{aiv=1}；Host launch=1 \\
+数据划分 & 单用例单 launch 全链；与 FIXED \texttt{AD-D} 同构 \\
+选型理由 & 对齐 Ops12 已验收 1-launch；便于自包含迁入与对拍 \\
+\bottomrule
+\end{longtable}
+\subsection{自包含迁入}
+写码阶段：从 \dirname{graph-tests/aiv-kem-vector-sim/AD-D-decrypt} \textbf{复制} kernel/CMake/\texttt{run.sh}/scripts/表/vendor 到本目录；改 \texttt{REPO\_ROOT} 为五级上溯；
+去掉一切指向 \texttt{graph-tests} 的 include；仅保留 \texttt{library/shared}。
+\subsection{自研注释}
+遵守 Rule「中文注释」：文件头 / 函数头 / 体内分段。
+\section{API 表（复用既有查阅记录）}
+拟用 API 均已在 Ops12 / EN01 / AV01 / incubating NTT 查阅索引登记；\textbf{本轮无新增 AscendC API}。
+
+\begin{longtable}{@{}L{3.2cm}L{2.2cm}L{2.0cm}L{2.0cm}L{4.0cm}@{}}
+\toprule
+API & 分类 & A2 & dtype & 备注 \\
+\midrule
+\endhead
+\apiname{DataCopy} & 搬运 & $\checkmark$ & int8/16/32 & GM$\leftrightarrow$UB \\
+\apiname{TPipe}/\apiname{TQue}/\apiname{TBuf} & 资源 & $\checkmark$ & — & \\
+\apiname{PipeBarrier} & 同步 & $\checkmark$ & — & 单 AIV 内 \\
+\apiname{Gather}/\apiname{Mul}/\apiname{Muls}/\apiname{Add}/\apiname{Sub} & 矢量 & $\checkmark$ & int16/32 & NTT 蝶形与算术 \\
+\apiname{ShiftLeft}/\apiname{ShiftRight}/\apiname{Cast} & 矢量 & $\checkmark$ & int16/32 & \\
+\apiname{Duplicate} & 矢量 & $\checkmark$ & int16/32 & 清零/填充 \\
+\bottomrule
+\end{longtable}
+\noindent 设备 SHA3/SHAKE 走 \texttt{library/shared}（\texttt{Sha3OneShot}/\texttt{Shake*OneShot}），非新增矢量 API。
+
+\section{覆盖率}
+全链设备路径对齐 FIXED；数学步骤由已验收算子覆盖。标量缺口：无（相对 FIXED 基线）。
+\section{验收}
+\begin{verbatim}
+bash run.sh -r cpu -v Ascend910B4
+SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+\end{verbatim}
+期望：verify \texttt{max=0}；用例根无 stray dump。
+\section{不做}
+跨目录引用；改 Ops12 源树；本轮 NPU$\times$30；与其它 \texttt{exp-*} 混编。
+\end{document}

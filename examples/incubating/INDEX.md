@@ -15,14 +15,14 @@
 ```text
 examples/incubating/
 ├── ml-kem/
-│   └── ml-kem-1024/     # 仅 NTT/compress/stage 积木；六算子已迁出
+│   └── ml-kem-1024/     # Ops12 6×2 全链 + NTT/compress/stage 积木
 └── INDEX.md
 ```
 
 | 路径 | 角色 |
 |------|------|
 | [ml-kem/](ml-kem/INDEX.md) | ML-KEM 预研按参数组 |
-| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | 积木详表 |
+| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | Ops12 全链 + 积木详表 |
 | ~~ml-kem/ml-kem-768/~~ | **已冻结** → [`../frozen/frozen-exp-mlkem-768-incubating/`](../frozen/frozen-exp-mlkem-768-incubating/FROZEN.md) |
 | ~~ml-kem/ml-kem-512/~~ | **已冻结** → [`../frozen/frozen-exp-mlkem-512-incubating/`](../frozen/frozen-exp-mlkem-512-incubating/FROZEN.md) |
 
