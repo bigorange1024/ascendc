@@ -1,6 +1,5 @@
-# F203 prep headers（KeyGen 本地 vendor）
+# vendor/f203 — KeyGen 设备头副本
 
-从 `ascendc-tests/history/ml-kem/ml-kem-1024/pass-test-f203-*` 拷贝而来，供
-`KG16-pke-keygen-1launch` / `KK07-kem-keygen-1launch` 编译使用。
+仅保留 incubating KeyGen 核编译所需的 header / device helper（自 `pass-test-f203-*` 裁剪）。
 
-**不要**再依赖仓库根下未跟踪的 `ascendc-tests/.../pass-test-*` 路径。
+**不含**独立探针的 `run.sh` / `gen_data.py` / `main.cpp` / CMake；入口为本用例根目录 `run.sh`。
