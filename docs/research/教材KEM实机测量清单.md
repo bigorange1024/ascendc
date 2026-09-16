@@ -17,14 +17,14 @@
 | 2 | 1024 C/B Encaps | 1 | 2 | `…/stable-fips203-mlkem-kem-encaps-k4` |
 | 3 | 1024 C/B Decaps | 1 | 3 | `…/stable-fips203-mlkem-kem-decaps-k4` |
 | 4 | 1024 C/B Decaps-ct | 1 | 3 | `…/stable-fips203-mlkem-kem-decaps-ct-k4` |
-| 5 | 768 KeyGen | 2 | 2 | `examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-keygen-k3` |
-| 6 | 768 Encaps | 2 | 2 | `…/exp-fips203-mlkem-kem-encaps-k3` |
-| 7 | 768 Decaps | 2 | 3 | `…/exp-fips203-mlkem-kem-decaps-k3` |
-| 8 | 768 Decaps-ct | 2 | 3 | `…/exp-fips203-mlkem-kem-decaps-ct-k3` |
-| 9 | 512 KeyGen | 2 | 2 | `examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-keygen-k2` |
-| 10 | 512 Encaps | 2 | 2 | `…/exp-fips203-mlkem-kem-encaps-k2` |
-| 11 | 512 Decaps | 2 | 3 | `…/exp-fips203-mlkem-kem-decaps-k2` |
-| 12 | 512 Decaps-ct | 2 | 3 | `…/exp-fips203-mlkem-kem-decaps-ct-k2` |
+| 5 | 768 KeyGen | 2 | 2 | `examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-keygen-k3`（**2026-09-16 冻结**；非上机推荐） |
+| 6 | 768 Encaps | 2 | 2 | `…/exp-fips203-mlkem-kem-encaps-k3`（冻结） |
+| 7 | 768 Decaps | 2 | 3 | `…/exp-fips203-mlkem-kem-decaps-k3`（冻结） |
+| 8 | 768 Decaps-ct | 2 | 3 | `…/exp-fips203-mlkem-kem-decaps-ct-k3`（冻结） |
+| 9 | 512 KeyGen | 2 | 2 | `examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-keygen-k2`（**2026-09-16 冻结**；非上机推荐） |
+| 10 | 512 Encaps | 2 | 2 | `…/exp-fips203-mlkem-kem-encaps-k2`（冻结） |
+| 11 | 512 Decaps | 2 | 3 | `…/exp-fips203-mlkem-kem-decaps-k2`（冻结） |
+| 12 | 512 Decaps-ct | 2 | 3 | `…/exp-fips203-mlkem-kem-decaps-ct-k2`（冻结） |
 | 13 | 1024 A Encaps correctness | 3 | 多段 G5 | `ascendc-tests/frozen/frozen-fix-f203-alg20-kem-encaps-correctness-k4` |
 | 14 | 1024 A Decaps correctness | 3 | 多段 G5 | `…/frozen-fix-f203-alg21-kem-decaps-correctness-k4` |
 

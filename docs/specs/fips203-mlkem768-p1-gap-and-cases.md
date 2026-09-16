@@ -76,7 +76,7 @@
 | **D21** | P2 | W3 | `pass-fix-f203-alg21-kem-decaps-device-k3` | Alg.21 合法路径 | CPU+SIM |
 | **D21ct** | P2 | W3 | `pass-fix-f203-alg21-kem-decaps-device-ct-k3` | **拒绝路径 / CT** | CPU+SIM；reject≠accept |
 
-### 2.2 incubating exp — `examples/incubating/ml-kem/ml-kem-768/`
+### 2.2 incubating exp — `examples/frozen/frozen-exp-mlkem-768-incubating/`
 
 | ID | P | W | 目录 | 作用 | 最小验收 |
 |----|---|---|------|------|----------|

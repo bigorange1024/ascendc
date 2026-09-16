@@ -1,7 +1,7 @@
 # FIPS 203 ML-KEM-512 Alg.14 K-PKE.Encrypt — baseline-registry（骨架）
 
 **主题**：Alg.14 Encrypt（k=2）交付/预研侧 golden / KAT 计算块登记  
-**适用（目标）**：`examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-pke-encrypt-k2/`  
+**适用（目标）**：`examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-pke-encrypt-k2/`  
 **参数卡**：[fips203-mlkem512-parameter-card.md](fips203-mlkem512-parameter-card.md)  
 **状态**：**P0 骨架**（2026-07-27）；incubating 绿后补登记
 

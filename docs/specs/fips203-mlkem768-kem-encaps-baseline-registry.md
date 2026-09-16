@@ -1,7 +1,7 @@
 # FIPS 203 ML-KEM-768 Alg.20 ML-KEM.Encaps — baseline-registry（草稿）
 
 **主题**：Alg.20 ML-KEM.Encaps（k=3）交付/预研侧 golden / KAT 计算块登记  
-**适用（目标）**：`examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-encaps-k3/`（E20 incubating）
+**适用（目标）**：`examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-encaps-k3/`（E20 incubating）
 **参数卡**：[fips203-mlkem768-parameter-card.md](fips203-mlkem768-parameter-card.md)  
 **状态**：E20 预研已验证（CPU + `SIM_DIRECT=1` sim）；liboqs KAT / NPU 未跑
 
@@ -25,7 +25,7 @@
 | 计算块 | 用途 | 已验证来源 | 状态 |
 |--------|------|------------|------|
 | liboqs `ML-KEM-768` oracle | 后续 KAT / 交叉验证 | `OQS_KEM_ml_kem_768_*` / 拟 `liboqs_kem_ref` | **未跑**（非 E20 本轮门禁） |
-| host golden `golden_encrypt` | E20 `c.bin` oracle | `examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-encaps-k3/scripts/host_golden/` | **已验证**：E20 CPU/SIM `c.bin` max=0 |
+| host golden `golden_encrypt` | E20 `c.bin` oracle | `examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-encaps-k3/scripts/host_golden/` | **已验证**：E20 CPU/SIM `c.bin` max=0 |
 | KEM head `H(ek)` / `G(m‖H(ek))` | E20 `K.bin` 与 device `r` oracle | `scripts/gen_data.py` `hashlib.sha3_256/sha3_512`；device 侧 `library/shared/keccak_f1600_kernel` | **已验证**：E20 CPU/SIM `K.bin` max=0 |
 | 静态 NTT/INTT LUT | Stage2 limb 编码 | 本 exp `scripts/host_golden/f203_ref_common.py` `load_lut_t_i8()` + `scripts/gen_data.py` 写 `lut_*_stacked.bin` | **已验证**：E20 CPU/SIM `c.bin` max=0 |
 | NTT / CBD / Compress / ByteEncode 核心 | 设备算法 | E20 本目录自包含 AscendC；来源为活跃 D20/E14/D14 k3，未使用 `**/frozen/**` | **已验证**：CPU PASS；SIM tick **590261** |

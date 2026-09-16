@@ -90,21 +90,23 @@ W2 device：D13/D14/D15 已登记；ML-KEM-768 PKE 三段 device 均 CPU+SIM 绿
 
 ---
 
-## examples/incubating（副本 / 积木）
+## examples（incubating 活跃 + frozen 768/512 历史 tick）
+
+> **2026-09-16**：`ml-kem-768` / `ml-kem-512` incubating 整包已迁 `examples/frozen/frozen-exp-mlkem-*-incubating/`（NPU Encaps/Decaps 卡死风险）；下表 k3/k2 链接指向 frozen。
 
 | 目录 | SIM tick | 备注 | 来源 |
 |------|----------|------|------|
-| [`exp-fips203-mlkem-pke-keygen-k3`](../examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-keygen-k3/) | **373429** | ML-KEM-768 E13；2 launch；prep 5+4 + compute polyvec6；ek/dk golden PASS | STATUS 2026-07-26 |
-| [`exp-fips203-mlkem-pke-encrypt-k3`](../examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-encrypt-k3/) | **507633** | ML-KEM-768 E14；2 launch；Â[9]+re[7]；INTT batch4；c golden PASS | STATUS 2026-07-26 |
-| [`exp-fips203-mlkem-pke-decrypt-k3`](../examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-decrypt-k3/) | **222073** | ML-KEM-768 E15；1 fused launch；dk/c→m；m golden PASS | STATUS 2026-07-26 |
-| [`exp-fips203-mlkem-kem-keygen-k3`](../examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-keygen-k3/) | **510661** | ML-KEM-768 E19；2026-08-19 ch9（原 **510867**，Δ **-206**） | ch9 2026-08-19 |
-| [`exp-fips203-mlkem-kem-encaps-k3`](../examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-encaps-k3/) | **589979** | ML-KEM-768 E20；2026-08-19 ch9（原 **590261**，Δ **-282**） | ch9 2026-08-19 |
-| [`exp-fips203-mlkem-kem-decaps-k3`](../examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-decaps-k3/) | accept **832585**（D**220625** + E**611960**）；reject 未重测 | ML-KEM-768 E21；2026-08-19 ch9（原 accept **820230**，Δ **+12355**）；delivery `decaps_1session` | ch9 2026-08-19 |
-| [`exp-fips203-mlkem-kem-decaps-ct-k3`](../examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-decaps-ct-k3/) | accept **817392**（D**220636** + E**596756**）；reject 未重测 | ML-KEM-768 E21ct；2026-08-19 ch9（原 accept **826115**，Δ **-8723**）；`decaps_2session` | ch9 2026-08-19 |
-| [`exp-fips203-mlkem-kem-keygen-k2`](../examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-keygen-k2/) | **319641** | ML-KEM-512 E19；2026-08-19 ch9（原 **320247**，Δ **-606**） | ch9 2026-08-19 |
-| [`exp-fips203-mlkem-kem-encaps-k2`](../examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-encaps-k2/) | **430542** | ML-KEM-512 E20；2026-08-19 ch9（原 **427927**，Δ **+2615**） | ch9 2026-08-19 |
-| [`exp-fips203-mlkem-kem-decaps-k2`](../examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-decaps-k2/) | accept **600898**（D**163172** + E**433827**）；reject 未重测 | ML-KEM-512 E21；main@2f64127 后 CPU+SIM 复验 PASS（2026-08-19；原 ch9 CPU FAIL 为工件残留） | ch9 2026-08-19 |
-| [`exp-fips203-mlkem-kem-decaps-ct-k2`](../examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-decaps-ct-k2/) | accept **602572**（D**162958** + E**439614**）；reject 未重测 | ML-KEM-512 E21ct；2026-08-19 ch9（原 **570707**，Δ **+31865**）；`decaps_2session` | ch9 2026-08-19 |
+| [`exp-fips203-mlkem-pke-keygen-k3`](../examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-pke-keygen-k3/) | **373429** | ML-KEM-768 E13；2 launch；prep 5+4 + compute polyvec6；ek/dk golden PASS | STATUS 2026-07-26 |
+| [`exp-fips203-mlkem-pke-encrypt-k3`](../examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-pke-encrypt-k3/) | **507633** | ML-KEM-768 E14；2 launch；Â[9]+re[7]；INTT batch4；c golden PASS | STATUS 2026-07-26 |
+| [`exp-fips203-mlkem-pke-decrypt-k3`](../examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-pke-decrypt-k3/) | **222073** | ML-KEM-768 E15；1 fused launch；dk/c→m；m golden PASS | STATUS 2026-07-26 |
+| [`exp-fips203-mlkem-kem-keygen-k3`](../examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-keygen-k3/) | **510661** | ML-KEM-768 E19；2026-08-19 ch9（原 **510867**，Δ **-206**） | ch9 2026-08-19 |
+| [`exp-fips203-mlkem-kem-encaps-k3`](../examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-encaps-k3/) | **589979** | ML-KEM-768 E20；2026-08-19 ch9（原 **590261**，Δ **-282**） | ch9 2026-08-19 |
+| [`exp-fips203-mlkem-kem-decaps-k3`](../examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-decaps-k3/) | accept **832585**（D**220625** + E**611960**）；reject 未重测 | ML-KEM-768 E21；2026-08-19 ch9（原 accept **820230**，Δ **+12355**）；delivery `decaps_1session` | ch9 2026-08-19 |
+| [`exp-fips203-mlkem-kem-decaps-ct-k3`](../examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-decaps-ct-k3/) | accept **817392**（D**220636** + E**596756**）；reject 未重测 | ML-KEM-768 E21ct；2026-08-19 ch9（原 accept **826115**，Δ **-8723**）；`decaps_2session` | ch9 2026-08-19 |
+| [`exp-fips203-mlkem-kem-keygen-k2`](../examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-keygen-k2/) | **319641** | ML-KEM-512 E19；2026-08-19 ch9（原 **320247**，Δ **-606**） | ch9 2026-08-19 |
+| [`exp-fips203-mlkem-kem-encaps-k2`](../examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-encaps-k2/) | **430542** | ML-KEM-512 E20；2026-08-19 ch9（原 **427927**，Δ **+2615**） | ch9 2026-08-19 |
+| [`exp-fips203-mlkem-kem-decaps-k2`](../examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-decaps-k2/) | accept **600898**（D**163172** + E**433827**）；reject 未重测 | ML-KEM-512 E21；main@2f64127 后 CPU+SIM 复验 PASS（2026-08-19；原 ch9 CPU FAIL 为工件残留） | ch9 2026-08-19 |
+| [`exp-fips203-mlkem-kem-decaps-ct-k2`](../examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-decaps-ct-k2/) | accept **602572**（D**162958** + E**439614**）；reject 未重测 | ML-KEM-512 E21ct；2026-08-19 ch9（原 **570707**，Δ **+31865**）；`decaps_2session` | ch9 2026-08-19 |
 | [`exp-fips203-mlkem-pke-keygen-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-keygen-k4/) | 542393 | 已晋级 stable；副本同量级 | STATUS→stable |
 | [`exp-fips203-mlkem-pke-encrypt-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-encrypt-k4/) | 627614 | 已晋级；晋级前 SIM | STATUS |
 | [`exp-fips203-mlkem-pke-decrypt-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-decrypt-k4/) | 283290 | 已晋级 | STATUS |

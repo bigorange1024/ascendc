@@ -5,7 +5,7 @@
 **上级**：[../INDEX.md](../INDEX.md)
 **参数卡**：[docs/specs/fips203-mlkem768-parameter-card.md](../../../docs/specs/fips203-mlkem768-parameter-card.md)
 **P1 表**：[docs/specs/fips203-mlkem768-p1-gap-and-cases.md](../../../docs/specs/fips203-mlkem768-p1-gap-and-cases.md)
-**对应 incubating**：[examples/incubating/ml-kem/ml-kem-768/](../../../examples/incubating/ml-kem/ml-kem-768/)
+**对应 incubating（已冻结）**：[examples/frozen/frozen-exp-mlkem-768-incubating/](../../../examples/frozen/frozen-exp-mlkem-768-incubating/FROZEN.md)（2026-09-16；原 `examples/incubating/ml-kem/ml-kem-768/`）
 **分核锁定**：**T-B** polyvec6 + \(\hat A\) 独立 prep；**禁零垫**
 
 | 规则 | 说明 |

@@ -1,21 +1,21 @@
-# examples/incubating/ml-kem/ml-kem-768 — ML-KEM-768（k=3）预研
+# frozen-exp-mlkem-768-incubating — 原 ML-KEM-768（k=3）incubating 整包
 
+**⛔ 已冻结（2026-09-16）** — 详见 [`FROZEN.md`](FROZEN.md)。  
+**原路径**：`examples/incubating/ml-kem/ml-kem-768/`  
 **参数组**：FIPS 203 **ML-KEM-768**（\(k=3\)）  
-**阶段**：**P3（W4 incubating + glue）已完成** — W4a/E13–E15 PKE exp 与 W4b/E19–E21ct KEM exp 均已 customspec + CPU/SIM 绿；registry + `scripts/exp_kem768_liboqs_roundtrip.sh` AscendC-only CPU/SIM 绿
+**冻结前阶段**：P3（W4 incubating + glue）曾 CPU/`SIM_DIRECT` 全绿；**NPU Encaps/Decaps 卡死风险未排除**  
 **上级**：[../INDEX.md](../INDEX.md)  
-**参数卡**：[docs/specs/fips203-mlkem768-parameter-card.md](../../../../docs/specs/fips203-mlkem768-parameter-card.md)  
-**P1 表**：[docs/specs/fips203-mlkem768-p1-gap-and-cases.md](../../../../docs/specs/fips203-mlkem768-p1-gap-and-cases.md)  
-**探针树**：[ascendc-tests/ml-kem/ml-kem-768/](../../../../ascendc-tests/ml-kem/ml-kem-768/)
+**参数卡**：[docs/specs/fips203-mlkem768-parameter-card.md](../../../docs/specs/fips203-mlkem768-parameter-card.md)  
+**探针树**：[ascendc-tests/ml-kem/ml-kem-768/](../../../ascendc-tests/ml-kem/ml-kem-768/)（探针树**未**随本包冻结）
 
 | 硬门禁 | 说明 |
 |--------|------|
-| 写码前 | 须用户指定活跃 `*-customspec.*`（`$规格$` → ascendc-impl-spec） |
-| 终点（用户锁定） | **PKE×3 + KEM×3 + decaps-ct**；本阶段 **不做** stable |
-| 分核 | **T-B** polyvec6；禁零垫 |
+| 活跃写码 | **禁止**以本包为模板或上机入口 |
+| 历史查阅 | 可读各 exp `STATUS.md` / customspec；**禁止抄码出门** |
 
 ---
 
-## incubating exp（已绿）
+## 包内 exp（冻结前绿；仅作历史）
 
 | P | W | 目录 | ID | customspec | CPU | SIM |
 |---|---|------|----|------------|-----|-----|

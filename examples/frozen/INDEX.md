@@ -36,6 +36,17 @@
 
 ## 用例与冻结原因
 
+### 2026-09-16 — ML-KEM-768 / 512 incubating 整包风险冻结
+
+| 目录 | 原角色 | 冻结原因（摘要） |
+|------|--------|------------------|
+| [frozen-exp-mlkem-768-incubating/](frozen-exp-mlkem-768-incubating/) | `examples/incubating/ml-kem/ml-kem-768/`（E13–E21ct W4+glue） | Encaps/Decaps **NPU 卡死**风险未排除（768 未上机充分验证）；暂停活跃维护与上机入口 |
+| [frozen-exp-mlkem-512-incubating/](frozen-exp-mlkem-512-incubating/) | `examples/incubating/ml-kem/ml-kem-512/`（E13–E21ct W4+glue） | 同上（512 未上机充分验证）；**不**建/推 stable-512 |
+
+**继任活跃**：[`../incubating/ml-kem/ml-kem-1024/`](../incubating/ml-kem/ml-kem-1024/INDEX.md) · [`../stable/ml-kem/ml-kem-1024/`](../stable/ml-kem/ml-kem-1024/INDEX.md)。探针树 `ascendc-tests/ml-kem/ml-kem-{768,512}/` **未**随迁。
+
+---
+
 ### [frozen-exp-mlkem-f203-stage12-encode-matmul-mix/](frozen-exp-mlkem-f203-stage12-encode-matmul-mix/)
 
 | 项 | 内容 |

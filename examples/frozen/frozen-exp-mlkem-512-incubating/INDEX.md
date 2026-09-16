@@ -1,22 +1,21 @@
-# examples/incubating/ml-kem/ml-kem-512 — ML-KEM-512（k=2）预研
+# frozen-exp-mlkem-512-incubating — 原 ML-KEM-512（k=2）incubating 整包
 
+**⛔ 已冻结（2026-09-16）** — 详见 [`FROZEN.md`](FROZEN.md)。  
+**原路径**：`examples/incubating/ml-kem/ml-kem-512/`  
 **参数组**：FIPS 203 **ML-KEM-512**（\(k=2\)）  
-**阶段**：**P0–P3 完成**；W4 incubating 全绿；**glue（AscendC RT + liboqs-512）全绿**  
+**冻结前阶段**：P0–P3 / W4+glue（含 liboqs-512）曾 CPU/`SIM_DIRECT` 全绿；**NPU Encaps/Decaps 卡死风险未排除**  
 **上级**：[../INDEX.md](../INDEX.md)  
-**参数卡**：[docs/specs/fips203-mlkem512-parameter-card.md](../../../../docs/specs/fips203-mlkem512-parameter-card.md)  
-**P1 表**：[docs/specs/fips203-mlkem512-p1-gap-and-cases.md](../../../../docs/specs/fips203-mlkem512-p1-gap-and-cases.md)  
-**探针树**：[ascendc-tests/ml-kem/ml-kem-512/](../../../../ascendc-tests/ml-kem/ml-kem-512/)
+**参数卡**：[docs/specs/fips203-mlkem512-parameter-card.md](../../../docs/specs/fips203-mlkem512-parameter-card.md)  
+**探针树**：[ascendc-tests/ml-kem/ml-kem-512/](../../../ascendc-tests/ml-kem/ml-kem-512/)（探针树**未**随本包冻结）
 
 | 硬门禁 | 说明 |
 |--------|------|
-| 写码前 | 须用户指定活跃 `*-customspec.*`（本表路径） |
-| 终点（本阶段） | **PKE×3 + KEM×3 + decaps-ct**；**不建** stable-512 |
-| 分核 | **S-1** 单 cube；**T-B2** polyvec4；禁零垫 |
-| 用语 | **缺项** / **补缺** |
+| 活跃写码 | **禁止**以本包为模板或上机入口 |
+| 历史查阅 | 可读各 exp `STATUS.md` / customspec；**禁止抄码出门** |
 
 ---
 
-## incubating exp（P3 / W4）— CPU + `SIM_DIRECT=1` sim 全绿
+## 包内 exp（冻结前绿；仅作历史）
 
 | P | W | 目录 | ID | customspec | CPU | SIM（tick 摘录） |
 |---|---|------|----|------------|-----|------------------|
@@ -28,11 +27,4 @@
 | P3 | W4b | `exp-fips203-mlkem-kem-decaps-k2/` | E21 | [tex](exp-fips203-mlkem-kem-decaps-k2/exp-fips203-mlkem-kem-decaps-k2-实现方案-customspec.tex) | PASS（含 reject） | accept D+E **163062+406837**；reject 亦绿 |
 | P3 | W4b | `exp-fips203-mlkem-kem-decaps-ct-k2/` | E21ct | [tex](exp-fips203-mlkem-kem-decaps-ct-k2/exp-fips203-mlkem-kem-decaps-ct-k2-实现方案-customspec.tex) | PASS（含 reject） | accept D+E **163062+405028**；reject 亦绿 |
 
-**端到端 glue**：[`scripts/exp_kem512_liboqs_roundtrip.sh`](../../../../scripts/exp_kem512_liboqs_roundtrip.sh)
-
-| 模式 | 结果 |
-|------|------|
-| AscendC-only CPU×1（含 reject） | **PASS** |
-| AscendC-only `SIM_DIRECT=1` SIM×1（含 reject） | **PASS** |
-| `USE_LIBOQS=1` CPU×1 | KeyGen/Encaps **c+K**/Decaps accept+reject **全 max=0** |
-| `USE_LIBOQS=1` SIM×1 | 同上 **全 PASS**（2026-07-27 glue-c：`r←η1=3`） |
+**端到端 glue（历史脚本）**：[`scripts/exp_kem512_liboqs_roundtrip.sh`](../../../scripts/exp_kem512_liboqs_roundtrip.sh)（默认路径已改指向本 frozen 包；**非**活跃上机入口）

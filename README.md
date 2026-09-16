@@ -49,17 +49,17 @@
 │                             # 换机：bash scripts/clone-thirdparty.sh（默认 build liboqs）
 ├── ascendc-tests/            # 平台功能探针（见 INDEX.md）
 │   └── ml-kem/
-│       ├── ml-kem-512/       # ML-KEM-512 活跃探针（P2 W0–W3 全绿；W4+glue 见 incubating）
+│       ├── ml-kem-512/       # ML-KEM-512 探针（W0–W3；incubating exp 已冻结）
 │       ├── ml-kem-1024/      # ML-KEM-1024 活跃探针（frozen 仍在 frozen/）
-│       └── ml-kem-768/       # ML-KEM-768 探针（W0–W3 全绿）
+│       └── ml-kem-768/       # ML-KEM-768 探针（W0–W3；incubating exp 已冻结）
 ├── examples/
-│   ├── incubating/ml-kem/ml-kem-1024/exp-*/   # 研究中（按参数组）
-│   ├── incubating/ml-kem/ml-kem-512/           # ML-KEM-512 incubating（W4+glue 已绿；禁 stable）
-│   ├── incubating/ml-kem/ml-kem-768/exp-*/    # 768 incubating（W4+glue 已绿）
+│   ├── incubating/ml-kem/ml-kem-1024/exp-*/   # 研究中（当前唯一活跃参数组）
+│   ├── frozen/frozen-exp-mlkem-512-incubating/  # 原 512 incubating（2026-09-16 风险冻结）
+│   ├── frozen/frozen-exp-mlkem-768-incubating/  # 原 768 incubating（2026-09-16 风险冻结）
 │   └── stable/ml-kem/ml-kem-1024/stable-*/    # 定型（按参数组；无 768/512）
 ├── src/  include/  Makefile  # 普通 C（唯一 main：src/main.c）
 ├── scripts/                  # env.sh、verify-cann.sh、clone-thirdparty.sh、roundtrip_*
-│                             # 含 exp_kem768_liboqs_roundtrip.sh（768 AscendC-only）
+│                             # exp_kem{512,768}_liboqs_roundtrip.sh → frozen 包（非上机入口）
 
 ├── backup-project.sh         # 备份前须先刷新 INDEX 与本 README；含 ascendc-tests/、examples/ 用例树（排除 build/OPPROF/dump 等产物）
 └── packages/  samples/       # Gitee ascend/samples（参考用，含 AscendC MatmulLeakyRelu 等）

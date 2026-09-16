@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# exp_kem512_liboqs_roundtrip.sh — ML-KEM-512 incubating KEM 三件套端到端闭环
+# exp_kem512_liboqs_roundtrip.sh — ML-KEM-512 KEM 三件套端到端闭环（历史脚本）
+#
+# ⚠ 2026-09-16：原 incubating ml-kem-512 整包已迁入
+#    examples/frozen/frozen-exp-mlkem-512-incubating/（NPU Encaps/Decaps 卡死风险）。
+#    本脚本默认指向 frozen；**非**活跃上机入口。
 #
 # 两种模式：
 #   默认 AscendC-only（历史口径）：E19→E20→E21 自洽 + 可选 reject
@@ -18,9 +22,9 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-KEYGEN_DIR="${KEYGEN_DIR:-${REPO_ROOT}/examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-keygen-k2}"
-ENCAPS_DIR="${ENCAPS_DIR:-${REPO_ROOT}/examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-encaps-k2}"
-DECAPS_DIR="${DECAPS_DIR:-${REPO_ROOT}/examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-decaps-k2}"
+KEYGEN_DIR="${KEYGEN_DIR:-${REPO_ROOT}/examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-keygen-k2}"
+ENCAPS_DIR="${ENCAPS_DIR:-${REPO_ROOT}/examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-encaps-k2}"
+DECAPS_DIR="${DECAPS_DIR:-${REPO_ROOT}/examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-decaps-k2}"
 
 if [[ "${USE_LIBOQS:-0}" == "1" ]]; then
     echo "[exp_kem512_rt] mode=liboqs-cross MLKEM_PARAM=512"

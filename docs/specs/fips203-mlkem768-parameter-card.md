@@ -208,8 +208,8 @@ c = c1 ‖ c2                              # du*k*n/8 + dv*n/8 = 960+128 = 1088
 
 | 树 | 路径 | P | W | 说明 |
 |----|------|---|---|------|
-| 探针 | `ascendc-tests/ml-kem/ml-kem-768/` | P2 | W0–W3 | 全绿；见该树 `INDEX.md` |
-| incubating | `examples/incubating/ml-kem/ml-kem-768/` | P3 | W4 | E13–E21ct 全绿（均有 customspec） |
+| 探针 | `ascendc-tests/ml-kem/ml-kem-768/` | P2 | W0–W3 | 全绿；见该树 `INDEX.md`（**未**随 incubating 冻结） |
+| incubating | [`examples/frozen/frozen-exp-mlkem-768-incubating/`](../../examples/frozen/frozen-exp-mlkem-768-incubating/FROZEN.md)（原 `examples/incubating/ml-kem/ml-kem-768/`） | P3 | W4 | **2026-09-16 风险冻结**（NPU Encaps/Decaps 卡死未排除）；冻结前 E13–E21ct SIM 曾全绿 |
 | stable | — | — | — | **本阶段不建**（须 `#交付#`） |
 
 命名：探针 `pass-fix-f203-…-k3`；exp `exp-fips203-…-k3`。

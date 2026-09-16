@@ -1,7 +1,7 @@
 # FIPS 203 ML-KEM-768 Alg.21 ML-KEM.Decaps — baseline-registry（草稿）
 
 **主题**：Alg.21 ML-KEM.Decaps（k=3）交付/预研侧 golden / KAT 计算块登记  
-**适用（目标）**：`examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-decaps-k3/`（E21）与 `exp-fips203-mlkem-kem-decaps-ct-k3/`（E21ct）
+**适用（目标）**：`examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-decaps-k3/`（E21）与 `exp-fips203-mlkem-kem-decaps-ct-k3/`（E21ct）
 **参数卡**：[fips203-mlkem768-parameter-card.md](fips203-mlkem768-parameter-card.md)  
 **状态**：E21 / E21ct 预研均已验证（accept/reject CPU + `SIM_DIRECT=1` sim）；liboqs KAT / NPU 未跑
 

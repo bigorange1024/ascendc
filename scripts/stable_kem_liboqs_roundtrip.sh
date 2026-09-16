@@ -14,9 +14,9 @@
 # Usage：
 #   bash scripts/stable_kem_liboqs_roundtrip.sh
 #   MLKEM_PARAM=768 \
-#     KEYGEN_DIR=$PWD/examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-keygen-k3 \
-#     ENCAPS_DIR=$PWD/examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-encaps-k3 \
-#     DECAPS_DIR=$PWD/examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-decaps-k3 \
+#     KEYGEN_DIR=$PWD/examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-keygen-k3 \
+#     ENCAPS_DIR=$PWD/examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-encaps-k3 \
+#     DECAPS_DIR=$PWD/examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-decaps-k3 \
 #     bash scripts/stable_kem_liboqs_roundtrip.sh
 #
 # 对照：

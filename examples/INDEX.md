@@ -21,8 +21,8 @@ ML-KEM 活跃用例按参数组落在：
 
 | 树 | 路径 |
 |----|------|
-| 探针 | `ascendc-tests/ml-kem/ml-kem-1024/` · `…/ml-kem-768/`（W0–W3 全绿） · `…/ml-kem-512/`（W0–W3 全绿） |
-| 预研 | `examples/incubating/ml-kem/ml-kem-1024/` · `…/ml-kem-768/` · `…/ml-kem-512/`（768/512 均为 W4+glue 有条件完成） |
+| 探针 | `ascendc-tests/ml-kem/ml-kem-1024/` · `…/ml-kem-768/` · `…/ml-kem-512/`（探针树仍在；**未**随 incubating 冻结） |
+| 预研 | `examples/incubating/ml-kem/ml-kem-1024/`（**唯一活跃**）；768/512 incubating **2026-09-16 整包冻结** → [`frozen/frozen-exp-mlkem-768-incubating/`](frozen/frozen-exp-mlkem-768-incubating/FROZEN.md) · [`frozen/frozen-exp-mlkem-512-incubating/`](frozen/frozen-exp-mlkem-512-incubating/FROZEN.md) |
 | 定型 | `examples/stable/ml-kem/ml-kem-1024/`（**无** ml-kem-768 / ml-kem-512；须 `#交付#`） |
 
 详表见各树 `INDEX.md`。**frozen 不迁入**参数组目录。参数卡：[`768`](../docs/specs/fips203-mlkem768-parameter-card.md) · [`512`](../docs/specs/fips203-mlkem512-parameter-card.md)。
