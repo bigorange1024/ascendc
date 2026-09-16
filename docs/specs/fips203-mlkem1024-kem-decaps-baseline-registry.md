@@ -1,7 +1,7 @@
 # FIPS 203 ML-KEM-1024 KEM Decaps — baseline-registry
 
 **主题**：Alg.21 `ML-KEM.Decaps()`（经 Alg.18 → Alg.15 Decrypt + Alg.14 Encrypt + FO；k=4）交付侧 golden / KAT 计算块登记  
-**适用（交付默认）**：**`examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-k4`**（2026-07-20 `#交付#` 自 incubating 复制晋级）；预研副本 `examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-decaps-k4` 保留。  
+**适用（交付默认）**：**`examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-decaps-k4`**（2026-07-20 `#交付#` 自 incubating 复制晋级）；预研副本 `examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-decaps-k4` 保留。  
 **行为基线（只读）**：`ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4`（勿当 golden 计算源 / 编译依赖）。  
 **CT 专题副本（脚注）**：`research/formal-lang-dag` 上另有 **`-ct`** 三树（`pass-fix-…-device-ct-k4` / `exp-…-decaps-ct-k4` / `stable-…-decaps-ct-k4`），用于第7章 CT / 五指标实验；**非** `scripts/` 默认；golden 计算块登记与本文相同，勿混引用路径。  
 **规则**：生成 `input/` / `golden/` 的计算内核**仅**可调用下表已验证来源；缺项须停下补登记。

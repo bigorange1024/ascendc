@@ -72,13 +72,13 @@ W2 device：D13/D14/D15 已登记；ML-KEM-768 PKE 三段 device 均 CPU+SIM 绿
 
 | 目录 | SIM tick | 备注 | 来源 |
 |------|----------|------|------|
-| [`stable-fips203-mlkem-pke-keygen-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-keygen-k4/) | **542393** | Alg.13；2 launch；KAT ✓ | STATUS 2026-06-29 |
-| [`stable-fips203-mlkem-pke-encrypt-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-encrypt-k4/) | **627590** | Alg.14；SIM 主参考 | STATUS |
-| [`stable-fips203-mlkem-pke-decrypt-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-decrypt-k4/) | **283290** | Alg.15 | STATUS |
-| [`stable-fips203-mlkem-kem-keygen-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-keygen-k4/) | **714427** | Alg.19；2 launch；2026-08-19 ch9 顺序重测（原 **706633**，Δ **+7794**）；roundtrip 历史 Cloud **691727** / WSL **700879** | ch9 2026-08-19 |
-| [`stable-fips203-mlkem-kem-encaps-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4/) | **720966** | Alg.20；SIM 2；2026-08-19 ch9 重测（原 **721119**，Δ **-153**）；roundtrip 历史 Cloud **720048** / WSL **719417** | ch9 2026-08-19 |
-| [`stable-fips203-mlkem-kem-decaps-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-k4/) | **1050610**（D**286881**+E**763729**） | Alg.21 **交付**；2026-08-19 ch9 重测（原 **1041906**，Δ **+704**）；14 档连跑 CPU 首跑 verify FAIL(max≈216)，单档 FORCE_REBUILD 后 CPU+SIM 绿 | ch9 2026-08-19 |
-| [`stable-fips203-mlkem-kem-decaps-ct-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-ct-k4/) | **1050962**（D**287161**+E**763801**） | Alg.21 **CT**；2026-08-19 ch9 重测（原 **1050646**，Δ **+316**）；连跑 CPU 首跑 FAIL，FORCE_REBUILD 后绿 | ch9 2026-08-19 |
+| [`stable-fips203-mlkem-pke-keygen-k4`](../examples/history/history-stable-fips203-mlkem-pke-keygen-k4/) | **542393** | Alg.13；2 launch；KAT ✓ | STATUS 2026-06-29 |
+| [`stable-fips203-mlkem-pke-encrypt-k4`](../examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-pke-encrypt-k4/) | **627590** | Alg.14；SIM 主参考 | STATUS |
+| [`stable-fips203-mlkem-pke-decrypt-k4`](../examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-pke-decrypt-k4/) | **283290** | Alg.15 | STATUS |
+| [`stable-fips203-mlkem-kem-keygen-k4`](../examples/history/history-stable-fips203-mlkem-kem-keygen-k4/) | **714427** | Alg.19；2 launch；2026-08-19 ch9 顺序重测（原 **706633**，Δ **+7794**）；roundtrip 历史 Cloud **691727** / WSL **700879** | ch9 2026-08-19 |
+| [`stable-fips203-mlkem-kem-encaps-k4`](../examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4/) | **720966** | Alg.20；SIM 2；2026-08-19 ch9 重测（原 **721119**，Δ **-153**）；roundtrip 历史 Cloud **720048** / WSL **719417** | ch9 2026-08-19 |
+| [`stable-fips203-mlkem-kem-decaps-k4`](../examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-decaps-k4/) | **1050610**（D**286881**+E**763729**） | Alg.21 **交付**；2026-08-19 ch9 重测（原 **1041906**，Δ **+704**）；14 档连跑 CPU 首跑 verify FAIL(max≈216)，单档 FORCE_REBUILD 后 CPU+SIM 绿 | ch9 2026-08-19 |
+| [`stable-fips203-mlkem-kem-decaps-ct-k4`](../examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-decaps-ct-k4/) | **1050962**（D**287161**+E**763801**） | Alg.21 **CT**；2026-08-19 ch9 重测（原 **1050646**，Δ **+316**）；连跑 CPU 首跑 FAIL，FORCE_REBUILD 后绿 | ch9 2026-08-19 |
 
 > **KEM↔liboqs roundtrip（2026-07-20）**：Cloud 端到端 CPU+SIM 全绿（fixture `output/stable_kem_liboqs_rt/20260720_102426_216972/`）。WSL 同脚本：CPU 全绿；连续 SIM 偶发 Decaps `tcache`（见当日纪要）；同 fixture 单独 Decaps SIM 仍绿（fixture `…/20260720_185052_42894/`）。
 
@@ -107,13 +107,13 @@ W2 device：D13/D14/D15 已登记；ML-KEM-768 PKE 三段 device 均 CPU+SIM 绿
 | [`exp-fips203-mlkem-kem-encaps-k2`](../examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-encaps-k2/) | **430542** | ML-KEM-512 E20；2026-08-19 ch9（原 **427927**，Δ **+2615**） | ch9 2026-08-19 |
 | [`exp-fips203-mlkem-kem-decaps-k2`](../examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-decaps-k2/) | accept **600898**（D**163172** + E**433827**）；reject 未重测 | ML-KEM-512 E21；main@2f64127 后 CPU+SIM 复验 PASS（2026-08-19；原 ch9 CPU FAIL 为工件残留） | ch9 2026-08-19 |
 | [`exp-fips203-mlkem-kem-decaps-ct-k2`](../examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-decaps-ct-k2/) | accept **602572**（D**162958** + E**439614**）；reject 未重测 | ML-KEM-512 E21ct；2026-08-19 ch9（原 **570707**，Δ **+31865**）；`decaps_2session` | ch9 2026-08-19 |
-| [`exp-fips203-mlkem-pke-keygen-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-keygen-k4/) | 542393 | 已晋级 stable；副本同量级 | STATUS→stable |
-| [`exp-fips203-mlkem-pke-encrypt-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-encrypt-k4/) | 627614 | 已晋级；晋级前 SIM | STATUS |
-| [`exp-fips203-mlkem-pke-decrypt-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-decrypt-k4/) | 283290 | 已晋级 | STATUS |
-| [`exp-fips203-mlkem-kem-keygen-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-keygen-k4/) | 707057 | 已晋级；复测 706657 | STATUS |
-| [`exp-fips203-mlkem-kem-encaps-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4/) | **721211** | 已晋级 stable；副本 tick（非零 `m` **721033**） | STATUS 2026-07-15 |
-| [`exp-fips203-mlkem-kem-decaps-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-decaps-k4/) | **1050781**（D**286846**+E**763935**） | Alg.21 **交付**副本（无 `-ct`）；**T19i** SIM **3**；已晋级 stable | STATUS 2026-07-20 |
-| [`exp-fips203-mlkem-kem-decaps-ct-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-decaps-ct-k4/) | **1050487**（D**286829**+E**763658**） | Alg.21 **CT 专题**；合法 SIM；拒绝≈D**286666**+E**763697**；已复制晋级 `stable-…-decaps-ct-k4` | STATUS 2026-07-24 |
+| [`exp-fips203-mlkem-pke-keygen-k4`](../examples/history/history-exp-fips203-mlkem-pke-keygen-k4/) | 542393 | 已晋级 stable；副本同量级 | STATUS→stable |
+| [`exp-fips203-mlkem-pke-encrypt-k4`](../examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-pke-encrypt-k4/) | 627614 | 已晋级；晋级前 SIM | STATUS |
+| [`exp-fips203-mlkem-pke-decrypt-k4`](../examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-pke-decrypt-k4/) | 283290 | 已晋级 | STATUS |
+| [`exp-fips203-mlkem-kem-keygen-k4`](../examples/history/history-exp-fips203-mlkem-kem-keygen-k4/) | 707057 | 已晋级；复测 706657 | STATUS |
+| [`exp-fips203-mlkem-kem-encaps-k4`](../examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-encaps-k4/) | **721211** | 已晋级 stable；副本 tick（非零 `m` **721033**） | STATUS 2026-07-15 |
+| [`exp-fips203-mlkem-kem-decaps-k4`](../examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-decaps-k4/) | **1050781**（D**286846**+E**763935**） | Alg.21 **交付**副本（无 `-ct`）；**T19i** SIM **3**；已晋级 stable | STATUS 2026-07-20 |
+| [`exp-fips203-mlkem-kem-decaps-ct-k4`](../examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-decaps-ct-k4/) | **1050487**（D**286829**+E**763658**） | Alg.21 **CT 专题**；合法 SIM；拒绝≈D**286666**+E**763697**；已复制晋级 `stable-…-decaps-ct-k4` | STATUS 2026-07-24 |
 | [`exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/) | ~77958 | 对齐 vec-k4-v2 prefetch | INDEX/customspec |
 | [`exp-sepolyvec8-ntt-k8`](../examples/incubating/ml-kem/ml-kem-1024/exp-sepolyvec8-ntt-k8/) | n/a | CPU+SIM PASS；STATUS 未记 tick | INDEX |
 | [`exp-fips203-mlkem-pke-stage1-encode-vec`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-stage1-encode-vec/) | 8520 | 历史 aiv=1 剖面 | legacy-summary |

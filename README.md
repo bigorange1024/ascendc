@@ -53,13 +53,14 @@
 │       ├── ml-kem-1024/      # ML-KEM-1024 活跃探针（frozen 仍在 frozen/）
 │       └── ml-kem-768/       # ML-KEM-768 探针（W0–W3；incubating exp 已冻结）
 ├── examples/
-│   ├── incubating/ml-kem/ml-kem-1024/exp-*/   # 研究中（当前唯一活跃参数组）
-│   ├── frozen/frozen-exp-mlkem-512-incubating/  # 原 512 incubating（2026-09-16 风险冻结）
-│   ├── frozen/frozen-exp-mlkem-768-incubating/  # 原 768 incubating（2026-09-16 风险冻结）
-│   └── stable/ml-kem/ml-kem-1024/stable-*/    # 定型（按参数组；无 768/512）
+│   ├── incubating/ml-kem/ml-kem-1024/   # 仅 NTT/compress/stage 积木
+│   ├── history/history-*-keygen-k4/     # 1024 PKE/KEM KeyGen 闲置（无卡死）
+│   ├── frozen/frozen-*-mlkem-1024-enc-decaps/  # 1024 Enc/Dec/Encaps/Decaps 冻结（卡死未根因）
+│   ├── frozen/frozen-exp-mlkem-{512,768}-incubating/
+│   └── stable/ml-kem/ml-kem-1024/       # INDEX 空壳
 ├── src/  include/  Makefile  # 普通 C（唯一 main：src/main.c）
 ├── scripts/                  # env.sh、verify-cann.sh、clone-thirdparty.sh、roundtrip_*
-│                             # exp_kem{512,768}_liboqs_roundtrip.sh → frozen 包（非上机入口）
+│                             # 默认路径多指向 history/frozen（非上机推荐）；交付见 graph-tests/
 
 ├── backup-project.sh         # 备份前须先刷新 INDEX 与本 README；含 ascendc-tests/、examples/ 用例树（排除 build/OPPROF/dump 等产物）
 └── packages/  samples/       # Gitee ascend/samples（参考用，含 AscendC MatmulLeakyRelu 等）
@@ -85,15 +86,10 @@
 | 安装路径 | `~/Ascend/cann` → `~/Ascend/cann-9.0.0` |
 | 驱动 | 未安装（WSL 无 NPU，正常） |
 | 验证 | `verify-cann.sh` 已通过 |
-| KeyGen 交付 | [`stable-fips203-mlkem-pke-keygen-k4`](examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-keygen-k4/) **CPU/SIM/KAT ✓**（SIM **542393**）；探针 [`pass-fix-f203-alg13-device-keygen-k4`](ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/) |
-| Encrypt 交付 | [`stable-fips203-mlkem-pke-encrypt-k4`](examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-encrypt-k4/) **SIM 主参考** tick **627590** · CPU 辅助 · KAT×10+1 / roundtrip×10+1 ✓；[交付口径](docs/notes/F203-Alg14-Encrypt-交付口径-CPU辅助与SIM主参考.md) |
-| Decrypt 交付 | [`stable-fips203-mlkem-pke-decrypt-k4`](examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-decrypt-k4/) **CPU/SIM/KAT ✓**（SIM **283290** tick）；KAT×10+1 / roundtrip×10+1 ✓ |
-| KEM KeyGen | **定型** [`stable-fips203-mlkem-kem-keygen-k4`](examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-keygen-k4/)（2026-07-14 `#交付#`；SIM ~707k）；预研副本 [`exp-…`](examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-keygen-k4/)；行为基线探针 [`pass-fix-f203-alg19-kem-keygen-device-k4`](ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg19-kem-keygen-device-k4/)（~713k） |
-| KEM Encaps | **定型** [`stable-fips203-mlkem-kem-encaps-k4`](examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4/)（2026-07-15 `#验收#`；SIM **721119**）；预研副本 [`exp-…`](examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4/)；行为基线 [`pass-fix-…-encaps-device-k4`](ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/)（**721010**）；**默认 `m=urandom`**（禁默认可全 0；`M_DEFAULT_HEX=00…0` → exit 1） |
-| KEM Decaps（交付） | **定型** [`stable-fips203-mlkem-kem-decaps-k4`](examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-k4/)（`#交付#` + **T19i SIM 3**；tick **1050620**）；预研副本 [`exp-…`](examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-decaps-k4/)；基线 [`pass-fix-…-decaps-device-k4`](ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4/)；`scripts/` 默认 |
-| KEM Decaps（CT 专题） | [`stable-…-decaps-ct-k4`](examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-ct-k4/) · [`exp-…-decaps-ct-k4`](examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-decaps-ct-k4/) · [`pass-fix-…-decaps-device-ct-k4`](ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-ct-k4/)（`research/formal-lang-dag`；第7章 CT / 五指标；**非** scripts 默认） |
-| **ML-KEM-768（k=3）** | **有条件完成至 incubating**：探针 W0–W3 + E13–E21ct + AscendC-only RT；参数卡 [`fips203-mlkem768-parameter-card.md`](docs/specs/fips203-mlkem768-parameter-card.md)；**无** stable-768；纪要 [`2026-07-27`](qa/2026-07/2026-07-27-768收尾复盘与文档刷新.md) |
-| **ML-KEM-512（k=2）** | **有条件完成至 incubating**：P0–P3（W0–W4+glue）全绿；Encrypt **`r←η1=3` / `e←η2=2`**（glue-c）；D14 SIM **365995** / E14 **366129** / E20 **427927**；`USE_LIBOQS=1` KeyGen/Encaps c+K/Decaps accept+reject **max=0**；参数卡 [`fips203-mlkem512-parameter-card.md`](docs/specs/fips203-mlkem512-parameter-card.md)；**禁** stable-512；纪要 [`2026-07-27`](qa/2026-07/2026-07-27-768收尾复盘与文档刷新.md) |
+| KeyGen（闲置） | [`history-stable-…-pke-keygen-k4`](examples/history/history-stable-fips203-mlkem-pke-keygen-k4/) · [`…-kem-keygen-k4`](examples/history/history-stable-fips203-mlkem-kem-keygen-k4/) — **2026-09-16 进 history**（无已知卡死；非交付） |
+| Encrypt/Decrypt/Encaps/Decaps | [`frozen-stable-mlkem-1024-enc-decaps/`](examples/frozen/frozen-stable-mlkem-1024-enc-decaps/FROZEN.md) — **2026-09-16 冻结**（NPU 卡死根因未找到 → 不可用） |
+| **当前交付入口** | [`graph-tests/`](graph-tests/INDEX.md) Ops12 FIXED 十二算子（cann-ntt + aiv-ntt） |
+| **ML-KEM-768 / 512 incubating** | 整包冻结 → [`frozen-exp-mlkem-768-incubating`](examples/frozen/frozen-exp-mlkem-768-incubating/FROZEN.md) · [`frozen-exp-mlkem-512-incubating`](examples/frozen/frozen-exp-mlkem-512-incubating/FROZEN.md) |
 | **1024 实机（910B4）口径** | 7 探针 + 7 stable 统一 `${REPO_ROOT}/scripts/env.sh`；npu **按树分卡**（stable=**1** / examples=**2** / tests=**3**，[`npu_device_map.sh`](scripts/npu_device_map.sh)）；SIM 强制 0；套件 [`npu_kem_real_machine_suite.sh`](scripts/npu_kem_real_machine_suite.sh)。见 [`NPU真机环境说明.md`](docs/engineering/NPU真机环境说明.md) §4.1–4.5 |
 | **GitCode CANNLab 远程驱动** | Cursor Agent 经 Tailscale 驱动真机 **910B3**（单卡强制 `ASCEND_DEVICE_ID=0`）：[`CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) · [`scripts/cannlab/`](scripts/cannlab/) |
 | Host 随机 | 已正确性 PKE/KEM：**默认** [`fips203_host_rng`](library/shared/fips203_host_rng/) SHA3/SHAKE 派生；`SEED_D=` 定点可覆盖 |

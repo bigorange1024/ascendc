@@ -1,10 +1,10 @@
 # 表 A：教材填表默认 14 档（# 卡 路径相对仓库根）
-# 2026-09-16：5–12 原 incubating 768/512 已迁 frozen（NPU Encaps/Decaps 卡死风险；非上机推荐）
-# 1  stable KeyGen
-1	examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-keygen-k4
-2	examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4
-3	examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-k4
-4	examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-ct-k4
+# 2026-09-16：1=history KeyGen；2–4=frozen-stable Encaps/Decaps（卡死未根因，非交付）
+# 2026-09-16：5–12=frozen incubating 768/512（非上机推荐）
+1	examples/history/history-stable-fips203-mlkem-kem-keygen-k4
+2	examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4
+3	examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-decaps-k4
+4	examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-decaps-ct-k4
 5	examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-keygen-k3
 6	examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-encaps-k3
 7	examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-decaps-k3

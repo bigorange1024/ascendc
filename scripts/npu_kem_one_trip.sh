@@ -46,11 +46,14 @@ SKIP_PROBES="${ONE_TRIP_SKIP_PROBES:-0}"
 MANIFEST="${NPU_ONE_TRIP_MANIFEST:-0}"
 DRY="${NPU_SUITE_DRY_RUN:-0}"
 
-STABLE="${REPO_ROOT}/examples/stable/ml-kem/ml-kem-1024"
-S_PKE_KG="${STABLE}/stable-fips203-mlkem-pke-keygen-k4"
-S_ENCRYPT="${STABLE}/stable-fips203-mlkem-pke-encrypt-k4"
-S_DECRYPT="${STABLE}/stable-fips203-mlkem-pke-decrypt-k4"
-S_KG="${STABLE}/stable-fips203-mlkem-kem-keygen-k4"
+# ⚠ 2026-09-16：原 examples/stable 六算子已迁 history（KeyGen）/ frozen-stable（Enc/Dec/KEM）。
+# 本脚本路径仍指向迁后位置，便于历史猎挂；**非**交付入口。
+HIST_KG="${REPO_ROOT}/examples/history"
+FROZEN_S="${REPO_ROOT}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps"
+S_PKE_KG="${HIST_KG}/history-stable-fips203-mlkem-pke-keygen-k4"
+S_ENCRYPT="${FROZEN_S}/stable-fips203-mlkem-pke-encrypt-k4"
+S_DECRYPT="${FROZEN_S}/stable-fips203-mlkem-pke-decrypt-k4"
+S_KG="${HIST_KG}/history-stable-fips203-mlkem-kem-keygen-k4"
 
 L18_DIAG_FAIL=0
 E0_FAIL=0

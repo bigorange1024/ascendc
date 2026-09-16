@@ -49,7 +49,7 @@ set -uo pipefail
 : "${JOB_DIR:?}" "${ROUNDS:?}" "${TIMEOUT_SEC:?}" "${SOC:?}"
 STOP_ON_HANG="${STOP_ON_HANG:-1}"
 MAX_HANG="${MAX_HANG:-1}"
-ENC=/mnt/workspace/ascendc/examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4
+ENC=/mnt/workspace/ascendc/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4
 REPORT="${JOB_DIR}/REPORT.txt"
 : >"${REPORT}"
 echo RUNNING >"${JOB_DIR}/STATUS"

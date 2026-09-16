@@ -48,11 +48,19 @@
 
 ### P2 · 与 `examples/` 关系（需显式决策）
 
-现有 `examples/stable/ml-kem/...` 是**另一代**稳定样例；graph-tests FIXED **尚未**按 `#交付#` 晋级。
+现有 `examples/stable/ml-kem/...` **六算子已清空**（2026-09-16）：
 
-- [ ] 决策 A：本阶段 **只锁 graph-tests FIXED**，examples 另开交付单  
-- [ ] 决策 B：挑选一条路线（建议 cann-ntt）晋级 `examples/stable`（须用户 `#交付#`）  
-- [ ] 无论 A/B：写明「权威对拍 = liboqs；性能 = ΣTD」到交付 README
+- KeyGen → [`examples/history/`](../examples/history/INDEX.md)（闲置）
+- Enc/Dec/Encaps/Decaps → [`examples/frozen/frozen-*-mlkem-1024-enc-decaps/`](../examples/frozen/frozen-stable-mlkem-1024-enc-decaps/FROZEN.md)（卡死未根因 → 不可用）
+- 768/512 incubating 整包已冻结
+
+graph-tests FIXED **尚未**按 `#交付#` 晋级 `examples/stable`。
+
+- [x] 决策（用户 2026-09-16）：旧 examples 1024 六算子 **不再当交付**；KeyGen 闲置、其余冻结
+- [ ] 决策 A′：本阶段 **只锁 graph-tests FIXED**，新 examples stable 另开 `#交付#`
+- [ ] 决策 B：挑选一条路线（建议 cann-ntt）晋级新 `examples/stable`（须用户 `#交付#`）  
+- [ ] 无论 A′/B：写明「权威对拍 = liboqs；性能 = ΣTD」到交付 README
+- [ ] `ascendc-tests` 侧对应处置（用户：稍后再说）
 
 ### P3 · 可选加固（非门禁）
 

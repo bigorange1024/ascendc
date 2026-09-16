@@ -39,7 +39,8 @@ if [ -n "${ASCEND_DEVICE_ID+x}" ]; then
     USER_SET_DEVICE=1
 fi
 
-STABLE="${REPO_ROOT}/examples/stable/ml-kem/ml-kem-1024"
+# ⚠ 2026-09-16：stable Encaps/Decaps 已迁 frozen（猎挂脚本仍指向迁后路径）
+STABLE="${REPO_ROOT}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps"
 TOYS="${REPO_ROOT}/graph-tests/toys"
 
 RESULTS="${LOG_ROOT}/RESULTS.tsv"
@@ -251,7 +252,7 @@ _log "反馈模式：只打字（TYPE_BACK），不要求回传文件"
 _init_type_back
 _copy_trace_maps "${LOG_ROOT}/trace_maps"
 
-_run_one N0 pke_keygen "${STABLE}/stable-fips203-mlkem-pke-keygen-k4" "${PROD_TO}" || true
+_run_one N0 pke_keygen "${REPO_ROOT}/examples/history/history-stable-fips203-mlkem-pke-keygen-k4" "${PROD_TO}" || true
 
 if [ "${SKIP_TOYS}" != "1" ]; then
     _run_one N1 T01_mix13 "${TOYS}/T01-mix-ntt13-handshake" "${TOY_TO}" || true

@@ -44,7 +44,8 @@ git pull --ff-only origin ${BRANCH} || git pull --ff-only
 export ASCEND_DEVICE_ID=0 CANNLAB=1 CMAKE_BUILD_JOBS=\${CMAKE_BUILD_JOBS:-8}
 export KEM_ENCAPS_FORCE_REBUILD=1 KEM_DECAPS_FORCE_REBUILD=1
 # 首轮强制重建后可跳过重编以贴近「多轮粘性」墙钟（仍可 FORCE）
-ROOT=examples/stable/ml-kem/ml-kem-1024
+# ⚠ 2026-09-16：paths → frozen-stable（非交付；仅猎挂观察）
+ROOT=examples/frozen/frozen-stable-mlkem-1024-enc-decaps
 ENC=\$ROOT/stable-fips203-mlkem-kem-encaps-k4
 DEC=\$ROOT/stable-fips203-mlkem-kem-decaps-k4
 

@@ -13,7 +13,7 @@
 
 | # | 组 | 卡 | SIM/NPU launch（约） | 路径 |
 |---|----|----|----------------------|------|
-| 1 | 1024 C/B KeyGen | 1 | 2 | `examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-keygen-k4` |
+| 1 | 1024 C/B KeyGen | 1 | 2 | `examples/history/history-stable-fips203-mlkem-kem-keygen-k4` |
 | 2 | 1024 C/B Encaps | 1 | 2 | `…/stable-fips203-mlkem-kem-encaps-k4` |
 | 3 | 1024 C/B Decaps | 1 | 3 | `…/stable-fips203-mlkem-kem-decaps-k4` |
 | 4 | 1024 C/B Decaps-ct | 1 | 3 | `…/stable-fips203-mlkem-kem-decaps-ct-k4` |
@@ -42,7 +42,7 @@
 
 | 路径 |
 |------|
-| `examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-keygen-k4` |
+| `examples/history/history-exp-fips203-mlkem-kem-keygen-k4` |
 | `…/exp-fips203-mlkem-kem-encaps-k4` |
 | `…/exp-fips203-mlkem-kem-decaps-k4` |
 | `…/exp-fips203-mlkem-kem-decaps-ct-k4` |
@@ -64,7 +64,7 @@ NPU_SUITE_DRY_RUN=1 bash scripts/npu_kem_textbook_perf.sh
 SKIP_L18_RISK=0 bash scripts/npu_kem_textbook_perf.sh
 
 # 单档（与套件同一口径）
-cd examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4
+cd examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4
 RUN_WITH_MSPROF=1 MSPROF_MODE=app bash run.sh -r npu -v Ascend910B4
 python3 "${REPO_ROOT}/scripts/npu_msprof_summarize.py" .
 ```

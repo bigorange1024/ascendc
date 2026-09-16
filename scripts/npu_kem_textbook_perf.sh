@@ -105,10 +105,10 @@ while IFS=$'\t' read -r id rel || [ -n "${id:-}" ]; do
 done <"${LIST}"
 
 if [ "${TEXTBOOK_INCLUDE_1024_INCUBATING:-0}" = "1" ]; then
-    _run_one "15" "examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-keygen-k4"
-    _run_one "16" "examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4"
-    _run_one "17" "examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-decaps-k4"
-    _run_one "18" "examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-decaps-ct-k4"
+    _run_one "15" "examples/history/history-exp-fips203-mlkem-kem-keygen-k4"
+    _run_one "16" "examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-encaps-k4"
+    _run_one "17" "examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-decaps-k4"
+    _run_one "18" "examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-decaps-ct-k4"
 fi
 
 echo "[textbook] done stamp=${STAMP} summary=${LOG_ROOT}/summary.txt"

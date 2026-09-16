@@ -2,10 +2,11 @@
 # npu_device_map.sh — 借入 8 卡机（逻辑设备 0–7）按用例树分配默认 ASCEND_DEVICE_ID。
 #
 # 2026-08-18 用户锁定（隔离同卡污染：探针卡死勿脏到 stable）：
-#   examples/stable/**     → 1 号卡（ASCEND_DEVICE_ID=1）
-#   examples/**（其余，含 incubating） → 2 号卡
+#   examples/stable/** 以及迁出后的 history-stable-* / frozen-stable-* → 1 号卡
+#   examples/**（其余，含 incubating / frozen-exp-*） → 2 号卡
 #   ascendc-tests/**       → 3 号卡
 #   其它路径               → 0 号卡
+# 2026-09-16：原 stable 六算子已迁 history（KeyGen）与 frozen-stable（Enc/Dec/KEM）。
 #
 # 2026-09-07 · GitCode CANNLab / 单卡实例：
 #   物理上只有 1 张卡时 ACL 逻辑号仅 0；若仍按上表选 1/2/3 → aclrtSetDevice 报 107001。
@@ -68,11 +69,15 @@ npu_device_norm_path() {
 }
 
 # stdout: stable | examples | tests | other
+# 2026-09-16：原 stable 六算子已迁 history（KeyGen）/ frozen-stable-*（Enc/Dec/KEM）；
+# history-stable-* 与 frozen-stable-* 仍归「stable 卡」以免历史脚本脏到其它卡。
 npu_device_class_for_path() {
     local p
     p="$(npu_device_norm_path "${1:-.}")"
     case "${p}" in
-    */examples/stable/* | */examples/stable)
+    */examples/stable/* | */examples/stable | \
+    */examples/history/history-stable-* | \
+    */examples/frozen/frozen-stable-*)
         printf '%s\n' stable
         ;;
     */examples/* | */examples)
@@ -131,8 +136,8 @@ npu_device_map_self_test() {
             echo "[OK]   ${path} → ${got_c}/${got_i}"
         fi
     }
-    _expect "${root}/examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4" stable 1
-    _expect "${root}/examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4" examples 2
+    _expect "${root}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4" stable 1
+    _expect "${root}/examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-encaps-k4" examples 2
     _expect "${root}/examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-pke-encrypt-k2" examples 2
     _expect "${root}/ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4" tests 3
     _expect "${root}/graph-tests/toys/T01-mix-ntt13-handshake" tests 3
@@ -144,7 +149,7 @@ npu_device_map_self_test() {
     unset CANNLAB || true
     # 重新 source 自身以刷新 _npu_single_card（函数已绑定当前 shell 变量）
     _npu_single_card=1
-    _expect "${root}/examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4" stable 0
+    _expect "${root}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4" stable 0
     _expect "${root}/ascendc-tests/add_custom" tests 0
     unset NPU_SINGLE_CARD || true
     _npu_single_card=0
@@ -156,7 +161,7 @@ npu_device_map_self_test() {
     if [ -n "${ASCEND_DEVICE_ID+x}" ]; then had=1; fi
     unset ASCEND_DEVICE_ID || true
     export ASCEND_DEVICE_ID=5
-    npu_device_map_apply "${root}/examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-encrypt-k4" >/dev/null
+    npu_device_map_apply "${root}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-pke-encrypt-k4" >/dev/null
     if [ "${ASCEND_DEVICE_ID}" != "5" ]; then
         echo "[FAIL] explicit ASCEND_DEVICE_ID=5 was overwritten → ${ASCEND_DEVICE_ID}" >&2
         fail=1
