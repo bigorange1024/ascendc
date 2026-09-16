@@ -62,3 +62,11 @@ scripts/liboqs_kem_ref
 **/shake128_ops_math_npu
 **/shake256_ops_math_npu
 **/shake*_ops_math_npu
+
+# qa/artifacts 临时跑批垃圾（权威数字在 active_metrics_summary.md；矩阵正式产物用带 stamp 的子目录）
+qa/artifacts/ops12-live*
+qa/artifacts/ops12-npu-live/
+qa/artifacts/ops12-*-waiter*
+qa/artifacts/ops12-waiter.*
+qa/artifacts/ops12-cleanup.log
+qa/artifacts/sim-pipe-encaps/

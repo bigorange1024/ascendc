@@ -19,4 +19,5 @@
 ## 维护
 
 - 新证据：**写入本目录**（或用例自带 `STATUS.md` / `sim_log/`），再在 `active_metrics_summary.md` / 当日纪要里**链过来**。
-- 未跟踪垃圾（如 `ops12-live-*`、waiter）收尾时可删，见 `graph-tests/ML-KEM-CLOSEOUT.md`。
+- **勿入库**：`ops12-live*`、`ops12-npu-live/`、waiter、未 stamp 的半截矩阵、`sim-pipe-encaps/` 大 dump（已在根 `.gitignore`）；见 `graph-tests/ML-KEM-CLOSEOUT.md`。
+- 幽灵探针目录：`bash scripts/cleanup-ascendc-test-ghosts.sh --delete`。
