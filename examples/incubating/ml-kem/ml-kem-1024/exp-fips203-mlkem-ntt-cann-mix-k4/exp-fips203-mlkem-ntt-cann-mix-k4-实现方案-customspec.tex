@@ -1,4 +1,4 @@
-% exp-fips203-mlkem-ntt-cann-mix-k4 — cann-ntt（MIX Cube）正向 NTT 预研规格
+% exp-fips203-mlkem-ntt-cann-mix-k4 — cube-ntt（MIX Cube）正向 NTT 预研规格
 % 编译：bash scripts/xelatex-clean.sh examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-ntt-cann-mix-k4/exp-fips203-mlkem-ntt-cann-mix-k4-实现方案-customspec.tex
 \documentclass[UTF8,a4paper,11pt]{ctexart}
 \usepackage{amsmath,amssymb}
@@ -14,7 +14,7 @@
 \newcommand{\dirname}[1]{\texttt{\seqsplit{#1}}}
 \hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
 
-\title{exp-fips203-mlkem-ntt-cann-mix-k4\\ML-KEM 正向 NTT · cann-ntt（MIX Cube）预研规格}
+\title{exp-fips203-mlkem-ntt-cann-mix-k4\\ML-KEM 正向 NTT · cube-ntt（MIX Cube）预研规格}
 \author{ascendc 工程（预研）}
 \date{2026-09-16}
 
@@ -23,7 +23,7 @@
 
 \begin{abstract}
 本文档描述 \dirname{examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-ntt-cann-mix-k4/}：
-在 Atlas A2 / Ascend910B 上实现 FIPS~203 / Kyber（$n{=}256$，$q{=}3329$）\textbf{正向 NTT} 的 \textbf{cann-ntt} 路线——
+在 Atlas A2 / Ascend910B 上实现 FIPS~203 / Kyber（$n{=}256$，$q{=}3329$）\textbf{正向 NTT} 的 \textbf{cube-ntt} 路线——
 \texttt{KERNEL\_TYPE\_MIX\_AIC\_1\_2}，AIV digit-split $\rightarrow$ AIC \texttt{AicMmad} $\rightarrow$ AIV merge/Barrett。
 \textbf{原作者已授权本仓随意使用}；实现须\textbf{自包含}于本 \texttt{exp-*} 目录，\textbf{禁止} CMake/\texttt{\#include} 指向
 \texttt{thirdparty/} 或 \texttt{graph-tests/} 源码。
@@ -44,11 +44,11 @@ API 依据 CANN 社区版 9.0.0 Ascend~C 算子开发接口参考；对本用例
 \end{itemize}
 
 \subsection{公式与 Golden}
-对每条 poly 独立做长度 $256$ 的 Kyber NTT（Montgomery / Barrett 细节与作者 cann-ntt 包及仓内
+对每条 poly 独立做长度 $256$ 的 Kyber NTT（Montgomery / Barrett 细节与作者 cube-ntt 包及仓内
 \texttt{scripts/ntt\_kyber.py} 一致）。Golden：Host Python \texttt{ntt\_kyber}（或等价 DFT oracle），与设备输出逐系数 \texttt{max=0}。
 
 \subsection{授权与自包含}
-原 cann-ntt 作者包算法\textbf{可改写迁入}本目录；写码阶段须把 \texttt{aic\_func.hpp}/\texttt{aiv\_func.hpp}/\texttt{ntt\_vec.hpp}/脚本
+原 cube-ntt 作者包算法\textbf{可改写迁入}本目录；写码阶段须把 \texttt{aic\_func.hpp}/\texttt{aiv\_func.hpp}/\texttt{ntt\_vec.hpp}/脚本
 \textbf{复制或重写}进本 \texttt{exp-*}，不得链接外部树。
 
 \section{AscendC 实现规划}
@@ -64,7 +64,7 @@ API 依据 CANN 社区版 9.0.0 Ascend~C 算子开发接口参考；对本用例
 计划 AI Core 数 & \textbf{默认 1 档}：\texttt{aicore=1} $\Rightarrow$ \texttt{blockDim=1}（一 AI Core 内含上述 MIX 配比）。 \\
 数据划分 & \texttt{bench} 默认 \textbf{4}（对齐 ML-KEM-1024 单向量 poly 数）；核内按 \texttt{max\_kernel\_bench\_tile\_kyber} 切 tile 串行。 \\
 多档验证 & 预研首轮：\texttt{bench=4} CPU + \texttt{SIM\_DIRECT=1} SIM。可选 \texttt{bench=1} 仅作对照（须在 STATUS 标明；EN01 曾现 bench=1 全 0 坑，默认不以之为门禁）。 \\
-选型理由 & 与 FIXED cann-ntt（EN01/KG16）同构 MIX；批 4 poly 摊销 Cube 吞吐；单核便于 CrossCore 握手隔离。 \\
+选型理由 & 与 FIXED cube-ntt（EN01/KG16）同构 MIX；批 4 poly 摊销 Cube 吞吐；单核便于 CrossCore 握手隔离。 \\
 \bottomrule
 \end{longtable}
 

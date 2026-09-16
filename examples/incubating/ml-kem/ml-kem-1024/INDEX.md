@@ -14,7 +14,7 @@
 
 | 路线 | 目录 | 说明 |
 |------|------|------|
-| **cann-ntt** | [cann-ntt/](cann-ntt/) | Cube / MIX · 6 算子 · [INDEX](cann-ntt/INDEX.md) |
+| **cube-ntt** | [cube-ntt/](cube-ntt/) | Cube / MIX · 6 算子 · [INDEX](cube-ntt/INDEX.md) |
 | **aiv-ntt** | [aiv-ntt/](aiv-ntt/) | 纯 AIV · 6 算子 · [INDEX](aiv-ntt/INDEX.md) |
 
 对照交付（graph-tests 原树）：[`graph-tests/`](../../../../graph-tests/INDEX.md) Ops12 FIXED；指标见 [`qa/active_metrics_summary.md`](../../../../qa/active_metrics_summary.md)。
@@ -25,7 +25,7 @@
 
 | 目录 | 方案简述 | 状态 |
 |------|----------|------|
-| [exp-fips203-mlkem-ntt-cann-mix-k4/](exp-fips203-mlkem-ntt-cann-mix-k4/) | **正向 NTT · cann-ntt**（MIX AIC₁AIV₂ · Cube `AicMmad`）；[customspec](exp-fips203-mlkem-ntt-cann-mix-k4/exp-fips203-mlkem-ntt-cann-mix-k4-实现方案-customspec.pdf) | **CPU ✓ / SIM ✓** tick **11032**（bench=4）；自包含 · [STATUS](exp-fips203-mlkem-ntt-cann-mix-k4/STATUS.md) |
+| [exp-fips203-mlkem-ntt-cann-mix-k4/](exp-fips203-mlkem-ntt-cann-mix-k4/) | **正向 NTT · cube-ntt**（MIX AIC₁AIV₂ · Cube `AicMmad`）；[customspec](exp-fips203-mlkem-ntt-cann-mix-k4/exp-fips203-mlkem-ntt-cann-mix-k4-实现方案-customspec.pdf) | **CPU ✓ / SIM ✓** tick **11032**（bench=4）；自包含 · [STATUS](exp-fips203-mlkem-ntt-cann-mix-k4/STATUS.md) |
 | [exp-fips203-mlkem-ntt-aiv-only-k4/](exp-fips203-mlkem-ntt-aiv-only-k4/) | **正向 NTT · aiv-ntt**（纯 AIV · Gather 蝶形）；[customspec](exp-fips203-mlkem-ntt-aiv-only-k4/exp-fips203-mlkem-ntt-aiv-only-k4-实现方案-customspec.pdf) | **CPU ✓ / SIM ✓** tick **7820**（单 poly）；自包含 · [STATUS](exp-fips203-mlkem-ntt-aiv-only-k4/STATUS.md) |
 | [exp-fips203-mlkem-pke-stage1-encode-vec/](exp-fips203-mlkem-pke-stage1-encode-vec/) | F203 Stage1 纯向量 encode | `aiv=1/2/8` 对拍 |
 | [exp-fips203-mlkem-pke-stage3-routea-mod-vec/](exp-fips203-mlkem-pke-stage3-routea-mod-vec/) | F203 Stage3 RouteA+mod | `aiv=1/2/8` 对拍 |
@@ -36,4 +36,4 @@
 
 ## 维护
 
-新增 Ops12 全链 `exp-*` → 放入对应路线目录 `cann-ntt/` 或 `aiv-ntt/`；先有 `*-customspec.*`，再写码；结束一轮更新 STATUS + 本表与路线 INDEX。
+新增 Ops12 全链 `exp-*` → 放入对应路线目录 `cube-ntt/` 或 `aiv-ntt/`；先有 `*-customspec.*`，再写码；结束一轮更新 STATUS + 本表与路线 INDEX。

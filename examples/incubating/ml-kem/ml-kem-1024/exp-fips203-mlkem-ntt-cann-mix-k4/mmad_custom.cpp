@@ -2,7 +2,7 @@
  * exp-fips203-mlkem-ntt-cann-mix-k4 · 正向 NTT MIX 核（KernelLaunch）
  *
  * customspec：同目录 *-实现方案-customspec.pdf
- * 算法来源：原作者 cann-ntt 包（已授权）；本目录自包含，禁 thirdparty/graph-tests 编译依赖。
+ * 算法来源：原作者 cube-ntt 包（已授权）；本目录自包含，禁 thirdparty/graph-tests 编译依赖。
  * q=3329：AivSplit2 + AicMmad + AivMergeKyber；禁 GATE/INTT。
  * CrossCore：AIV_SPLIT / AIC_MMAD / AIV_MERGE（modeId=0x2）。
  */

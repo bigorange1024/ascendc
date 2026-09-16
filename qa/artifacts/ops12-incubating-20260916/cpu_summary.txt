@@ -1,24 +1,24 @@
-exp-fips203-mlkem-pke-encrypt-cann-ntt-k4 PASS (prior)
+exp-fips203-mlkem-pke-encrypt-cube-ntt-k4 PASS (prior)
 ===== START exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4 09:50:13 =====
 exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4 PASS rc=0
-===== START exp-fips203-mlkem-pke-decrypt-cann-ntt-k4 09:50:39 =====
-exp-fips203-mlkem-pke-decrypt-cann-ntt-k4 PASS rc=0
+===== START exp-fips203-mlkem-pke-decrypt-cube-ntt-k4 09:50:39 =====
+exp-fips203-mlkem-pke-decrypt-cube-ntt-k4 PASS rc=0
 ===== START exp-fips203-mlkem-pke-decrypt-aiv-ntt-k4 09:50:55 =====
 exp-fips203-mlkem-pke-decrypt-aiv-ntt-k4 PASS rc=0
-===== START exp-fips203-mlkem-pke-keygen-cann-ntt-k4 09:51:13 =====
-exp-fips203-mlkem-pke-keygen-cann-ntt-k4 PASS rc=0
+===== START exp-fips203-mlkem-pke-keygen-cube-ntt-k4 09:51:13 =====
+exp-fips203-mlkem-pke-keygen-cube-ntt-k4 PASS rc=0
 ===== START exp-fips203-mlkem-pke-keygen-aiv-ntt-k4 09:51:31 =====
 exp-fips203-mlkem-pke-keygen-aiv-ntt-k4 PASS rc=0
-===== START exp-fips203-mlkem-kem-keygen-cann-ntt-k4 09:51:58 =====
-exp-fips203-mlkem-kem-keygen-cann-ntt-k4 PASS rc=0
+===== START exp-fips203-mlkem-kem-keygen-cube-ntt-k4 09:51:58 =====
+exp-fips203-mlkem-kem-keygen-cube-ntt-k4 PASS rc=0
 ===== START exp-fips203-mlkem-kem-keygen-aiv-ntt-k4 09:52:34 =====
 exp-fips203-mlkem-kem-keygen-aiv-ntt-k4 PASS rc=0
-===== START exp-fips203-mlkem-kem-encaps-cann-ntt-k4 09:53:06 =====
-exp-fips203-mlkem-kem-encaps-cann-ntt-k4 PASS rc=0
+===== START exp-fips203-mlkem-kem-encaps-cube-ntt-k4 09:53:06 =====
+exp-fips203-mlkem-kem-encaps-cube-ntt-k4 PASS rc=0
 ===== START exp-fips203-mlkem-kem-encaps-aiv-ntt-k4 09:53:32 =====
 exp-fips203-mlkem-kem-encaps-aiv-ntt-k4 PASS rc=0
-===== START exp-fips203-mlkem-kem-decaps-cann-ntt-k4 09:54:18 =====
-exp-fips203-mlkem-kem-decaps-cann-ntt-k4 PASS rc=0
+===== START exp-fips203-mlkem-kem-decaps-cube-ntt-k4 09:54:18 =====
+exp-fips203-mlkem-kem-decaps-cube-ntt-k4 PASS rc=0
 ===== START exp-fips203-mlkem-kem-decaps-aiv-ntt-k4 09:54:42 =====
 exp-fips203-mlkem-kem-decaps-aiv-ntt-k4 PASS rc=0
 ALL_DONE 09:55:15

@@ -2,7 +2,7 @@
 
 上级：[../INDEX.md](../INDEX.md)  
 参数组：FIPS 203 **ML-KEM-1024**（k=4）。  
-对照路线：[../cann-ntt/](../cann-ntt/)
+对照路线：[../cube-ntt/](../cube-ntt/)
 
 自包含：除 `library/shared/` 与仓库 `scripts/` CANN 壳外，依赖均在本 `exp-*` 目录。
 

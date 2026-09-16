@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-16**（Ops12 6×2 迁入 incubating；CPU 全绿；Encrypt cann/aiv SIM 抽测） |
+| **刷新** | **2026-09-16**（Ops12 6×2 迁入 incubating；CPU 全绿；Encrypt cube/aiv SIM 抽测） |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`ascendc-tests/` 本层玩具（`ml-kem/` 与 hang `fix-*` 已迁 `history/`） |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
@@ -23,7 +23,7 @@
 > 矩阵：`scripts/ops12_sim_matrix.sh` · `SIM_DIRECT=1` · `RUN_ROUNDS=2` · 2026-09-14  
 > 产物：[`artifacts/ops12-sim-20260914T033218Z/SUMMARY.md`](artifacts/ops12-sim-20260914T033218Z/SUMMARY.md) · [`artifacts/ops12-SIM-REPORT.md`](artifacts/ops12-SIM-REPORT.md)
 
-### cann-ntt
+### cube-ntt
 
 | 算子 | 目录 | SIM tick |
 |------|------|----------:|
@@ -54,13 +54,13 @@
 
 > 路径根：[`examples/incubating/ml-kem/ml-kem-1024/`](../examples/incubating/ml-kem/ml-kem-1024/INDEX.md)。  
 > 768/512 incubating 已迁 history·frozen。  
-> **Ops12 6×2 全链**已迁入 incubating，并按路线分目录 `cann-ntt/` / `aiv-ntt/`（2026-09-16）：CPU 全绿；Encrypt cann/aiv 已抽测 SIM。
+> **Ops12 6×2 全链**已迁入 incubating，并按路线分目录 `cube-ntt/` / `aiv-ntt/`（2026-09-16）：CPU 全绿；Encrypt cube/aiv 已抽测 SIM。
 
 ### A2a. Ops12 全链 incubating（CPU 2026-09-16；SIM 抽测）
 
 | 目录 | SIM tick | 备注 | 来源 |
 |------|----------|------|------|
-| [`exp-fips203-mlkem-pke-encrypt-cann-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/cann-ntt/exp-fips203-mlkem-pke-encrypt-cann-ntt-k4/) | **1004940** | CPU✓ SIM✓ | STATUS 2026-09-16 |
+| [`exp-fips203-mlkem-pke-encrypt-cube-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/cube-ntt/exp-fips203-mlkem-pke-encrypt-cube-ntt-k4/) | **1004940** | CPU✓ SIM✓ | STATUS 2026-09-16 |
 | [`exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/aiv-ntt/exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4/) | **1885307** | CPU✓ SIM✓ | STATUS 2026-09-16 |
 | 其余 10× Ops12 incubating | *pending* | CPU✓；tick 暂见 A1 Ops12 对照 | cpu_summary |
 
@@ -70,7 +70,7 @@
 
 | 目录 | SIM tick | 备注 | 来源 |
 |------|----------|------|------|
-| [`exp-fips203-mlkem-ntt-cann-mix-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-ntt-cann-mix-k4/) | **11032** | MIX Cube cann-ntt；bench=4 | STATUS 2026-09-16 |
+| [`exp-fips203-mlkem-ntt-cann-mix-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-ntt-cann-mix-k4/) | **11032** | MIX Cube cube-ntt；bench=4 | STATUS 2026-09-16 |
 | [`exp-fips203-mlkem-ntt-aiv-only-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-ntt-aiv-only-k4/) | **7820** | 纯 AIV Gather；单 poly | STATUS 2026-09-16 |
 | [`exp-fips203-mlkem-pke-stage1-encode-vec`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-stage1-encode-vec/) | 8520 | 历史 aiv=1 剖面 | legacy-summary |
 | [`exp-fips203-mlkem-pke-stage3-routea-mod-vec`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-stage3-routea-mod-vec/) | 28781 | 历史 aiv=1 剖面 | legacy-summary |
@@ -110,7 +110,7 @@
 
 > `SKIP_BUILD=1` `RUN_ROUNDS=30` + 每算子 1× lean msprof。正确性 **12/12 PASS**；**hang=0**；Host launch=1。
 
-### cann-ntt
+### cube-ntt
 
 | 组别 | 算子 | 目录 | Σ Task Duration (µs) |
 |------|------|------|---------------------:|

@@ -1,4 +1,4 @@
-# exp-fips203-mlkem-ntt-cann-mix-k4：自包含 cann-ntt（MIX Cube）正向 NTT 预研
+# exp-fips203-mlkem-ntt-cann-mix-k4：自包含 cube-ntt（MIX Cube）正向 NTT 预研
 # customspec：同目录 *-实现方案-customspec.pdf；禁 thirdparty/graph-tests 编译依赖
 cmake_minimum_required(VERSION 3.16)
 project(Ascend_c)

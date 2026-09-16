@@ -27,7 +27,7 @@
 \texttt{KERNEL\_TYPE\_AIV\_ONLY}，单 AIV、单 poly；层间 \texttt{Gather} 置换 + lazy Montgomery 蝶形；\textbf{无 Cube / 无 CrossCore}。
 \textbf{原作者已授权本仓随意使用}；实现须\textbf{自包含}于本 \texttt{exp-*}（常量表、核、脚本均落本目录），
 \textbf{禁止}引用 \texttt{thirdparty/ntt} 或 \texttt{graph-tests/history/aiv\_ntt} 作编译依赖。
-与 cann-ntt MIX 用例正交，互不抄核。
+与 cube-ntt MIX 用例正交，互不抄核。
 \end{abstract}
 
 \tableofcontents
@@ -72,7 +72,7 @@ Tag5T S1–S3 encode/matmul 路径\textbf{禁 Gather}；本 aiv-ntt 路径的 Ga
 计划 AI Core 数 & \textbf{默认} \texttt{aiv=1} $\Rightarrow$ \texttt{blockDim=1}（单 AIV 单 poly）。 \\
 数据划分 & 整核处理 1 条 poly（256 系数）；无跨核划分。 \\
 多档验证 & 预研首轮仅 \texttt{aiv=1}。扩 polyvec 批属后续 \texttt{exp-*}，不在本规格改 \texttt{blockDim}。 \\
-选型理由 & 对齐作者单 AIV NTT 与 AV01 基线；无 CrossCore，便于与 cann-ntt 对照正确性/SIM tick。 \\
+选型理由 & 对齐作者单 AIV NTT 与 AV01 基线；无 CrossCore，便于与 cube-ntt 对照正确性/SIM tick。 \\
 \bottomrule
 \end{longtable}
 
@@ -109,7 +109,7 @@ API & 分类 & 在线文档 ID & A2 & 输入/输出 dtype & 备注 \\
 
 \subsection{评估未采用}
 \begin{itemize}
-  \item Cube/\texttt{AicMmad}/CrossCore：属 cann-ntt 用例。
+  \item Cube/\texttt{AicMmad}/CrossCore：属 cube-ntt 用例。
   \item \texttt{TQue} 双缓冲：单 poly 全量 UB 可放下，首轮不引入。
 \end{itemize}
 
