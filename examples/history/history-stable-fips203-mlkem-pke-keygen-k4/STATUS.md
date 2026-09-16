@@ -34,6 +34,6 @@ bash kat_liboqs_vs_ascendc.sh
 
 **典型 SIM**（Ascend910B4）：total_tick ≈ **542328**。
 
-**探针对照**：[`pass-fix-f203-alg13-device-keygen-k4`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/)
+**探针对照**：[`pass-fix-f203-alg13-device-keygen-k4`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/)
 
 **技术总结**：[docs/notes/F203-KeyGen-exp交付示例技术总结.md](../../../docs/notes/F203-KeyGen-exp交付示例技术总结.md) · [docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md](../../../docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md)

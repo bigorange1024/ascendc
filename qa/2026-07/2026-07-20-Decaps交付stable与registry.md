@@ -35,7 +35,7 @@ bash run.sh -r sim -v Ascend910B4
 
 ## 登记表
 
-已刷新 [`qa/active_sim_regress_summary.md`](../active_sim_regress_summary.md)：stable Decaps **1032762**；incubating 同期 D**286999**+E**745790**；`scripts/` Decaps 默认终态 → **stable**。
+已刷新 [`qa/active_metrics_summary.md`](../active_metrics_summary.md)：stable Decaps **1032762**；incubating 同期 D**286999**+E**745790**；`scripts/` Decaps 默认终态 → **stable**。
 
 ## liboqs 分项 KAT（同日续）
 
@@ -115,7 +115,7 @@ bash run.sh -r sim -v Ascend910B4
 | **T13b** | fork `vec-k4-v2`→`vec-k4-v3`（V3 预采样 + 设备 `a_hat`） | [`stable-…-pke-keygen-k4`](../../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-keygen-k4/) / KEM KeyGen 已是 Launch1 prep（设备 Â + V3 行 8–15）+ Launch2 2s1e；不必再做独立 v3 探针包装 |
 | **T11** | 2s1e 探针/exp → 单独 `examples/stable/` | 2s1e 已随 KeyGen `compute/` 定型交付；不另开裸 2s1e stable 算子 |
 
-**仍保留**：探针 [`pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/) 作 compute 对照（host 喂 `a_hat` / `KEYGEN_ORCHESTRATE`）；**不**再排 T13b/T11 晋级。
+**仍保留**：探针 [`pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/) 作 compute 对照（host 喂 `a_hat` / `KEYGEN_ORCHESTRATE`）；**不**再排 T13b/T11 晋级。
 
 打开项主线：**T23** · **T2-npu** · **T21**（**T19i 已关**）。
 
@@ -201,7 +201,7 @@ Decaps SIM tick（本轮）：D **286851** + E **746275**（对标 T2 基线 D�
 
 ## T19i pass-probe/`pass-fix`：`fo_only`→`l18_l19`（同日续）
 
-目录：[`pass-fix-f203-alg21-kem-decaps-device-k4`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4/)（用户口中的 pass-probe 已更名）。
+目录：[`pass-fix-f203-alg21-kem-decaps-device-k4`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4/)（用户口中的 pass-probe 已更名）。
 
 | 项 | 内容 |
 |----|------|
@@ -291,7 +291,7 @@ echo EXIT:$?
 
 ## 性能登记刷新（同日续；T22）
 
-刷新 [`qa/active_sim_regress_summary.md`](../active_sim_regress_summary.md) + stable Decaps `STATUS`：
+刷新 [`qa/active_metrics_summary.md`](../active_metrics_summary.md) + stable Decaps `STATUS`：
 
 | 来源 | Decaps SIM tick |
 |------|-----------------|

@@ -1,6 +1,6 @@
 # 干净重写 Encrypt — 加法 PHASE（从推理图谱导出）
 
-> 主控维护。落地：`ascendc-tests/fix-encrypt-clean-hostmu-2launch/`  
+> 主控维护。落地：`ascendc-tests/history/fix-encrypt-clean-hostmu-2launch/`  
 > 对照：`docs/history/rg/rg-kem-encrypt-hang.yaml`  
 > **方法（2026-09-04）**：**做加法**；每档 SIM 绿才进下一档；**减法改 stable 不作 hang 主路径**。  
 > **不上机**，直到能回答「如何写才不卡」或写出整份 `NPU_SUITE.md`。

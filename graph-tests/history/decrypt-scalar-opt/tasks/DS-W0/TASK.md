@@ -8,7 +8,7 @@
 2. NPU×5 换 SEED 冒烟  
 3. ops-profiling Σ Task Duration + msopprof PipeUtilization  
 
-写入本目录 `FEEDBACK.md`。与 `qa/active_npu_perf_summary.md` 偏差 &gt;5% → **停**，先查频点/设备/污染。
+写入本目录 `FEEDBACK.md`。与 `qa/active_metrics_summary.md` 偏差 &gt;5% → **停**，先查频点/设备/污染。
 
 ## 命令
 

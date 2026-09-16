@@ -1,7 +1,7 @@
 # 自包含与设备全链约束 — exp-fips203-mlkem-pke-decrypt-k4
 
 **customspec**：[`exp-fips203-mlkem-pke-decrypt-k4-实现方案-customspec.tex`](exp-fips203-mlkem-pke-decrypt-k4-实现方案-customspec.tex)  
-**基线探针**：[`pass-fix-f203-alg15-pke-decrypt-device-k4`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4/)（一次性 vendor）  
+**基线探针**：[`pass-fix-f203-alg15-pke-decrypt-device-k4`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4/)（一次性 vendor）  
 **验收权重**：SIM 主参考 / CPU 辅助（对齐 Encrypt 交付口径）
 
 ## 1. 自包含（除 `library/shared`）

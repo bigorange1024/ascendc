@@ -11,7 +11,7 @@
 | I/O 契约 Alg.13–18 | 锁 | [`IO-CONTRACT-alg13-18.md`](IO-CONTRACT-alg13-18.md) |
 | 12/12 SIM | PASS | [`OPS12-RUNBOOK.md`](OPS12-RUNBOOK.md)；`scripts/ops12_sim_matrix.sh` |
 | 12/12 NPU 编一次×30 | PASS / hang=0 | [`qa/2026-09/2026-09-14-ops12-npu30-task-duration.md`](../qa/2026-09/2026-09-14-ops12-npu30-task-duration.md) |
-| 性能主口径 | Σ Task Duration | [`qa/active_npu_perf_summary.md`](../qa/active_npu_perf_summary.md) |
+| 性能主口径 | Σ Task Duration | [`qa/active_metrics_summary.md`](../qa/active_metrics_summary.md) §B |
 | 交付形态 | Host launch=1；禁 SoftSync；禁 Host 中间态 | FIXED 目录见 [`INDEX.md`](INDEX.md) |
 | 机制图 | cann / aiv Encrypt 已重做可读；工程总图在 | [`docs/rg-encrypt-cann-ntt.yaml`](../docs/rg-encrypt-cann-ntt.yaml) · [`docs/rg-encrypt-aiv-vector.yaml`](../docs/rg-encrypt-aiv-vector.yaml) · [`docs/rg-ascendc-engineering.yaml`](../docs/rg-ascendc-engineering.yaml) |
 

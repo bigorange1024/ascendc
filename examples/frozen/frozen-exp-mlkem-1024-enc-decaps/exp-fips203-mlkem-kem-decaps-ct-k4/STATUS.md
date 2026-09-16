@@ -7,7 +7,7 @@ FIPS 203 **Algorithm 21 `ML-KEM.Decaps(dk, c)`** — incubating 自包含交付�
 | **阶段** | **CPU+SIM PASS**（合法 `K` max=0）；拒绝路径 **CPU+SIM PASS**（Gate E3） |
 | **customspec** | [`exp-…-实现方案-customspec.tex`](exp-fips203-mlkem-kem-decaps-ct-k4-实现方案-customspec.tex) |
 | **registry** | [`docs/specs/fips203-mlkem1024-kem-decaps-baseline-registry.md`](../../../docs/specs/fips203-mlkem1024-kem-decaps-baseline-registry.md) |
-| **行为基线** | [`pass-fix-f203-alg21-kem-decaps-device-ct-k4`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-ct-k4/)（只读；禁止编译依赖） |
+| **行为基线** | [`pass-fix-f203-alg21-kem-decaps-device-ct-k4`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-ct-k4/)（只读；禁止编译依赖） |
 | **PKE** | 本目录 `pke_decrypt/` + `prep/`/`compute/` **vendored**（自 stable Decrypt/Encrypt） |
 | **KEM** | `kem/`：`G(m'‖h)` 并入 Phase-E prep；设备 FO（SIM：`l18_l19` 同核；CPU：`pack_fo`） |
 | **SIM host** | 生产默认 **`ASCENDC_SIM_HOST_MODE=decaps_2session`**；单库合库（`prepare_dec_shim` ← 本目录 `pke_decrypt`） |

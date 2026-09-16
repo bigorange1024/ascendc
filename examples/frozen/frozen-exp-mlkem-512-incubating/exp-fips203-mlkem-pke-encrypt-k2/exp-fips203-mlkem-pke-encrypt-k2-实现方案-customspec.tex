@@ -26,7 +26,7 @@
 在 \textbf{Atlas A2 / Ascend910B4} 上以 AscendC 实现 FIPS 203 \textbf{Algorithm 14}，即 ML-KEM-512（$k=2$）\textbf{PKE Encrypt}。
 
 \textbf{参数锁定}：\dirname{docs/specs/fips203-mlkem512-parameter-card.md} 与
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg14-pke-encrypt-device-k2/STATUS.md}。
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg14-pke-encrypt-device-k2/STATUS.md}。
 \textbf{生产 I/O}：\texttt{input/} 为 \texttt{ek\_pke.bin}（800B）、\texttt{m.bin}（32B）、\texttt{coins.bin}（32B）与静态 LUT；
 \texttt{output/} 仅 \texttt{c.bin}（768B）。
 \textbf{计划 AI Core 数}：2 launch；Launch 1 为 AIV\_ONLY \texttt{blockDim=2}，Launch 2 为 MIX \texttt{blockDim=1}（S-1）。
@@ -42,7 +42,7 @@
 \toprule
 来源 & 用途 \\
 \midrule
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg14-pke-encrypt-device-k2/} & 活跃 D14 k2 行为基线；可复制后自包含适配 \\
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg14-pke-encrypt-device-k2/} & 活跃 D14 k2 行为基线；可复制后自包含适配 \\
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-encrypt-k3/} & 活跃 k3 incubating 结构参考；仅 retarget 到 k2 \\
 \dirname{library/shared/} & SHAKE/Keccak、统一整数压缩辅助等 \\
 CANN / tikicpulib / CAModel & 编译与运行环境 \\

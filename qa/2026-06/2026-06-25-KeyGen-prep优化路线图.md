@@ -1,7 +1,7 @@
 # 2026-06-25 — KeyGen prep 单 TPipe 与性能优化路线图
 
-实现方案：[`ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/INTEGRATION_PLAN.md`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/INTEGRATION_PLAN.md) §1.1  
-验收：[`STATUS.md`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/STATUS.md)
+实现方案：[`ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/INTEGRATION_PLAN.md`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/INTEGRATION_PLAN.md) §1.1  
+验收：[`STATUS.md`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/STATUS.md)
 
 ---
 
@@ -180,7 +180,7 @@ G4 全链 Step4：`f203_keygen_prep`（行 3–15）+ vec-k4-v2（行 16–20）
 
 ## Opt-5 — Pipe 细同步（2026-06-26）**✅ 部分合入**
 
-**方案**：[`PIPE_SYNC_EVAL.md`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/PIPE_SYNC_EVAL.md) Phase 1→5 逐轮实验。
+**方案**：[`PIPE_SYNC_EVAL.md`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/PIPE_SYNC_EVAL.md) Phase 1→5 逐轮实验。
 
 | Phase | 结论 | prep tick（SIM） |
 |-------|------|------------------|

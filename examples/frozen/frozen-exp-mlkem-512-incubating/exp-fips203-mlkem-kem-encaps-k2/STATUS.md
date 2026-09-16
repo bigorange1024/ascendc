@@ -29,5 +29,5 @@ FIPS 203 **Algorithm 20 `ML-KEM.Encaps()`**（**ML-KEM-512 / k=2**）— W4b/E20
 
 ## 后续
 
-- 行为基线：[`pass-fix-f203-alg20-kem-encaps-device-k2`](../../../../ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg20-kem-encaps-device-k2/)（glue-c 后 tick **待重登**；旧登记 394978）。
+- 行为基线：[`pass-fix-f203-alg20-kem-encaps-device-k2`](../../../../ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg20-kem-encaps-device-k2/)（glue-c 后 tick **待重登**；旧登记 394978）。
 - **不晋级** stable（须 `#交付#`）。

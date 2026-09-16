@@ -61,7 +61,7 @@
 
 ## 与「六档 Launch 压缩」总表的关系
 
-总表见 [`qa/active_npu_perf_summary.md`](../../../qa/active_npu_perf_summary.md)。  
+总表见 [`qa/active_metrics_summary.md`](../../../qa/active_metrics_summary.md)。  
 本轮是对该表中 **「PKE Decrypt · 单 Host launch 融合核」** 一行的 **profiling 深采收口**，不是改算法。
 
 ## 远程 IDE 连不上时怎么看图

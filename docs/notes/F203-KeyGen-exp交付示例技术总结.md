@@ -4,7 +4,7 @@
 **定型交付（2026-06-29）**：[`../../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-keygen-k4/`](../../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-keygen-k4/) — 验收以 stable 为准。
 
 **案例锚点（incubating 副本）**：[`examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-keygen-k4/`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-keygen-k4/)  
-**探针对照**：[`pass-fix-f203-alg13-device-keygen-k4`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/)（同生产 I/O）  
+**探针对照**：[`pass-fix-f203-alg13-device-keygen-k4`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-device-keygen-k4/)（同生产 I/O）  
 **讨论**：[`qa/2026-06/2026-06-28-KeyGen探针pass前缀与生产IO.md`](../../qa/2026-06/2026-06-28-KeyGen探针pass前缀与生产IO.md) §6  
 **实现方案**：[`exp-fips203-mlkem-pke-keygen-k4-实现方案-customspec.tex`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-keygen-k4/exp-fips203-mlkem-pke-keygen-k4-实现方案-customspec.tex)
 

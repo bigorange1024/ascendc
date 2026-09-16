@@ -26,7 +26,7 @@
 在 \textbf{Atlas A2 / Ascend910B4} 上以 AscendC 实现 FIPS 203 \textbf{Algorithm 21}，即 ML-KEM-512（$k=2$）\textbf{KEM Decaps CT 专题副本}。
 
 \textbf{参数锁定}：参数卡与
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg21-kem-decaps-device-ct-k2/STATUS.md}：
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg21-kem-decaps-device-ct-k2/STATUS.md}：
 \texttt{dk\_kem=1632B}，\texttt{c=768B}，输出 \texttt{K=32B}；拒绝路径必须输出 $J(z\Vert c)$ 且 reject $\neq$ accept；SIM/生产默认 \textbf{\texttt{decaps\_2session}}，T19i 形态 \textbf{3 launch}。
 \textbf{组成}：Phase-D 复用 E15/D15 k2 Decrypt fused；Phase-E 复用 E14/D14 k2 Encrypt 几何，并在设备侧完成 $G(m'\Vert h)$、再加密、密文比较与 FO 选路。
 \textbf{计划 AI Core 数}：Phase-D 为 MIX \texttt{blockDim=1}；Phase-E prep 为 AIV\_ONLY \texttt{blockDim=2}；Phase-E compute+pack+FO 为 MIX \texttt{blockDim=1}（S-1）。
@@ -42,7 +42,7 @@
 \toprule
 来源 & 用途 \\
 \midrule
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg21-kem-decaps-device-ct-k2/} & 活跃 E21ct k2 行为基线；可复制后自包含适配 \\
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg21-kem-decaps-device-ct-k2/} & 活跃 E21ct k2 行为基线；可复制后自包含适配 \\
 \dirname{examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-pke-decrypt-k2/} & 活跃 E15 incubating PKE Decrypt \\
 \dirname{examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-pke-encrypt-k2/} & 活跃 E14 incubating PKE Encrypt \\
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-decaps-k3/} & 活跃 k3 incubating 结构参考；仅目录组织与状态口径 \\

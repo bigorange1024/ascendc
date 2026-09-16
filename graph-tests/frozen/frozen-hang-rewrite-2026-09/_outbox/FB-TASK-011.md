@@ -19,7 +19,7 @@
 
 ## 实际改动
 - files:
-  - `ascendc-tests/fix-decrypt-skel-mix-chain-toy/mmad_custom.cpp`（`SKEL_OMIT_SET4_R2`：slot0 仍 SET(4)；slot1 跳过 SET(4)）
+  - `ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/mmad_custom.cpp`（`SKEL_OMIT_SET4_R2`：slot0 仍 SET(4)；slot1 跳过 SET(4)）
   - `…/CMakeLists.txt`、`cmake/npu_lib.cmake`、`cmake/cpu_lib.cmake`（`-DSKEL_OMIT_SET4_R2=`；删无用 `SKEL_GATE/HEAVY/SKIPNTT/HOST_MU` 空宏）
   - `…/run.sh`（env→cmake；与 `SKEL_OMIT_SET4=1`、`SKEL_OMIT_SLOT0=1` 三者互斥）
   - `…/tiling.h`、`STATUS.md`
@@ -30,7 +30,7 @@
 
 ## 命令与关键日志
 ```bash
-cd /workspace/ascendc-tests/fix-decrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-decrypt-skel-mix-chain-toy
 SKEL_OMIT_SET4_R2=0 SKEL_OMIT_SET4=0 SKEL_OMIT_SLOT0=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 # A_EXIT=0
 # SKEL_OMIT_SET4=0 SKEL_OMIT_SLOT0=0 SKEL_OMIT_SET4_R2=0

@@ -36,12 +36,12 @@
 
 ---
 
-## 性能收口（新建 `qa/active_npu_perf_summary.md`）
+## 性能收口（新建 `qa/active_metrics_summary.md`）
 
 ### 决策
 
-- 版式参考 [`active_sim_regress_summary.md`](../active_sim_regress_summary.md)；**不改**该 SIM tick 表、不跑 SIM。
-- NPU 数字单独登记：[`active_npu_perf_summary.md`](../active_npu_perf_summary.md)；采集用 cannbot `ops-profiling`（Task Duration Σ）。
+- 版式参考 [`active_metrics_summary.md`](../active_metrics_summary.md)；**不改**该 SIM tick 表、不跑 SIM。
+- NPU 数字单独登记：[`active_metrics_summary.md`](../active_metrics_summary.md)；采集用 cannbot `ops-profiling`（Task Duration Σ）。
 
 ### 结果（910B3）
 
@@ -61,5 +61,5 @@ keepalive 已停。
 - **成功**：`OpBasicInfo` Freq 1800/1800；`aic/aiv_total_cycles`（cube0 722923 / vector0 813361 / vector1 722750）；归档 `docs/perf/round_002/`。  
 - **失败**：`TimelineDetail` dump 解析失败 → 无 instruction timeline JSON。  
 - 结论：vector0 **scalar≈97%** cycle → SCALAR/等待，非 Cube。  
-- 登记：[`active_npu_perf_summary.md`](../active_npu_perf_summary.md) D09 节。
+- 登记：[`active_metrics_summary.md`](../active_metrics_summary.md) D09 节。
 

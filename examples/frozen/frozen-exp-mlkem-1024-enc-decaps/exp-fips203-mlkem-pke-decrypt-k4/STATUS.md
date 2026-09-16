@@ -8,7 +8,7 @@ FIPS 203 **Alg.15 K-PKE.Decrypt**（ml_kem_1024 / k=4）**预研用例**。
 
 | 项 | 值 |
 |----|-----|
-| **基线** | [`pass-fix-f203-alg15-pke-decrypt-device-k4`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4/) |
+| **基线** | [`pass-fix-f203-alg15-pke-decrypt-device-k4`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4/) |
 | **I/O** | **生产** `input/`：`dk_pke`+`c`+`lut_*` → **仅** `output/m.bin` |
 | **SEED_D** | 20260619 |
 | **Launch** | **1×** `f203_decrypt_device_fused`（MIX `aicore=1`） |

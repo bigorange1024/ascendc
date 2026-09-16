@@ -20,7 +20,7 @@
 | SIM | V3（默认） | ✅ | 无 `pem_lsu` 告警；golden 对拍 PASS；tick **95261**（待复录分段表） |
 
 ```bash
-cd ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines8-15-se-k4
+cd ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines8-15-se-k4
 bash run.sh -r cpu -v Ascend910B4
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```

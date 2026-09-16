@@ -44,7 +44,7 @@
 **验收（默认 `F203_ALG7_REJ_IMPL=1`）**
 
 ```bash
-cd ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg7-sample-ntt-k4
+cd ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg7-sample-ntt-k4
 python3 scripts/gen_data.py
 bash run.sh -r cpu -v Ascend910B4
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4

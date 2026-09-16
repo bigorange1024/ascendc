@@ -30,7 +30,7 @@
 
 ## 实际改动
 - files:
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/mmad_custom.cpp`（`SKEL_SKIPNTT` / `SKEL_OMIT_SET4`）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/mmad_custom.cpp`（`SKEL_SKIPNTT` / `SKEL_OMIT_SET4`）
   - `aiv_func.hpp`（`StubEncodeMagic` 改 markB8）
   - `tiling.h`（`kMagicSkipNttMark=0x14`）
   - `CMakeLists.txt` / `cmake/*.cmake` / `run.sh` / `scripts/verify_result.py` / `STATUS.md`
@@ -39,7 +39,7 @@
 
 ## 命令与关键日志
 ```bash
-cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
 
 # A
 SKEL_SKIPNTT=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4

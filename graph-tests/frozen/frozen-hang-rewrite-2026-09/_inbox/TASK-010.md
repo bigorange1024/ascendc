@@ -18,7 +18,7 @@
 
 ## 允许改动范围
 - 白名单：
-  - `ascendc-tests/fix-decrypt-skel-mix-chain-toy/`（CMake/`run.sh`/kernel/`STATUS.md`/`scripts/verify` 若需读 env）
+  - `ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/`（CMake/`run.sh`/kernel/`STATUS.md`/`scripts/verify` 若需读 env）
   - `graph_tests/_outbox/FB-TASK-010.md`
   - 可选 `graph_tests/INDEX.md` 一行
 - 禁止：stable/frozen；改图谱 yaml；OMIT_SET4 与 OMIT_SLOT0 同时为 1；commit/push；子 agent；并行 SIM；SyncAll@Wait；双向 SoftSync
@@ -44,7 +44,7 @@
    - AIV0 **仍可**走后续 `SET(4)`（模拟「AIV0 做完 prep 但忘了写哨兵」）；不要顺便把 OMIT_SET4 打开。
 3. 串行 SIM（先回归默认，再故障注入）：
    ```bash
-   cd /workspace/ascendc-tests/fix-decrypt-skel-mix-chain-toy
+   cd /workspace/ascendc-tests/history/fix-decrypt-skel-mix-chain-toy
    SKEL_OMIT_SLOT0=0 SKEL_OMIT_SET4=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    KERNEL_COMPUTE_BUDGET_SEC=60 SKEL_OMIT_SLOT0=1 SKEL_OMIT_SET4=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    ```

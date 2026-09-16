@@ -29,7 +29,7 @@
 \dirname{docs/specs/fips203-mlkem768-parameter-card.md} §3.3 D19：
 \texttt{ek\_kem=1184B}，\texttt{dk\_kem=2400B}，SIM/生产 \textbf{2 launch}，Alg.16 尾在第二个 launch 内融合。
 \textbf{行为基线}：活跃探针
-\dirname{ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg19-kem-keygen-device-k3/}；
+\dirname{ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg19-kem-keygen-device-k3/}；
 PKE 主体可由本参数组 E13
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-keygen-k3/}
 与 Alg.16 KEM tail 组合。
@@ -48,7 +48,7 @@ PKE 主体可由本参数组 E13
 \toprule
 来源 & 用途 \\
 \midrule
-\dirname{ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg19-kem-keygen-device-k3/} & 活跃 D19 k3 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
+\dirname{ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg19-kem-keygen-device-k3/} & 活跃 D19 k3 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-keygen-k3/} & 活跃 E13 incubating PKE KeyGen；提供已自包含的 k3 Alg.13 主体 \\
 \dirname{examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-keygen-k4/} & 活跃 k4 incubating KEM KeyGen 结构参考；仅用于 retarget 到 k3 锁定字节长与几何 \\
 \dirname{library/shared/} & SHAKE/Keccak、公共设备侧头文件等共享库 \\

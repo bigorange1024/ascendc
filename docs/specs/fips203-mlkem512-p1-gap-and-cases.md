@@ -56,7 +56,7 @@
 
 ## 2. 必建用例总表（已锁）
 
-### 2.1 探针 — `ascendc-tests/ml-kem/ml-kem-512/`
+### 2.1 探针 — `ascendc-tests/history/ml-kem/ml-kem-512/`
 
 | ID | P | W | 目录 | 作用 | 最小验收 |
 |----|---|---|------|------|----------|

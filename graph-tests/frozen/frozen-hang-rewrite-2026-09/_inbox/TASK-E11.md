@@ -18,7 +18,7 @@
 ## 白名单
 - ONLY `graph_tests/toys/toy-e11-chain-plus-decompress-mu/`
 - 可复制 E10（不改 E10）
-- Decompress 只读参考：`ascendc-tests/ml-kem/ml-kem-1024/pass-f203-decompress-d-vec-k4/`（可拷贝自包含 `vendor/decompress_d/`）
+- Decompress 只读参考：`ascendc-tests/history/ml-kem/ml-kem-1024/pass-f203-decompress-d-vec-k4/`（可拷贝自包含 `vendor/decompress_d/`）
 - **d=1**（FIPS 消息嵌入）；Host 侧准备 μ（可用固定/随机 32B，须写清）
 - 禁止改原探针 / Encrypt / E01–E10
 

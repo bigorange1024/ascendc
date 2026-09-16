@@ -20,7 +20,7 @@
 stable encaps `f203_encrypt_l18_l19` 在 `skipNtt` 时：AIC **立刻** `Wait(ST_IP_AIV_DONE=4)`；AIV0 先 `PrefixEmbedMuIntoE2Gm` 再 `TR_AIV_MU_E2`，双 AIV 做 at_jp 后才 `SET(4)`。空 TRACE ⇒ AIV0 未到 μ 标记。TASK-004 已证：缺 SET(4)⇒SIM 挂。
 
 ## 允许改动
-- 白名单：`ascendc-tests/fix-encrypt-skel-mix-chain-toy/`、`FB-TASK-005.md`、STATUS/INDEX
+- 白名单：`ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/`、`FB-TASK-005.md`、STATUS/INDEX
 - 禁止：改 stable Encaps、frozen、真 SHAKE、SyncAll@Wait、commit/push、子 agent、并行 SIM
 
 ## 步骤
@@ -29,7 +29,7 @@ stable encaps `f203_encrypt_l18_l19` 在 `skipNtt` 时：AIC **立刻** `Wait(ST
    - `SKEL_HOST_MU=0`：设备 AIV0 做 **μ-stub**（小块 DataCopy GM↔UB 模仿 PrefixEmbedMu 形态，勿真编解码），再双 AIV `SET(4)`。
 2. 串行 SIM：
    ```bash
-   cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+   cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
    SKEL_SKIPNTT=1 SKEL_HOST_MU=1 SKEL_OMIT_SET4=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    SKEL_SKIPNTT=1 SKEL_HOST_MU=0 SKEL_OMIT_SET4=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    # 回归：缺 SET 仍应挂

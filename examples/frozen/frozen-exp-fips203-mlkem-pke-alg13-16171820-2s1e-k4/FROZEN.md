@@ -18,4 +18,4 @@
 
 ## 继任（examples 外）
 
-[`graph-tests/kg_cann_ntt/`](../../../graph-tests/kg_cann_ntt/)（KeyGen 1-launch）· 探针对照 [`ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/)（探针树本轮未迁）
+[`graph-tests/kg_cann_ntt/`](../../../graph-tests/kg_cann_ntt/)（KeyGen 1-launch）· 探针对照 [`ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/)（探针树本轮未迁）

@@ -10,7 +10,7 @@
 
 ## 性能记录
 
-权威登记：[`qa/active_npu_perf_summary.md`](../../../qa/active_npu_perf_summary.md)（仿 SIM tick 一览版式；**勿改** [`active_sim_regress_summary.md`](../../../qa/active_sim_regress_summary.md)）。
+权威登记：[`qa/active_metrics_summary.md`](../../../qa/active_metrics_summary.md)（仿 SIM tick 一览版式；**勿改** [`active_metrics_summary.md`](../../../qa/active_metrics_summary.md)）。
 
 | 填什么 | 禁止 |
 |--------|------|

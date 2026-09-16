@@ -79,7 +79,7 @@ CPU 仍沿用 D14 分段 compute：`prep_kem → ntt_y → at_jp → intt_e1 →
 ## 5. 验收命令
 
 ```bash
-cd ascendc-tests/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-encaps-k2
+cd ascendc-tests/history/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-encaps-k2
 bash run.sh -r cpu -v Ascend910B4
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```

@@ -5,7 +5,7 @@
 # D15 k2 Decrypt/Encrypt 有大量同名头且内容分歧。合进单设备库前，须把 Decrypt
 # 侧冲突 basename 改名为 dec_*，并改写 shim 内 #include。
 #
-# 源：ascendc-tests/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-decaps-ct-k2（编译期权威；禁止 frozen）
+# 源：ascendc-tests/history/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-decaps-ct-k2（编译期权威；禁止 frozen）
 # 目标：本用例 shim/pke_decrypt/（生成物，可 rm -rf 后重跑本脚本）
 #
 # 不改 Alg.18 语义；不修改 stable 源码。

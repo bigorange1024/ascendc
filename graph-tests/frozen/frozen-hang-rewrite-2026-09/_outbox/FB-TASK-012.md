@@ -17,7 +17,7 @@
 
 ## 实际改动
 - files:
-  - `ascendc-tests/fix-decrypt-skel-mix-chain-toy/main.cpp`（运行时读 `SKEL_SOFTSYNC_PREFILL`；0 清零 / 1 写 int32[2]=1）
+  - `ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/main.cpp`（运行时读 `SKEL_SOFTSYNC_PREFILL`；0 清零 / 1 写 int32[2]=1）
   - `…/run.sh`（export 默认 0；头注释 Usage；echo 打印）
   - `…/STATUS.md`（档 E + TASK-012 验收表）
   - `graph_tests/INDEX.md`（TASK-012 → PASS）
@@ -27,7 +27,7 @@
 
 ## 命令与关键日志
 ```bash
-cd /workspace/ascendc-tests/fix-decrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-decrypt-skel-mix-chain-toy
 SKEL_SOFTSYNC_PREFILL=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 # EXIT0=0
 # SKEL_OMIT_SET4=0 SKEL_OMIT_SLOT0=0 SKEL_OMIT_SET4_R2=0 SKEL_SOFTSYNC_PREFILL=0

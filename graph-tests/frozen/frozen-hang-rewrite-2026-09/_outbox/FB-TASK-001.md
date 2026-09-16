@@ -22,7 +22,7 @@
 
 ## 实际改动
 - files:
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/`（整树新建：kernel/host/CMake/run.sh/scripts/STATUS）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/`（整树新建：kernel/host/CMake/run.sh/scripts/STATUS）
   - `ascendc-tests/INDEX.md`（一行）
   - `graph_tests/INDEX.md`（用例表/工单状态）
   - `graph_tests/_outbox/FB-TASK-001.md`（本文件）
@@ -30,7 +30,7 @@
 
 ## 命令与关键日志
 ```bash
-cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 # 退出码 0
 # 关键尾部：

@@ -41,5 +41,5 @@ SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 
 ## 后续
 
-- 行为基线探针：[`pass-fix-f203-alg14-pke-encrypt-device-k2`](../../../../ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg14-pke-encrypt-device-k2/)（SIM **365995**）。
+- 行为基线探针：[`pass-fix-f203-alg14-pke-encrypt-device-k2`](../../../../ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg14-pke-encrypt-device-k2/)（SIM **365995**）。
 - **不晋级** `examples/stable`（须用户 `#交付#`）。

@@ -39,4 +39,4 @@ KEYGEN_DIR=$PWD KEM_KG_CPU_TRIALS=10 KEM_KG_SIM_TRIALS=1 SIM_DIRECT=1 \
 ```
 
 **预研副本**：[`exp-fips203-mlkem-kem-keygen-k4`](../../incubating/exp-fips203-mlkem-kem-keygen-k4/)（保留）  
-**探针对照**：[`pass-fix-f203-alg19-kem-keygen-device-k4`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg19-kem-keygen-device-k4/)
+**探针对照**：[`pass-fix-f203-alg19-kem-keygen-device-k4`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg19-kem-keygen-device-k4/)

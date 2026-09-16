@@ -138,7 +138,7 @@ c = c1 ‖ c2                              # du*k*n/8 + dv*n/8 = 960+128 = 1088
 | **D15** Decrypt | fused | **`blockDim=1`**（与 k4 PASS 同档）：Decode₁₂(dk) → unpack \(c\)（d=10/4）→ NTT(\(u\)) \(k=3\) → 点积 → INTT → Compress₁+ByteEncode₁ → `m` |
 | | 禁 | 复用 k4 的 `kInttBatch=8` / c 长度 1568 / ek 1568 常量当默认 |
 
-积木复用（活跃 k3，非 frozen）：B1–B6 路径见 [`ml-kem-768/INDEX.md`](../../ascendc-tests/ml-kem/ml-kem-768/INDEX.md)。
+积木复用（活跃 k3，非 frozen）：B1–B6 路径见 [`ml-kem-768/INDEX.md`](../../ascendc-tests/history/ml-kem/ml-kem-768/INDEX.md)。
 
 遇阻 **禁止**改参硬闯；停并重开讨论。
 
@@ -208,7 +208,7 @@ c = c1 ‖ c2                              # du*k*n/8 + dv*n/8 = 960+128 = 1088
 
 | 树 | 路径 | P | W | 说明 |
 |----|------|---|---|------|
-| 探针 | `ascendc-tests/ml-kem/ml-kem-768/` | P2 | W0–W3 | 全绿；见该树 `INDEX.md`（**未**随 incubating 冻结） |
+| 探针 | `ascendc-tests/history/ml-kem/ml-kem-768/` | P2 | W0–W3 | 全绿；见该树 `INDEX.md`（**未**随 incubating 冻结） |
 | incubating | [`examples/frozen/frozen-exp-mlkem-768-incubating/`](../../examples/frozen/frozen-exp-mlkem-768-incubating/FROZEN.md)（原 `examples/incubating/ml-kem/ml-kem-768/`） | P3 | W4 | **2026-09-16 风险冻结**（NPU Encaps/Decaps 卡死未排除）；冻结前 E13–E21ct SIM 曾全绿 |
 | stable | — | — | — | **本阶段不建**（须 `#交付#`） |
 

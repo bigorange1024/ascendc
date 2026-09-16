@@ -18,7 +18,7 @@
 
 ## 允许改动范围
 - 路径白名单：
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/`（新建整树）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/`（新建整树）
   - `ascendc-tests/INDEX.md`（只加一行索引）
   - `graph_tests/_outbox/FB-TASK-001.md`（反馈）
   - 可选：`graph_tests/INDEX.md` 用例表一行
@@ -49,7 +49,7 @@
 | D-reject-correctness-antipattern | decision | active | 禁碎写 GM / 滥 launch 当推荐 |
 
 ## 步骤（按序，勿跳）
-1. 新建目录 `ascendc-tests/fix-encrypt-skel-mix-chain-toy/`（`fix-` 前缀；未绿勿改 `pass-`）。
+1. 新建目录 `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/`（`fix-` 前缀；未绿勿改 `pass-`）。
 2. **v1 最小可跑**（先通再加）：
    - Host：**优先 1 个 MIX launch**（禁止一上来 3+ launch）。
    - 设备侧串起**形态骨架**（可用 stub 替代真实算法）：
@@ -63,7 +63,7 @@
    - 自研代码写**详细中文注释**（文件头 + 函数头 + 关键同步点）。
 3. 验收（**仅 SIM**，不要以 CPU 为门禁）：
    ```bash
-   cd ascendc-tests/fix-encrypt-skel-mix-chain-toy
+   cd ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
    SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    ```
    成功标准：进程正常结束；verify 通过（magic）；SIM 墙钟记录到 FEEDBACK；用例根无 stray `core*.dump`。
@@ -74,7 +74,7 @@
 
 ## 验收命令（原样跑，贴完整尾部日志）
 ```bash
-cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```
 

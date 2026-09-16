@@ -13,7 +13,7 @@
 | ID | 事实 | 证据 |
 |----|------|------|
 | F1 | `RB-D09-decrypt-1launch` Host **1 launch**，NPU×30 正确性已绿 | `graph-tests/history/dec_related/RB-D09-decrypt-1launch/STATUS.md` |
-| F2 | Σ Task Duration ≈ **455–456 µs**（ops-profiling）；msopprof ≈ **454 µs** | `qa/active_npu_perf_summary.md` |
+| F2 | Σ Task Duration ≈ **455–456 µs**（ops-profiling）；msopprof ≈ **454 µs** | `qa/active_metrics_summary.md` |
 | F3 | Freq **1800/1800** 满频 | round_003 / STATUS |
 | F4 | vector0 **scalar ≈ 96.8%**；cube 占比 ~0；大量 `scalar_wait_id*` / CrossCore 等待 | PipeUtilization / round_003 |
 | F5 | 应用级 Chrome Trace / HTML **已有**；核内指令 Timeline **工具链不可得** | `docs/perf/round_003_pke_decrypt_1launch/README.md` |
@@ -130,7 +130,7 @@ F1..F6（已测）
 
 | 条件 | 动作 |
 |------|------|
-| ≥1 刀达到有条件/强成功 | 刷新 `qa/active_npu_perf_summary.md`；写当日 qa 纪要；更新 `AGENT_HANDOFF.md` |
+| ≥1 刀达到有条件/强成功 | 刷新 `qa/active_metrics_summary.md`；写当日 qa 纪要；更新 `AGENT_HANDOFF.md` |
 | 全证伪且无 ≥3% 收益 | 写「性能墙=当前算法结构」判决；停磨 D09；是否换路线交用户 |
 | 板空闲 | 停 keepalive |
 

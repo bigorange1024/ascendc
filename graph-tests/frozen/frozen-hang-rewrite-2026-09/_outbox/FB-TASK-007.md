@@ -18,7 +18,7 @@
 
 ## 实际改动
 - files:
-  - `ascendc-tests/fix-encrypt-clean-hostmu-2launch/`（完整探针：`main.cpp`/`mmad_custom.cpp`/`aiv_func.hpp`/`aic_func.hpp`/`tiling.h`/`run.sh`/`scripts/`/`STATUS.md`/`CMakeLists.txt`/`cmake/`）
+  - `ascendc-tests/history/fix-encrypt-clean-hostmu-2launch/`（完整探针：`main.cpp`/`mmad_custom.cpp`/`aiv_func.hpp`/`aic_func.hpp`/`tiling.h`/`run.sh`/`scripts/`/`STATUS.md`/`CMakeLists.txt`/`cmake/`）
   - `ascendc-tests/INDEX.md`（一行）
   - `graph_tests/_outbox/FB-TASK-007.md`（本文件）
 - 注：TASK/用户文案写 `pass-encrypt-*`；仓库惯例与图谱/`AGENT_HANDOFF` 用 **`fix-encrypt-clean-hostmu-2launch`**（进行中 `fix-`），本单按后者落地。
@@ -26,7 +26,7 @@
 
 ## 命令与关键日志
 ```bash
-cd /workspace/ascendc-tests/fix-encrypt-clean-hostmu-2launch
+cd /workspace/ascendc-tests/history/fix-encrypt-clean-hostmu-2launch
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 # [clean-enc] Launch1 (prep+NTT) done
 # [clean-enc] HostFoldMuAlways: e2Fold[0]=MU01 e2Fold[1]=1 (default, not optional)

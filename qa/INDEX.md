@@ -172,7 +172,7 @@
 
 ### 2026-07-24 — [第7章 CT → Decaps device PASS · 非 NPU 压测收尾](2026-07/2026-07-24-第7章CT与Decaps-device-PASS.md)
 
-关键字：`CT_decaps` · **T19b/c** · **`-ct` 改名**避 main · **拒绝 SIM** · KAT **CPU×10+SIM×3** · **roundtrip CPU+SIM** · `M_FILE` 修复 · 未跑 NPU · 引用审计 · 中文注释 · 五指标对照 · **T22** CT 三树 tick 入 [`active_sim_regress_summary.md`](active_sim_regress_summary.md)
+关键字：`CT_decaps` · **T19b/c** · **`-ct` 改名**避 main · **拒绝 SIM** · KAT **CPU×10+SIM×3** · **roundtrip CPU+SIM** · `M_FILE` 修复 · 未跑 NPU · 引用审计 · 中文注释 · 五指标对照 · **T22** CT 三树 tick 入 [`active_metrics_summary.md`](active_metrics_summary.md)
 
 ### 2026-07-23 — [形式方法教材导论实质 · 第3章冻结](2026-07/2026-07-23-形式方法教材导论实质与第3章冻结.md)
 
@@ -196,7 +196,7 @@
 
 ### 2026-07-15 — [TODO · T19a · Encaps `#验收#` → stable · 能力DAG](2026-07/2026-07-15-TODO与T19a-Encaps-device-PASS.md)
 
-关键字：`TODO` · **T20 关闭** · [`active_sim_regress_summary.md`](active_sim_regress_summary.md) · **T19a PASS**（tick **721010**）· **Encaps → `pass-fix-…`** · scripts Encaps 默认 · **`$写规格$` +【预研】exp Encaps CPU/SIM PASS**（tick≈**721k**）· **`docs/research/` 恢复** · **已验证能力 DAG 预研方法论 TeX/PDF** · 下一 **T19b/c** 或 Encaps `#交付#`
+关键字：`TODO` · **T20 关闭** · [`active_metrics_summary.md`](active_metrics_summary.md) · **T19a PASS**（tick **721010**）· **Encaps → `pass-fix-…`** · scripts Encaps 默认 · **`$写规格$` +【预研】exp Encaps CPU/SIM PASS**（tick≈**721k**）· **`docs/research/` 恢复** · **已验证能力 DAG 预研方法论 TeX/PDF** · 下一 **T19b/c** 或 Encaps `#交付#`
 
 ### 2026-07-14 — [KEM/PKE 默认哈希 RNG · `#交付#` · add_custom `-r/-v`](2026-07/2026-07-14-KEM-KeyGen-incubating预研重写.md)
 
@@ -317,7 +317,7 @@ library/docs/qa 分工 · 仅根 README · 各目录 INDEX 侧重点
 | **同日多份（跨分支）** | 不同分支各自实验、内容难以合并时，**允许同日多份**；用分支/战役关键词区分文件名，文首标明分支 |
 | **文件名** | `YYYY-MM-DD-<关键词>.md`（可含分支/战役缩写） |
 | **标题** | 文件名与文首标题含当日讨论**关键词**（可随当日追加话题更新文件名/标题，须同步 INDEX） |
-| **根目录** | `qa/` 根下仅 **`INDEX.md`**、**`TODO.md`**、可选 **[`active_sim_regress_summary.md`](active_sim_regress_summary.md)**（SIM tick）、**[`active_npu_perf_summary.md`](active_npu_perf_summary.md)**（NPU Task Duration）与 **`YYYY-MM/`** 月目录，**不**直接放日纪要 |
+| **根目录** | `qa/` 根下仅 **`INDEX.md`**、**`TODO.md`**、可选 **[`active_metrics_summary.md`](active_metrics_summary.md)**（活跃 SIM tick + NPU Task Duration）与 **`YYYY-MM/`** 月目录，**不**直接放日纪要；粗产物可放 [`artifacts/`](artifacts/)（见该目录说明） |
 
 ---
 

@@ -138,7 +138,7 @@ Phase-D：`main_kem_decaps_phase_d_run.*` + D15 k2 `f203_decrypt_device_fused`�
 ## 5. 验收命令
 
 ```bash
-cd ascendc-tests/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-decaps-k2
+cd ascendc-tests/history/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-decaps-k2
 bash run.sh -r cpu -v Ascend910B4          # 默认全链
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4 # 默认单库 + decaps_1session
 # 调试 Phase-E-only / 拒绝 / 2-session 对照（非默认）：

@@ -52,7 +52,7 @@ Alg.15:
 ## 3. 验收记录
 
 ```bash
-cd ascendc-tests/ml-kem/ml-kem-512/exp-fips203-mlkem-pke-decrypt-k2
+cd ascendc-tests/history/ml-kem/ml-kem-512/exp-fips203-mlkem-pke-decrypt-k2
 bash run.sh -r cpu -v Ascend910B4
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```

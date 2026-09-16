@@ -4,7 +4,7 @@
 
 **规格**：[`exp-fips203-decompress-unified-int-vec-k4-实现方案-customspec.pdf`](exp-fips203-decompress-unified-int-vec-k4-实现方案-customspec.pdf)
 
-**来源**：自 `ascendc-tests/ml-kem/ml-kem-1024/pass-f203-decompress-unified-int-vec-k4` 迁入 `examples/incubating`（2026-07-10）。
+**来源**：自 `ascendc-tests/history/ml-kem/ml-kem-1024/pass-f203-decompress-unified-int-vec-k4` 迁入 `examples/incubating`（2026-07-10）。
 
 ## 目标
 

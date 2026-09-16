@@ -69,7 +69,7 @@ a_hat.bin : 16 * 256 * 4 = 16384 B
 ### 1.4 验收
 
 ```bash
-cd ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines3-7-a-hat-k4
+cd ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines3-7-a-hat-k4
 python3 scripts/gen_data.py
 bash run.sh -r cpu -v Ascend910B4
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4

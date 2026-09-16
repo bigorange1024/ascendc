@@ -1,6 +1,6 @@
 # Launch 压缩战役 · 全套 NPU 实验计划
 
-> **状态**：QUEUE 1–8 **PASS_NPU×30**（战役收口）。NPU 性能见 [`qa/active_npu_perf_summary.md`](../../../qa/active_npu_perf_summary.md)。  
+> **状态**：QUEUE 1–8 **PASS_NPU×30**（战役收口）。NPU 性能见 [`qa/active_metrics_summary.md`](../../../qa/active_metrics_summary.md)。  
 > **性能后续（活跃）**：Decrypt 1-launch 融合核 scalar/握手优化 → [`../decrypt-scalar-opt/PLAN.md`](../history/decrypt-scalar-opt/PLAN.md)。  
 > **分支工作区**：`cursor/kem-2launch-sticky-1534`；**禁止擅自开分支 / commit/push**（仅用户明确授权后）。  
 > **验收真源**：仅 **NPU**（`-r npu`）。**禁止**为本战役新写/依赖 CPU、SIM 作结案依据。  

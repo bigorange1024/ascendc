@@ -74,7 +74,7 @@ T0–T4 齐。SIM 上挂死充分因子 = **CrossCore 缺 SET(4)**（两轮或�
 
 | 目录 | 用途 |
 |------|------|
-| `ascendc-tests/fix-decrypt-skel-mix-chain-toy/` | Decrypt fused **握手 toy**（本线主交付） |
+| `ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/` | Decrypt fused **握手 toy**（本线主交付） |
 | `graph_tests/_inbox` / `_outbox` | TASK / FEEDBACK |
 | `examples/stable/.../pke-decrypt-k4` | **非**日常改码场 |
 

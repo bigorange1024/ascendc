@@ -18,7 +18,7 @@
 ## 白名单
 - ONLY `graph_tests/toys/toy-e14-glue-plus-samplentt/`
 - 可复制 E13（不改 E13）
-- SampleNTT 只读：`ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg7-sample-ntt-k2/`（可自包含 vendor）
+- SampleNTT 只读：`ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg7-sample-ntt-k2/`（可自包含 vendor）
 - **k=2**；至少支撑 u 路所需 Â 列/行（完整 2×2 优先；墙钟紧可先 ≥2 个 SampleNTT poly 并文档说明）
 - 禁止改原探针 / Encrypt / E01–E13
 

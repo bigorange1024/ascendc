@@ -6,7 +6,7 @@
 **冻结前阶段**：P3（W4 incubating + glue）曾 CPU/`SIM_DIRECT` 全绿；**NPU Encaps/Decaps 卡死风险未排除**  
 **上级**：[../INDEX.md](../INDEX.md)  
 **参数卡**：[docs/specs/fips203-mlkem768-parameter-card.md](../../../docs/specs/fips203-mlkem768-parameter-card.md)  
-**探针树**：[ascendc-tests/ml-kem/ml-kem-768/](../../../ascendc-tests/ml-kem/ml-kem-768/)（探针树**未**随本包冻结）
+**探针树**：[ascendc-tests/history/ml-kem/ml-kem-768/](../../../ascendc-tests/history/ml-kem/ml-kem-768/)（探针树**未**随本包冻结）
 
 | 硬门禁 | 说明 |
 |--------|------|

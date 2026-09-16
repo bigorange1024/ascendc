@@ -17,7 +17,7 @@
 测 Host softSync 脏值：预填 `1` 更像误放行（SIM 仍绿）；预填 `0` 像清零（仍绿）。**不要**期望/硬凑 124；本单沉积「脏哨兵≠SIM hang」。
 
 ## 允许改动
-- 白名单：`ascendc-tests/fix-decrypt-skel-mix-chain-toy/`（`main.cpp`/`run.sh`/`STATUS`）、`graph_tests/_outbox/FB-TASK-012.md`、可选 INDEX
+- 白名单：`ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/`（`main.cpp`/`run.sh`/`STATUS`）、`graph_tests/_outbox/FB-TASK-012.md`、可选 INDEX
 - 禁止：改设备 SoftSync 空 while 来硬凑 hang；stable/frozen；改 yaml；commit/push；与其它 OMIT_* 故障开关叠开
 
 ## 步骤
@@ -27,7 +27,7 @@
 2. 设备侧**不要**改。注释写明：测 `J-dirty-softsync-hang-vs-race`；预填 1 使 AIV1 跳过自旋（误放行），不是 hang 注入。
 3. 串行 SIM（两档都预期 **绿**）：
    ```bash
-   cd /workspace/ascendc-tests/fix-decrypt-skel-mix-chain-toy
+   cd /workspace/ascendc-tests/history/fix-decrypt-skel-mix-chain-toy
    SKEL_SOFTSYNC_PREFILL=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    SKEL_SOFTSYNC_PREFILL=1 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    ```

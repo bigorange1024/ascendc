@@ -22,7 +22,7 @@
 | [`keygen-rebuild-ops/`](keygen-rebuild-ops/INDEX.md) | KeyGen 重建运营壳 | 随 `kg_related` 收口；无独立交付入口 | 同上 |
 | [`dec_related/`](dec_related/INDEX.md) | Decrypt/Decaps 重建积木 RB-D* | 已被 1-launch cann-ntt Decrypt/Decaps 取代 | [`../dec_cann_ntt/`](../dec_cann_ntt/INDEX.md)（DN16/DP07） |
 | [`decrypt-rebuild-ops/`](decrypt-rebuild-ops/INDEX.md) | Decrypt 重建运营壳 | 随 `dec_related` 收口 | 同上 |
-| [`decrypt-scalar-opt/`](decrypt-scalar-opt/INDEX.md) | Decrypt scalar/握手优化战役 | 旁路性能实验，非 DN16 正典 | DN16；性能见 `qa/active_npu_perf_summary.md` |
+| [`decrypt-scalar-opt/`](decrypt-scalar-opt/INDEX.md) | Decrypt scalar/握手优化战役 | 旁路性能实验，非 DN16 正典 | DN16；性能见 `qa/active_metrics_summary.md` |
 | [`decrypt-softsync-toy/`](decrypt-softsync-toy/INDEX.md) | SoftSync/GATE 隔离玩具 | 非交付入口；机制教训已进工程图谱 | `docs/rg-ascendc-engineering.yaml` |
 | [`encrypt-rebuild-ops/`](encrypt-rebuild-ops/INDEX.md) | Encrypt 重建任务书 | 战役已收口 | [`../enc_cann_ntt/`](../enc_cann_ntt/INDEX.md)（EN16/EP07） |
 | [`encrypt-encaps-low-launch/`](encrypt-encaps-low-launch/INDEX.md) | 少 launch / 2-launch 旧门槛 | 旧门槛=2，非当前终点 | EN16/EP07（launch=1） |

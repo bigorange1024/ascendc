@@ -26,7 +26,7 @@
 在 \textbf{Atlas A2 / Ascend910B4} 上以 AscendC 实现 FIPS 203 \textbf{Algorithm 19}，即 ML-KEM-512（$k=2$）\textbf{KEM KeyGen}。
 
 \textbf{参数锁定}：参数卡与
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg19-kem-keygen-device-k2/STATUS.md}：
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg19-kem-keygen-device-k2/STATUS.md}：
 \texttt{ek\_kem=800B}，\texttt{dk\_kem=1632B}，SIM/生产 \textbf{2 launch}，Alg.16 尾在第二个 launch 内融合。
 \textbf{行为基线}：活跃 D19 k2；PKE 主体可由本参数组 E13 与 Alg.16 KEM tail 组合。
 \textbf{计划 AI Core 数}：Launch 1 为 AIV\_ONLY \texttt{blockDim=2}；Launch 2 为 MIX \texttt{blockDim=1}（S-1）。
@@ -42,7 +42,7 @@
 \toprule
 来源 & 用途 \\
 \midrule
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg19-kem-keygen-device-k2/} & 活跃 D19 k2 行为基线；可复制后自包含适配 \\
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg19-kem-keygen-device-k2/} & 活跃 D19 k2 行为基线；可复制后自包含适配 \\
 \dirname{examples/incubating/ml-kem/ml-kem-512/exp-fips203-mlkem-pke-keygen-k2/} & 活跃 E13 incubating PKE KeyGen \\
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-kem-keygen-k3/} & 活跃 k3 incubating 结构参考；仅 retarget \\
 \dirname{library/shared/} & SHAKE/Keccak、公共设备侧头文件 \\

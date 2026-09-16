@@ -26,7 +26,7 @@
 在 \textbf{Atlas A2 / Ascend910B4} 上以 AscendC 实现 FIPS 203 \textbf{Algorithm 15}，即 ML-KEM-512（$k=2$）\textbf{PKE Decrypt}。
 
 \textbf{参数锁定}：参数卡与
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg15-pke-decrypt-device-k2/STATUS.md}。
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg15-pke-decrypt-device-k2/STATUS.md}。
 \textbf{生产 I/O}：\texttt{input/} 为 \texttt{dk\_pke.bin}（768B）、\texttt{c.bin}（768B）与静态 LUT；
 \texttt{output/} 仅 \texttt{m.bin}（32B）。
 \textbf{计划 AI Core 数}：1 launch；\texttt{f203\_decrypt\_device\_fused} 为 MIX \texttt{blockDim=1}（S-1）。
@@ -42,7 +42,7 @@
 \toprule
 来源 & 用途 \\
 \midrule
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg15-pke-decrypt-device-k2/} & 活跃 D15 k2 行为基线；可复制后自包含适配 \\
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg15-pke-decrypt-device-k2/} & 活跃 D15 k2 行为基线；可复制后自包含适配 \\
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-decrypt-k3/} & 活跃 k3 incubating 结构参考；仅 retarget 到 k2 \\
 \dirname{library/shared/} & 统一整数压缩/解压等共享库 \\
 CANN / tikicpulib / CAModel & 编译与运行环境 \\

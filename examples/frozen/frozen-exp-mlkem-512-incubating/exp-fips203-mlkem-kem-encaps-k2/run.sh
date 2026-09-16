@@ -2,7 +2,7 @@
 # exp-fips203-mlkem-kem-encaps-k2 — Alg.20 Encaps（prep 前段 H/G + D14 k2 Encrypt）
 #
 # 生产 I/O：input/{ek_kem,m,lut_*} → output/{c,K}.bin；coins 设备自产，不读 Host coins 为权威。
-# PKE：编译期引用 ascendc-tests/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-encaps-k2
+# PKE：编译期引用 ascendc-tests/history/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-encaps-k2
 #
 # Usage（默认全量）:
 #   bash run.sh -r cpu -v Ascend910B4

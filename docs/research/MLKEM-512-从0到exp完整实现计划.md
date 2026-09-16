@@ -129,7 +129,7 @@ c = c1 ‖ c2                              # du*k*n/8 + dv*n/8 = 640+128 = 768
 
 | 必须                                                                                 | 禁止                                             |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------- |
-| 代码落在 `ascendc-tests/ml-kem/ml-kem-512/` 与 `examples/incubating/ml-kem/ml-kem-512/` | 在 768/1024 目录改 k 冒充 512                        |
+| 代码落在 `ascendc-tests/history/ml-kem/ml-kem-512/` 与 `examples/incubating/ml-kem/ml-kem-512/` | 在 768/1024 目录改 k 冒充 512                        |
 | 命名后缀 `-k2`                                                                         | `-k3`/`-k4` 改参继续跑                              |
 | golden / KAT 锚定 **liboqs** `ML-KEM-512`                                            | 用 768/1024 fixture 改长度验收                       |
 | AscendC API 用前查查阅索引；自研中文注释同轮                                                       | 从 `**/frozen/**` 抄实现（含历史 poly2 / merged_kyber） |
@@ -188,7 +188,7 @@ Skill：探针可走【预研】；`examples/incubating/` 写码前须活跃 `*-
 | P0-A | 参数卡（本文件 §1 + I/O + tiling） | `docs/specs/fips203-mlkem512-parameter-card.md`                                             |
 | P0-B | CT / 长度对照（并入参数卡）           | 同上                                                                                          |
 | P0-C | **单 AI Core 选项决议**（§3.2）   | 参数卡 §Tiling                                                                                 |
-| P0-D | 目录壳 + INDEX                | `ascendc-tests/ml-kem/ml-kem-512/` · `examples/incubating/ml-kem/ml-kem-512/`（**无** stable） |
+| P0-D | 目录壳 + INDEX                | `ascendc-tests/history/ml-kem/ml-kem-512/` · `examples/incubating/ml-kem/ml-kem-512/`（**无** stable） |
 | P0-E | registry×6 骨架              | `docs/specs/fips203-mlkem512-*-baseline-registry.md`                                        |
 | P0-F | 尺寸自检                       | `scripts/check_mlkem512_sizes.sh`                                                           |
 | P0-G | liboqs 参数组可切换（KAT/RT 前置） | **KEM 已做**（2026-07-27）：`MLKEM_PARAM=512\|768\|1024`；冒烟绿。**PKE** 仅 1024：`liboqs_pke_ref_mlkem1024`（已改名标明范围；本阶段不对 512/768 测 PKE） |
@@ -264,7 +264,7 @@ Skill：探针可走【预研】；`examples/incubating/` 写码前须活跃 `*-
 
 
 
-#### 探针 — `ascendc-tests/ml-kem/ml-kem-512/`
+#### 探针 — `ascendc-tests/history/ml-kem/ml-kem-512/`
 
 
 | ID            | P   | W   | 建议目录                                | 作用                             |
@@ -378,8 +378,8 @@ W0 (B1–B3b) ──► W1 (B4–B6) ──► W2 (D13–D15) ──► W3 (D19�
 
 | 时机    | 动作                                                                                         |
 | ----- | ------------------------------------------------------------------------------------------ |
-| P0    | 更新 `ascendc-tests/ml-kem/INDEX.md`、`examples/incubating/ml-kem/INDEX.md`；**不**建 stable-512 |
-| 每波    | `STATUS.md`；当日 `qa/` 追加；tick → `qa/active_sim_regress_summary.md`                          |
+| P0    | 更新 `ascendc-tests/history/ml-kem/INDEX.md`、`examples/incubating/ml-kem/INDEX.md`；**不**建 stable-512 |
+| 每波    | `STATUS.md`；当日 `qa/` 追加；tick → `qa/active_metrics_summary.md`                          |
 | 登记表缺块 | **停**                                                                                      |
 | 收工    | `AGENT_HANDOFF`、参数卡退出清单、本计划状态改「有条件完成」                                                      |
 

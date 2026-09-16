@@ -2,7 +2,7 @@
 
 **读者**：未参与本仓库开发的实现者 / Agent  
 **目的**：说明 PKE 三层验收分工、如何用 liboqs 做分阶段字节 oracle，以及 **`Compress_d` 定点舍入偏置** 的可复用契约  
-**案例锚点**：[`pass-f203-compress-d-vec-k4`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-f203-compress-d-vec-k4/)（**d=4/5/10/11**）；向量指南 [`F203-Compress-Decompress-向量实现指南.md`](F203-Compress-Decompress-向量实现指南.md)  
+**案例锚点**：[`pass-f203-compress-d-vec-k4`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-f203-compress-d-vec-k4/)（**d=4/5/10/11**）；向量指南 [`F203-Compress-Decompress-向量实现指南.md`](F203-Compress-Decompress-向量实现指南.md)  
 **讨论**：[`qa/2026-07/2026-07-01-liboqs验证与KEM-Alg19-KeyGen规划.md`](../../qa/2026-07/2026-07-01-liboqs验证与KEM-Alg19-KeyGen规划.md)  
 **实现方案**：Encrypt [`INTEGRATION_PLAN.md`](../../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-encrypt-k4/INTEGRATION_PLAN.md) §10
 

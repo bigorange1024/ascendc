@@ -19,7 +19,7 @@
 **替代路线**（**勿抄本 frozen 目录**）：
 
 - [`../../history/history-exp-sepolyvec8-ntt-k8/`](../../history/history-exp-sepolyvec8-ntt-k8/HISTORY.md) — 原纯 \(k{=}8\) 批 NTT 对照（**已过时**，闲置）
-- `ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/` — Alg.13 行 16–20 向量全链路（探针）
+- `ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/` — Alg.13 行 16–20 向量全链路（探针）
 - [`frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/`](frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/FROZEN.md) — 原 incubating 2s1e 预研（**2026-09-16 停用冻结**）
 - **当前交付**：[`../../graph-tests/`](../../graph-tests/INDEX.md) Ops12 FIXED
 
@@ -54,7 +54,7 @@
 | [frozen-exp-mlkem-768-incubating/](frozen-exp-mlkem-768-incubating/) | `examples/incubating/ml-kem/ml-kem-768/`（E13–E21ct W4+glue） | Encaps/Decaps **NPU 卡死**风险未排除（768 未上机充分验证）；暂停活跃维护与上机入口 |
 | [frozen-exp-mlkem-512-incubating/](frozen-exp-mlkem-512-incubating/) | `examples/incubating/ml-kem/ml-kem-512/`（E13–E21ct W4+glue） | 同上（512 未上机充分验证）；**不**建/推 stable-512 |
 
-**继任活跃（examples 外）**：[`../../graph-tests/`](../../graph-tests/INDEX.md) Ops12 FIXED。探针树 `ascendc-tests/ml-kem/ml-kem-{768,512}/` **未**随迁。
+**继任活跃（examples 外）**：[`../../graph-tests/`](../../graph-tests/INDEX.md) Ops12 FIXED。探针树 `ascendc-tests/history/ml-kem/ml-kem-{768,512}/` **未**随迁。
 
 ---
 

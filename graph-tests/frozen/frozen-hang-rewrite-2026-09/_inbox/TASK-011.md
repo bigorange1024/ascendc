@@ -17,7 +17,7 @@
 第一轮 GATE **合法 SET(4)** 并跑完 stub NTT 后，**第二轮 GATE 省略 SET(4)**：SIM 预期 124。默认路径仍绿。不要再用空 while 硬凑 SoftSync hang。
 
 ## 允许改动范围
-- 白名单：`ascendc-tests/fix-decrypt-skel-mix-chain-toy/`、`graph_tests/_outbox/FB-TASK-011.md`、可选 STATUS / `graph_tests/INDEX.md`
+- 白名单：`ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/`、`graph_tests/_outbox/FB-TASK-011.md`、可选 STATUS / `graph_tests/INDEX.md`
 - 禁止：stable/frozen；改 yaml；把 OMIT_SLOT0 空 while 改成 volatile 计数来硬凑 124；commit/push；并行 SIM
 
 ## 图谱摘录
@@ -33,7 +33,7 @@
 3. 可选：删掉 `npu_lib.cmake` 里无用的 `SKEL_GATE/HEAVY/SKIPNTT/HOST_MU` 空宏（若存在）。
 4. 串行 SIM：
    ```bash
-   cd /workspace/ascendc-tests/fix-decrypt-skel-mix-chain-toy
+   cd /workspace/ascendc-tests/history/fix-decrypt-skel-mix-chain-toy
    SKEL_OMIT_SET4_R2=0 SKEL_OMIT_SET4=0 SKEL_OMIT_SLOT0=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    KERNEL_COMPUTE_BUDGET_SEC=60 SKEL_OMIT_SET4_R2=1 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    ```

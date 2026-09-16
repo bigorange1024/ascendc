@@ -697,7 +697,7 @@ nodes:
     provenance: measurement
     basis: experiment
     statement: "fix-toy-encrypt-fsm-ntt1 在 SIM 上 CrossCore flag 1/3 握手跑完，wall≈1.66s，tick 8000"
-    repro: "cd ascendc-tests/fix-toy-encrypt-fsm-ntt1 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
+    repro: "cd ascendc-tests/history/fix-toy-encrypt-fsm-ntt1 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
     evidence: "graph-tests/GT-20260903-1.md；/opt/cursor/artifacts/GT-20260903-1-sim.log；STATUS.md"
     deps: []
     status: verified

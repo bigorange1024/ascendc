@@ -11,7 +11,7 @@
 | `examples/incubating/ml-kem/ml-kem-768/` | [`examples/frozen/frozen-exp-mlkem-768-incubating/`](../../examples/frozen/frozen-exp-mlkem-768-incubating/FROZEN.md) |
 | `examples/incubating/ml-kem/ml-kem-512/` | [`examples/frozen/frozen-exp-mlkem-512-incubating/`](../../examples/frozen/frozen-exp-mlkem-512-incubating/FROZEN.md) |
 
-**未迁**：`ascendc-tests/ml-kem/ml-kem-{768,512}/` 探针树仍在。  
+**未迁**：`ascendc-tests/history/ml-kem/ml-kem-{768,512}/` 探针树仍在。  
 **活跃预研**：仅 `examples/incubating/ml-kem/ml-kem-1024/`。  
 **脚本**：`exp_kem{512,768}_liboqs_roundtrip.sh`、`npu_kem_textbook_list.txt` 默认路径已改指向 frozen（**非**上机推荐）。
 

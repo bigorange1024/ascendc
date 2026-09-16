@@ -32,4 +32,4 @@ bash roundtrip_pke_batch.sh
 ```
 
 **预研副本**：[`exp-fips203-mlkem-pke-decrypt-k4`](../../incubating/exp-fips203-mlkem-pke-decrypt-k4/)（保留）  
-**探针对照**：[`pass-fix-f203-alg15-pke-decrypt-device-k4`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4/)
+**探针对照**：[`pass-fix-f203-alg15-pke-decrypt-device-k4`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4/)

@@ -17,7 +17,7 @@
 在已绿骨架上**放大/增多 Cube（flag 1/3）负荷**，SIM 观察是否挂死、超时或异常；检验「附加因子=更大 Cube 负荷」。
 
 ## 允许改动范围
-- 白名单：`ascendc-tests/fix-encrypt-skel-mix-chain-toy/`、`graph_tests/_outbox/FB-TASK-003.md`、可选 STATUS/INDEX 一行
+- 白名单：`ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/`、`graph_tests/_outbox/FB-TASK-003.md`、可选 STATUS/INDEX 一行
 - 禁止：stable/frozen/真 SHAKE/SyncAll@Wait/自造 SoftSync/滥 launch/碎写 GM/commit/push/子 agent/并行 SIM
 - **不要**再单测 GATE alone（已证伪）
 
@@ -40,7 +40,7 @@
 3. 保持 stub 哈希；GATE 可维持默认开（`SKEL_GATE=1`）以免回退形态。
 4. 验收仅 SIM：
    ```bash
-   cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+   cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
    SKEL_HEAVY=1 SKEL_GATE=1 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    # 对照：
    SKEL_HEAVY=0 SKEL_GATE=1 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4

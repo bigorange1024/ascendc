@@ -8,4 +8,4 @@
 | 任务允许 | TASK-E07：可用 E04 同系 INTT；STATUS 须写明 ≠ Tag5T |
 | 未采用 | 整图拷贝 Tag5T polyvec8 INTT（与 ntt256 数据面不兼容）；抄 Encrypt |
 
-参考只读（未改原目录）：`ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-stage123-ntt-intt-polyvec8-vec/`（Tag5T 对照语义）。
+参考只读（未改原目录）：`ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-stage123-ntt-intt-polyvec8-vec/`（Tag5T 对照语义）。

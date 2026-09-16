@@ -18,7 +18,7 @@
 
 ## 允许改动范围
 - 路径白名单：
-  - `ascendc-tests/fix-decrypt-skel-mix-chain-toy/`（新建整树）
+  - `ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/`（新建整树）
   - `ascendc-tests/INDEX.md`（只加一行索引）
   - `graph_tests/_outbox/FB-TASK-009.md`（反馈）
   - 可选：本目录 `STATUS.md`；`graph_tests/INDEX.md` 一行
@@ -38,7 +38,7 @@
 2. 本 TASK 图谱摘录（下表）；完整图 `docs/history/rg/rg-kem-decrypt-hang.yaml`（只读）
 3. 生产握手规格（**只读同步顺序，禁止移植 unpack/NTT 实现**）：
    `examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-decrypt-k4/compute/g4_full/f203_decrypt_device_fused_entry.cpp`
-4. 工程壳参考（**只抄壳**）：活跃 `ascendc-tests/fix-encrypt-skel-mix-chain-toy/` 的 `CMakeLists.txt` / `cmake/` / `run.sh` / `aic_func.hpp` / `aiv_func.hpp` / `basic.hpp` / `kyber_limb6.hpp` / 轻量 `tiling.h`
+4. 工程壳参考（**只抄壳**）：活跃 `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/` 的 `CMakeLists.txt` / `cmake/` / `run.sh` / `aic_func.hpp` / `aiv_func.hpp` / `basic.hpp` / `kyber_limb6.hpp` / 轻量 `tiling.h`
    — kernel `mmad_custom.cpp` 与 `main.cpp` **必须按 Decrypt 握手重写**，不要复制 skipNtt/Hostμ 逻辑。
 5. 写 AscendC 前：`library/documents/CANN-AscendC算子开发接口参考-查阅索引.md`（`CrossCoreSetFlag`/`WaitFlag`、`PipeBarrier`、`DataCopy`/`Duplicate` 已有记录则按表实现）
 6. `.cursor/skills/ascendc-engineering-notes/SKILL.md`（PIPE / MIX / CrossCore）
@@ -58,7 +58,7 @@
 | D-softsync-is-prod-not-homemade | decision | active | 单向 SoftSyncArrive 定式 |
 
 ## 步骤（按序，勿跳）
-1. 新建目录 `ascendc-tests/fix-decrypt-skel-mix-chain-toy/`（`fix-` 前缀；未绿勿改 `pass-`）。
+1. 新建目录 `ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/`（`fix-` 前缀；未绿勿改 `pass-`）。
 2. **默认合法握手（v1）** — 单 Host MIX launch（`KERNEL_TYPE_MIX_AIC_1_2`）：
    - Host：分配 `softSyncGm` int32[2]（建议 64B 对齐），**launch 前必须清零**；output 64B。
    - AIV0：stub_prep（UB Duplicate 常量，禁止真 unpack）→ `Arrive(slot0)`。
@@ -76,7 +76,7 @@
    - 自研代码写**详细中文注释**（文件头 + 函数头 + 每个同步点）。
 3. 验收 SIM（**串行**，不要 CPU 门禁）：
    ```bash
-   cd /workspace/ascendc-tests/fix-decrypt-skel-mix-chain-toy
+   cd /workspace/ascendc-tests/history/fix-decrypt-skel-mix-chain-toy
    # A 合法握手（默认）
    SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    # B 故障注入：AIV 两轮都不 SET(4)（或至少第一轮不 SET）；预期 timeout 124
@@ -93,7 +93,7 @@
 
 ## 验收命令（原样跑，贴完整尾部日志）
 ```bash
-cd /workspace/ascendc-tests/fix-decrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-decrypt-skel-mix-chain-toy
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 KERNEL_COMPUTE_BUDGET_SEC=60 SKEL_OMIT_SET4=1 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```

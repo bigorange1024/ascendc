@@ -109,7 +109,7 @@ correctness 探针的 T7b 对齐仍待。
 
 ## 10. Alg.15 Decrypt 优化探针开工（同日）
 
-新建 [`../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4/)（**P0 仅方案**）。
+新建 [`../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg15-pke-decrypt-device-k4/)（**P0 仅方案**）。
 
 | 锁定 | 说明 |
 |------|------|

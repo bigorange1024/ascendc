@@ -8,7 +8,7 @@
 | **计划** | [`PLAN.md`](PLAN.md) |
 | **队列** | [`QUEUE.md`](QUEUE.md) |
 | **推理图谱** | [`../../../docs/history/rg/rg-decrypt-scalar-opt.yaml`](../../../docs/history/rg/rg-decrypt-scalar-opt.yaml) |
-| **性能总表** | [`../../../qa/active_npu_perf_summary.md`](../../../qa/active_npu_perf_summary.md) |
+| **性能总表** | [`../../../qa/active_metrics_summary.md`](../../../qa/active_metrics_summary.md) |
 | **分支** | 只在 `cursor/kem-2launch-sticky-1534` 上改；**禁止擅自开分支** |
 
 ## 一句话

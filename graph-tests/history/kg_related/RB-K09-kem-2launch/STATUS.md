@@ -11,7 +11,7 @@ Host 2 launch：prep → 融合 MIX（NTT+dot/encode+kem_tail）。
 
 ## 性能（NPU · 设备真值）
 
-登记见 [`qa/active_npu_perf_summary.md`](../../../qa/active_npu_perf_summary.md)。
+登记见 [`qa/active_metrics_summary.md`](../../../qa/active_metrics_summary.md)。
 
 | 项 | 值 |
 |----|-----|

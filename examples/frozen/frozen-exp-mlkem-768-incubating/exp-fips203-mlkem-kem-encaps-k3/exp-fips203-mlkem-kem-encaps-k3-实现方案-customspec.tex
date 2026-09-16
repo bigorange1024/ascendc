@@ -29,7 +29,7 @@
 \dirname{docs/specs/fips203-mlkem768-parameter-card.md} §3.3 D20：
 \texttt{ek=1184B}，\texttt{m=32B}，输出 \texttt{c=1088B} 与 \texttt{K=32B}，SIM/生产 \textbf{2 launch}。
 \textbf{行为基线}：活跃探针
-\dirname{ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg20-kem-encaps-device-k3/}；
+\dirname{ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg20-kem-encaps-device-k3/}；
 PKE Encrypt 主体可由本参数组 E14
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-encrypt-k3/}
 与 Alg.17 KEM 头组合。
@@ -48,7 +48,7 @@ PKE Encrypt 主体可由本参数组 E14
 \toprule
 来源 & 用途 \\
 \midrule
-\dirname{ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg20-kem-encaps-device-k3/} & 活跃 D20 k3 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
+\dirname{ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg20-kem-encaps-device-k3/} & 活跃 D20 k3 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-encrypt-k3/} & 活跃 E14 incubating PKE Encrypt；提供已自包含的 k3 Alg.14 主体 \\
 \dirname{examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4/} & 活跃 k4 incubating KEM Encaps 结构参考；仅用于 retarget 到 k3 锁定字节长与几何 \\
 \dirname{library/shared/} & SHAKE/Keccak、统一整数压缩、公共设备侧头文件等共享库 \\

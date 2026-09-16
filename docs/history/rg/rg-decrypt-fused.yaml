@@ -339,7 +339,7 @@ nodes:
     provenance: measurement
     basis: experiment
     statement: "fix-toy-decrypt-fsm-softsync1 在 SIM 上 SoftSyncArrive 跑完：双 AIV TRACE 可见，slot0=1，tick 3979，wall≈0.83s，未 SynchronizeStream 挂死"
-    repro: "cd ascendc-tests/fix-toy-decrypt-fsm-softsync1 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
+    repro: "cd ascendc-tests/history/fix-toy-decrypt-fsm-softsync1 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
     evidence: "graph-tests/history/decrypt-softsync-toy/DGT-20260903-1.md；/opt/cursor/artifacts/DGT-20260903-1-sim.log；STATUS.md"
     deps: []
     status: verified
@@ -358,7 +358,7 @@ nodes:
     provenance: measurement
     basis: experiment
     statement: "fix-toy-decrypt-fsm-soft-gate1 在 SIM 上 SoftSync 后一轮 GATE 4↔8 跑完，tick 5073，wall≈1.04s，未挂"
-    repro: "cd ascendc-tests/fix-toy-decrypt-fsm-soft-gate1 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
+    repro: "cd ascendc-tests/history/fix-toy-decrypt-fsm-soft-gate1 && SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4"
     evidence: "graph-tests/history/decrypt-softsync-toy/DGT-20260903-2.md；/opt/cursor/artifacts/DGT-20260903-2-sim.log"
     deps: []
     status: verified

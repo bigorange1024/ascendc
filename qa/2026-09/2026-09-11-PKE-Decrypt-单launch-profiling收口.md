@@ -11,7 +11,7 @@
 ## 产物
 
 - 本地：`docs/perf/round_003_pke_decrypt_1launch/`（`README.md`、`report.html`、`msprof_*.json`、CSV）
-- 总表：`qa/active_npu_perf_summary.md` 已改实验全名并写收口节
+- 总表：`qa/active_metrics_summary.md` 已改实验全名并写收口节
 - 远端：`/mnt/workspace/launch-reduce-logs/pke-decrypt-1launch-prof-20260911-104959/`
 
 ## 遗留

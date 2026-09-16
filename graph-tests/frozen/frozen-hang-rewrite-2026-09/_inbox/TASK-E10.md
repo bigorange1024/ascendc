@@ -18,7 +18,7 @@
 ## 白名单
 - ONLY `graph_tests/toys/toy-e10-chain-plus-byteencode/`
 - 可复制 E09（不改 E09）
-- ByteEncode 只读参考：`ascendc-tests/ml-kem/ml-kem-1024/pass-f203-byteencode-d-vec-k4/`（可拷贝自包含 `vendor/byteencode_d/`）
+- ByteEncode 只读参考：`ascendc-tests/history/ml-kem/ml-kem-1024/pass-f203-byteencode-d-vec-k4/`（可拷贝自包含 `vendor/byteencode_d/`）
 - **d=4**（与 E09 Compress_d=4 对齐；单 poly 编码输出 **128B**）
 - 禁止改原探针 / Encrypt / `pass-fix-f203-alg14-*-encrypt-pack*` / E01–E09
 

@@ -17,7 +17,7 @@
 
 ## 允许改动范围
 - 白名单：**仅** `graph_tests/toys/toy-e01-2launch-set4-trace-repeat/`（可新建）
-- 可**只读**参考：`ascendc-tests/fix-encrypt-skel-mix-chain-toy/`、`fix-encrypt-clean-hostmu-2launch/`（工程壳/同步模式）
+- 可**只读**参考：`ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/`、`fix-encrypt-clean-hostmu-2launch/`（工程壳/同步模式）
 - 禁止：改任何冻结目录、stable Encaps/Encrypt、图谱 yaml、知识库；禁止照抄 Encrypt 业务逻辑；禁止并行 SIM；禁止再测「双 Cube/GATE alone 是否充分挂」
 
 ## 必读

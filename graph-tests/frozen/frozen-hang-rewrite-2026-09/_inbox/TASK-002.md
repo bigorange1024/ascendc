@@ -18,7 +18,7 @@
 
 ## 允许改动范围
 - 路径白名单：
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/`（仅本探针）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/`（仅本探针）
   - `graph_tests/_outbox/FB-TASK-002.md`
   - 可选更新本探针 `STATUS.md`、`graph_tests/INDEX.md` 一行
 - 禁止：stable Encaps、frozen 抄码、真 SHAKE、SyncAll@AIC-Wait、自造 SoftSync、滥 Host launch、碎写 GM、commit/push、再派子 agent、并行 SIM
@@ -46,7 +46,7 @@
 3. 仍 1 MIX launch；stub 哈希；verify 仍只查 magic（可改次要字节标记 GATE 开时不同，但须文档化）。
 4. 验收仅 SIM：
    ```bash
-   cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+   cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
    SKEL_GATE=1 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    # 对照（若实现了开关）：
    SKEL_GATE=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4

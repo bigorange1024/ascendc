@@ -88,7 +88,7 @@ stamp：`ops12_npu30_20260914T061321Z`
 
 ## 文档 / 图谱刷新指针
 
-- NPU 一览：[`qa/active_npu_perf_summary.md`](../active_npu_perf_summary.md)  
+- NPU 一览：[`qa/active_metrics_summary.md`](../active_metrics_summary.md) §B  
 - KB：[`Encrypt-cann-ntt-kb.md`](../../docs/notes/Encrypt-cann-ntt-kb.md) · [`Encrypt-aiv-vector-kb.md`](../../docs/notes/Encrypt-aiv-vector-kb.md)  
 - 手册：[`graph-tests/OPS12-RUNBOOK.md`](../../graph-tests/OPS12-RUNBOOK.md)  
 - 图谱：`docs/rg-encrypt-cann-ntt.yaml` · `docs/rg-encrypt-aiv-vector.yaml` · `docs/rg-ascendc-engineering.yaml`

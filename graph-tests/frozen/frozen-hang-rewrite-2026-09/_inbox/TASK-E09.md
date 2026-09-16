@@ -14,7 +14,7 @@
 ## 白名单
 - ONLY `graph_tests/toys/toy-e09-chain-plus-compress/`
 - 可复制 E08（不改 E08）
-- Compress 只读参考：`ascendc-tests/ml-kem/ml-kem-1024/pass-f203-compress-d-vec-k4/` 或 `pass-f203-compress-unified-int-vec-k4/`（可拷贝自包含）
+- Compress 只读参考：`ascendc-tests/history/ml-kem/ml-kem-1024/pass-f203-compress-d-vec-k4/` 或 `pass-f203-compress-unified-int-vec-k4/`（可拷贝自包含）
 - 禁止改原探针 / Encrypt / E01–E08
 
 ## 验收

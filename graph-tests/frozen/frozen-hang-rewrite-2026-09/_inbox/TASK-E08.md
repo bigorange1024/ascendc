@@ -14,7 +14,7 @@
 ## 白名单
 - ONLY `graph_tests/toys/toy-e08-shake-cbd-ntt-chain/`
 - 可复制 E07（不改 E07）
-- CBD 只读参考：`ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg8-cbd-eta2-k4/`（可拷贝自包含）
+- CBD 只读参考：`ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg8-cbd-eta2-k4/`（可拷贝自包含）
 - 禁止改原探针 / Encrypt / E01–E07
 
 ## 验收

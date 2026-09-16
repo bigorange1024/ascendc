@@ -45,7 +45,7 @@
 
 | 必须 | 禁止 |
 |------|------|
-| 代码落在 `ascendc-tests/ml-kem/ml-kem-768/` 与 `examples/incubating/ml-kem/ml-kem-768/` | 在 1024 目录内改 \(k\) 冒充 768 |
+| 代码落在 `ascendc-tests/history/ml-kem/ml-kem-768/` 与 `examples/incubating/ml-kem/ml-kem-768/` | 在 1024 目录内改 \(k\) 冒充 768 |
 | 命名后缀 **`-k3`**（探针 `pass-fix-f203-…-k3`，exp `exp-fips203-…-k3`） | `-k4` 目录改参继续跑 |
 | golden / KAT 锚定 **liboqs `ML-KEM-768`**（及登记表允许的 LUT/API） | 用 1024 fixture 改长度验收 |
 | AscendC API 用前查查阅索引；自研中文注释同轮 | 从 `**/frozen/**` 抄实现 |
@@ -92,7 +92,7 @@ Skill 节奏（开写时）：积木/探针可走 **【预研】**；进 `exampl
 | P0-A | **参数卡**（上表 + host/device I/O 清单 + derand 域分离串是否复用） | `docs/specs/fips203-mlkem768-parameter-card.md` |
 | P0-B | **CT 对照表**（liboqs 符号名、长度、KAT 入口） | 同上附录或 `…-conformance.md` |
 | P0-C | **分核 / tiling 选项决议**（见 §3.2，须用户选一） | 参数卡 §Tiling |
-| P0-D | 目录壳 + INDEX 占位 | `ascendc-tests/ml-kem/ml-kem-768/` · `examples/incubating/ml-kem/ml-kem-768/`（**无** stable） |
+| P0-D | 目录壳 + INDEX 占位 | `ascendc-tests/history/ml-kem/ml-kem-768/` · `examples/incubating/ml-kem/ml-kem-768/`（**无** stable） |
 | P0-E | baseline-registry **草稿框**（六份可先骨架，登记「未验证」块标红） | `docs/specs/fips203-mlkem768-*-baseline-registry.md` |
 
 ### 3.2 必须先拍板的架构选项（\(k=3\)）
@@ -273,7 +273,7 @@ KAT 批次数（建议，非 stable 门禁）：device/exp 各 **CPU×3 + SIM×1
 
 | 时机 | 动作 |
 |------|------|
-| P0 建目录 | 更新 `ascendc-tests/ml-kem/INDEX.md`、`examples/incubating/ml-kem/INDEX.md`；**不**建 stable-768 |
+| P0 建目录 | 更新 `ascendc-tests/history/ml-kem/INDEX.md`、`examples/incubating/ml-kem/INDEX.md`；**不**建 stable-768 |
 | 每波 | 用例 `STATUS.md`；当日 `qa/YYYY-MM-DD-*.md` 追加 |
 | 登记表缺块 | **停**，补 registry 或退回预研 |
 | 定稿原理 | 768 特有结论（奇数 k 分核等）→ 日后 `docs/notes/`；过程留 `docs/research/` |
@@ -311,7 +311,7 @@ KAT 批次数（建议，非 stable 门禁）：device/exp 各 **CPU×3 + SIM×1
 ## 10. 参考路径（只读）
 
 - 交接：[`AGENT_HANDOFF.md`](../../AGENT_HANDOFF.md)  
-- 1024 树：`ascendc-tests/ml-kem/ml-kem-1024/` · `examples/*/ml-kem/ml-kem-1024/`  
+- 1024 树：`ascendc-tests/history/ml-kem/ml-kem-1024/` · `examples/*/ml-kem/ml-kem-1024/`  
 - NTT：`docs/notes/MLKEM-NTT-实现总结.md` · `…向量与标量实现指南.md`  
 - Compress：`docs/notes/F203-Compress-Decompress-向量实现指南.md` · `…统一整数舍入…`  
 - KEM：`docs/notes/F203-KEM-Alg19/20/21-*.md`  

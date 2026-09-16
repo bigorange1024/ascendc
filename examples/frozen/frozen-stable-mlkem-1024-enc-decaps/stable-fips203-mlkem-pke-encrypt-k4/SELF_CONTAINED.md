@@ -11,7 +11,7 @@
 | 编译期 `#include` **`library/shared/`** | 运行时依赖 `ascendc-tests/pass-*`、其它 `examples/*` |
 | 仓库级 `scripts/sim_env.sh`、`kernel-run-timeout.sh`、`camodel_sim_log.sh` | liboqs 接入**生产** `run.sh` |
 
-**规则**：自 [`pass-fix-f203-alg14-pke-encrypt-device-k4`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg14-pke-encrypt-device-k4/) vendor 后切断外链；`alg11_*` / `multiply_ntts_*` 在 `compute/`。
+**规则**：自 [`pass-fix-f203-alg14-pke-encrypt-device-k4`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg14-pke-encrypt-device-k4/) vendor 后切断外链；`alg11_*` / `multiply_ntts_*` 在 `compute/`。
 
 ## 2. 设备全链（Alg.14 I/O；无中间态落盘）
 

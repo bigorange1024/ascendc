@@ -17,7 +17,7 @@
 在骨架上实现 **skipNtt 入口 AIC Wait(4)** 拓扑；正常路径应 SIM 绿；**故意不 SET(4)** 对照应 SIM 超时挂死——检验空 TRACE / WAIT(4) 死等模型。
 
 ## 允许改动范围
-- 白名单：`ascendc-tests/fix-encrypt-skel-mix-chain-toy/`、`graph_tests/_outbox/FB-TASK-004.md`、可选 STATUS/INDEX
+- 白名单：`ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/`、`graph_tests/_outbox/FB-TASK-004.md`、可选 STATUS/INDEX
 - 禁止：stable/frozen/真 SHAKE/SyncAll@Wait/自造 SoftSync/滥 launch/commit/push/子 agent/并行 SIM
 - 本单允许**受控故障注入**（省略 SET4）作对照，须用 env 开关，默认不要省略
 
@@ -27,7 +27,7 @@
    - `SKEL_OMIT_SET4=1`：AIV **不** `Set(4)`（故障注入）。仅与 SKIPNTT=1 联用。
 2. 跑三档 SIM（**串行**，勿并行）：
    ```bash
-   cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+   cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
    # A 基线（可沿用现默认）
    SKEL_SKIPNTT=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    # B skipNtt 正常

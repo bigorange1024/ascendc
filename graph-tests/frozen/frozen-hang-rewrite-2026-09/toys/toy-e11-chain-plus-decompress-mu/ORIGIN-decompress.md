@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |----|----|
-| 只读参考 | `ascendc-tests/ml-kem/ml-kem-1024/pass-f203-decompress-d-vec-k4/`（未改原目录） |
+| 只读参考 | `ascendc-tests/history/ml-kem/ml-kem-1024/pass-f203-decompress-d-vec-k4/`（未改原目录） |
 | 本目录 | `vendor/decompress_d/`：探针 d∈{4,5,10,11} 文件 + **d=1 消息嵌入**扩展 |
 | d=1 语义 | FIPS Alg.14 行 20：μ[32B]→256 系数 {0,⌊(q+1)/2⌋}；INTT 后 mod-q 累加（≠公式 Decompress_d） |
 | d=1 设备 | `decompress_d1_mu_embed.hpp`（对齐 Encrypt `f203_mu_embed.hpp`） |

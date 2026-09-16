@@ -16,7 +16,7 @@
 ## 白名单
 - ONLY `graph_tests/toys/toy-e06-shake-ntt-basemul/`
 - 可复制 E05 为起点（不改 E05）
-- 积木只读参考：`ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg11-12-multiplyntts-k4/`（或 `innerproduct-k4`）；可拷贝进本目录自包含
+- 积木只读参考：`ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg11-12-multiplyntts-k4/`（或 `innerproduct-k4`）；可拷贝进本目录自包含
 - 禁止改原探针 / Encrypt / E01–E05
 
 ## 验收

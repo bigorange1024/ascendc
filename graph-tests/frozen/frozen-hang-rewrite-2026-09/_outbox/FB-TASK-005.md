@@ -29,7 +29,7 @@
 
 ## 实际改动
 - files:
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/mmad_custom.cpp`（HOST_MU 分支）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/mmad_custom.cpp`（HOST_MU 分支）
   - `aiv_func.hpp`（`StubPrefixEmbedMu`）
   - `main.cpp`（`HostFoldMuPlaceholder`）
   - `tiling.h`（`kMagicHostMuMark` / `kHostMuFoldMark`）
@@ -40,7 +40,7 @@
 
 ## 命令与关键日志
 ```bash
-cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
 
 # A Host 折 μ
 SKEL_SKIPNTT=1 SKEL_HOST_MU=1 SKEL_OMIT_SET4=0 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4

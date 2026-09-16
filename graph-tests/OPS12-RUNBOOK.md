@@ -36,7 +36,7 @@ RUN_ROUNDS=30 bash scripts/cannlab/ops12_npu30_taskdur.sh
 - **主指标**：`e2e_compute_us = Σ Task Duration`（`op_summary`）
 - **禁止**：host `[wall_sec]` 当作性能
 - **门禁**：`SKIP_BUILD`×30 正确性 + hang=0；再采 lean msprof
-- **登记表**：[`qa/active_npu_perf_summary.md`](../qa/active_npu_perf_summary.md)
+- **登记表**：[`qa/active_metrics_summary.md`](../qa/active_metrics_summary.md)（§A SIM · §B NPU）
 - **纪要**：[`qa/2026-09/2026-09-14-ops12-npu30-task-duration.md`](../qa/2026-09/2026-09-14-ops12-npu30-task-duration.md)
 
 最新实测（910B3，hang=0）：cann Encrypt/Encaps ≈ **577 / 606 µs**；aiv ≈ **1198 / 1253 µs**。

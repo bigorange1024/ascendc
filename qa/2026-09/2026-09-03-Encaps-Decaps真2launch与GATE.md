@@ -247,7 +247,7 @@ F203_ENCAPS_SPLIT_PREP=1 F203_L18_TRACE=1 bash run.sh -r npu -v Ascend910B4
 
 | 线 | 交付 |
 |----|------|
-| **clean Encrypt** | 设计 [`ENCRYPT_CLEAN_REWRITE.md`](../../docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md)；探针目标 `ascendc-tests/fix-encrypt-clean-hostmu-2launch`；**TASK-007** P0（Host μ 结构默认、skipNtt 无 PrefixEmbed、SET(4) 可达） |
+| **clean Encrypt** | 设计 [`ENCRYPT_CLEAN_REWRITE.md`](../../docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md)；探针目标 `ascendc-tests/history/fix-encrypt-clean-hostmu-2launch`；**TASK-007** P0（Host μ 结构默认、skipNtt 无 PrefixEmbed、SET(4) 可达） |
 | **Decaps K** | 图谱 W1 [`rg-kem-decrypt-k131.yaml`](../../docs/history/rg/rg-kem-decrypt-k131.yaml)（`rg_validate` OK）；计划 [`DECRYPT_K131_PLAN.md`](../../docs/history/rg/rg-kem-decrypt-k131.yaml)；**TASK-008** draft 排队（等 007 释放 SIM） |
 | **关键差** | Encaps 已 Host 折 μ；**Decaps 树 l18 仍设备 PrefixEmbed**（未跟热修）— 正确定位 K=131 时勿混为一谈 |
 | **假说阶梯** | H1 FO 拒绝（K≈J(z‖c)）→ H2 Phase-D m' → H3 Phase-E → H4 仅 NPU 同步；先 Cloud Step-0 SIM |

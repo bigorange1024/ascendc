@@ -139,7 +139,7 @@ npu_device_map_self_test() {
     _expect "${root}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4" stable 1
     _expect "${root}/examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-encaps-k4" examples 2
     _expect "${root}/examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-pke-encrypt-k2" examples 2
-    _expect "${root}/ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4" tests 3
+    _expect "${root}/ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4" tests 3
     _expect "${root}/graph-tests/toys/T01-mix-ntt13-handshake" tests 3
     _expect "${root}/ascendc-tests/add_custom" tests 3
     _expect "${root}/scripts" other 0

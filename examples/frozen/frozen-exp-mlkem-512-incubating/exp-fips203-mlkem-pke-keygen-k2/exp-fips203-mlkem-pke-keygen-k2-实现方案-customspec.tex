@@ -27,7 +27,7 @@
 
 \textbf{参数锁定}：几何、I/O 与 launch 全部锁定到
 \dirname{docs/specs/fips203-mlkem512-parameter-card.md}（S-1 / T-B2）与活跃探针
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg13-device-keygen-k2/STATUS.md}。
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg13-device-keygen-k2/STATUS.md}。
 \textbf{生产 I/O}：\texttt{input/} 仅 \texttt{seed\_d.bin} 与 NTT LUT；
 \texttt{output/} 仅 \texttt{ek\_pke.bin}（800B）与 \texttt{dk\_pke.bin}（768B）。
 \textbf{计划 AI Core 数}：2 launch；Launch 1 为 AIV\_ONLY \texttt{blockDim=2}，Launch 2 为 MIX \texttt{blockDim=1}（1 AIC + 2 AIV，单 cube）。
@@ -45,7 +45,7 @@
 \toprule
 来源 & 用途 \\
 \midrule
-\dirname{ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg13-device-keygen-k2/} & 活跃 D13 k2 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
+\dirname{ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg13-device-keygen-k2/} & 活跃 D13 k2 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-keygen-k3/} & 活跃 k3 incubating 结构参考；仅 retarget 到 k2 锁定几何与字节长 \\
 \dirname{library/shared/} & SHAKE/Keccak、CBD-$\eta=3$、公共设备侧头文件等共享库 \\
 CANN / tikicpulib / CAModel & 编译、CPU 孪生与 SIM 运行环境 \\

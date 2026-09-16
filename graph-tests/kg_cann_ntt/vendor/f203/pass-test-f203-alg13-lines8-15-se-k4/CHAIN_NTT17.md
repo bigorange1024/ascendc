@@ -59,7 +59,7 @@ Launch 2  mmad_custom MIX        blockDim=1   src GM → dst[12,256]
 ## 运行
 
 ```bash
-cd ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines8-15-se-k4
+cd ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines8-15-se-k4
 bash run_chain_ntt17.sh -r cpu -v Ascend910B4   # 单进程同 GM
 bash run_chain_ntt17.sh -r sim -v Ascend910B4   # 分阶段 SIM（见下）
 ```

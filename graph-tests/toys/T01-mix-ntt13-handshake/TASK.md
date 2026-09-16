@@ -37,7 +37,7 @@
 
 ## 允许参考（只读）
 
-- `ascendc-tests/fix-toy-encrypt-fsm-ntt1/` 或 `pass-toy-encrypt-fsm-*` 的工程壳与 CrossCore 写法  
+- `ascendc-tests/history/fix-toy-encrypt-fsm-ntt1/` 或 `pass-toy-encrypt-fsm-*` 的工程壳与 CrossCore 写法  
 - KB：`docs/history/notes/Encrypt-hang-rewrite-kb.md` §2/§3/§6  
 - AscendC 接口查阅索引（写 API 前必查）
 

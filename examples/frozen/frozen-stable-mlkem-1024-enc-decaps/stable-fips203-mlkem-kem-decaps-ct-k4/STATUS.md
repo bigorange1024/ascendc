@@ -7,7 +7,7 @@ FIPS 203 **Algorithm 21 `ML-KEM.Decaps(dk, c)`** — **定型交付 v1**（2026-
 | **来源** | [`exp-fips203-mlkem-kem-decaps-ct-k4`](../../incubating/exp-fips203-mlkem-kem-decaps-ct-k4/) |
 | **customspec** | [`stable-…-实现方案-customspec.tex`](stable-fips203-mlkem-kem-decaps-ct-k4-实现方案-customspec.tex) |
 | **registry** | [`docs/specs/fips203-mlkem1024-kem-decaps-baseline-registry.md`](../../../docs/specs/fips203-mlkem1024-kem-decaps-baseline-registry.md) |
-| **行为基线** | [`pass-fix-f203-alg21-kem-decaps-device-ct-k4`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-ct-k4/)（仍作行为基线；交付以本目录为准） |
+| **行为基线** | [`pass-fix-f203-alg21-kem-decaps-device-ct-k4`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-ct-k4/)（仍作行为基线；交付以本目录为准） |
 | **PKE** | 本目录 `pke_decrypt/` + `prep/`/`compute/` **vendored** |
 | **SIM host** | 生产默认 **`ASCENDC_SIM_HOST_MODE=decaps_2session`** |
 

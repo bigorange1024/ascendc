@@ -5,7 +5,7 @@
 | 组件 | 路径 |
 |------|------|
 | **壳** | 复制 `toy-e13-encrypt-shaped-glue/`（未改 E13） |
-| **SampleNTT** | 只读参考 `ascendc-tests/ml-kem/ml-kem-512/pass-fix-f203-alg7-sample-ntt-k2/` → `vendor/sample_ntt/` |
+| **SampleNTT** | 只读参考 `ascendc-tests/history/ml-kem/ml-kem-512/pass-fix-f203-alg7-sample-ntt-k2/` → `vendor/sample_ntt/` |
 
 ## 接入点
 

@@ -3,7 +3,7 @@
 gen_data.py — Alg.21 Decaps device-k2 全链 input/golden 生成器。
 
 流水线位置：
-  - 本脚本只服务 `ascendc-tests/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-decaps-ct-k2`；
+  - 本脚本只服务 `ascendc-tests/history/ml-kem/ml-kem-512/exp-fips203-mlkem-kem-decaps-ct-k2`；
   - 默认用 D15/D14 k2 host oracle 生成匹配 `dk_pke/ek`，本地拼 `dk_kem=dk_pke‖ek‖H(ek)‖z`，再用 D14 k2
     host golden 生成合法密文 `c=Encrypt(ek,m;G(m‖H(ek)).coins)`；
   - 最终 golden 只验 `K.bin`，不要求设备实现与 Python 过程同构。

@@ -28,7 +28,7 @@
 \textbf{参数锁定}：几何、I/O 与 launch 全部锁定到
 \dirname{docs/specs/fips203-mlkem768-parameter-card.md} §3.2 D15。
 \textbf{行为基线}：活跃探针
-\dirname{ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg15-pke-decrypt-device-k3/}。
+\dirname{ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg15-pke-decrypt-device-k3/}。
 \textbf{生产 I/O}：\texttt{input/} 为 \texttt{dk\_pke.bin}（1152B）、\texttt{c.bin}（1088B）与静态 LUT；
 \texttt{output/} 仅 \texttt{m.bin}（32B）。
 \textbf{计划 AI Core 数}：1 launch；\texttt{f203\_decrypt\_device\_fused} 为 MIX \texttt{blockDim=1}（1 AIC + 2 AIV）。
@@ -46,7 +46,7 @@
 \toprule
 来源 & 用途 \\
 \midrule
-\dirname{ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg15-pke-decrypt-device-k3/} & 活跃 D15 k3 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
+\dirname{ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg15-pke-decrypt-device-k3/} & 活跃 D15 k3 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
 \dirname{examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-decrypt-k4/} & 活跃 k4 incubating 结构参考；仅 retarget 到 k3 锁定几何与字节长 \\
 \dirname{library/shared/} & 公共设备侧头、统一整数压缩/解压辅助等共享库 \\
 CANN / tikicpulib / CAModel & 编译、CPU 孪生与 SIM 运行环境 \\

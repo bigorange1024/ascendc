@@ -19,9 +19,9 @@
 
 ## 实际改动
 - files:
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/tiling.h`（HEAVY→16×64×64；`kCubeRoundsPerPhase`）
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/mmad_custom.cpp`（多轮 1/3 循环；HEAVY 注释选型）
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/aic_func.hpp` / `aiv_func.hpp` / `main.cpp`（注释/尺寸说明）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/tiling.h`（HEAVY→16×64×64；`kCubeRoundsPerPhase`）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/mmad_custom.cpp`（多轮 1/3 循环；HEAVY 注释选型）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/aic_func.hpp` / `aiv_func.hpp` / `main.cpp`（注释/尺寸说明）
   - `CMakeLists.txt` / `cmake/*.cmake` / `run.sh`（`SKEL_HEAVY`）
   - `scripts/gen_data.py` / `scripts/verify_result.py`
   - `STATUS.md`；`graph_tests/INDEX.md`（一行）
@@ -30,7 +30,7 @@
 
 ## 命令与关键日志
 ```bash
-cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
 SKEL_HEAVY=1 SKEL_GATE=1 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 # 退出码 0
 # 关键尾部：

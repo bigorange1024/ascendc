@@ -19,4 +19,4 @@ SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 | CPU | **PASS** golden match（error ratio 0）；wall≈0.83s |
 | SIM | **PASS** golden match；Total tick **11032**；wall≈2.44s |
 
-日志：`/opt/cursor/artifacts/ntt-cann-cpu.log` · `ntt-cann-sim.log`
+日志：[`qa/artifacts/ntt-incubating-20260916/`](../../../../../qa/artifacts/ntt-incubating-20260916/)（`ntt-cann-cpu.log` · `ntt-cann-sim.log`）

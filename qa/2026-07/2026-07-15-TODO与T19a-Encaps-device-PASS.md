@@ -7,7 +7,7 @@
 - 记下 07-14 已落地：**PKE/KEM 默认哈希 RNG**、`add_custom -r/-v`、勿手写 `SIM_DIRECT=1` 口径。
 - **T20**（中文注释补课 Wave1–5）迁入**已关闭**。
 
-## 2. `qa/active_sim_regress_summary.md`
+## 2. `qa/active_metrics_summary.md`
 
 旧 `.txt` 是残缺 regress dump；本日改为 **Markdown 分节表格**（目录可点进用例）：
 
@@ -24,7 +24,7 @@
 - `m` 为 **GM 输入**（Alg.17）；SHA3 头 **并入** stable Encrypt prep 前段，不另 launch。
 - Encrypt **编译期引用** stable；禁止 frozen G5 vendor。
 
-落地：[`INTEGRATION_PLAN.md`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/INTEGRATION_PLAN.md) + `kem/` + `main_kem_encaps.cpp` + `run.sh` / `gen_data` / `verify`。
+落地：[`INTEGRATION_PLAN.md`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/INTEGRATION_PLAN.md) + `kem/` + `main_kem_encaps.cpp` + `run.sh` / `gen_data` / `verify`。
 
 **排障**：`run.sh` 不得在 `source env.sh/setenv` 前 `set -e`（`grep -q` 非零会静默退出）；二进制须在用例根 cwd 跑（`ReadFile("./input/…")`）。
 
@@ -51,13 +51,13 @@ Cloud 同步至 `origin/main` @ `5a63ae4` 后，将此前关于「数学模型�
 
 ## 6. liboqs Encaps 分项 KAT（device）
 
-- 脚本默认 `ENCAPS_DIR` → [`pass-fix-f203-alg20-kem-encaps-device-k4`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/)；生产路径 `M_FILE` 喂随机 `m`（无需 `KEM_ENC_EXT_SEED`）。
+- 脚本默认 `ENCAPS_DIR` → [`pass-fix-f203-alg20-kem-encaps-device-k4`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/)；生产路径 `M_FILE` 喂随机 `m`（无需 `KEM_ENC_EXT_SEED`）。
 - 验收：`bash scripts/liboqs_kem_encaps_batch.sh` → **CPU×10 + SIM×3 PASS**（固定 stash `ek`，每轮 `os.urandom` m ↔ liboqs `encaps_derand` 逐字节 `c`/`K`）。
 - 墙钟约 20min（SIM×3）；quiet log：`output/liboqs_kem_encaps/kat.log`。
 
 ## 7. Encaps device 更名 `pass-fix-…` + scripts 默认切换
 
-- 目录：`fix-f203-alg20-kem-encaps-device-k4` → [`pass-fix-f203-alg20-kem-encaps-device-k4`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/)
+- 目录：`fix-f203-alg20-kem-encaps-device-k4` → [`pass-fix-f203-alg20-kem-encaps-device-k4`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/)
 - `ENCAPS_DIR` 默认改指新目录：`roundtrip_kem_encaps.sh`、`liboqs_kem_vs_ascendc.sh`、`roundtrip_kem_keygen_encaps_decaps.sh`、`liboqs_kem_encaps_batch.sh`、`kat_liboqs_kem_encaps.py`
 - INDEX：Encaps 从「规划中」挪入活跃 `pass-fix` 表；Decaps device 仍 T19b/c
 - 其后 `#验收#` 默认再改指 stable（见 §11）
@@ -66,7 +66,7 @@ Cloud 同步至 `origin/main` @ `5a63ae4` 后，将此前关于「数学模型�
 
 - 新建目录（**仅规格，无实现码**）：[`examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4/`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4/)
 - 规格：[`exp-fips203-mlkem-kem-encaps-k4-实现方案-customspec.tex`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4/exp-fips203-mlkem-kem-encaps-k4-实现方案-customspec.tex) + PDF（`xelatex-clean` OK）
-- 契约对齐 [`pass-fix-f203-alg20-kem-encaps-device-k4`](../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/)：Alg.17；$m$ GM 入；$H$/$G$ 并入 prep；SIM 2 / CPU 5；$c$+$K$；incubating **vendored**（非 `STABLE_ENCRYPT_ROOT`）
+- 契约对齐 [`pass-fix-f203-alg20-kem-encaps-device-k4`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/)：Alg.17；$m$ GM 入；$H$/$G$ 并入 prep；SIM 2 / CPU 5；$c$+$K$；incubating **vendored**（非 `STABLE_ENCRYPT_ROOT`）
 - 已登记 [`examples/incubating/INDEX.md`](../../examples/incubating/INDEX.md)、API 查阅索引
 - **下一步**：用户确认 customspec 后，明确【预研】/「可以写代码」再落地实现
 
@@ -75,7 +75,7 @@ Cloud 同步至 `origin/main` @ `5a63ae4` 后，将此前关于「数学模型�
 - 目录：[`exp-fips203-mlkem-kem-encaps-k4`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4/)（vendored Encrypt + `kem/`；变量用 FIPS `$m$`/`$r$`/`$K$`/`$c$`）
 - 验收：CPU `c`/`K` max=0（含随机 `m`×3）；SIM max=0，tick **721211** / **721033**（对标 device 721010）
 - 详情：[`STATUS.md`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-encaps-k4/STATUS.md)
-- `qa/active_sim_regress_summary.md`：**保留** pass-fix device **721010**，**另加** incubating **721211**
+- `qa/active_metrics_summary.md`：**保留** pass-fix device **721010**，**另加** incubating **721211**
 - 下一刀：Encaps `#交付#` → stable，或 T19b/c Decaps device
 
 ## 10. incubating Encaps liboqs 分项 KAT（对齐 device）
@@ -95,7 +95,7 @@ quiet log：`output/liboqs_kem_encaps/exp_encaps_kat.log`。
 - 注释：强化 `kem/`、`main`、`gen_data`/`verify` 中文说明
 - 验收：CPU **PASS**；SIM tick **721119**；liboqs KAT **CPU×10+SIM×3 PASS**（复跑；首轮 SIM 曾一次 exit 139 flake）
 - `scripts/` 默认 `ENCAPS_DIR` → stable；device 仍可 `ENCAPS_DIR=` 覆盖
-- 索引：`examples/{INDEX,stable,incubating}` · `README` · `AGENTS` · `AGENT_HANDOFF` · `qa/TODO` **T19g** · `active_sim_regress_summary`
+- 索引：`examples/{INDEX,stable,incubating}` · `README` · `AGENTS` · `AGENT_HANDOFF` · `qa/TODO` **T19g** · `active_metrics_summary`
 - 定稿笔记：[`docs/notes/F203-KEM-Alg20-Encaps设备全链技术总结.md`](../../docs/notes/F203-KEM-Alg20-Encaps设备全链技术总结.md)
 - 提交推送：见本轮 commit（用户指令）
 

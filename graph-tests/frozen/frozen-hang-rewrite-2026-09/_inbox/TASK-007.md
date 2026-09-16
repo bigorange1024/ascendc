@@ -14,11 +14,11 @@
 - concurrency: solo
 
 ## 目标（一句话）
-按 `graph_tests/ENCRYPT_CLEAN_REWRITE.md` 落地 **PHASE-P0**：新建 `ascendc-tests/fix-encrypt-clean-hostmu-2launch/`——Host 2-launch + **默认 Host μ** + 设备 skipNtt **无 PrefixEmbed**；SIM 通。
+按 `graph_tests/ENCRYPT_CLEAN_REWRITE.md` 落地 **PHASE-P0**：新建 `ascendc-tests/history/fix-encrypt-clean-hostmu-2launch/`——Host 2-launch + **默认 Host μ** + 设备 skipNtt **无 PrefixEmbed**；SIM 通。
 
 ## 允许改动
 - 白名单：
-  - `ascendc-tests/fix-encrypt-clean-hostmu-2launch/`（新建）
+  - `ascendc-tests/history/fix-encrypt-clean-hostmu-2launch/`（新建）
   - `ascendc-tests/INDEX.md`（一行）
   - `graph_tests/_outbox/FB-TASK-007.md`、可选 INDEX
 - 可参考（只读）：`fix-encrypt-skel-mix-chain-toy/`、stable encaps Host 折 μ 思路
@@ -33,7 +33,7 @@
 3. verify：magic/标记即可（P0 不对 ML-KEM golden）。
 4. SIM only：
    ```bash
-   cd /workspace/ascendc-tests/fix-encrypt-clean-hostmu-2launch
+   cd /workspace/ascendc-tests/history/fix-encrypt-clean-hostmu-2launch
    SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
    ```
 5. `STATUS.md` 写明与图谱不变量的对应；中文注释。

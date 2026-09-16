@@ -34,7 +34,7 @@
 | Decrypt | [`DN16`](dec_cann_ntt/DN16-decrypt-1launch/) **455.1** | [`AD-D`](aiv-kem-vector-sim/AD-D-decrypt/) **320.3** |
 | Decaps | [`DP07`](dec_cann_ntt/DP07-decaps-1launch/) **1095.4** | [`AD-P`](aiv-kem-vector-sim/AD-P-decaps/) **1626.3** |
 
-判据：双路线 1-launch 已固定；NPU×30 不挂；性能见 [`qa/active_npu_perf_summary.md`](../qa/active_npu_perf_summary.md)。旧 KeyGen/Decrypt REFERENCE 与战役 ops **已迁** [`history/`](history/INDEX.md)。
+判据：双路线 1-launch 已固定；NPU×30 不挂；性能见 [`qa/active_metrics_summary.md`](../qa/active_metrics_summary.md) §B。旧 KeyGen/Decrypt REFERENCE 与战役 ops **已迁** [`history/`](history/INDEX.md)。
 
 ## 目录
 

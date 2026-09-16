@@ -28,7 +28,7 @@
 NTT($\mathbf{s}$)、NTT($\mathbf{e}$) $\rightarrow$ $\hat{t}\leftarrow\widehat{A}\circ\hat{\mathbf{s}}+\hat{\mathbf{e}}$ $\rightarrow$ ByteEncode$_{12}$($\hat{t}$/$\hat{\mathbf{s}}$)。
 
 \textbf{工程壳}以已调通探针
-\dirname{ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/} 为\textbf{唯一 AscendC 实现参照}（平面 \texttt{mat\_c}、单 TPipe UB 融合、\texttt{stageHatDotOnly} j$\rightarrow$p）。
+\dirname{ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/} 为\textbf{唯一 AscendC 实现参照}（平面 \texttt{mat\_c}、单 TPipe UB 融合、\texttt{stageHatDotOnly} j$\rightarrow$p）。
 
 \textbf{与探针的关键差异（强制）}：本 \texttt{exp} 的 Host \texttt{gen\_data} \textbf{不得}复用探针 shortcuts（\texttt{FIXED\_POLY}$\times 4$、$(e{+}p)\bmod q$ 人工变体）。
 $\mathbf{s}{=}(s_0,\ldots,s_{k-1})$ 与 $\mathbf{e}{=}(e_0,\ldots,e_{k-1})$ 须按 FIPS 203 \textbf{Algorithm 13} 行 7–8 + \textbf{Algorithm 8} \texttt{SamplePolyCBD}$_\eta$（ML-KEM-1024：$\eta_1{=}\eta_2{=}2$）\textbf{独立模拟生成}，共 8 条\textbf{互不相同}（高概率）且分布合规的时域多项式。
@@ -49,10 +49,10 @@ $\mathbf{s}{=}(s_0,\ldots,s_{k-1})$ 与 $\mathbf{e}{=}(e_0,\ldots,e_{k-1})$ 须�
 \midrule
 用例路径 & \dirname{examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/} \\
 规格书 & 本文件 \texttt{*-customspec.tex} / \texttt{.pdf} \\
-实现参照 & \dirname{ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/}（\texttt{IMPLEMENTATION\_REFERENCE.md}） \\
+实现参照 & \dirname{ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/}（\texttt{IMPLEMENTATION\_REFERENCE.md}） \\
 原理文档 & \dirname{docs/notes/F203-2s1e-NTT内积UB融合技术总结.md} \\
 ByteEncode 原理 & \dirname{docs/notes/F203-ByteEncode12-prefetch技术总结.md} \\
-探针（encode-only） & \dirname{ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-byteencode12-vec-k4/} \\
+探针（encode-only） & \dirname{ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-byteencode12-vec-k4/} \\
 标准 & \dirname{library/documents/NIST.FIPS.203.pdf} Alg.13、Alg.8（CBD） \\
 平台 & CANN 9.0.0；Atlas A2（\texttt{Ascend910B4}） \\
 核规模 & \texttt{blockDim=1}；1$\times$AIC + 2$\times$AIV / AI Core \\
@@ -316,7 +316,7 @@ python3 scripts/verify_result.py
 
 \subsection{参照 fork 顺序}
 \begin{enumerate}
-  \item \textbf{壳}：自 \dirname{ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/} 复制
+  \item \textbf{壳}：自 \dirname{ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/} 复制
     \texttt{mmad\_custom.cpp}、\texttt{2s1e\_post\_ntt\_ub.hpp}、\texttt{aiv\_func.hpp}、\texttt{tiling.h}、
     \texttt{alg11\_*}、\texttt{hat\_*}、\texttt{byte\_encode12\_*}（含 \texttt{rom\_tables.*}、\texttt{ub\_load.hpp}）、\texttt{cmake/}、\texttt{run.sh}。
   \item \textbf{ByteEncode 宏}：默认 \texttt{BYTE\_ENCODE12\_VEC=1}、\texttt{BYTE\_ENCODE12\_SCATTER\_VEC=1}、\texttt{BYTE\_ENCODE12\_PREFETCH=1}（与 v2 \texttt{run.sh} 一致）。
@@ -437,7 +437,7 @@ FIPS CBD 输入仅改变 Host \texttt{src}；设备 encode 路径与探针 v2 �
 \section{关联文档}
 
 \begin{itemize}
-  \item 探针：\dirname{ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/IMPLEMENTATION\_REFERENCE.md}
+  \item 探针：\dirname{ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/IMPLEMENTATION\_REFERENCE.md}
   \item 原理：\dirname{docs/notes/F203-2s1e-NTT内积UB融合技术总结.md}
   \item ByteEncode：\dirname{docs/notes/F203-ByteEncode12-prefetch技术总结.md}；\dirname{qa/2026-06/2026-06-19-ByteEncode12-only探针与prefetch实验.md}
   \item 讨论：\dirname{qa/2026-06/2026-06-18-内积布局与NTT内积UB融合讨论.md}

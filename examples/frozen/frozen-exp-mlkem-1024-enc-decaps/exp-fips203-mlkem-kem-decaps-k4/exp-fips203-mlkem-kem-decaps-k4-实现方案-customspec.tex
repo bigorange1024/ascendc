@@ -34,7 +34,7 @@ K-PKE.Encrypt，并在设备侧完成 $G(m'\Vert h)$、密文比对与 FO 选路
 本修订并明确「可以写代码」/\texttt{【迭代】} 之前改本目录 kernel/Host/CMake。
 
 \textbf{实现基线（只读行为契约；禁止把探针当编译依赖）}：
-\dirname{ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4/}
+\dirname{ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4/}
 （\textbf{T19i PASS}：CPU+SIM；$K$ max$=$0；SIM \textbf{3} launch；
 D$\,\mathbf{287037}$+E$\,\mathbf{763886}$；单库 + 默认 \texttt{decaps\_1session}；
 E3 REJECT CPU+SIM PASS）。
@@ -200,7 +200,7 @@ exp-fips203-mlkem-kem-decaps-k4/
   \item \dirname{examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-encrypt-k4/}
         （Phase-E Encrypt 主体）。
   \item KEM 增量对照（\textbf{只读行为}，禁止编译依赖）
-        \dirname{ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4/kem/}。
+        \dirname{ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4/kem/}。
 \end{itemize}
 
 \section{数学语义（Alg.21 $\to$ Alg.18 $\to$ Alg.15/14）}

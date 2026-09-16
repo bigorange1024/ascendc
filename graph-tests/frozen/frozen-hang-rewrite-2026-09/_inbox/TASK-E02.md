@@ -17,7 +17,7 @@
 
 ## 允许改动
 - 白名单：**仅** `graph_tests/toys/toy-e02-softsync-then-set4/`
-- 只读参考：`toy-e01-2launch-set4-trace-repeat/`（工程壳）、`ascendc-tests/fix-decrypt-skel-mix-chain-toy/` 的 `SoftSyncArrive` 定式
+- 只读参考：`toy-e01-2launch-set4-trace-repeat/`（工程壳）、`ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/` 的 `SoftSyncArrive` 定式
 - 禁止：改 E01/冻结目录/stable/图谱/知识库；禁止自造双向 SoftSync；禁止复测双 Cube/GATE alone
 
 ## 必读

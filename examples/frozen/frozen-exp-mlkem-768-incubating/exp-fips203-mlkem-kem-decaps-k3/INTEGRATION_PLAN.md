@@ -6,9 +6,9 @@
 
 | 路径 | 角色 |
 |------|------|
-| `ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg15-pke-decrypt-device-k3/` | Phase-D Decrypt 行为基线 |
-| `ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg14-pke-encrypt-device-k3/` | Phase-E Encrypt 行为基线 |
-| `ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg20-kem-encaps-device-k3/` | Encaps「头融 prep」工程范式 |
+| `ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg15-pke-decrypt-device-k3/` | Phase-D Decrypt 行为基线 |
+| `ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg14-pke-encrypt-device-k3/` | Phase-E Encrypt 行为基线 |
+| `ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg20-kem-encaps-device-k3/` | Encaps「头融 prep」工程范式 |
 | 历史 correctness oracle | **已冻结**（2026-07-20）— 可读冻结判决，**禁止**抄码 / 跑 CI |
 | [`docs/notes/F203-KEM-Alg21-Decaps设备全链与SIM单session技术总结.md`](../../../../../docs/notes/F203-KEM-Alg21-Decaps设备全链与SIM单session技术总结.md) | FO / SIM session 定论 |
 

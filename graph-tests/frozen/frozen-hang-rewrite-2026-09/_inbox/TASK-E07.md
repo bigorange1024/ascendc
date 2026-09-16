@@ -14,7 +14,7 @@
 ## 白名单
 - ONLY `graph_tests/toys/toy-e07-shake-ntt-basemul-intt/`
 - 可复制 E06（不改 E06）
-- INTT 只读参考：`ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-stage123-ntt-intt-polyvec8-vec/`（可拷贝自包含；禁止改原目录）
+- INTT 只读参考：`ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-stage123-ntt-intt-polyvec8-vec/`（可拷贝自包含；禁止改原目录）
 - 也可用与 E04 同系的 INTT（若 ntt256 有逆变换）；STATUS 写明语义是否 = Tag5T
 
 ## 验收

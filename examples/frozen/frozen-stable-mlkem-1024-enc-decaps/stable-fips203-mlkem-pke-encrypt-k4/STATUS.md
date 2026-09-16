@@ -34,4 +34,4 @@ bash scripts/roundtrip_pke_batch.sh        # 仓库根
 ```
 
 **预研副本**：[`exp-fips203-mlkem-pke-encrypt-k4`](../../incubating/exp-fips203-mlkem-pke-encrypt-k4/)（保留）  
-**探针对照**：[`pass-fix-f203-alg14-pke-encrypt-device-k4`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg14-pke-encrypt-device-k4/)
+**探针对照**：[`pass-fix-f203-alg14-pke-encrypt-device-k4`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg14-pke-encrypt-device-k4/)

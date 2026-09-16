@@ -43,7 +43,7 @@
 
 | ID | 能力 | FIPS | 仓内来源 | 状态 |
 |----|------|------|----------|------|
-| S1 | Alg.7 SampleNTT（单 poly） | Â 系数 | `ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg7-sample-ntt-k4/`；笔记 `F203-Alg7-SampleNTT-单poly技术总结.md` | **可用**（参考接口与布局，禁抄进胖核） |
+| S1 | Alg.7 SampleNTT（单 poly） | Â 系数 | `ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg7-sample-ntt-k4/`；笔记 `F203-Alg7-SampleNTT-单poly技术总结.md` | **可用**（参考接口与布局，禁抄进胖核） |
 | S2 | Alg.8 CBD η=2 | \(\mathbf{y},e_1,e_2\) | `…/pass-fix-f203-alg8-cbd-eta2-k4/`；笔记 `F203-CBD-eta2-性能优化技术总结.md` | **可用** |
 
 ### 2.3 NTT / INTT

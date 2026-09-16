@@ -74,7 +74,7 @@ Launch 2  vec-k4-v2 内核      blockDim=2   src GM → 行 16–20（NTT / 内�
 ## 6. 验收命令（集成前回归）
 
 ```bash
-cd ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines8-15-se-k4
+cd ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines8-15-se-k4
 bash run.sh -r cpu -v Ascend910B4
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```

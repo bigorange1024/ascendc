@@ -9,7 +9,7 @@
 |---------|--------|---------------|
 | J-omit-set4-hangs-decrypt | support | `/opt/cursor/artifacts/decrypt-skel-toy-B.log`：`wall_sec=60.393` `rc=124`；合法 SoftSync 后两轮都不 SET(4) |
 | J-hang-needs-handshake-break | support | A 绿 + B 124：合法 stub 链可跑完；挂来自握手断裂（缺 SET(4)）而非「双 Cube 本身」 |
-| Q-toy-repro | support | `ascendc-tests/fix-decrypt-skel-mix-chain-toy/`：最小骨架可绿 / 可 124 |
+| Q-toy-repro | support | `ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/`：最小骨架可绿 / 可 124 |
 | D-next-build-decrypt-toy | support | 目录已建；STATUS + INDEX 已记 |
 | D-near-toy | support | SoftSync+GATE+stub Cube；不对正确性；SIM 门禁 |
 | D-sim-enough-before-npu | n/a | 本单未建议上机；T0–T1 已沉积，后续 T2+ 仍属 SIM |
@@ -22,7 +22,7 @@
 
 ## 实际改动
 - files:
-  - `ascendc-tests/fix-decrypt-skel-mix-chain-toy/`（新建整树：`mmad_custom.cpp`/`main.cpp`/`tiling.h`/`aiv_func.hpp`/`aic_func.hpp`/`CMakeLists.txt`/`run.sh`/`scripts/*`/`data_utils.h`/`STATUS.md` + `cmake/` 壳）
+  - `ascendc-tests/history/fix-decrypt-skel-mix-chain-toy/`（新建整树：`mmad_custom.cpp`/`main.cpp`/`tiling.h`/`aiv_func.hpp`/`aic_func.hpp`/`CMakeLists.txt`/`run.sh`/`scripts/*`/`data_utils.h`/`STATUS.md` + `cmake/` 壳）
   - `ascendc-tests/INDEX.md`（非 ML-KEM 表一行）
   - `graph_tests/INDEX.md`（TASK-009 状态一行）
   - `graph_tests/_outbox/FB-TASK-009.md`（本文件）
@@ -30,7 +30,7 @@
 
 ## 命令与关键日志
 ```bash
-cd /workspace/ascendc-tests/fix-decrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-decrypt-skel-mix-chain-toy
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 # A_EXIT=0
 # [INFO] Model Stop Time: 2026-09-03 16:52:24

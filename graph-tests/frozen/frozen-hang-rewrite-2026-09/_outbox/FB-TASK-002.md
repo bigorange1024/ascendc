@@ -20,17 +20,17 @@
 
 ## 实际改动
 - files:
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/mmad_custom.cpp`（GATE 4/8 + `SKEL_GATE`）
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/aiv_func.hpp`（magic `out[8]` 标记）
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/tiling.h` / `CMakeLists.txt` / `cmake/*.cmake` / `run.sh`
-  - `ascendc-tests/fix-encrypt-skel-mix-chain-toy/scripts/verify_result.py` / `STATUS.md`
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/mmad_custom.cpp`（GATE 4/8 + `SKEL_GATE`）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/aiv_func.hpp`（magic `out[8]` 标记）
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/tiling.h` / `CMakeLists.txt` / `cmake/*.cmake` / `run.sh`
+  - `ascendc-tests/history/fix-encrypt-skel-mix-chain-toy/scripts/verify_result.py` / `STATUS.md`
   - `graph_tests/INDEX.md`（一行）
   - `graph_tests/_outbox/FB-TASK-002.md`（本文件）
 - 未改（说明）：`docs/history/rg/rg-kem-encrypt-hang.yaml`（write_graph: no）；未动 stable/frozen；API 复用已查 `CrossCoreSetFlag`/`WaitFlag`，未改查阅索引（白名单外）
 
 ## 命令与关键日志
 ```bash
-cd /workspace/ascendc-tests/fix-encrypt-skel-mix-chain-toy
+cd /workspace/ascendc-tests/history/fix-encrypt-skel-mix-chain-toy
 SKEL_GATE=1 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 # 退出码 0
 # 关键尾部：

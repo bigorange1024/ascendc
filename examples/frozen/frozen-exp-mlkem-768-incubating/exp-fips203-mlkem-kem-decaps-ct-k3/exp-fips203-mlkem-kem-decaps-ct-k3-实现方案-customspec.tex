@@ -29,7 +29,7 @@
 \dirname{docs/specs/fips203-mlkem768-parameter-card.md} §3.3 D21ct：
 \texttt{dk\_kem=2400B}，\texttt{c=1088B}，输出 \texttt{K=32B}；合法路径 K max=0，拒绝路径必须输出 $J(z\Vert c)$ 且 reject $\neq$ accept；SIM/生产默认 \textbf{\texttt{decaps\_2session}}（CT 锁定），T19i 形态 \textbf{3 launch}。
 \textbf{行为基线}：活跃探针
-\dirname{ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg21-kem-decaps-device-ct-k3/}。
+\dirname{ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg21-kem-decaps-device-ct-k3/}。
 \textbf{组成}：Phase-D 复用 E15/D15 k3 Decrypt fused；Phase-E 复用 E14/D14 k3 Encrypt 几何，并在设备侧完成 $G(m'\Vert h)$、再加密、密文比较与 FO 选路。
 \textbf{计划 AI Core 数}：Phase-D 为 MIX \texttt{blockDim=1}；Phase-E prep 为 AIV\_ONLY \texttt{blockDim=2}；Phase-E compute+pack+FO 为 MIX \texttt{blockDim=1}（1 AIC + 2 AIV）。
 \textbf{禁止}：创建 \dirname{examples/stable/ml-kem/ml-kem-768/}；从任何 \dirname{frozen/} 目录复制、改写或移植源码；沿用 k4 的 \texttt{dk=3168}/\texttt{c=1568}、\texttt{du=11/dv=5} 或 pad-to-4/8 几何。
@@ -44,7 +44,7 @@
 \toprule
 来源 & 用途 \\
 \midrule
-\dirname{ascendc-tests/ml-kem/ml-kem-768/pass-fix-f203-alg21-kem-decaps-device-ct-k3/} & 活跃 D21ct k3 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
+\dirname{ascendc-tests/history/ml-kem/ml-kem-768/pass-fix-f203-alg21-kem-decaps-device-ct-k3/} & 活跃 D21ct k3 行为基线；可复制后自包含适配到本 exp，最终不得保留对探针目录的编译期 include/import \\
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-decrypt-k3/} & 活跃 E15 incubating PKE Decrypt；提供已自包含的 k3 Alg.15 主体 \\
 \dirname{examples/incubating/ml-kem/ml-kem-768/exp-fips203-mlkem-pke-encrypt-k3/} & 活跃 E14 incubating PKE Encrypt；提供已自包含的 k3 Alg.14 主体 \\
 \dirname{examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-decaps-k4/} & 活跃 k4 incubating Decaps 结构参考；仅用于目录组织与状态口径，不带入 k4 字节长或几何 \\

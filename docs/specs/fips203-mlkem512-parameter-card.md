@@ -123,7 +123,7 @@ c = c1 ‖ c2                              # 640+128 = 768
 
 | 树          | 路径                                       | P   | W     | 说明        |
 | ---------- | ---------------------------------------- | --- | ----- | --------- |
-| 探针         | `ascendc-tests/ml-kem/ml-kem-512/`       | P2  | W0–W3 | **全绿**（**未**随 incubating 冻结） |
+| 探针         | `ascendc-tests/history/ml-kem/ml-kem-512/`       | P2  | W0–W3 | **全绿**（**未**随 incubating 冻结） |
 | incubating | [`examples/frozen/frozen-exp-mlkem-512-incubating/`](../../examples/frozen/frozen-exp-mlkem-512-incubating/FROZEN.md)（原 `examples/incubating/ml-kem/ml-kem-512/`） | P3  | W4    | **2026-09-16 风险冻结**（NPU Encaps/Decaps 卡死未排除）；冻结前 W4+glue SIM 曾全绿 |
 | stable     | —                                        | —   | —     | **本阶段不建** |
 

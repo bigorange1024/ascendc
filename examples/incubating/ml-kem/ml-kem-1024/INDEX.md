@@ -2,7 +2,7 @@
 
 **参数组**：FIPS 203 **ML-KEM-1024**（k=4）。  
 **上级**：[../INDEX.md](../INDEX.md) · [../../INDEX.md](../../INDEX.md)  
-**探针**：[`ascendc-tests/ml-kem/ml-kem-1024/`](../../../../ascendc-tests/ml-kem/ml-kem-1024/)（本轮未动）  
+**探针**：[`ascendc-tests/history/ml-kem/ml-kem-1024/`](../../../../ascendc-tests/history/ml-kem/ml-kem-1024/)（已闲置）  
 **定型空壳**：[`examples/stable/ml-kem/ml-kem-1024/`](../../../stable/ml-kem/ml-kem-1024/)
 
 六算子 / 2s1e / sepolyvec8 已迁 history·frozen（见上级 INDEX）。

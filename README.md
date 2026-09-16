@@ -8,7 +8,7 @@
 |------|----------|------|
 | **预研** | `examples/incubating/ml-kem/ml-kem-*/exp-<名>/` 等 | 方案未定时的试验代码**只写 incubating**；ML-KEM 按参数组分子目录 |
 | **定型** | `examples/stable/ml-kem/ml-kem-*/stable-<名>/` 等 | 从活跃 `exp-*` **复制**晋级；修订用新版本号 |
-| **功能探针** | `ascendc-tests/ml-kem/ml-kem-*/` 或本层玩具 | 平台验证（含 `add_custom` 冒烟）；**无** customspec、**不**晋级 stable |
+| **功能探针** | `ascendc-tests/history/ml-kem/ml-kem-*/` 或本层玩具 | 平台验证（含 `add_custom` 冒烟）；**无** customspec、**不**晋级 stable |
 | **路线关闭** | `ascendc-tests/frozen/`、`examples/frozen/` | **否决判决**；可进目录读 `FROZEN.md`/INDEX；**禁止把代码/路线带出** |
 
 ## 研究型仓库：路线会大量关闭

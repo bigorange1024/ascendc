@@ -60,7 +60,7 @@ FORCE_RB="${NPU_SUITE_FORCE_REBUILD:-1}"
 HIST_KG="${REPO_ROOT}/examples/history"
 FROZEN_S="${REPO_ROOT}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps"
 FROZEN_E="${REPO_ROOT}/examples/frozen/frozen-exp-mlkem-1024-enc-decaps"
-PROBE="${REPO_ROOT}/ascendc-tests/ml-kem/ml-kem-1024"
+PROBE="${REPO_ROOT}/ascendc-tests/history/ml-kem/ml-kem-1024"
 
 S_ENCRYPT="${FROZEN_S}/stable-fips203-mlkem-pke-encrypt-k4"
 S_DECRYPT="${FROZEN_S}/stable-fips203-mlkem-pke-decrypt-k4"

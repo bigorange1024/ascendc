@@ -18,5 +18,5 @@
 
 ## 继任
 
-NTT 主路径与 Ops12 KeyGen：[`graph-tests/kg_cann_ntt/`](../../../graph-tests/kg_cann_ntt/) · [`aiv-kem-vector-sim/`](../../../graph-tests/aiv-kem-vector-sim/)；探针 [`pass-fix-f203-stage123-ntt-intt-polyvec8-vec`](../../../ascendc-tests/ml-kem/ml-kem-1024/pass-fix-f203-stage123-ntt-intt-polyvec8-vec/)。  
+NTT 主路径与 Ops12 KeyGen：[`graph-tests/kg_cann_ntt/`](../../../graph-tests/kg_cann_ntt/) · [`aiv-kem-vector-sim/`](../../../graph-tests/aiv-kem-vector-sim/)；探针 [`pass-fix-f203-stage123-ntt-intt-polyvec8-vec`](../../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-stage123-ntt-intt-polyvec8-vec/)。  
 块紧凑 S0 否决线仍在 [`../frozen/frozen-exp-mlkem-sepolyvec8-ntt-k4-block/`](../../frozen/frozen-exp-mlkem-sepolyvec8-ntt-k4-block/)（**禁止抄**）。

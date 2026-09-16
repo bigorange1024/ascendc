@@ -116,7 +116,7 @@
 
 ## 性能登记刷新（同日续；T22）
 
-已刷新 [`qa/active_sim_regress_summary.md`](../active_sim_regress_summary.md)（**刷新日 2026-07-24**）：
+已刷新 [`qa/active_metrics_summary.md`](../active_metrics_summary.md)（**刷新日 2026-07-24**）：
 
 | 目录 | 合法 SIM 合计（D+E） | 拒绝 SIM（约） |
 |------|----------------------|----------------|

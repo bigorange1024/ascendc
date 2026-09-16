@@ -58,7 +58,7 @@
 
 目录与用例均已落盘；实现状态见各树 `INDEX.md` / `STATUS.md`（探针 W0–W3、incubating W4 均已绿）。
 
-### 2.1 探针 — `ascendc-tests/ml-kem/ml-kem-768/`
+### 2.1 探针 — `ascendc-tests/history/ml-kem/ml-kem-768/`
 
 | ID | P | W | 目录 | 作用 | 最小验收 |
 |----|---|---|------|------|----------|
