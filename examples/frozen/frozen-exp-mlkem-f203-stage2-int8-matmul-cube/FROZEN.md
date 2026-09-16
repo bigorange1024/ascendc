@@ -12,7 +12,8 @@
 
 ## 继任
 
-- `examples/history/history-exp-sepolyvec8-ntt-k8/`（交错批 NTT）
+- [`../../history/history-exp-sepolyvec8-ntt-k8/`](../../history/history-exp-sepolyvec8-ntt-k8/HISTORY.md)（交错批 NTT；**已过时闲置**）
 - `ascendc-tests/frozen/frozen-fix-f203-2s1e-alg13-16171820-k4`（F203 Tag5T）
+- **当前交付**：[`../../../graph-tests/`](../../../graph-tests/INDEX.md) Ops12 FIXED
 
 **禁止** fork、禁止把本 exp 作 Stage2 `Matmul<>` 模板。
