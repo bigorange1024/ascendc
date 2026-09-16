@@ -15,14 +15,19 @@
 ```text
 examples/incubating/
 ├── ml-kem/
-│   └── ml-kem-1024/     # Ops12 6×2 全链 + NTT/compress/stage 积木
+│   └── ml-kem-1024/
+│       ├── cann-ntt/    # Ops12 全链 · cann-ntt（6）
+│       ├── aiv-ntt/     # Ops12 全链 · aiv-ntt（6）
+│       └── …            # NTT/compress/stage 积木
 └── INDEX.md
 ```
 
 | 路径 | 角色 |
 |------|------|
 | [ml-kem/](ml-kem/INDEX.md) | ML-KEM 预研按参数组 |
-| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | Ops12 全链 + 积木详表 |
+| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | 路线分目录 + 积木详表 |
+| [ml-kem/ml-kem-1024/cann-ntt/](ml-kem/ml-kem-1024/cann-ntt/INDEX.md) | cann-ntt 六算子 |
+| [ml-kem/ml-kem-1024/aiv-ntt/](ml-kem/ml-kem-1024/aiv-ntt/INDEX.md) | aiv-ntt 六算子 |
 | ~~ml-kem/ml-kem-768/~~ | **已冻结** → [`../frozen/frozen-exp-mlkem-768-incubating/`](../frozen/frozen-exp-mlkem-768-incubating/FROZEN.md) |
 | ~~ml-kem/ml-kem-512/~~ | **已冻结** → [`../frozen/frozen-exp-mlkem-512-incubating/`](../frozen/frozen-exp-mlkem-512-incubating/FROZEN.md) |
 

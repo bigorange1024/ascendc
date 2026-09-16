@@ -54,14 +54,14 @@
 
 > 路径根：[`examples/incubating/ml-kem/ml-kem-1024/`](../examples/incubating/ml-kem/ml-kem-1024/INDEX.md)。  
 > 768/512 incubating 已迁 history·frozen。  
-> **Ops12 6×2 全链**已迁入 incubating（2026-09-16）：CPU 全绿；Encrypt cann/aiv 已抽测 SIM。
+> **Ops12 6×2 全链**已迁入 incubating，并按路线分目录 `cann-ntt/` / `aiv-ntt/`（2026-09-16）：CPU 全绿；Encrypt cann/aiv 已抽测 SIM。
 
 ### A2a. Ops12 全链 incubating（CPU 2026-09-16；SIM 抽测）
 
 | 目录 | SIM tick | 备注 | 来源 |
 |------|----------|------|------|
-| [`exp-fips203-mlkem-pke-encrypt-cann-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-encrypt-cann-ntt-k4/) | **1004940** | CPU✓ SIM✓ | STATUS 2026-09-16 |
-| [`exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4/) | **1885307** | CPU✓ SIM✓ | STATUS 2026-09-16 |
+| [`exp-fips203-mlkem-pke-encrypt-cann-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/cann-ntt/exp-fips203-mlkem-pke-encrypt-cann-ntt-k4/) | **1004940** | CPU✓ SIM✓ | STATUS 2026-09-16 |
+| [`exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/aiv-ntt/exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4/) | **1885307** | CPU✓ SIM✓ | STATUS 2026-09-16 |
 | 其余 10× Ops12 incubating | *pending* | CPU✓；tick 暂见 A1 Ops12 对照 | cpu_summary |
 
 日志：[`artifacts/ops12-incubating-20260916/`](artifacts/ops12-incubating-20260916/)
