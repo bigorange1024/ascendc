@@ -40,3 +40,15 @@ baseline-registry：六份 `docs/specs/fips203-mlkem1024-*-baseline-registry.md`
 - `examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-*-cube-ntt-k4/` ×6
 - `examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-*-aiv-ntt-k4/` ×6
 - INDEX：`examples/stable/INDEX.md` · `ml-kem-1024/INDEX.md` · 各路线 INDEX
+
+
+## 3. SIM 验收（stable Ops12）
+
+| 门禁 | 结果 |
+|------|------|
+| Part A 单算子 vs liboqs | **12/12 PASS**（SIM_DIRECT=1） |
+| Part B KEM roundtrip | **cube PASS · aiv PASS**（kg+ep+dp accept/reject） |
+| NPU | 未做（待用户授权） |
+| 推送 | 未做（待用户说推送） |
+
+产物：[`../artifacts/stable-ops12-sim-20260917/`](../artifacts/stable-ops12-sim-20260917/) · `/opt/cursor/artifacts/stable-ops12-sim-20260917/`

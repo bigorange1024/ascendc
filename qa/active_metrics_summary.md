@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-17**（incubating NPU×10；stable Ops12 晋级；SIM Part A **12/12 PASS**） |
+| **刷新** | **2026-09-17**（incubating NPU×10；stable Ops12；SIM Part A **12/12** + Part B **cube/aiv PASS**） |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` 新晋级 `stable-*`（若有）、`ascendc-tests/` 本层玩具 |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
@@ -66,7 +66,7 @@
 
 日志：[`artifacts/ops12-incubating-20260916/`](artifacts/ops12-incubating-20260916/) · NPU：[`artifacts/incubating-ops12-npu10-20260917/`](artifacts/incubating-ops12-npu10-20260917/)
 
-> **stable 晋级（进行中）**：`examples/stable/ml-kem/ml-kem-1024/{cube-ntt,aiv-ntt}/stable-*`；SIM tick 验收后回填本表或新增 A2c。
+> **stable 已晋级**：见 **A2c**；Part B KEM roundtrip cube/aiv PASS。
 
 
 ### A2c. Ops12 全链 stable（SIM Part A 2026-09-17）

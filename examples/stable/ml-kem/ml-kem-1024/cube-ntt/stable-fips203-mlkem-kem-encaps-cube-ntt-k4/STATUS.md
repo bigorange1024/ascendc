@@ -17,7 +17,7 @@ SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 | 模式 | 结果 |
 |------|------|
 | SIM | **PASS** vs liboqs max=0；Total tick **1070149** |
-| KEM roundtrip | 见路线级 Part B（仅 KEM 三件套） |
+| KEM roundtrip | **PASS**（Part B SIM；liboqs 同输入；含 reject） |
 | NPU | 本轮不做（待用户授权） |
 
 日志：[`qa/artifacts/stable-ops12-sim-20260917/`](../../../../../../qa/artifacts/stable-ops12-sim-20260917/) · `ep-cube.log`

@@ -9,7 +9,7 @@
 #   MLKEM_PARAM=1024|768|512   默认 1024（兼容旧调用）
 #   须与 KEYGEN_DIR/ENCAPS_DIR/DECAPS_DIR 的参数组一致（长度门禁在 fixture 自检）。
 #
-# 默认算子：ml-kem-1024（2026-09-16：KeyGen→history；Encaps/Decaps→frozen-stable；非交付）
+# 默认算子：ml-kem-1024 cube-ntt stable Ops12（2026-09-17）；aiv 请显式 KEYGEN_DIR/ENCAPS_DIR/DECAPS_DIR
 #
 # Usage：
 #   bash scripts/stable_kem_liboqs_roundtrip.sh
@@ -35,9 +35,9 @@ VERIFY_PY="${REPO_ROOT}/scripts/liboqs_kem_vs_ascendc_verify.py"
 SOC_VERSION="${SOC_VERSION:-Ascend910B4}"
 MLKEM_PARAM="${MLKEM_PARAM:-1024}"
 
-KEYGEN_DIR="${KEYGEN_DIR:-${REPO_ROOT}/examples/history/history-stable-fips203-mlkem-kem-keygen-k4}"
-ENCAPS_DIR="${ENCAPS_DIR:-${REPO_ROOT}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4}"
-DECAPS_DIR="${DECAPS_DIR:-${REPO_ROOT}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-decaps-k4}"
+KEYGEN_DIR="${KEYGEN_DIR:-${REPO_ROOT}/examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k4}"
+ENCAPS_DIR="${ENCAPS_DIR:-${REPO_ROOT}/examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k4}"
+DECAPS_DIR="${DECAPS_DIR:-${REPO_ROOT}/examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k4}"
 
 CPU_TRIALS="${CPU_TRIALS:-1}"
 SIM_TRIALS="${SIM_TRIALS:-1}"
