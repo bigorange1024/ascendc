@@ -43,7 +43,7 @@ done
 # shellcheck source=/dev/null
 source "${REPO_ROOT}/scripts/runtime_env.sh"
 # 2026-09-12：用户授权上机 → 打开 NPU（CANNLab 单卡请 ASCEND_DEVICE_ID=0）
-export ASCENDC_CASE_SUPPORTS_NPU=1
+export ASCENDC_CASE_SUPPORTS_NPU="${ASCENDC_CASE_SUPPORTS_NPU:-1}"
 runtime_env_dispatch "${BASH_SOURCE[0]}" "${_ORIG_ARGS[@]}"
 
 set +e

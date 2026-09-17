@@ -1,0 +1,7 @@
+source=op_summary_20260917112122.csv
+E2E_COMPUTE_US=320.466  # Σ Task Duration 主指标
+E2E_SPAN_US=320.466
+n_kernels=1
+task_dur_us=320.466
+task_span_us=320.466
+k0=aiv_decrypt duration_us=320.466 wait_us=0.000

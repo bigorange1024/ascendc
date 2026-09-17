@@ -1,0 +1,36 @@
+# 2026-09-17 · incubating Ops12 NPU×10 + stable 晋级准备
+
+## 关键词
+
+Ops12 · incubating · NPU×10 · Task Duration · stable 晋级 · cube-ntt · aiv-ntt · SIM 验收
+
+## 1. incubating Ops12 NPU 正确性 + lean msprof
+
+- **实验**：ML-KEM-1024 incubating 双路线 12 算子（PKE/KEM × cube-ntt/aiv-ntt）真机正确性与性能。
+- **门禁**：每算子编 1 次 + `SKIP_BUILD` 正确性 10 轮 + 1× lean msprof；平台 CANNLab 910B3。
+- **结果**：**12/12 PASS**，hang=0，fail=0。
+- **产物**：[`../artifacts/incubating-ops12-npu10-20260917/`](../artifacts/incubating-ops12-npu10-20260917/) · `/opt/cursor/artifacts/incubating_ops12_npu10_SUMMARY.md`
+- **驱动**：`scripts/cannlab/incubating_ops12_npu10_taskdur.sh`
+- **备注**：首轮 aiv 因 `ASCENDC_CASE_SUPPORTS_NPU=0` 被拒；修 `run.sh` 默认 flag 后重跑全绿。
+
+### Σ Task Duration（µs）
+
+| 路线 | kg | enc | dec | kk | ep | dp |
+|------|-----:|-----:|-----:|-----:|-----:|-----:|
+| cube-ntt | 580.132 | 574.352 | 453.989 | 681.114 | 604.092 | 1098.462 |
+| aiv-ntt | 781.775 | 1198.524 | 320.466 | 838.737 | 1253.065 | 1628.072 |
+
+已写入 [`../active_metrics_summary.md`](../active_metrics_summary.md) **B2** / **A2a**。
+
+## 2. stable 晋级（#交付#）
+
+用户要求进入最终步：从 incubating Ops12 **复制晋级** `examples/stable/ml-kem/ml-kem-1024/{cube-ntt,aiv-ntt}/stable-*`。
+
+| 约束 | 约定 |
+|------|------|
+| 规格先 | 各 `stable-*-实现方案-customspec.tex`（由 incubating customspec 改写路径/交付语义） |
+| 自包含 | 仅 `library/shared` + CANN/`scripts/`；禁 incubating/graph-tests/thirdparty 编译依赖 |
+| 注释 | 自研中文注释与实现同轮（文件头/函数头/体内） |
+| 本轮验收 | **仅 SIM**：Part A 单算子 vs liboqs；Part B KEM kg+ep+dp roundtrip；**暂不上 NPU**；**不推送**除非用户说推送 |
+
+baseline-registry：六份 `docs/specs/fips203-mlkem1024-*-baseline-registry.md` 已存在；晋级时刷新适用路径指向新 `stable-*`。

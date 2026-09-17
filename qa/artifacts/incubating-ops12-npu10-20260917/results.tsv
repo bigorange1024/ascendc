@@ -1,0 +1,13 @@
+id	alg	route	status	hang	pass_rounds	rounds	host_wall_s	task_dur_us	task_span_us	n_kernels
+kg-cube	13	cube	PASS	0	10	10	78	580.132	580.132	1
+enc-cube	14	cube	PASS	0	10	10	86	574.352	574.352	1
+dec-cube	15	cube	PASS	0	10	10	44	453.989	453.989	1
+kk-cube	16	cube	PASS	0	10	10	85	681.114	681.114	1
+ep-cube	17	cube	PASS	0	10	10	88	604.092	604.092	1
+dp-cube	18	cube	PASS	0	10	10	133	1098.462	1098.462	1
+kg-aiv	13	aiv	PASS	0	10	10	51	781.775	781.775	1
+enc-aiv	14	aiv	PASS	0	10	10	53	1198.524	1198.524	1
+dec-aiv	15	aiv	PASS	0	10	10	48	320.466	320.466	1
+kk-aiv	16	aiv	PASS	0	10	10	51	838.737	838.737	1
+ep-aiv	17	aiv	PASS	0	10	10	55	1253.065	1253.065	1
+dp-aiv	18	aiv	PASS	0	10	10	61	1628.072	1628.072	1

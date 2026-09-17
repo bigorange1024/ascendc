@@ -42,8 +42,8 @@ done
 
 # shellcheck source=/dev/null
 source "${REPO_ROOT}/scripts/runtime_env.sh"
-# 过夜战役：仅 cpu/SIM；未授权 NPU
-export ASCENDC_CASE_SUPPORTS_NPU=0
+# 2026-09-17：incubating Ops12 NPU 授权 → 默认开启（可 ASCENDC_CASE_SUPPORTS_NPU=0 关闭）
+export ASCENDC_CASE_SUPPORTS_NPU="${ASCENDC_CASE_SUPPORTS_NPU:-1}"
 runtime_env_dispatch "${BASH_SOURCE[0]}" "${_ORIG_ARGS[@]}"
 
 set +e
