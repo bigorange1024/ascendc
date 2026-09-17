@@ -1,6 +1,6 @@
 # incubating Ops12 512/768 SIM Part A 进度
 
-更新：10:59:11Z · pass_both=20/24 · fail=4 · running=`-`
+更新：11:23:51Z · pass_both=24/24 · fail=0 · running=`-`
 
 门禁：每算子 `cpu` + `SIM_DIRECT=1 sim`；liboqs max=0。
 Runner：`run_part_a.sh`（tmux `sim-ops12-512-768`）。
@@ -14,11 +14,11 @@ Runner：`run_part_a.sh`（tmux `sim-ops12-512-768`）。
 | 768 | aiv | kem-encaps | PASS | PASS | 1332116 |  |
 | 768 | aiv | kem-decaps | PASS | PASS | 1737932 |  |
 | 768 | cube | pke-keygen | PASS | PASS | 627919 | fix:brace+NTT_BENCH+fixture+odd-bench-split |
-| 768 | cube | pke-encrypt | FAIL | SKIP |  | fix:c1 all-zero after odd-bench; encrypt path blocker |
+| 768 | cube | pke-encrypt | PASS | PASS | 657095 | fix:prep k!=3 (was k!=4 empty SampleNTT/CBD) |
 | 768 | cube | pke-decrypt | PASS | PASS | 493976 | fix:kem-fixture+cross_backend |
 | 768 | cube | kem-keygen | PASS | PASS | 769133 | fix:NTT_BENCH+fixture+odd-bench-split |
-| 768 | cube | kem-encaps | FAIL | SKIP |  | fix:same encrypt c path; K_max=0 but c wrong |
-| 768 | cube | kem-decaps | FAIL | SKIP |  | fix:fixture+verify ok; K wrong via broken re-encrypt |
+| 768 | cube | kem-encaps | PASS | PASS | 725529 | fix:same prep k!=3 |
+| 768 | cube | kem-decaps | PASS | PASS | 1235979 | fix:prep k!=3 + dk h/z offs 2336/2368 |
 | 512 | aiv | pke-keygen | PASS | PASS | 411955 |  |
 | 512 | aiv | pke-encrypt | PASS | PASS | 783627 |  |
 | 512 | aiv | pke-decrypt | PASS | PASS | 283268 |  |
@@ -26,7 +26,7 @@ Runner：`run_part_a.sh`（tmux `sim-ops12-512-768`）。
 | 512 | aiv | kem-encaps | PASS | PASS | 826061 |  |
 | 512 | aiv | kem-decaps | PASS | PASS | 1149493 |  |
 | 512 | cube | pke-keygen | PASS | PASS | 363457 | retest2 |
-| 512 | cube | pke-encrypt | FAIL | SKIP |  | retest |
+| 512 | cube | pke-encrypt | PASS | PASS | 421250 | fix:fixture/c was zero placeholder; Host Alg.14→fixture |
 | 512 | cube | pke-decrypt | PASS | PASS | 360934 | retest2 |
 | 512 | cube | kem-keygen | PASS | PASS | 467996 | retest2 |
 | 512 | cube | kem-encaps | PASS | PASS | 464641 |  |

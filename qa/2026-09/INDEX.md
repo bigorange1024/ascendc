@@ -2,7 +2,7 @@
 
 | 日期 | 纪要 |
 |------|------|
-| 2026-09-17 | [incubating Ops12 NPU×10 + stable 晋级](2026-09-17-incubating-ops12-npu10-stable晋级.md)（incubating/stable NPU×10 · RT PASS · **T-npu-throughput** 待测） |
+| 2026-09-17 | [incubating Ops12 NPU×10 + stable 晋级](2026-09-17-incubating-ops12-npu10-stable晋级.md)（NPU×10 · RT · **768 cube Encrypt 6/6** · 512 cube enc fixture · **T-npu-throughput** 待测） |
 | 2026-09-16 | [incubating 双路线 NTT（cann-mix / aiv-only）](2026-09-16-incubating-ntt-cann-aiv.md) CPU+SIM 绿 |
 | 2026-09-16 | [2s1e→frozen · sepolyvec8-ntt-k8→history](2026-09-16-examples-2s1e-freeze-nttk8-history.md) |
 | 2026-09-16 | [examples 1024：KeyGen→history，Enc/Dec/KEM→frozen](2026-09-16-examples-1024-keygen-history-enc-frozen.md) |

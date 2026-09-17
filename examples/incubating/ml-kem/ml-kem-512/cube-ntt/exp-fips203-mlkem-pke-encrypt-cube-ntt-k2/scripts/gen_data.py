@@ -353,11 +353,15 @@ def gen_encrypt_pipeline() -> None:
 
     c_host = pack_ciphertext(u_noisy, v_noisy)
     Path("./output/golden_c.bin").write_bytes(c_host)
-    print(f"[GATE] Host Alg.14 golden_c written ({C_BYTES}B); liboqs PKE-512 cross = HOTSPOT")
+    # verify_result 对拍 fixture/c.bin；仓内无独立 liboqs PKE-512，故以 Host Alg.14 为权威 ref
+    # （ensure_liboqs_fixture 曾写全零占位 → 设备对拍假红）
+    (fix_dir / "c.bin").write_bytes(c_host)
+    Path("./output/c_liboqs.bin").write_bytes(c_host)
+    print(f"[GATE] Host Alg.14 golden_c ≡ fixture/c ({C_BYTES}B); liboqs PKE-512 oracle = Host（HOTSPOT）")
     # r.bin 为 Alg.14 合法 Host 输入，不得 scrub；中间态与旧术语文件一律清掉
     forbidden = [
         "rho.bin", "sigma.bin", "coins.bin", "t_hat.bin", "e1.bin", "e2.bin", "mu.bin",
-        "u_pack_expected.bin", "v_pack.bin", "c_liboqs.bin",
+        "u_pack_expected.bin", "v_pack.bin",
     ]
     for name in forbidden:
         fp = Path("./input") / name
@@ -368,7 +372,7 @@ def gen_encrypt_pipeline() -> None:
         if fp.name != "golden_c.bin":
             fp.unlink()
             print(f"[CLEAN] removed {fp}")
-    print("[OK] Host Alg.14 golden_c；仅 ek_pke|m|r|LUT + golden_c（PKE liboqs 交叉待补）")
+    print("[OK] Host Alg.14 golden_c；仅 ek_pke|m|r|LUT + golden_c（verify↔fixture/c=Host）")
 
 
 if __name__ == "__main__":

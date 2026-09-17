@@ -12,7 +12,7 @@
 
 ### 2026-09-17 — [incubating Ops12 NPU×10 + stable 晋级](2026-09/2026-09-17-incubating-ops12-npu10-stable晋级.md)
 
-关键字：**12/12 PASS** · **hang=0** · incubating Σ Task Duration · aiv NPU flag · `#交付#` · **12× stable-***（cube/aiv）· customspec→复制晋级 · SIM Part A/B · 暂不上 NPU · 不推送
+关键字：**12/12 PASS** · **hang=0** · incubating Σ Task Duration · aiv NPU flag · `#交付#` · **12× stable-***（cube/aiv）· **768 cube Encrypt 族 6/6**（prep `k!=3` + decaps h/z）· **512 cube enc fixture** · 不推送
 
 ### 2026-09-14 — 准备收尾 · [ML-KEM CLOSEOUT 清单](../graph-tests/ML-KEM-CLOSEOUT.md)
 

@@ -15,7 +15,8 @@ constexpr uint32_t kCtBytes = 1088U;
 constexpr uint32_t kHashHalf = 32U;
 constexpr uint32_t kJInBytes = kHashHalf + kCtBytes; // 1600
 constexpr int32_t kDkKemBytes = 2400;
-constexpr int32_t kZOff = 3136;
+/** z = dk_kem[dk_pke‖ek‖h :] = [2368:2400)；勿留 1024 的 3136。 */
+constexpr int32_t kZOff = 2368;
 
 __aicore__ inline uint32_t Align32(uint32_t x)
 {

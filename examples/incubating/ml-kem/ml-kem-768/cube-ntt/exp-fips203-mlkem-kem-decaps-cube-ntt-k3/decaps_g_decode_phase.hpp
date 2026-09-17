@@ -17,7 +17,8 @@ constexpr int32_t kDkPkeBytes = 1152;
 constexpr int32_t kEkBytes = 1184;
 constexpr int32_t kEkTBytes = 1152;
 constexpr int32_t kHashBytes = 32;
-constexpr int32_t kHOff = 3104; // dk_kem[3104:3136) = h
+/** h = dk_kem[dk_pke‖ek :] = [2336:2368)；勿留 1024 的 3104。 */
+constexpr int32_t kHOff = 2336;
 constexpr int32_t kK = 3;
 constexpr int32_t kN = 256;
 

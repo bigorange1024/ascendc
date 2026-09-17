@@ -149,7 +149,8 @@ __aicore__ inline void EncPrepPhaseBody(GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR e1
                                         GM_ADDR e2_out, GM_ADDR rho, GM_ADDR r, int32_t k,
                                         int32_t n, int32_t q, int32_t nonce0)
 {
-    if (k != 4 || n != 256 || q != enc_sample_ns::kQ) {
+    // 已锁：ML-KEM-768 K=3（勿保留 1024 的 k!=4 门禁，否则 SampleNTT/CBD 整段空返回 → c1 全零、c2=μ-only）
+    if (k != 3 || n != 256 || q != enc_sample_ns::kQ) {
         return;
     }
     const uint32_t kk = static_cast<uint32_t>(k);

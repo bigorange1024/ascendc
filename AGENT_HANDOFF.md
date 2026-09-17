@@ -67,6 +67,12 @@
 4. 有卡：NPU 矩阵 512∥768（或串行省卡时）  
 5. `#交付#` stable  
 
+### 2026-09-17 进度快照（derive）
+
+- **768 cube-ntt Ops12**：**6/6 PASS**（encrypt 族：prep `k!=3`；decaps h/z 2336/2368）。见 `qa/artifacts/ops12-derive-512-768/fix-768-cube.md`。
+- **512 cube pke-encrypt**：fixture 零占位假红已修；CPU+SIM PASS（tick 421250）。见 `fix-512-cube-encrypt.md`。
+- **results.tsv**：`qa/artifacts/ops12-derive-512-768/sim/results.tsv` 现为 **24/24 PASS**（本轮仅刷新上述 FAIL 行）。
+
 ---
 
 ## ★ 入口

@@ -66,3 +66,19 @@ baseline-registry：六份 `docs/specs/fips203-mlkem1024-*-baseline-registry.md`
 用户要求规划一口气完成。**不要**解冻 `frozen-exp-mlkem-{512,768}-incubating` 当上机默认。  
 以 **1024 Ops12 已绿路径**为模板按 k=2/k=3 派生；验收漏斗与 1024 同构（SIM Part A/B → NPU×N+RT → `#交付#`）。  
 细则见 [`AGENT_HANDOFF.md`](../../AGENT_HANDOFF.md)；TODO：**T512** / **T768**。
+
+## 7. 768 cube-ntt Encrypt 族收口（同日续）
+
+**实验**：ML-KEM-768 cube-ntt Encrypt / Encaps / Decaps（CPU + `SIM_DIRECT=1`）vs liboqs。  
+**门禁**：正确性 max=0。
+
+| 根因 | 证据 | 修复 |
+|------|------|------|
+| `EncPrepPhaseBody` 仍 `k!=4` | device `c1` 全零；`c2`≡μ-only | → `k!=3`（encrypt/encaps/decaps prep） |
+| Decaps `kHOff`/`kZOff` 仍 1024 | GetValue offset 3136 > dk 2400 | → 2336 / 2368 |
+
+768 cube Ops12：**6/6 PASS**。产物：`qa/artifacts/ops12-derive-512-768/fix-768-cube.md` · `sim/results.tsv`。
+
+**512 cube pke-encrypt**：非同根因；device≡Host Alg.14，但 `fixture/c.bin` 全零占位导致 verify 假红。写 Host c→fixture 后 CPU+SIM PASS（tick 421250）。见 `fix-512-cube-encrypt.md`。
+
+**未提交/推送**（等用户指令）。
