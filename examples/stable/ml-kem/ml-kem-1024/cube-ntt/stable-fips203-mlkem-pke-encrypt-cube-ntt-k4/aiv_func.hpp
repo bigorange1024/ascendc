@@ -55,6 +55,14 @@ _AivGmProbe<T>(addr, tileLength);}
 
 using AscendC::DataCopy;
 
+
+/**
+ * 【注释补强 · AivSplit/AivMerge】
+ * Vector 侧 digit 拆分 / Barrett 合并（供 cube-ntt Mmad 的 int8 平面）。
+ * AivSplit*：int32 系数 → 低位 digit；AivMerge*：乘加结果收回 q=3329 系数。
+ * 同步：DataCopy 后须 Que 或 PipeBarrier，禁止 MTE2 后立刻 Scalar GetValue。
+ * 本文件已 vendored；运行时禁止再外链 thirdparty。
+ */
 class AivSplit {
 public:
     __aicore__ inline AivSplit(int32_t subCoreIdx, uint32_t n, int32_t bench) :
@@ -63,6 +71,7 @@ public:
         bench(bench)
     {}
     
+    /** 【Init】绑定 GM 并分配 UB 队列（长度由 n/bench 决定）。 */
     __aicore__ inline void Init(GM_ADDR dst0, GM_ADDR dst1, GM_ADDR dst2, GM_ADDR dst3, GM_ADDR src) {
         // __assertion_info("SPLIT AIV Core #%d", subCoreIdx);
 
@@ -198,6 +207,7 @@ private:
 };
 
 
+/** 【AivMerge】Barrett 合并回系数；与 Split 对称的写回路径。 */
 class AivMergeKyber {
 public:
     __aicore__ inline AivMergeKyber(int32_t subCoreIdx, uint32_t n, int32_t bench) :
@@ -214,6 +224,7 @@ public:
         pipe.InitBuffer(out_dst, 1, MaxLocalCount() * sizeof(int32_t));
     }
 
+    /** 【Process】tile 循环：搬运→向量拆分或合并→写回；i 为元素下标。 */
     __aicore__ inline void Process() {
         const int32_t halfBench = bench >> 1;
         for (int32_t rowBase = 0; rowBase < halfBench; rowBase += kMergeRows) {

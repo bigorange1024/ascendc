@@ -61,6 +61,9 @@ extern "C" __global__ __aicore__ void dn16_decrypt_fused_custom(GM_ADDR out, GM_
     (void)tiling;
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
 
+    // 【注释补强 · 核入口分段】PKE Decrypt（FIPS 203 Alg.15） · cube-ntt
+    // 单 launch 全链；中间态仅 GM/UB。分段见 *_phase.hpp / Run() 内「——」条。
+
     using namespace d09;
     GM_ADDR traceGm = ws + OFF_TRACE;
     GM_ADDR matA = ws + OFF_MAT_A;

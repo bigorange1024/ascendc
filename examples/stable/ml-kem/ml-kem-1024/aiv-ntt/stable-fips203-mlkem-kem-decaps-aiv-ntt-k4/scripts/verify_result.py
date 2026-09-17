@@ -5,6 +5,11 @@
 # 自包含：编译/运行仅依赖本目录 + library/shared + 仓库 scripts/ CANN 壳；
 # 禁止再引用 incubating / graph-tests / thirdparty / 其它 exp。
 # 注释约定：下文函数头与体内分段须保持可读的中文说明（I/O、形状、同步点）。
+# 【注释补强 · 2026-09-17】
+# 本文件：KEM Decaps（FIPS 203 Alg.18） · 路线 aiv-ntt 的 Host 对拍脚本。
+# 作用：读 output/ 设备产物，与 gen_data 写入的 golden_* 做 max_abs=0 / 逐字节比较。
+# 权威：liboqs（与设备核不同源）；失败返回非 0，供 run.sh 门禁。
+# 假绿防护：若存在 cross_backend.txt，须指向 liboqs。
 # coding=utf-8
 """AD-P：output/K.bin ≡ liboqs golden（max=0）。"""
 from __future__ import annotations
@@ -13,7 +18,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -27,7 +32,9 @@ CASE = Path(__file__).resolve().parents[1]
 
 
 def main() -> int:
+    # —— 读设备产物（uint8 原始字节）——
     dst = np.fromfile(CASE / "output" / "K.bin", dtype=np.uint8)
+    # —— 读 liboqs golden——
     golden = np.fromfile(CASE / "output" / "golden_K.bin", dtype=np.uint8)
     if dst.shape != (32,) or golden.shape != (32,):
         print(f"[FAIL] shape dst={dst.shape} golden={golden.shape}")

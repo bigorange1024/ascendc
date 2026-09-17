@@ -16,6 +16,20 @@
  * 背景：曾误将 FO 放 Host；本刀纠正为全算法设备侧。
  * 结论：host_launch_count = 1；Host 不做 H/G/Decode。
  */
+
+/**
+ * 【注释补强 · 2026-09-17 · Host 分段】
+ * 算子：KEM Encaps（FIPS 203 Alg.17） · cube-ntt
+ * Host 只做：读生产输入+静态 LUT → H2D → launch×1 → D2H 生产输出 → 落盘。
+ * 禁止：Host 代算密码学写回 output/；中间态 bin 不作交付契约。
+ * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
+ *
+ * 体内关键节点（请在阅读时对照）：
+ *   1) ReadFile(input/*) 仅生产输入/LUT
+ *   2) H2D / GmAlloc workspace（中间态由设备写）
+ *   3) 单次内核 launch（CPU: ICPU_RUN_KF；SIM: aclrtlaunch_*）
+ *   4) D2H + WriteFile(output/*) 仅生产输出
+ */
 #include "data_utils.h"
 #include "tiling.h"
 #include <cstdio>
@@ -62,6 +76,7 @@ static bool HostLoadIoOnly(uint8_t *ek, uint8_t *m, uint8_t *wsNtt, uint8_t *wsI
 {
     size_t ekR = kEkKemBytes;
     size_t mR = 32, gR = gammaBytes, nttR = matMFileSize, inttR = matMFileSize;
+    // —— Host 读入：生产输入 + 静态 LUT ——
     if (!ReadFile("./input/ek_kem.bin", ekR, ek, kEkKemBytes) || ekR != kEkKemBytes) {
         std::printf("[EP07] need input/ek_kem.bin\n");
         return false;
@@ -159,6 +174,7 @@ int32_t main(int32_t argc, char *argv[])
     ICPU_RUN_KF(enc_fused_1, mixBlockDim, cOut, aHat, y, e1, e2, ek, K, rho, r, tPub, gammas, m,
                 wsNtt, wsIntt, scratch, kMatvecK, kMatvecN, kMatvecQ, kPrepNonce0, *tiling);
     ++g_hostLaunchCount;
+    // —— 落盘生产输出，供 verify_result.py ——
     ok = WriteFile("./output/c.bin", cOut, kCipherBytes);
     if (!ok) {
         return 53;

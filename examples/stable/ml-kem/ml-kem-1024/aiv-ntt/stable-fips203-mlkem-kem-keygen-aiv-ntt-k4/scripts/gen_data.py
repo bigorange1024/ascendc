@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 # coding=utf-8
+# 【注释补强 · 2026-09-17】
+# 本文件：KEM KeyGen（FIPS 203 Alg.16） · 路线 aiv-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 调用方：run.sh（编译/执行前）；失败须非 0 退出。
 """AK-K gen_data：核输入仅 d|z[64] + NTT 表；权威 golden=ek/dk≡liboqs KEM KeyGen。
 
 roundtrip：KEM_KG_EXT_SEED=1 + input/kem_seed.bin（64B=d‖z）喂同字节；
@@ -29,6 +34,7 @@ REF_BIN = REPO / "scripts" / "liboqs_kem_ref"
 
 
 def _load_array(path: Path, name: str, dtype) -> np.ndarray:
+    """从 generated/tables.hpp 解析命名数组字面量。"""
     text = path.read_text()
     m = re.search(rf"{name}\[\d+\] = \{{([^}}]+)\}}", text, re.S)
     if not m:
@@ -38,6 +44,7 @@ def _load_array(path: Path, name: str, dtype) -> np.ndarray:
 
 
 def _load_tables():
+    # —— 步骤2：从 generated/tables.hpp 抽出静态 NTT LUT——
     tables = CASE / "generated" / "tables.hpp"
     return (
         _load_array(tables, "kKemRoots", np.int32),
@@ -49,6 +56,7 @@ def _load_tables():
 
 
 def main() -> None:
+    # —— 步骤3：准备 input/output 目录——
     inp = CASE / "input"
     out = CASE / "output"
     inp.mkdir(parents=True, exist_ok=True)
@@ -70,6 +78,7 @@ def main() -> None:
         dk = dk_path.read_bytes()
         how = "kem_seed.bin(ext)"
     else:
+        # —— 步骤1：liboqs 夹具目录（权威种子/密钥材料）——
         fix = inp / "liboqs_fixture"
         fix.mkdir(parents=True, exist_ok=True)
         subprocess.check_call(
@@ -82,6 +91,7 @@ def main() -> None:
         dz = (fix / "kem_seed.bin").read_bytes()
         ek = (fix / "ek_kem.bin").read_bytes()
         dk = (fix / "dk_kem.bin").read_bytes()
+        # —— 步骤6：落盘 liboqs golden（对拍权威）——
         (out / "golden_ek_kem.bin").write_bytes(ek)
         (out / "golden_dk_kem.bin").write_bytes(dk)
         how = f"SEED_D={SEED_D}"
@@ -92,6 +102,7 @@ def main() -> None:
     roots, inv_roots, indices, inv_indices, gammas = _load_tables()
     (inp / "dz.bin").write_bytes(dz)
     (inp / "kem_seed.bin").write_bytes(dz)
+    # —— 步骤5：写静态 LUT 到 input/——
     roots.tofile(inp / "roots.bin")
     indices.tofile(inp / "indices.bin")
     inv_roots.tofile(inp / "inv_roots.bin")

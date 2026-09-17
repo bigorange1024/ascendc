@@ -48,6 +48,9 @@ extern "C" __global__ __aicore__ void dp07_decaps_fused_1(
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
 
+    // 【注释补强 · 核入口分段】KEM Decaps（FIPS 203 Alg.18） · cube-ntt
+    // 单 launch 全链；中间态仅 GM/UB。分段见 *_phase.hpp / Run() 内「——」条。
+
     const bool AIC = AscendC::GetSubBlockNum() == 1;
     const int32_t subBlockID = (int32_t)AscendC::GetSubBlockIdx();
 

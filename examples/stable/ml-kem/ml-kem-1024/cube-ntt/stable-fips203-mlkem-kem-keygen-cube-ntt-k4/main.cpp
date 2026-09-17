@@ -15,6 +15,20 @@
  * 输出：ek_kem[1568]（=ek_pke）、dk_kem[3168]=dk_pke‖ek‖H(ek)‖z
  * I/O 与 aiv AK-K 密码学面一致（LUT 可不同）
  */
+
+/**
+ * 【注释补强 · 2026-09-17 · Host 分段】
+ * 算子：KEM KeyGen（FIPS 203 Alg.16） · cube-ntt
+ * Host 只做：读生产输入+静态 LUT → H2D → launch×1 → D2H 生产输出 → 落盘。
+ * 禁止：Host 代算密码学写回 output/；中间态 bin 不作交付契约。
+ * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
+ *
+ * 体内关键节点（请在阅读时对照）：
+ *   1) ReadFile(input/*) 仅生产输入/LUT
+ *   2) H2D / GmAlloc workspace（中间态由设备写）
+ *   3) 单次内核 launch（CPU: ICPU_RUN_KF；SIM: aclrtlaunch_*）
+ *   4) D2H + WriteFile(output/*) 仅生产输出
+ */
 #include "data_utils.h"
 #include "shake_general_tiling_data.h"
 #include "tiling_host.hpp"
@@ -91,6 +105,7 @@ static bool HostLoadIoOnly(uint8_t *dz, uint8_t *wsNtt, uint8_t *gammas, size_t 
                            size_t gammaBytes)
 {
     size_t dzR = kDzBytes, nttR = matMFileSize, gR = gammaBytes;
+    // —— Host 读入：生产输入 + 静态 LUT ——
     if (!ReadFile("./input/dz.bin", dzR, dz, kDzBytes) || dzR != kDzBytes) {
         std::printf("[KK07] need input/dz.bin (64B = d‖z Alg.16)\n");
         return false;
@@ -110,6 +125,7 @@ static bool HostLoadIoOnly(uint8_t *dz, uint8_t *wsNtt, uint8_t *gammas, size_t 
 static bool HostWriteOutputs(const uint8_t *ek, const uint8_t *dkPke, const uint8_t *dkKem,
                              const uint8_t *h, const uint8_t *z)
 {
+    // —— 落盘生产输出，供 verify_result.py ——
     bool ok = WriteFile("./output/ek_kem.bin", ek, kEkBytes);
     if (!ok) {
         return false;

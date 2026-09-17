@@ -5,6 +5,11 @@
 # 自包含：编译/运行仅依赖本目录 + library/shared + 仓库 scripts/ CANN 壳；
 # 禁止再引用 incubating / graph-tests / thirdparty / 其它 exp。
 # 注释约定：下文函数头与体内分段须保持可读的中文说明（I/O、形状、同步点）。
+# 【注释补强 · 2026-09-17】
+# 本文件：PKE Encrypt（FIPS 203 Alg.14） · 路线 aiv-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 调用方：run.sh（编译/执行前）；失败须非 0 退出。
 # coding=utf-8
 """AE-E gen_data：核输入仅 ek_pke|m|r + NTT 表；权威 golden=c≡liboqs。
 
@@ -20,7 +25,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -40,6 +45,7 @@ from liboqs_pke_fixture import generate_fixture  # noqa: E402
 
 
 def _load_array(path: Path, name: str, dtype) -> np.ndarray:
+    """从 generated/tables.hpp 解析命名数组字面量。"""
     text = path.read_text()
     m = re.search(rf"{name}\[\d+\] = \{{([^}}]+)\}}", text, re.S)
     if not m:
@@ -49,13 +55,17 @@ def _load_array(path: Path, name: str, dtype) -> np.ndarray:
 
 
 def main() -> None:
+    # —— 步骤1：liboqs 夹具目录（权威种子/密钥材料）——
     fix = CASE / "input" / "liboqs_fixture"
+    # —— 步骤1：生成 liboqs fixture——
     generate_fixture(fix, SEED_D)
     ek = (fix / "ek_pke.bin").read_bytes()
     m = (fix / "m.bin").read_bytes()
     r = (fix / "r.bin").read_bytes()
     c_liboqs = (fix / "c.bin").read_bytes()
     # 权威 golden=liboqs；本目录自包含，不引用 examples/stable host_golden
+
+    # —— 步骤2：从 generated/tables.hpp 抽出静态 NTT LUT——
 
     tables = CASE / "generated" / "tables.hpp"
     roots = _load_array(tables, "kKemRoots", np.int32)
@@ -64,6 +74,8 @@ def main() -> None:
     inv_indices = _load_array(tables, "kKemInvPermutations", np.uint32)
     gammas = _load_array(tables, "kGammas", np.int32)
 
+    # —— 步骤3：准备 input/output 目录——
+
     inp = CASE / "input"
     out = CASE / "output"
     inp.mkdir(exist_ok=True)
@@ -71,6 +83,7 @@ def main() -> None:
 
     (inp / "ek_pke.bin").write_bytes(ek)
     (inp / "r.bin").write_bytes(r)
+    # —— 步骤5：写静态 LUT 到 input/——
     np.frombuffer(m, dtype=np.uint8).tofile(inp / "m.bin")
     roots.tofile(inp / "roots.bin")
     indices.tofile(inp / "indices.bin")
@@ -81,6 +94,7 @@ def main() -> None:
     coins_legacy = inp / "coins.bin"
     if coins_legacy.is_file():
         coins_legacy.unlink()
+    # —— 步骤6：落盘 liboqs golden（对拍权威）——
     Path(out / "golden_c.bin").write_bytes(c_liboqs)
     print(f"[AE-E] SEED_D={SEED_D} DEVICE_FULL: ek_pke|m|r+tables; golden_c=liboqs")
 

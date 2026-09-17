@@ -321,6 +321,7 @@ private:
     __aicore__ inline void Butterfly(LocalTensor<int32_t> a, LocalTensor<int32_t> b,
                                      LocalTensor<int32_t> rt, int stage)
     {
+        // Montgomery 蝶形：t=b*ζ；减模后 a←a+t，b←a-t（半长 128）
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         Mul(t, b, rt[stage * 128], 128);
@@ -341,6 +342,7 @@ private:
     __aicore__ inline void FwdNtt(LocalTensor<int32_t> data, LocalTensor<int32_t> spare,
                                   LocalTensor<int32_t> rt, LocalTensor<uint32_t> map)
     {
+        // 7 层蝶形 + 末次 Gather 重排 + Barrett 规范到 [0,q)
         // ping=0 → 结果在 data；ping=1 → 结果在 spare
         int ping = 0;
         for (int stage = 0; stage < 7; ++stage) {
@@ -372,6 +374,7 @@ private:
     __aicore__ inline void InvNtt(LocalTensor<int32_t> data, LocalTensor<int32_t> spare,
                                   LocalTensor<int32_t> irt, LocalTensor<uint32_t> imap)
     {
+        // 逆 NTT：逆蝶形层级 + 缩放；结果落时域系数
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         auto u = a0Buf.Get<int32_t>();
@@ -430,6 +433,7 @@ private:
     /** 向量 Barrett 风格收到 [0,q)（与 AV01 收尾同构）。 */
     __aicore__ inline void BarrettCanonical(LocalTensor<int32_t> data)
     {
+        // 整 poly Barrett：把系数收束到 [0,q)
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         PipeBarrier<PIPE_ALL>(); // 调用方可能刚 DataCopy 写入 data
@@ -449,6 +453,7 @@ private:
      */
     __aicore__ inline void BarrettRed128(LocalTensor<int32_t> data)
     {
+        // 半长 128 点 Barrett（蝶形中间态）
         PipeBarrier<PIPE_V>(); // V→S：Mul 后标量约减
         for (int i = 0; i < 128; ++i) {
             int64_t x = static_cast<int64_t>(data.GetValue(i));
@@ -470,6 +475,7 @@ private:
                                       LocalTensor<uint32_t> ge, LocalTensor<uint32_t> go,
                                       LocalTensor<uint32_t> gp, LocalTensor<int32_t> spare)
     {
+        // NTT 域基乘累加：acc += f⊙g（含 γ 与 even/odd gather 映射）
         auto a0 = a0Buf.Get<int32_t>();
         auto a1 = a1Buf.Get<int32_t>();
         auto b0 = b0Buf.Get<int32_t>();
@@ -508,6 +514,7 @@ private:
                                          LocalTensor<int32_t> u, LocalTensor<int32_t> scratch,
                                          LocalTensor<int32_t> tmp)
     {
+        // Compress11+ByteEncode11：u 的第 p 个 poly → c1 对应 352B
         (void)tmp;
         auto out = cPackBuf.Get<uint8_t>();
         for (int i = 0; i < N; ++i) {
@@ -545,6 +552,7 @@ private:
     __aicore__ inline void PackCompressV(GlobalTensor<uint8_t> cG, LocalTensor<int32_t> v,
                                          LocalTensor<int32_t> scratch, LocalTensor<int32_t> tmp)
     {
+        // Compress5+ByteEncode5：v → c2（160B）接到 c1 之后
         (void)tmp;
         auto out = cPackBuf.Get<uint8_t>();
         for (int i = 0; i < N; ++i) {
@@ -594,6 +602,9 @@ extern "C" __global__ __aicore__ void aiv_encaps(
     GM_ADDR invMapGm, GM_ADDR gammaGm, GM_ADDR yHatGm, GM_ADDR cGm)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+
+    // 【注释补强 · 核入口分段】KEM Encaps（FIPS 203 Alg.17） · aiv-ntt
+    // 单 launch 全链；中间态仅 GM/UB。分段见 *_phase.hpp / Run() 内「——」条。
     AivEncaps kernel;
     kernel.Run(ekGm, kGm, yGm, e1Gm, e2Gm, aHatGm, tHatGm, mGm, rootsGm, mapGm, invRootsGm,
                invMapGm, gammaGm, yHatGm, cGm);

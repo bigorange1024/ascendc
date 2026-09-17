@@ -225,6 +225,7 @@ private:
     __aicore__ inline void ByteDecodeD(LocalTensor<int32_t> out, LocalTensor<uint8_t> bytes,
                                        int d)
     {
+        // 逆 ByteEncode：字节流还原为 int32 系数向量
         for (int i = 0; i < N; ++i) {
             int32_t v = 0;
             for (int j = 0; j < d; ++j) {
@@ -259,6 +260,7 @@ private:
     __aicore__ inline void Butterfly(LocalTensor<int32_t> a, LocalTensor<int32_t> b,
                                      LocalTensor<int32_t> rt, int stage)
     {
+        // Montgomery 蝶形：t=b*ζ；减模后 a←a+t，b←a-t（半长 128）
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         Mul(t, b, rt[stage * 128], 128);
@@ -275,6 +277,7 @@ private:
     __aicore__ inline void FwdNtt(LocalTensor<int32_t> data, LocalTensor<int32_t> spare,
                                   LocalTensor<int32_t> rt, LocalTensor<uint32_t> map)
     {
+        // 7 层蝶形 + 末次 Gather 重排 + Barrett 规范到 [0,q)
         int ping = 0;
         for (int stage = 0; stage < 7; ++stage) {
             if (stage == 0) {
@@ -301,6 +304,7 @@ private:
     __aicore__ inline void InvNtt(LocalTensor<int32_t> data, LocalTensor<int32_t> spare,
                                   LocalTensor<int32_t> irt, LocalTensor<uint32_t> imap)
     {
+        // 逆 NTT：逆蝶形层级 + 缩放；结果落时域系数
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         auto u = a0Buf.Get<int32_t>();
@@ -355,6 +359,7 @@ private:
 
     __aicore__ inline void BarrettCanonical(LocalTensor<int32_t> data)
     {
+        // 整 poly Barrett：把系数收束到 [0,q)
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         PipeBarrier<PIPE_ALL>();
@@ -370,6 +375,7 @@ private:
 
     __aicore__ inline void BarrettRed128(LocalTensor<int32_t> data)
     {
+        // 半长 128 点 Barrett（蝶形中间态）
         PipeBarrier<PIPE_V>();
         for (int i = 0; i < 128; ++i) {
             int64_t x = static_cast<int64_t>(data.GetValue(i));
@@ -387,6 +393,7 @@ private:
                                       LocalTensor<uint32_t> ge, LocalTensor<uint32_t> go,
                                       LocalTensor<uint32_t> gp, LocalTensor<int32_t> spare)
     {
+        // NTT 域基乘累加：acc += f⊙g（含 γ 与 even/odd gather 映射）
         auto a0 = a0Buf.Get<int32_t>();
         auto a1 = a1Buf.Get<int32_t>();
         auto b0 = b0Buf.Get<int32_t>();
@@ -431,6 +438,9 @@ extern "C" __global__ __aicore__ void aiv_decrypt(
     GM_ADDR wHatGm, GM_ADDR wGm, GM_ADDR mGm)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+
+    // 【注释补强 · 核入口分段】PKE Decrypt（FIPS 203 Alg.15） · aiv-ntt
+    // 单 launch 全链；中间态仅 GM/UB。分段见 *_phase.hpp / Run() 内「——」条。
     AivDecrypt kernel;
     kernel.Run(dkGm, cGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, sHatGm, uGm, vGm,
                uHatGm, wHatGm, wGm, mGm);

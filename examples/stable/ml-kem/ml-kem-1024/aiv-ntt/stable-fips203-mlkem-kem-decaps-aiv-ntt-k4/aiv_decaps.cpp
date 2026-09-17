@@ -393,6 +393,7 @@ private:
     __aicore__ inline void ByteDecodeD(LocalTensor<int32_t> out, LocalTensor<uint8_t> bytes,
                                        int d)
     {
+        // 逆 ByteEncode：字节流还原为 int32 系数向量
         for (int i = 0; i < N; ++i) {
             int32_t v = 0;
             for (int j = 0; j < d; ++j) {
@@ -425,6 +426,7 @@ private:
      */
     __aicore__ inline void CbdEta2FromPrf(LocalTensor<int32_t> data, const uint8_t prf[128])
     {
+        // 每 4B PRF → 8 个 η=2 系数；a,b 各 2 bit，c=a-b mod q；下标 8*i+j
         for (int i = 0; i < (N / 8); ++i) {
             uint32_t t = static_cast<uint32_t>(prf[4 * i]) |
                          (static_cast<uint32_t>(prf[4 * i + 1]) << 8) |
@@ -450,6 +452,7 @@ private:
     __aicore__ inline void SampleNttPoly(LocalTensor<int32_t> out, const uint8_t rho[32], int j,
                                          int p)
     {
+        // seed=ρ‖j‖p；SHAKE128→672B；12-bit 对 (d1,d2) 拒绝采样至满 N；不足补 0
         uint8_t seed[34];
         for (int i = 0; i < 32; ++i) {
             seed[i] = rho[i];
@@ -485,6 +488,7 @@ private:
     __aicore__ inline void Butterfly(LocalTensor<int32_t> a, LocalTensor<int32_t> b,
                                      LocalTensor<int32_t> rt, int stage)
     {
+        // Montgomery 蝶形：t=b*ζ；减模后 a←a+t，b←a-t（半长 128）
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         Mul(t, b, rt[stage * 128], 128);
@@ -504,6 +508,7 @@ private:
     __aicore__ inline void FwdNtt(LocalTensor<int32_t> data, LocalTensor<int32_t> spare,
                                   LocalTensor<int32_t> rt, LocalTensor<uint32_t> map)
     {
+        // 7 层蝶形 + 末次 Gather 重排 + Barrett 规范到 [0,q)
         int ping = 0;
         for (int stage = 0; stage < 7; ++stage) {
             if (stage == 0) {
@@ -533,6 +538,7 @@ private:
     __aicore__ inline void InvNtt(LocalTensor<int32_t> data, LocalTensor<int32_t> spare,
                                   LocalTensor<int32_t> irt, LocalTensor<uint32_t> imap)
     {
+        // 逆 NTT：逆蝶形层级 + 缩放；结果落时域系数
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         auto u = a0Buf.Get<int32_t>();
@@ -588,6 +594,7 @@ private:
     /** 向量 Barrett 风格收到 [0,q)。 */
     __aicore__ inline void BarrettCanonical(LocalTensor<int32_t> data)
     {
+        // 整 poly Barrett：把系数收束到 [0,q)
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         PipeBarrier<PIPE_ALL>();
@@ -604,6 +611,7 @@ private:
     /** 对 ≈q² 量级中间积约减到 [0,q)。 */
     __aicore__ inline void BarrettRed128(LocalTensor<int32_t> data)
     {
+        // 半长 128 点 Barrett（蝶形中间态）
         PipeBarrier<PIPE_V>();
         for (int i = 0; i < 128; ++i) {
             int64_t x = static_cast<int64_t>(data.GetValue(i));
@@ -624,6 +632,7 @@ private:
                                       LocalTensor<uint32_t> ge, LocalTensor<uint32_t> go,
                                       LocalTensor<uint32_t> gp, LocalTensor<int32_t> spare)
     {
+        // NTT 域基乘累加：acc += f⊙g（含 γ 与 even/odd gather 映射）
         auto a0 = a0Buf.Get<int32_t>();
         auto a1 = a1Buf.Get<int32_t>();
         auto b0 = b0Buf.Get<int32_t>();
@@ -659,6 +668,7 @@ private:
                                          LocalTensor<int32_t> u, LocalTensor<int32_t> scratch,
                                          LocalTensor<int32_t> tmp)
     {
+        // Compress11+ByteEncode11：u 的第 p 个 poly → c1 对应 352B
         (void)tmp;
         auto out = cPackBuf.Get<uint8_t>();
         for (int i = 0; i < N; ++i) {
@@ -696,6 +706,7 @@ private:
     __aicore__ inline void PackCompressV(GlobalTensor<uint8_t> cG, LocalTensor<int32_t> v,
                                          LocalTensor<int32_t> scratch, LocalTensor<int32_t> tmp)
     {
+        // Compress5+ByteEncode5：v → c2（160B）接到 c1 之后
         (void)tmp;
         auto out = cPackBuf.Get<uint8_t>();
         for (int i = 0; i < N; ++i) {
@@ -744,6 +755,9 @@ extern "C" __global__ __aicore__ void aiv_decaps(
     GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cPrimeGm, GM_ADDR kGm)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+
+    // 【注释补强 · 核入口分段】KEM Decaps（FIPS 203 Alg.18） · aiv-ntt
+    // 单 launch 全链；中间态仅 GM/UB。分段见 *_phase.hpp / Run() 内「——」条。
     AivDecaps kernel;
     kernel.Run(dkKemGm, cGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, sHatGm, uGm, vGm,
                uHatGm, wHatGm, wGm, yGm, e1Gm, e2Gm, aHatGm, tHatGm, yHatGm, cPrimeGm, kGm);

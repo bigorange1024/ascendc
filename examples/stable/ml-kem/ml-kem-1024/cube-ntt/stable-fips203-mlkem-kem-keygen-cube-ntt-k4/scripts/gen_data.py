@@ -5,6 +5,11 @@
 # 自包含：编译/运行仅依赖本目录 + library/shared + 仓库 scripts/ CANN 壳；
 # 禁止再引用 incubating / graph-tests / thirdparty / 其它 exp。
 # 注释约定：下文函数头与体内分段须保持可读的中文说明（I/O、形状、同步点）。
+# 【注释补强 · 2026-09-17】
+# 本文件：KEM KeyGen（FIPS 203 Alg.16） · 路线 cube-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 调用方：run.sh（编译/执行前）；失败须非 0 退出。
 # -*- coding: utf-8 -*-
 """
 KK07-kem-keygen-1launch · Host 输入 + liboqs KEM golden（Alg.16 KeyGen_internal）
@@ -23,7 +28,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -64,6 +69,7 @@ def derand_z_from_seed(seed_d: int) -> bytes:
 
 
 def _require_liboqs_ref() -> Path:
+    """确保 liboqs_pke_ref 可执行；缺失则尝试 build 脚本。"""
     if REF_BIN.is_file() and os.access(REF_BIN, os.X_OK):
         return REF_BIN
     if BUILD_REF.is_file():
@@ -78,6 +84,7 @@ def _require_liboqs_ref() -> Path:
 
 
 def barrett_params(modulus: int):
+    """计算 Barrett 参数 (k, μ)，供 Host LUT/对拍辅助。"""
     b_k = 0
     temp_q = int(modulus)
     while temp_q > 0:
@@ -169,6 +176,7 @@ def main() -> int:
     old_seed = inp / "seed_d.bin"
     if old_seed.exists():
         old_seed.unlink()
+    # —— 步骤5：写静态 LUT 到 input/——
     m4.tofile(inp / "M4_ntt.bin")
     gammas.tofile(inp / "gammas.bin")
     tiling.tofile(inp / "tiling.bin")

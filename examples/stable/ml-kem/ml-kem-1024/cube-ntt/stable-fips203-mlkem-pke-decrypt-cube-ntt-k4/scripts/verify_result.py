@@ -5,6 +5,11 @@
 # 自包含：编译/运行仅依赖本目录 + library/shared + 仓库 scripts/ CANN 壳；
 # 禁止再引用 incubating / graph-tests / thirdparty / 其它 exp。
 # 注释约定：下文函数头与体内分段须保持可读的中文说明（I/O、形状、同步点）。
+# 【注释补强 · 2026-09-17】
+# 本文件：PKE Decrypt（FIPS 203 Alg.15） · 路线 cube-ntt 的 Host 对拍脚本。
+# 作用：读 output/ 设备产物，与 gen_data 写入的 golden_* 做 max_abs=0 / 逐字节比较。
+# 权威：liboqs（与设备核不同源）；失败返回非 0，供 run.sh 门禁。
+# 假绿防护：若存在 cross_backend.txt，须指向 liboqs。
 # -*- coding: utf-8 -*-
 """
 DN16 verify：单 launch Decrypt — m ≡ golden_m；out magic DN161；TRACE PREP+NTT+INTT。
@@ -22,7 +27,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -46,6 +51,7 @@ HARD_TRACE = {
 
 
 def main() -> int:
+    # —— 读交叉后端标记（防假绿）——
     backend_path = OUT / "cross_backend.txt"
     if not backend_path.is_file():
         print("[FAIL] missing cross_backend.txt", file=sys.stderr)
@@ -65,6 +71,7 @@ def main() -> int:
     if len(a) != 32 or len(b) != 32:
         print(f"[FAIL] m len got={len(a)} golden={len(b)} expect 32", file=sys.stderr)
         return 1
+    # —— 开始逐项对拍——
     pass_io = a == b
     if pass_io:
         print(f"[OK] m max_abs=0 n=32 oracle={backend}")

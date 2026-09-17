@@ -5,6 +5,11 @@
 # 自包含：编译/运行仅依赖本目录 + library/shared + 仓库 scripts/ CANN 壳；
 # 禁止再引用 incubating / graph-tests / thirdparty / 其它 exp。
 # 注释约定：下文函数头与体内分段须保持可读的中文说明（I/O、形状、同步点）。
+# 【注释补强 · 2026-09-17】
+# 本文件：KEM Decaps（FIPS 203 Alg.18） · 路线 cube-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 调用方：run.sh（编译/执行前）；失败须非 0 退出。
 # coding=utf-8
 """
 DP07-decaps-1launch · Alg.18 Decaps Host golden + 设备输入
@@ -21,7 +26,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -58,6 +63,7 @@ EK_T_BYTES = 1536
 
 
 def barrett_params(modulus: int):
+    """计算 Barrett 参数 (k, μ)，供 Host LUT/对拍辅助。"""
     b_k = 0
     temp_q = int(modulus)
     while temp_q > 0:
@@ -127,6 +133,7 @@ def gen_decaps_fixture() -> None:
     默认：本脚本自造 KeyGen+Encaps 自洽向量。
     roundtrip：EK_KEM_SRC/DK_KEM_SRC/C_SRC[/K_ENC_SRC]；拒绝路径 KEM_DECAPS_REJECT=1 + C_SRC=c_bad。
     """
+    # —— 步骤1：liboqs 夹具目录（权威种子/密钥材料）——
     fix = Path("./input/decaps_fixture")
     fix.mkdir(parents=True, exist_ok=True)
     ek_path = fix / "ek_kem.bin"
@@ -169,6 +176,7 @@ def gen_decaps_fixture() -> None:
         k = kdec_path.read_bytes()
         Path("./input/dk_kem.bin").write_bytes(dk)
         Path("./input/c.bin").write_bytes(c)
+        # —— 步骤6：落盘 liboqs golden（对拍权威）——
         Path("./output/golden_K.bin").write_bytes(k)
         Path("./output/cross_backend.txt").write_text("liboqs-reject\n", encoding="utf-8")
         print(f"[INFO] REJECT decaps via {src_kg} decaps={src_dp} golden_K={k.hex()[:16]}…")

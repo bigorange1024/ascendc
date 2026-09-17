@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 # coding=utf-8
+# 【注释补强 · 2026-09-17】
+# 本文件：KEM Decaps（FIPS 203 Alg.18） · 路线 aiv-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 调用方：run.sh（编译/执行前）；失败须非 0 退出。
 """AD-P gen_data：核输入仅 dk_kem|c + NTT 表；权威 golden=K≡liboqs Decaps。
 
 roundtrip：DK_KEM_SRC + C_SRC[+K_ENC_SRC]；拒绝路径 KEM_DECAPS_REJECT=1。
@@ -27,6 +32,7 @@ SEED_D = int(os.environ.get("SEED_D", "20260619"))
 
 
 def _load_array(path: Path, name: str, dtype) -> np.ndarray:
+    """从 generated/tables.hpp 解析命名数组字面量。"""
     text = path.read_text()
     m = re.search(rf"{name}\[\d+\] = \{{([^}}]+)\}}", text, re.S)
     if not m:
@@ -36,6 +42,7 @@ def _load_array(path: Path, name: str, dtype) -> np.ndarray:
 
 
 def main() -> None:
+    # —— 步骤3：准备 input/output 目录——
     inp = CASE / "input"
     out = CASE / "output"
     inp.mkdir(parents=True, exist_ok=True)
@@ -59,6 +66,7 @@ def main() -> None:
             k = k_path.read_bytes()
             how = "DK+C+liboqs_decaps" + ("/reject" if reject else "")
     else:
+        # —— 步骤1：liboqs 夹具目录（权威种子/密钥材料）——
         fix = inp / "liboqs_fixture"
         fix.mkdir(parents=True, exist_ok=True)
         subprocess.check_call(
@@ -78,8 +86,11 @@ def main() -> None:
             k_enc = (fix / "K.bin").read_bytes()
             if k != k_enc:
                 raise SystemExit("[AD-P] fixture K_decaps != K")
+        # —— 步骤6：落盘 liboqs golden（对拍权威）——
         (out / "golden_K.bin").write_bytes(k)
         how = f"SEED_D={SEED_D}" + ("/reject" if reject else "")
+
+    # —— 步骤2：从 generated/tables.hpp 抽出静态 NTT LUT——
 
     tables = CASE / "generated" / "tables.hpp"
     roots = _load_array(tables, "kKemRoots", np.int32)
@@ -90,6 +101,7 @@ def main() -> None:
 
     (inp / "dk_kem.bin").write_bytes(dk)
     (inp / "c.bin").write_bytes(c)
+    # —— 步骤5：写静态 LUT 到 input/——
     roots.tofile(inp / "roots.bin")
     indices.tofile(inp / "indices.bin")
     inv_roots.tofile(inp / "inv_roots.bin")

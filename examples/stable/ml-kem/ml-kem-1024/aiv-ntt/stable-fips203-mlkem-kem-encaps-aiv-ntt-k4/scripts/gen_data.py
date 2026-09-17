@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 # coding=utf-8
+# 【注释补强 · 2026-09-17】
+# 本文件：KEM Encaps（FIPS 203 Alg.17） · 路线 aiv-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 调用方：run.sh（编译/执行前）；失败须非 0 退出。
 """AE-P gen_data：核输入仅 ek|m + NTT 表；权威 golden c/K≡liboqs。
 
 roundtrip：EK_KEM_SRC + M_FILE 喂同字节；默认 SEED_D fixture。
@@ -29,6 +34,7 @@ REF_BIN = REPO / "scripts" / "liboqs_kem_ref"
 
 
 def _load_array(path: Path, name: str, dtype) -> np.ndarray:
+    """从 generated/tables.hpp 解析命名数组字面量。"""
     text = path.read_text()
     m = re.search(rf"{name}\[\d+\] = \{{([^}}]+)\}}", text, re.S)
     if not m:
@@ -44,6 +50,7 @@ def host_fo(ek: bytes, m: bytes) -> tuple[bytes, bytes]:
 
 
 def main() -> None:
+    # —— 步骤3：准备 input/output 目录——
     inp = CASE / "input"
     out = CASE / "output"
     inp.mkdir(parents=True, exist_ok=True)
@@ -63,6 +70,7 @@ def main() -> None:
         k_liboqs = k_path2.read_bytes()
         how = "EK_KEM_SRC+M_FILE"
     else:
+        # —— 步骤1：liboqs 夹具目录（权威种子/密钥材料）——
         fix = inp / "liboqs_fixture"
         fix.mkdir(parents=True, exist_ok=True)
         subprocess.check_call(
@@ -82,6 +90,8 @@ def main() -> None:
     if K != k_liboqs:
         raise SystemExit("[AE-P] Host FO K ≠ liboqs（交叉失败）")
 
+    # —— 步骤2：从 generated/tables.hpp 抽出静态 NTT LUT——
+
     tables = CASE / "generated" / "tables.hpp"
     roots = _load_array(tables, "kKemRoots", np.int32)
     inv_roots = _load_array(tables, "kKemInvRoots", np.int32)
@@ -90,12 +100,14 @@ def main() -> None:
     gammas = _load_array(tables, "kGammas", np.int32)
 
     (inp / "ek_kem.bin").write_bytes(ek)
+    # —— 步骤5：写静态 LUT 到 input/——
     np.frombuffer(m, dtype=np.uint8).tofile(inp / "m.bin")
     roots.tofile(inp / "roots.bin")
     indices.tofile(inp / "indices.bin")
     inv_roots.tofile(inp / "inv_roots.bin")
     inv_indices.tofile(inp / "inv_indices.bin")
     gammas.tofile(inp / "gammas.bin")
+    # —— 步骤6：落盘 liboqs golden（对拍权威）——
     Path(out / "golden_c.bin").write_bytes(c_liboqs)
     Path(out / "golden_K.bin").write_bytes(k_liboqs)
     print(f"[AE-P] {how} DEVICE_FULL: ek|m+tables; golden c/K=liboqs")

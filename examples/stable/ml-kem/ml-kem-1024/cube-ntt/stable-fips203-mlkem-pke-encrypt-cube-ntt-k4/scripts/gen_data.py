@@ -1,5 +1,10 @@
 #!/usr/bin/python3
 # coding=utf-8
+# 【注释补强 · 2026-09-17】
+# 本文件：PKE Encrypt（FIPS 203 Alg.14） · 路线 cube-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 调用方：run.sh（编译/执行前）；失败须非 0 退出。
 """
 EN16-encrypt-1launch · Alg.14 Host golden + 设备输入
 
@@ -23,7 +28,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -213,6 +218,8 @@ def ensure_liboqs_fixture(out_dir: Path) -> None:
     """调用仓内 fixture 脚本写入 ek/m/r/c（权威）。"""
     sys.path.insert(0, str(_REPO / "scripts"))
     from liboqs_pke_fixture import generate_fixture  # noqa: WPS433
+
+    # —— 步骤1：生成 liboqs fixture——
 
     generate_fixture(out_dir, SEED_D)
 

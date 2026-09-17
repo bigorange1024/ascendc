@@ -12,6 +12,20 @@
  *
  * Host launch=1；workspace 仅 GmAlloc。禁 mid Host 输入。
  */
+
+/**
+ * 【注释补强 · 2026-09-17 · Host 分段】
+ * 算子：KEM Decaps（FIPS 203 Alg.18） · aiv-ntt
+ * Host 只做：读生产输入+静态 LUT → H2D → launch×1 → D2H 生产输出 → 落盘。
+ * 禁止：Host 代算密码学写回 output/；中间态 bin 不作交付契约。
+ * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
+ *
+ * 体内关键节点（请在阅读时对照）：
+ *   1) ReadFile(input/*) 仅生产输入/LUT
+ *   2) H2D / GmAlloc workspace（中间态由设备写）
+ *   3) 单次内核 launch（CPU: ICPU_RUN_KF；SIM: aclrtlaunch_*）
+ *   4) D2H + WriteFile(output/*) 仅生产输出
+ */
 #include "data_utils.h"
 #include <cstring>
 
@@ -81,6 +95,7 @@ int32_t main(int32_t argc, char *argv[])
     uint8_t *kout = alloc(K_BYTES);
 
     size_t rs = 0;
+    // —— Host 读入：生产输入 + 静态 LUT ——
     if (!ReadFile("./input/dk_kem.bin", rs, dk, DK_BYTES) || rs != DK_BYTES) return 1;
     if (!ReadFile("./input/c.bin", rs, c, C_BYTES) || rs != C_BYTES) return 2;
     if (!ReadFile("./input/roots.bin", rs, roots, ROOT_BYTES) || rs != ROOT_BYTES) return 3;
@@ -92,6 +107,7 @@ int32_t main(int32_t argc, char *argv[])
     ICPU_RUN_KF(aiv_decaps, blockDim, dk, c, roots, map, invRoots, invMap, gamma, shat, u, v, uhat,
                 what, w, y, e1, e2, ahat, that, yhat, cprime, kout);
 
+    // —— 落盘生产输出，供 verify_result.py ——
     if (!WriteFile("./output/K.bin", kout, K_BYTES)) return 8;
 #else
     CHECK_ACL(aclInit(nullptr));

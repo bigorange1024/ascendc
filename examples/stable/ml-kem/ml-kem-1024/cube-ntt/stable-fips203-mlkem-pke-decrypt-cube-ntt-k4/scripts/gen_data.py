@@ -5,6 +5,11 @@
 # 自包含：编译/运行仅依赖本目录 + library/shared + 仓库 scripts/ CANN 壳；
 # 禁止再引用 incubating / graph-tests / thirdparty / 其它 exp。
 # 注释约定：下文函数头与体内分段须保持可读的中文说明（I/O、形状、同步点）。
+# 【注释补强 · 2026-09-17】
+# 本文件：PKE Decrypt（FIPS 203 Alg.15） · 路线 cube-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 调用方：run.sh（编译/执行前）；失败须非 0 退出。
 # -*- coding: utf-8 -*-
 """gen_data — DN16 Decrypt 1-launch：dk_pke+c → golden_m。
 
@@ -23,7 +28,7 @@ import tempfile
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -195,6 +200,7 @@ def _host_fips_full_chain(inp: Path, out: Path) -> bytes:
 
     (inp / "dk_pke.bin").write_bytes(bytes(dk))
     (inp / "c.bin").write_bytes(bytes(c))
+    # —— 步骤6：落盘 liboqs golden（对拍权威）——
     (out / "golden_m.bin").write_bytes(golden)
     (out / "plain_m.bin").write_bytes(m)
     return golden
@@ -263,6 +269,7 @@ def main() -> int:
         )
 
     zetas_list, gammas_list = load_zetas_gammas()
+    # —— 步骤5：写静态 LUT 到 input/——
     np.asarray(zetas_list, dtype=np.int32).tofile(inp / "zetas.bin")
     np.asarray(gammas_list, dtype=np.int32).tofile(inp / "gammas.bin")
     cube_rng = np.random.default_rng(SEED_D + 17)

@@ -14,6 +14,20 @@
  * 禁止读入：m'/K'/r'/c'/ρ/t̂ 等中间 .bin；禁 Host H/G/FO 中途同步。
  * 设备 1× dp07_decaps_fused_1；仅 K 出（可选 dump c'）。
  */
+
+/**
+ * 【注释补强 · 2026-09-17 · Host 分段】
+ * 算子：KEM Decaps（FIPS 203 Alg.18） · cube-ntt
+ * Host 只做：读生产输入+静态 LUT → H2D → launch×1 → D2H 生产输出 → 落盘。
+ * 禁止：Host 代算密码学写回 output/；中间态 bin 不作交付契约。
+ * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
+ *
+ * 体内关键节点（请在阅读时对照）：
+ *   1) ReadFile(input/*) 仅生产输入/LUT
+ *   2) H2D / GmAlloc workspace（中间态由设备写）
+ *   3) 单次内核 launch（CPU: ICPU_RUN_KF；SIM: aclrtlaunch_*）
+ *   4) D2H + WriteFile(output/*) 仅生产输出
+ */
 #include "data_utils.h"
 #include "tiling.h"
 #include "dec_inc/dec_tiling.h"
@@ -63,6 +77,7 @@ static bool LoadDecWorkspace(uint8_t *ws)
 {
     using namespace d09;
     size_t got = 0;
+    // —— Host 读入：生产输入 + 静态 LUT ——
     if (!ReadFile("./input/dec_zetas.bin", got, ws + OFF_ZETAS, kZetasBytes) ||
         got != kZetasBytes) {
         return false;
@@ -206,6 +221,7 @@ int32_t main(int32_t argc, char *argv[])
                 kMatvecQ, kPrepNonce0, *tiling);
     ++g_hostLaunchCount;
 
+    // —— 落盘生产输出，供 verify_result.py ——
     ok = WriteFile("./output/K.bin", K, kSharedBytes);
     if (!ok) {
         return 54;
