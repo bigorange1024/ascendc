@@ -6,12 +6,14 @@
 
 ---
 
-## 目录结构（2026-09-16）
+## 目录结构（2026-09-17）
 
 ```text
 examples/stable/
 ├── ml-kem/
-│   └── ml-kem-1024/     # INDEX 空壳；原六算子已迁 history/frozen
+│   └── ml-kem-1024/
+│       ├── cube-ntt/     # Ops12 ×6 MIX Cube（stable-*）
+│       ├── aiv-ntt/      # Ops12 ×6 纯 AIV（stable-*）
 │       └── INDEX.md
 └── INDEX.md
 ```
@@ -19,9 +21,10 @@ examples/stable/
 | 路径 | 角色 |
 |------|------|
 | [ml-kem/](ml-kem/INDEX.md) | ML-KEM 定型按参数组 |
-| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | **无活跃 stable-\***；见 history / frozen 指针 |
+| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | **现行**：12× Ops12 `stable-*`（cube-ntt + aiv-ntt） |
 
-**当前交付**：[`../../graph-tests/`](../../graph-tests/INDEX.md) Ops12 FIXED。
+对照预研：[`../incubating/ml-kem/ml-kem-1024/`](../incubating/ml-kem/ml-kem-1024/INDEX.md)。  
+历史 Ops12 FIXED 仍可在 [`../../graph-tests/`](../../graph-tests/INDEX.md) 查阅（非 stable 编译依赖）。
 
 ---
 

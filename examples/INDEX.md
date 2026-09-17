@@ -11,17 +11,18 @@
 | 路径 | 角色 |
 |------|------|
 | [incubating/](incubating/INDEX.md) | 研究中：`exp-<简述>/`；预研代码**只写这里** |
-| [stable/](stable/INDEX.md) | 定型：`stable-<简述>-vN/`（**当前 ml-kem-1024 六算子已清空**；见 history/frozen） |
+| [stable/](stable/INDEX.md) | 定型：`stable-<简述>-vN/`（**2026-09-17**：ml-kem-1024 Ops12 双路线 12× `stable-*`；旧六算子见 history/frozen） |
 | [history/](history/INDEX.md) | **闲置归档**：曾绿、无已知卡死、路线退役（如 1024 KeyGen） |
 | [frozen/](frozen/INDEX.md) | **不可再用**：`frozen-*`；卡死未根因 / 否决路线；**禁止抄码** |
 | [../ascendc-tests/](../ascendc-tests/INDEX.md) | 平台功能探针（本轮 **未**动） |
-| [../graph-tests/](../graph-tests/INDEX.md) | **当前交付入口**：Ops12 FIXED 十二算子 |
+| [../graph-tests/](../graph-tests/INDEX.md) | Ops12 FIXED 对照入口（与 stable 并行；非编译依赖） |
 
-### 参数组嵌套（2026-09-16）
+### 参数组嵌套（2026-09-17）
 
 | 树 | 路径 |
 |----|------|
-| 预研残留 | `examples/incubating/ml-kem/ml-kem-1024/` — stage1/stage3/compress 积木 |
+| **定型交付** | `examples/stable/ml-kem/ml-kem-1024/{cube-ntt,aiv-ntt}/stable-*` — Ops12 12 算子 |
+| 预研残留 | `examples/incubating/ml-kem/ml-kem-1024/` — Ops12 exp + stage1/stage3/compress 积木 |
 | 闲置 | [`history/`](history/INDEX.md) — 1024 KeyGen · `history-exp-sepolyvec8-ntt-k8` |
 | 冻结 | [`frozen/frozen-*-mlkem-1024-enc-decaps/`](frozen/frozen-stable-mlkem-1024-enc-decaps/FROZEN.md) · [`frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/`](frozen/frozen-exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/FROZEN.md) · 768/512 incubating |
 
