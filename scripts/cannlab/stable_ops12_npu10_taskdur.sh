@@ -38,6 +38,7 @@ source /home/developer/Ascend/ascend-toolkit/set_env.sh 2>/dev/null \
 source "${ROOT}/scripts/env.sh" 2>/dev/null || true
 set -u
 export CANNLAB=1 NPU_SINGLE_CARD=1 ASCEND_DEVICE_ID ASCENDC_CASE_SUPPORTS_NPU=1
+set +e  # 单算子 FAIL 不终止整矩阵（env.sh 可能打开 -e）
 export PATH="${ASCEND_TOOLKIT_HOME:-/home/developer/Ascend/ascend-toolkit/latest}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:${PATH}"
 
 # id|alg|route|relpath
@@ -183,7 +184,7 @@ lean_msprof_once() {
       msprof --application="./ascendc_kernels_bbit" --output="${prof_out}"
   ) >"${work}/msprof.log" 2>&1
   local rc=$?
-  set -e
+  set +e
   if [[ "$rc" -ne 0 ]]; then
     echo "[prof] ${id} msprof rc=${rc}" | tee -a "$LIVE"
     tail -20 "${work}/msprof.log" >>"$SUMMARY" || true
@@ -197,7 +198,7 @@ lean_msprof_once() {
   fi
   set +e
   timeout --foreground -k 10 300 msprof --export=on --output="${prof_dir}" >"${work}/export.log" 2>&1
-  set -e
+  set +e
   find "${prof_dir}" -type f \( -name 'op_summary*.csv' -o -name 'op_statistic*.csv' -o -name 'task_time*.csv' \) \
     -exec cp -f {} "${lean_case}/" \;
   write_e2e "${lean_case}"
@@ -216,7 +217,7 @@ build_once() {
     bash -lc "cd '${dir}' && bash run.sh -r npu -v '${SOC}'" \
     >"${log}.build" 2>&1
   local rc=$?
-  set -e
+  set +e
   cat "${log}.build" >>"${log}"
   if [[ $rc -eq 124 || $rc -eq 137 ]]; then
     echo "[build] ${id} HANG/TIMEOUT rc=${rc}" | tee -a "$LIVE"
@@ -285,7 +286,7 @@ for row in "${ALL[@]}"; do
         bash -lc "cd '${dir}' && bash run.sh -r npu -v '${SOC}'" \
         >"${log}.run" 2>&1
       rrc=$?
-      set -e
+      set +e
       cat "${log}.run" >>"${log}"
       if [[ $rrc -eq 124 || $rrc -eq 137 ]]; then
         hang=1

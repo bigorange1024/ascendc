@@ -23,9 +23,12 @@
 #   CPU_TRIALS=5 SIM_TRIALS=1 bash scripts/stable_kem_liboqs_roundtrip.sh
 #   DECAPS_DIR=…/stable-…-decaps-ct-k4 CPU_TRIALS=5 SIM_TRIALS=1 bash scripts/stable_kem_liboqs_roundtrip.sh
 #
-# 环境：SOC_VERSION / SKIP_CPU / SKIP_SIM / SKIP_CLEAN_SIM / LIBOQS_KEM_VS_SKIP_REJECT
-#       KEYGEN_DIR / ENCAPS_DIR / DECAPS_DIR / CPU_TRIALS / SIM_TRIALS / STABLE_KEM_RT_DIR
+# 环境：SOC_VERSION / SKIP_CPU / SKIP_SIM / SKIP_NPU / SKIP_CLEAN_SIM / LIBOQS_KEM_VS_SKIP_REJECT
+#       KEYGEN_DIR / ENCAPS_DIR / DECAPS_DIR / CPU_TRIALS / SIM_TRIALS / NPU_TRIALS / STABLE_KEM_RT_DIR
 #       MLKEM_PARAM / KEM_SEED_HEX / M_HEX
+# NPU 例（CANNLab）：
+#   SKIP_CPU=1 SKIP_SIM=1 NPU_TRIALS=1 SOC_VERSION=Ascend910B3 \
+#     ASCEND_DEVICE_ID=0 CANNLAB=1 bash scripts/stable_kem_liboqs_roundtrip.sh
 
 set -euo pipefail
 
@@ -41,6 +44,7 @@ DECAPS_DIR="${DECAPS_DIR:-${REPO_ROOT}/examples/stable/ml-kem/ml-kem-1024/cube-n
 
 CPU_TRIALS="${CPU_TRIALS:-1}"
 SIM_TRIALS="${SIM_TRIALS:-1}"
+NPU_TRIALS="${NPU_TRIALS:-0}"
 
 for d in "${KEYGEN_DIR}" "${ENCAPS_DIR}" "${DECAPS_DIR}"; do
     if [[ ! -d "${d}" ]]; then
@@ -49,13 +53,16 @@ for d in "${KEYGEN_DIR}" "${ENCAPS_DIR}" "${DECAPS_DIR}"; do
     fi
 done
 
-if ! [[ "${CPU_TRIALS}" =~ ^[0-9]+$ && "${SIM_TRIALS}" =~ ^[0-9]+$ ]]; then
-    echo "[stable_kem_liboqs_rt] ERROR: CPU_TRIALS/SIM_TRIALS 须为非负整数" >&2
+if ! [[ "${CPU_TRIALS}" =~ ^[0-9]+$ && "${SIM_TRIALS}" =~ ^[0-9]+$ && "${NPU_TRIALS}" =~ ^[0-9]+$ ]]; then
+    echo "[stable_kem_liboqs_rt] ERROR: CPU_TRIALS/SIM_TRIALS/NPU_TRIALS 须为非负整数" >&2
     exit 1
 fi
 
-if [[ "${SKIP_CPU:-0}" == "1" && "${SKIP_SIM:-0}" == "1" ]]; then
-    echo "[stable_kem_liboqs_rt] ERROR: SKIP_CPU=1 且 SKIP_SIM=1，无事可做" >&2
+_do_cpu=1; [[ "${SKIP_CPU:-0}" == "1" || "${CPU_TRIALS}" -eq 0 ]] && _do_cpu=0
+_do_sim=1; [[ "${SKIP_SIM:-0}" == "1" || "${SIM_TRIALS}" -eq 0 ]] && _do_sim=0
+_do_npu=1; [[ "${SKIP_NPU:-0}" == "1" || "${NPU_TRIALS}" -eq 0 ]] && _do_npu=0
+if [[ "${_do_cpu}" -eq 0 && "${_do_sim}" -eq 0 && "${_do_npu}" -eq 0 ]]; then
+    echo "[stable_kem_liboqs_rt] ERROR: CPU/SIM/NPU 均跳过，无事可做" >&2
     exit 1
 fi
 
@@ -69,7 +76,7 @@ echo "[stable_kem_liboqs_rt] fixture_root=${FIXTURE_ROOT}"
 echo "[stable_kem_liboqs_rt] KEYGEN=${KEYGEN_DIR}"
 echo "[stable_kem_liboqs_rt] ENCAPS=${ENCAPS_DIR}"
 echo "[stable_kem_liboqs_rt] DECAPS=${DECAPS_DIR}"
-echo "[stable_kem_liboqs_rt] CPU_TRIALS=${CPU_TRIALS} SIM_TRIALS=${SIM_TRIALS}"
+echo "[stable_kem_liboqs_rt] CPU_TRIALS=${CPU_TRIALS} SIM_TRIALS=${SIM_TRIALS} NPU_TRIALS=${NPU_TRIALS}"
 
 _verify() {
     python3 "${VERIFY_PY}" --stage "$1" --fixture-dir "$2" --ascendc-out "$3"
@@ -181,34 +188,47 @@ _run_trials() {
     for ((i = 1; i <= n; i++)); do
         local tag="${mode}_t${i}"
         local fx="${FIXTURE_ROOT}/${tag}"
-        # 仅全局首个 trial 允许定点 HEX；其后一律纯 random
+        # 仅该 mode 的首个 trial 且前面 mode 已 skip 时允许定点 HEX；其后一律纯 random
         local pinned=0
-        if [[ "${i}" -eq 1 && "${mode}" == "cpu" && ( -n "${KEM_SEED_HEX:-}" || -n "${M_HEX:-}" ) ]]; then
-            pinned=1
-        elif [[ "${i}" -eq 1 && "${mode}" == "sim" && "${SKIP_CPU:-0}" == "1" && ( -n "${KEM_SEED_HEX:-}" || -n "${M_HEX:-}" ) ]]; then
-            pinned=1
+        if [[ "${i}" -eq 1 && ( -n "${KEM_SEED_HEX:-}" || -n "${M_HEX:-}" ) ]]; then
+            if [[ "${mode}" == "cpu" ]]; then
+                pinned=1
+            elif [[ "${mode}" == "sim" && "${_do_cpu}" -eq 0 ]]; then
+                pinned=1
+            elif [[ "${mode}" == "npu" && "${_do_cpu}" -eq 0 && "${_do_sim}" -eq 0 ]]; then
+                pinned=1
+            fi
         fi
         _make_fixture "${fx}" "${pinned}"
         if [[ "${mode}" == "sim" ]]; then
             SIM_DIRECT=1 _run_mode_once sim "${fx}" "${tag}"
+        elif [[ "${mode}" == "npu" ]]; then
+            # CANNLab / 单卡：调用方应已设 ASCEND_DEVICE_ID + CANNLAB=1
+            _run_mode_once npu "${fx}" "${tag}"
         else
             _run_mode_once cpu "${fx}" "${tag}"
         fi
     done
 }
 
-if [[ "${SKIP_CPU:-0}" != "1" ]]; then
+if [[ "${_do_cpu}" -eq 1 ]]; then
     _run_trials cpu "${CPU_TRIALS}"
 else
-    echo "[stable_kem_liboqs_rt] SKIP_CPU=1"
+    echo "[stable_kem_liboqs_rt] SKIP_CPU=1 (or CPU_TRIALS=0)"
 fi
 
-if [[ "${SKIP_SIM:-0}" != "1" ]]; then
+if [[ "${_do_sim}" -eq 1 ]]; then
     _clean_decaps_sim
     _run_trials sim "${SIM_TRIALS}"
 else
-    echo "[stable_kem_liboqs_rt] SKIP_SIM=1"
+    echo "[stable_kem_liboqs_rt] SKIP_SIM=1 (or SIM_TRIALS=0)"
+fi
+
+if [[ "${_do_npu}" -eq 1 ]]; then
+    _run_trials npu "${NPU_TRIALS}"
+else
+    echo "[stable_kem_liboqs_rt] SKIP_NPU=1 (or NPU_TRIALS=0)"
 fi
 
 echo "[SUCCESS] stable KEM ↔ liboqs（每 trial：liboqs 随机 → AscendC）root=${FIXTURE_ROOT}"
-echo "[stable_kem_liboqs_rt] DECAPS=${DECAPS_DIR} CPU_TRIALS=${CPU_TRIALS} SIM_TRIALS=${SIM_TRIALS}"
+echo "[stable_kem_liboqs_rt] DECAPS=${DECAPS_DIR} CPU_TRIALS=${CPU_TRIALS} SIM_TRIALS=${SIM_TRIALS} NPU_TRIALS=${NPU_TRIALS}"

@@ -28,17 +28,8 @@ mkdir -p "${LOCAL_ART}"
 echo "[run-stable-npu10] host=${SSH_HOST} rounds=${ROUNDS} only=${ONLY:-ALL}"
 echo "[run-stable-npu10] rsync workspace → ${REMOTE_ROOT} (exclude build/sim_log/.git objects bulk)"
 
-scp_opts=()
-cannlab_scp_opts scp_opts
-
-# rsync via ssh ProxyCommand
-RSYNC_RSH=(ssh
-  -o "ProxyCommand=nc -X 5 -x ${SOCKS} %h %p"
-  -o StrictHostKeyChecking=accept-new
-  -o ConnectTimeout="${CANNLAB_SSH_CONNECT_TIMEOUT:-8}"
-  -i "${SSH_KEY}"
-  -p "${SSH_PORT}"
-)
+# rsync via ssh ProxyCommand（必须整串传给 -e；数组展开会拆掉 ProxyCommand 引号 → nc 用法错误）
+export RSYNC_RSH="ssh -o ProxyCommand=\"nc -X 5 -x ${SOCKS} %h %p\" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=${CANNLAB_SSH_CONNECT_TIMEOUT:-20} -o ServerAliveInterval=15 -i ${SSH_KEY} -p ${SSH_PORT}"
 
 rsync -az --delete \
   --exclude '.git/' \
@@ -48,7 +39,7 @@ rsync -az --delete \
   --exclude '**/__pycache__/' \
   --exclude 'qa/artifacts/' \
   --exclude 'thirdparty/liboqs/' \
-  -e "${RSYNC_RSH[*]}" \
+  -e "$RSYNC_RSH" \
   "${REPO_ROOT}/" "developer@${SSH_HOST}:${REMOTE_ROOT}/"
 
 echo "[run-stable-npu10] launch remote nohup driver OUT=${REMOTE_OUT}"
@@ -102,7 +93,7 @@ while true; do
 done
 
 echo "[run-stable-npu10] rsync results ← ${REMOTE_OUT_ACTUAL}"
-rsync -az -e "${RSYNC_RSH[*]}" \
+rsync -az -e "$RSYNC_RSH" \
   "developer@${SSH_HOST}:${REMOTE_OUT_ACTUAL}/" "${LOCAL_ART}/"
 
 # also copy into /opt/cursor/artifacts for walkthrough
