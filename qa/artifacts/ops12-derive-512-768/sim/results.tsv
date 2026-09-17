@@ -5,12 +5,12 @@ param	route	op	cpu	sim	tick	note
 768	aiv	kem-keygen	PASS	PASS	845585	
 768	aiv	kem-encaps	PASS	PASS	1332116	
 768	aiv	kem-decaps	PASS	PASS	1737932	
-768	cube	pke-keygen	PASS	PASS	627919	fix-768-cube
-768	cube	pke-encrypt	FAIL	SKIP		fix-768-cube
-768	cube	pke-decrypt	PASS	PASS	493976	fix-768-cube
-768	cube	kem-keygen	PASS	PASS	769133	fix-768-cube
-768	cube	kem-encaps	FAIL	SKIP		fix-768-cube
-768	cube	kem-decaps	FAIL	SKIP		fix-768-cube
+768	cube	pke-keygen	PASS	PASS	627919	fix:brace+NTT_BENCH+fixture+odd-bench-split
+768	cube	pke-encrypt	FAIL	SKIP		fix:c1 all-zero after odd-bench; encrypt path blocker
+768	cube	pke-decrypt	PASS	PASS	493976	fix:kem-fixture+cross_backend
+768	cube	kem-keygen	PASS	PASS	769133	fix:NTT_BENCH+fixture+odd-bench-split
+768	cube	kem-encaps	FAIL	SKIP		fix:same encrypt c path; K_max=0 but c wrong
+768	cube	kem-decaps	FAIL	SKIP		fix:fixture+verify ok; K wrong via broken re-encrypt
 512	aiv	pke-keygen	PASS	PASS	411955	
 512	aiv	pke-encrypt	PASS	PASS	783627	
 512	aiv	pke-decrypt	PASS	PASS	283268	
