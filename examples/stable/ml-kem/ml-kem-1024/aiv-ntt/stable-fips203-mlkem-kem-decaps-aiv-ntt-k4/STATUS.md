@@ -7,9 +7,8 @@
 | **路线** | aiv-ntt · 自 incubating `exp-fips203-mlkem-kem-decaps-aiv-ntt-k4` 复制晋级（2026-09-17） |
 | **自包含** | 本目录完整副本；禁 incubating/graph-tests/ascendc-tests/thirdparty 编译依赖；仅 `library/shared` + CANN/`scripts/` 壳 |
 | **参数组** | ML-KEM-1024（k=4） |
-| **中文注释** | 自研 Python/C/AscendC：文件头 + 函数头 + 体内分段（与 incubating 同轮注释一并晋级；本轮按交付再核） |
 
-## 验证（本轮门禁：SIM）
+## 验证（2026-09-17 · SIM Part A）
 
 ```bash
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
@@ -17,8 +16,8 @@ SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 
 | 模式 | 结果 |
 |------|------|
-| SIM | *pending*（Part A 单算子 vs liboqs） |
-| KEM roundtrip | *pending*（Part B；仅 KEM 三件套） |
+| SIM | **PASS** vs liboqs max=0；Total tick **2511451** |
+| KEM roundtrip | 见路线级 Part B（仅 KEM 三件套） |
 | NPU | 本轮不做（待用户授权） |
 
-复制源：`examples/incubating/ml-kem/ml-kem-1024/aiv-ntt/exp-fips203-mlkem-kem-decaps-aiv-ntt-k4/`
+日志：[`qa/artifacts/stable-ops12-sim-20260917/`](../../../../../../qa/artifacts/stable-ops12-sim-20260917/) · `dp-aiv.log`

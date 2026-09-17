@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-17**（incubating Ops12 NPU×10 全绿；进入 stable 晋级；SIM 验收进行中） |
+| **刷新** | **2026-09-17**（incubating NPU×10；stable Ops12 晋级；SIM Part A **12/12 PASS**） |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` 新晋级 `stable-*`（若有）、`ascendc-tests/` 本层玩具 |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
@@ -67,6 +67,34 @@
 日志：[`artifacts/ops12-incubating-20260916/`](artifacts/ops12-incubating-20260916/) · NPU：[`artifacts/incubating-ops12-npu10-20260917/`](artifacts/incubating-ops12-npu10-20260917/)
 
 > **stable 晋级（进行中）**：`examples/stable/ml-kem/ml-kem-1024/{cube-ntt,aiv-ntt}/stable-*`；SIM tick 验收后回填本表或新增 A2c。
+
+
+### A2c. Ops12 全链 stable（SIM Part A 2026-09-17）
+
+> 路径根：[`examples/stable/ml-kem/ml-kem-1024/`](../examples/stable/ml-kem/ml-kem-1024/INDEX.md)。  
+> 门禁：`SIM_DIRECT=1` 单算子 vs liboqs；**12/12 PASS**。产物：[`artifacts/stable-ops12-sim-20260917/`](artifacts/stable-ops12-sim-20260917/)
+
+#### cube-ntt
+
+| 算子 | 目录 | SIM tick |
+|------|------|----------:|
+| Alg.13 PKE KeyGen | [`stable-…-pke-keygen-cube-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-pke-keygen-cube-ntt-k4/) | **1025785** |
+| Alg.14 Encrypt | [`…-pke-encrypt-cube-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-pke-encrypt-cube-ntt-k4/) | **1004762** |
+| Alg.15 Decrypt | [`…-pke-decrypt-cube-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-pke-decrypt-cube-ntt-k4/) | **624690** |
+| Alg.16 KEM KeyGen | [`…-kem-keygen-cube-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k4/) | **1207416** |
+| Alg.17 Encaps | [`…-kem-encaps-cube-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k4/) | **1070149** |
+| Alg.18 Decaps | [`…-kem-decaps-cube-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k4/) | **1746413** |
+
+#### aiv-ntt
+
+| 算子 | 目录 | SIM tick |
+|------|------|----------:|
+| Alg.13 PKE KeyGen | [`stable-…-pke-keygen-aiv-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-pke-keygen-aiv-ntt-k4/) | **1275936** |
+| Alg.14 Encrypt | [`…-pke-encrypt-aiv-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-pke-encrypt-aiv-ntt-k4/) | **1885255** |
+| Alg.15 Decrypt | [`…-pke-decrypt-aiv-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-pke-decrypt-aiv-ntt-k4/) | **456824** |
+| Alg.16 KEM KeyGen | [`…-kem-keygen-aiv-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-keygen-aiv-ntt-k4/) | **1358182** |
+| Alg.17 Encaps | [`…-kem-encaps-aiv-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k4/) | **1977641** |
+| Alg.18 Decaps | [`…-kem-decaps-aiv-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k4/) | **2511451** |
 
 ### A2b. 积木
 
