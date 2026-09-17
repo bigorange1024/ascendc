@@ -23,10 +23,10 @@
  * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
  *
  * 体内关键节点（请在阅读时对照）：
- *   1) ReadFile(input/*) 仅生产输入/LUT
+ *   1) ReadFile(input/…) 仅生产输入/LUT
  *   2) H2D / GmAlloc workspace（中间态由设备写）
  *   3) 单次内核 launch（CPU: ICPU_RUN_KF；SIM: aclrtlaunch_*）
- *   4) D2H + WriteFile(output/*) 仅生产输出
+ *   4) D2H + WriteFile(output/…) 仅生产输出
  */
 #include "data_utils.h"
 #include "shake_general_tiling_data.h"
