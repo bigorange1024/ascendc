@@ -1,0 +1,21 @@
+===== kg-cube begin 2026-09-17T15:35:29+08:00 =====
+[build] kg-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] kg-cube OK
+[run] kg-cube SKIP_BUILD=1 RUN_ROUNDS=9
+[prof] kg-cube lean READY E2E.txt op_statistic_20260917153657.csv op_statistic_20260917153700.csv op_summary_20260917153657.csv op_summary_20260917153700.csv taskdur.env task_time_20260917153657.csv task_time_20260917153700.csv 
+kg-cube PASS rounds=10/10 task_us=578.980 wall=81s 2026-09-17T15:37:00+08:00
+===== enc-cube begin 2026-09-17T15:37:00+08:00 =====
+[build] enc-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] enc-cube OK
+[run] enc-cube SKIP_BUILD=1 RUN_ROUNDS=9
+[prof] enc-cube lean READY E2E.txt op_statistic_20260917153833.csv op_statistic_20260917153836.csv op_summary_20260917153833.csv op_summary_20260917153836.csv taskdur.env task_time_20260917153833.csv task_time_20260917153836.csv 
+enc-cube PASS rounds=10/10 task_us=574.600 wall=85s 2026-09-17T15:38:36+08:00
+===== dec-cube begin 2026-09-17T15:38:36+08:00 =====
+[build] dec-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] dec-cube OK
+[run] dec-cube SKIP_BUILD=1 RUN_ROUNDS=9
+[prof] dec-cube lean READY E2E.txt op_statistic_20260917153927.csv op_statistic_20260917153930.csv op_summary_20260917153927.csv op_summary_20260917153930.csv taskdur.env task_time_20260917153927.csv task_time_20260917153930.csv 
+dec-cube PASS rounds=10/10 task_us=454.360 wall=44s 2026-09-17T15:39:30+08:00
+===== kk-cube begin 2026-09-17T15:39:30+08:00 =====
+[build] kk-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] kk-cube FAIL rc=1

@@ -1,0 +1,2 @@
+Device_id,OP Type,Core Type,Count,Total Time(us),Min Time(us),Avg Time(us),Max Time(us),Ratio(%)
+0,aiv_pke_keygen,AI_VECTOR_CORE,1,781.8,781.8,781.8,781.8,100

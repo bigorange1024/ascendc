@@ -1,0 +1,7 @@
+source=op_summary_20260917153700.csv
+E2E_COMPUTE_US=578.980  # Σ Task Duration 主指标
+E2E_SPAN_US=578.980
+n_kernels=1
+task_dur_us=578.980
+task_span_us=578.980
+k0=kg_fused_1 duration_us=578.980 wait_us=0.000

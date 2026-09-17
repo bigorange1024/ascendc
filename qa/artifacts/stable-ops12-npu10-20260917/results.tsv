@@ -1,0 +1,13 @@
+id	alg	route	status	hang	pass_rounds	rounds	host_wall_s	task_dur_us	task_span_us	n_kernels	log
+kg-cube	13	cube	PASS	0	10	10	81	578.980	578.980	1	/mnt/workspace/stable_ops12_npu10_20260917T073525Z/kg-cube.log
+enc-cube	14	cube	PASS	0	10	10	85	574.600	574.600	1	/mnt/workspace/stable_ops12_npu10_20260917T073525Z/enc-cube.log
+dec-cube	15	cube	PASS	0	10	10	44	454.360	454.360	1	/mnt/workspace/stable_ops12_npu10_20260917T073525Z/dec-cube.log
+kk-cube	16	cube	PASS	0	10	10	86	680.560	680.560	1	/mnt/workspace/stable_ops12_npu10_20260917T074208Z/kk-cube.log
+ep-cube	17	cube	PASS	0	10	10	91	603.460	603.460	1	/mnt/workspace/stable_ops12_npu10_20260917T074208Z/ep-cube.log
+dp-cube	18	cube	PASS	0	10	10	134	1097.700	1097.700	1	/mnt/workspace/stable_ops12_npu10_20260917T074208Z/dp-cube.log
+kg-aiv	13	aiv	PASS	0	10	10	50	781.800	781.800	1	/mnt/workspace/stable_ops12_npu10_20260917T074208Z/kg-aiv.log
+enc-aiv	14	aiv	PASS	0	10	10	54	1197.180	1197.180	1	/mnt/workspace/stable_ops12_npu10_20260917T074208Z/enc-aiv.log
+dec-aiv	15	aiv	PASS	0	10	10	49	321.000	321.000	1	/mnt/workspace/stable_ops12_npu10_20260917T074208Z/dec-aiv.log
+kk-aiv	16	aiv	PASS	0	10	10	52	838.840	838.840	1	/mnt/workspace/stable_ops12_npu10_20260917T074208Z/kk-aiv.log
+ep-aiv	17	aiv	PASS	0	10	10	55	1252.360	1252.360	1	/mnt/workspace/stable_ops12_npu10_20260917T074208Z/ep-aiv.log
+dp-aiv	18	aiv	PASS	0	10	10	63	1627.720	1627.720	1	/mnt/workspace/stable_ops12_npu10_20260917T074208Z/dp-aiv.log

@@ -1,0 +1,3 @@
+route	status	trials	wall_s	log
+cube	PASS	1	331	/mnt/workspace/stable_ops12_kem_rt_20260917T082030Z/cube.log
+aiv	PASS	1	117	/mnt/workspace/stable_ops12_kem_rt_20260917T082030Z/aiv.log

@@ -1,0 +1,4 @@
+id	alg	route	status	hang	pass_rounds	rounds	host_wall_s	task_dur_us	task_span_us	n_kernels	log
+kg-cube	13	cube	PASS	0	10	10	81	578.980	578.980	1	/mnt/workspace/stable_ops12_npu10_20260917T073525Z/kg-cube.log
+enc-cube	14	cube	PASS	0	10	10	85	574.600	574.600	1	/mnt/workspace/stable_ops12_npu10_20260917T073525Z/enc-cube.log
+dec-cube	15	cube	PASS	0	10	10	44	454.360	454.360	1	/mnt/workspace/stable_ops12_npu10_20260917T073525Z/dec-cube.log

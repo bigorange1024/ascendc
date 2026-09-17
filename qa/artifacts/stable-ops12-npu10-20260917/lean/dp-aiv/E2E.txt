@@ -1,0 +1,7 @@
+source=op_summary_20260917155415.csv
+E2E_COMPUTE_US=1627.720  # Σ Task Duration 主指标
+E2E_SPAN_US=1627.720
+n_kernels=1
+task_dur_us=1627.720
+task_span_us=1627.720
+k0=aiv_decaps duration_us=1627.720 wait_us=0.000

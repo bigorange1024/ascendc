@@ -1,0 +1,7 @@
+source=op_summary_20260917154754.csv
+E2E_COMPUTE_US=1097.700  # Σ Task Duration 主指标
+E2E_SPAN_US=1097.700
+n_kernels=1
+task_dur_us=1097.700
+task_span_us=1097.700
+k0=dp07_decaps_fused_1 duration_us=1097.700 wait_us=0.000

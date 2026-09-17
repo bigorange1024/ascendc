@@ -1,0 +1,5 @@
+[START] cube NPU_TRIALS=1 08:20:33Z
+[DONE] cube status=PASS wall=331s rc=0
+[START] aiv NPU_TRIALS=1 08:26:04Z
+[DONE] aiv status=PASS wall=117s rc=0
+DONE pass=2 fail=0 hang=0

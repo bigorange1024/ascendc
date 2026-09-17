@@ -1,0 +1,79 @@
+[runtime_env] host=linux cann=1 sim=1 npu=1 case_npu=1 soc=Ascend910B3
+[runtime_env] resolved RUN_MODE=npu
+[npu_device_map] keep ASCEND_DEVICE_ID=0 (explicit; map would be stable→0)
+[npu_device_map] keep ASCEND_DEVICE_ID=0 (explicit; map would be stable→0)
+SOC=Ascend910B3 RUN_MODE=npu CANN=/home/developer/Ascend/cann-9.0.0 ASCEND_DEVICE_ID=0
+[build] SKIP_BUILD=1 reuse ./ascendc_kernels_bbit
+[round] 1/9 SKIP_BUILD=1
+[liboqs_kem_ref] param=1024 alg=ML-KEM-1024 ek=1568 dk=3168 c=1568
+[liboqs_kem_ref] param=1024 alg=ML-KEM-1024 ek=1568 dk=3168 c=1568
+[liboqs_kem_ref] param=1024 alg=ML-KEM-1024 ek=1568 dk=3168 c=1568
+[liboqs_kem_ref] param=1024 alg=ML-KEM-1024 ek=1568 dk=3168 c=1568
+[liboqs_kem_fixture] param=1024 (ML-KEM-1024) mode=SEED_D=20260619 -> /mnt/workspace/ascendc/examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k4/input/liboqs_fixture
+[liboqs_kem_fixture] sizes ek=1568 dk=3168 c=1568
+[liboqs_kem_fixture] kem_seed=0700cc0db455a439… m=97b31a96ec9214bc…
+[liboqs_kem_fixture] keygen/encaps/decaps/reject vectors OK (self-check passed)
+[AE-P] SEED_D=20260619 DEVICE_FULL: ek|m+tables; golden c/K=liboqs
+[wall_sec] 2.453
+[kernel-run-timeout] wall_sec=2.453 budget=60s rc=0 bin=ascendc_kernels_bbit
+[AE-P] c vs liboqs max=0 mism_bytes=0
+[AE-P] K vs liboqs max=0 (DEVICE_FO)
+[PASS] AE-P c/K ≡ liboqs (strong: DEVICE_FO + Encrypt)
+[round] 1/9 PASS
+[round] 2/9 SKIP_BUILD=1
+[wall_sec] 2.653
+[kernel-run-timeout] wall_sec=2.653 budget=60s rc=0 bin=ascendc_kernels_bbit
+[AE-P] c vs liboqs max=0 mism_bytes=0
+[AE-P] K vs liboqs max=0 (DEVICE_FO)
+[PASS] AE-P c/K ≡ liboqs (strong: DEVICE_FO + Encrypt)
+[round] 2/9 PASS
+[round] 3/9 SKIP_BUILD=1
+[wall_sec] 3.252
+[kernel-run-timeout] wall_sec=3.252 budget=60s rc=0 bin=ascendc_kernels_bbit
+[AE-P] c vs liboqs max=0 mism_bytes=0
+[AE-P] K vs liboqs max=0 (DEVICE_FO)
+[PASS] AE-P c/K ≡ liboqs (strong: DEVICE_FO + Encrypt)
+[round] 3/9 PASS
+[round] 4/9 SKIP_BUILD=1
+[wall_sec] 2.256
+[kernel-run-timeout] wall_sec=2.256 budget=60s rc=0 bin=ascendc_kernels_bbit
+[AE-P] c vs liboqs max=0 mism_bytes=0
+[AE-P] K vs liboqs max=0 (DEVICE_FO)
+[PASS] AE-P c/K ≡ liboqs (strong: DEVICE_FO + Encrypt)
+[round] 4/9 PASS
+[round] 5/9 SKIP_BUILD=1
+[wall_sec] 3.259
+[kernel-run-timeout] wall_sec=3.259 budget=60s rc=0 bin=ascendc_kernels_bbit
+[AE-P] c vs liboqs max=0 mism_bytes=0
+[AE-P] K vs liboqs max=0 (DEVICE_FO)
+[PASS] AE-P c/K ≡ liboqs (strong: DEVICE_FO + Encrypt)
+[round] 5/9 PASS
+[round] 6/9 SKIP_BUILD=1
+[wall_sec] 2.254
+[kernel-run-timeout] wall_sec=2.254 budget=60s rc=0 bin=ascendc_kernels_bbit
+[AE-P] c vs liboqs max=0 mism_bytes=0
+[AE-P] K vs liboqs max=0 (DEVICE_FO)
+[PASS] AE-P c/K ≡ liboqs (strong: DEVICE_FO + Encrypt)
+[round] 6/9 PASS
+[round] 7/9 SKIP_BUILD=1
+[wall_sec] 3.256
+[kernel-run-timeout] wall_sec=3.256 budget=60s rc=0 bin=ascendc_kernels_bbit
+[AE-P] c vs liboqs max=0 mism_bytes=0
+[AE-P] K vs liboqs max=0 (DEVICE_FO)
+[PASS] AE-P c/K ≡ liboqs (strong: DEVICE_FO + Encrypt)
+[round] 7/9 PASS
+[round] 8/9 SKIP_BUILD=1
+[wall_sec] 2.456
+[kernel-run-timeout] wall_sec=2.456 budget=60s rc=0 bin=ascendc_kernels_bbit
+[AE-P] c vs liboqs max=0 mism_bytes=0
+[AE-P] K vs liboqs max=0 (DEVICE_FO)
+[PASS] AE-P c/K ≡ liboqs (strong: DEVICE_FO + Encrypt)
+[round] 8/9 PASS
+[round] 9/9 SKIP_BUILD=1
+[wall_sec] 3.258
+[kernel-run-timeout] wall_sec=3.258 budget=60s rc=0 bin=ascendc_kernels_bbit
+[AE-P] c vs liboqs max=0 mism_bytes=0
+[AE-P] K vs liboqs max=0 (DEVICE_FO)
+[PASS] AE-P c/K ≡ liboqs (strong: DEVICE_FO + Encrypt)
+[round] 9/9 PASS
+[SUCCESS] AE-P-encaps (npu) rounds=9/9

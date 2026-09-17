@@ -1,0 +1,108 @@
+[runtime_env] host=linux cann=1 sim=1 npu=1 case_npu=1 soc=Ascend910B3
+[runtime_env] resolved RUN_MODE=npu
+[npu_device_map] keep ASCEND_DEVICE_ID=0 (explicit; map would be stable→0)
+[npu_device_map] keep ASCEND_DEVICE_ID=0 (explicit; map would be stable→0)
+SOC=Ascend910B3 RUN_MODE=npu CANN=/home/developer/Ascend/cann-9.0.0 ASCEND_DEVICE_ID=0
+[build] SKIP_BUILD=1 reuse ./ascendc_kernels_bbit
+[round] 1/9 SKIP_BUILD=1
+[liboqs_kem_ref] param=1024 alg=ML-KEM-1024 ek=1568 dk=3168 c=1568
+[gen_data] Alg.16 dz[64] (SEED_D=20260619) oracle=liboqs_kem_ref ek=1568 dk_kem=3168 NTT_BENCH=4 (z from input; no device derand)
+[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)
+[KK07] SIM fused done (device Alg.16; no Host mid-sync)
+[KK07] host_launch_count=1 (expect 1)
+[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)
+[wall_sec] 2.260
+[kernel-run-timeout] wall_sec=2.260 budget=600s rc=0 bin=ascendc_kernels_bbit
+[OK] ek_kem max_abs=0 n=1568
+[OK] dk_kem max_abs=0 n=3168
+[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle=liboqs_kem_ref:/mnt/workspace/ascendc/scripts/liboqs_kem_ref host_launch=1 alg=16
+[round] 1/9 PASS
+[round] 2/9 SKIP_BUILD=1
+[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)
+[KK07] SIM fused done (device Alg.16; no Host mid-sync)
+[KK07] host_launch_count=1 (expect 1)
+[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)
+[wall_sec] 3.259
+[kernel-run-timeout] wall_sec=3.259 budget=600s rc=0 bin=ascendc_kernels_bbit
+[OK] ek_kem max_abs=0 n=1568
+[OK] dk_kem max_abs=0 n=3168
+[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle=liboqs_kem_ref:/mnt/workspace/ascendc/scripts/liboqs_kem_ref host_launch=1 alg=16
+[round] 2/9 PASS
+[round] 3/9 SKIP_BUILD=1
+[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)
+[KK07] SIM fused done (device Alg.16; no Host mid-sync)
+[KK07] host_launch_count=1 (expect 1)
+[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)
+[wall_sec] 2.253
+[kernel-run-timeout] wall_sec=2.253 budget=600s rc=0 bin=ascendc_kernels_bbit
+[OK] ek_kem max_abs=0 n=1568
+[OK] dk_kem max_abs=0 n=3168
+[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle=liboqs_kem_ref:/mnt/workspace/ascendc/scripts/liboqs_kem_ref host_launch=1 alg=16
+[round] 3/9 PASS
+[round] 4/9 SKIP_BUILD=1
+[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)
+[KK07] SIM fused done (device Alg.16; no Host mid-sync)
+[KK07] host_launch_count=1 (expect 1)
+[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)
+[wall_sec] 3.257
+[kernel-run-timeout] wall_sec=3.257 budget=600s rc=0 bin=ascendc_kernels_bbit
+[OK] ek_kem max_abs=0 n=1568
+[OK] dk_kem max_abs=0 n=3168
+[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle=liboqs_kem_ref:/mnt/workspace/ascendc/scripts/liboqs_kem_ref host_launch=1 alg=16
+[round] 4/9 PASS
+[round] 5/9 SKIP_BUILD=1
+[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)
+[KK07] SIM fused done (device Alg.16; no Host mid-sync)
+[KK07] host_launch_count=1 (expect 1)
+[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)
+[wall_sec] 2.257
+[kernel-run-timeout] wall_sec=2.257 budget=600s rc=0 bin=ascendc_kernels_bbit
+[OK] ek_kem max_abs=0 n=1568
+[OK] dk_kem max_abs=0 n=3168
+[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle=liboqs_kem_ref:/mnt/workspace/ascendc/scripts/liboqs_kem_ref host_launch=1 alg=16
+[round] 5/9 PASS
+[round] 6/9 SKIP_BUILD=1
+[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)
+[KK07] SIM fused done (device Alg.16; no Host mid-sync)
+[KK07] host_launch_count=1 (expect 1)
+[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)
+[wall_sec] 3.235
+[kernel-run-timeout] wall_sec=3.235 budget=600s rc=0 bin=ascendc_kernels_bbit
+[OK] ek_kem max_abs=0 n=1568
+[OK] dk_kem max_abs=0 n=3168
+[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle=liboqs_kem_ref:/mnt/workspace/ascendc/scripts/liboqs_kem_ref host_launch=1 alg=16
+[round] 6/9 PASS
+[round] 7/9 SKIP_BUILD=1
+[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)
+[KK07] SIM fused done (device Alg.16; no Host mid-sync)
+[KK07] host_launch_count=1 (expect 1)
+[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)
+[wall_sec] 2.251
+[kernel-run-timeout] wall_sec=2.251 budget=600s rc=0 bin=ascendc_kernels_bbit
+[OK] ek_kem max_abs=0 n=1568
+[OK] dk_kem max_abs=0 n=3168
+[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle=liboqs_kem_ref:/mnt/workspace/ascendc/scripts/liboqs_kem_ref host_launch=1 alg=16
+[round] 7/9 PASS
+[round] 8/9 SKIP_BUILD=1
+[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)
+[KK07] SIM fused done (device Alg.16; no Host mid-sync)
+[KK07] host_launch_count=1 (expect 1)
+[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)
+[wall_sec] 3.258
+[kernel-run-timeout] wall_sec=3.258 budget=600s rc=0 bin=ascendc_kernels_bbit
+[OK] ek_kem max_abs=0 n=1568
+[OK] dk_kem max_abs=0 n=3168
+[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle=liboqs_kem_ref:/mnt/workspace/ascendc/scripts/liboqs_kem_ref host_launch=1 alg=16
+[round] 8/9 PASS
+[round] 9/9 SKIP_BUILD=1
+[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)
+[KK07] SIM fused done (device Alg.16; no Host mid-sync)
+[KK07] host_launch_count=1 (expect 1)
+[KK07] segments finished OK (Alg.16 KeyGen_internal 1-launch)
+[wall_sec] 2.456
+[kernel-run-timeout] wall_sec=2.456 budget=600s rc=0 bin=ascendc_kernels_bbit
+[OK] ek_kem max_abs=0 n=1568
+[OK] dk_kem max_abs=0 n=3168
+[SUCCESS] KK07 ek_kem/dk_kem ≡ liboqs max=0 oracle=liboqs_kem_ref:/mnt/workspace/ascendc/scripts/liboqs_kem_ref host_launch=1 alg=16
+[round] 9/9 PASS
+[SUCCESS] KK07-kem-keygen-1launch (npu) rounds=9/9 exit=0 + ek/dk_kem≡liboqs max=0 + host_launch=1
