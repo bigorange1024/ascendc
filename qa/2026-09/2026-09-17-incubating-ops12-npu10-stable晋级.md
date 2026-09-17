@@ -52,3 +52,15 @@ baseline-registry：六份 `docs/specs/fips203-mlkem1024-*-baseline-registry.md`
 | 推送 | 未做（待用户说推送） |
 
 产物：[`../artifacts/stable-ops12-sim-20260917/`](../artifacts/stable-ops12-sim-20260917/) · `/opt/cursor/artifacts/stable-ops12-sim-20260917/`
+
+## 4. stable Ops12 NPU×10 + KEM roundtrip（同日续）
+
+| 门禁 | 结果 |
+|------|------|
+| 正确性×10 + lean msprof | **12/12 PASS** hang=0；Σ Task Duration 见 [`../artifacts/stable-ops12-npu10-20260917/`](../artifacts/stable-ops12-npu10-20260917/) |
+| KEM roundtrip NPU | **cube PASS · aiv PASS**（kg→ep→dp accept/reject）；[`../artifacts/stable-ops12-kem-rt-20260917T082030Z/`](../artifacts/stable-ops12-kem-rt-20260917T082030Z/) |
+| 吞吐 throughput | **未测**（仅有 Σus→反推 ops/s）；记入 [`../TODO.md`](../TODO.md) **T-npu-throughput**，之后择机补测 |
+
+## 5. 打开项备忘（同日）
+
+- **T-npu-throughput**（P1）：吞吐是性能测试重要指标；勿用 host_wall；正式测需持续加压 / 多流或驱动内登记 `thr_ops_s`。

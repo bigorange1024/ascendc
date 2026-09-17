@@ -7,8 +7,8 @@
 
 ## ★ 定位
 
-**stable Ops12 晋级：有条件完成至 SIM**。  
-`examples/stable/ml-kem/ml-kem-1024/{cube-ntt,aiv-ntt}/stable-*` ×12；NPU 待授权；**不推送**除非用户说推送。
+**stable Ops12：SIM + NPU 正确性/RT 已绿**；性能主口径仍是 Σ Task Duration。  
+吞吐实测见 TODO **T-npu-throughput**。**不推送**除非用户说推送。
 
 ---
 
@@ -18,19 +18,17 @@
 |----|------|
 | incubating NPU×10 | 12/12 PASS hang=0 → `qa/active_metrics_summary.md` **B2** |
 | customspec + 复制晋级 | 12× `stable-*`；仅 `library/shared` + CANN/`scripts/` |
-| **SIM Part A** | **12/12 PASS** vs liboqs；ticks 见 metrics **A2c** |
-| **SIM Part B** | **cube PASS · aiv PASS**（KeyGen→Encaps→Decaps accept/reject） |
-| roundtrip 接线 | `KEM_KG_EXT_SEED`/`EK_KEM_SRC`/`M_FILE`/`C_SRC` + wipe 保种 |
-
-本地提交（未 push）：`2726f37` docs · `ccf7363` feat stable · `973957c` roundtrip hooks。
+| **SIM Part A/B** | 12/12 + KEM RT cube/aiv PASS |
+| **stable NPU×10** | 12/12 PASS；Σus → `qa/artifacts/stable-ops12-npu10-20260917/` |
+| **stable KEM RT NPU** | cube/aiv PASS → `qa/artifacts/stable-ops12-kem-rt-20260917T082030Z/` |
 
 ---
 
-## ★ 下一刀（需用户授权）
+## ★ 下一刀
 
-1. stable NPU×N / lean msprof  
-2. `git push` / 合入  
-3. 可选：改 `stable_kem_liboqs_roundtrip.sh` 默认 DIR 指向新 cube-ntt stable
+1. **T-npu-throughput**：择机测吞吐（勿用 host_wall；可加压 / 多流 / `thr_ops_s=1e6/Σus` 入库）  
+2. `git push` / 合入（需授权）  
+3. 可选：更多 NPU trials / RT msprof
 
 ---
 
