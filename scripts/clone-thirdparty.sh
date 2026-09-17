@@ -52,6 +52,17 @@ should_process() {
   return 1
 }
 
+# GitHub HTTPS / gh 常见鉴权失败文案（用于 ntt_onnx PAT→gh fallback）
+_ntt_onnx_is_auth_err() {
+  grep -qiE 'Invalid username or token|Authentication failed|Bad credentials|401 Unauthorized|403 Forbidden|Permission .*denied|remote:.*(denied|Unauthorized)|HTTP/1\.[01] 40[13]' <<<"$1"
+}
+
+_ntt_onnx_hint_pat() {
+  echo "  HINT: ASCENDC_GH_PAT 可能过期/吊销/无 Contents:Read。" >&2
+  echo "  Cloud：Dashboard → Secrets 换新 fine-grained PAT（bigorange1024/ntt_onnx → Contents: Read），并**新开** Agent run（Secret 不热注入）。" >&2
+  echo "  文档：docs/engineering/thirdparty-本地依赖.md § ntt_onnx" >&2
+}
+
 clone_one() {
   local name="$1" url="$2" ref="$3" depth="$4" notes="$5"
   local dest="${TP}/${name}"
@@ -90,25 +101,56 @@ clone_one() {
 
   echo "  git ${args[*]}"
   # ntt_onnx 为私有仓：优先用 PAT（勿单独依赖 GH_TOKEN——Cursor Cloud 可能注入仅对本仓有效的 ghs_）
+  # PAT 存在但失效时不得硬退出：失败 → fallback gh；两侧都失败再退出并提示换 PAT。
   if [[ "${name}" == "ntt_onnx" ]]; then
     local pat="${ASCENDC_GH_PAT:-${NTT_ONNX_GITHUB_TOKEN:-}}"
+    local cloned=0
+    local pat_auth_fail=0
+
     if [[ -n "${pat}" ]]; then
       echo "  auth: ASCENDC_GH_PAT / NTT_ONNX_GITHUB_TOKEN（HTTPS x-access-token）"
+      local clone_log
+      clone_log="$(mktemp)"
       if git clone --depth "${depth:-1}" \
-          "https://x-access-token:${pat}@github.com/bigorange1024/ntt_onnx.git" "${dest}"; then
+          "https://x-access-token:${pat}@github.com/bigorange1024/ntt_onnx.git" "${dest}" \
+          >"${clone_log}" 2>&1; then
         # 去掉 URL 里的 token，避免落入 .git/config
         git -C "${dest}" remote set-url origin "https://github.com/bigorange1024/ntt_onnx.git"
+        cloned=1
       else
-        echo "  ERROR: authenticated HTTPS clone of private ntt_onnx failed" >&2
-        return 1
+        cat "${clone_log}" >&2
+        if _ntt_onnx_is_auth_err "$(cat "${clone_log}")"; then
+          pat_auth_fail=1
+          echo "  WARN: PAT 鉴权失败（过期/吊销/权限不足）；fallback → gh repo clone" >&2
+        else
+          echo "  WARN: PAT HTTPS clone 失败；fallback → gh repo clone" >&2
+        fi
+        rm -rf "${dest}"
       fi
-    elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+      rm -f "${clone_log}"
+    fi
+
+    if [[ "${cloned}" -eq 0 ]] && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
       echo "  auth: gh repo clone（当前 gh 登录须能读 bigorange1024/ntt_onnx）"
-      if ! gh repo clone bigorange1024/ntt_onnx "${dest}"; then
-        echo "  ERROR: gh clone failed。Cloud：在 Secrets 配置 ASCENDC_GH_PAT（fine-grained，Contents:Read on ntt_onnx）" >&2
+      if gh repo clone bigorange1024/ntt_onnx "${dest}"; then
+        cloned=1
+      else
+        echo "  ERROR: gh clone failed（登录账号可能无 ntt_onnx 读权限）。" >&2
+        if [[ "${pat_auth_fail}" -eq 1 ]] || [[ -n "${pat}" ]]; then
+          _ntt_onnx_hint_pat
+        else
+          echo "  Cloud：在 Secrets 配置 ASCENDC_GH_PAT（fine-grained，Contents:Read on ntt_onnx）" >&2
+        fi
         return 1
       fi
-    else
+    fi
+
+    if [[ "${cloned}" -eq 0 ]]; then
+      if [[ -n "${pat}" ]]; then
+        echo "  ERROR: ntt_onnx 私有仓克隆失败：PAT 不可用，且无可用的 gh 登录 fallback。" >&2
+        _ntt_onnx_hint_pat
+        return 1
+      fi
       if ! git "${args[@]}"; then
         echo "  ERROR: ntt_onnx 为**私有仓**，匿名 HTTPS 不可用。" >&2
         echo "  Cloud Agent：Dashboard → Cloud Agents → Secrets 增加 ASCENDC_GH_PAT=（fine-grained PAT，" >&2

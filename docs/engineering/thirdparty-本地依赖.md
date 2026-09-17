@@ -132,8 +132,10 @@ git clone --depth 1 https://gitcode.com/cann/cannbot-skills.git thirdparty/cannb
 **不要**为了 Cloud / 实机把仓改成 public。匿名 HTTPS 会失败；按环境选认证即可。`clone-thirdparty.sh` 对 `ntt_onnx` 的优先级：
 
 1. 环境变量 **`ASCENDC_GH_PAT`** 或 **`NTT_ONNX_GITHUB_TOKEN`**（HTTPS `x-access-token`）  
-2. 已登录且能读该仓的 **`gh`**  
-3. 匿名（必败，并打印指引）
+2. 若 PAT **缺失或鉴权失败**（过期/吊销/`Invalid username or token`）→ fallback 已登录且能读该仓的 **`gh repo clone`**  
+3. 两侧都失败 → 退出并打印换 PAT / 权限指引（匿名 HTTPS 仅作最后一次尝试，必败）
+
+> 注意：Secret 存在但失效时，旧逻辑会因「有 PAT 就硬走 PAT」直接 `INSTALL_FAILED`；现已改为认证失败后尝试 `gh`。**根治仍须换有效 PAT**（并新开 Cloud Agent run，Secret 不热注入）。
 
 #### A. 先做：GitHub fine-grained PAT（Cloud 与实机通用）
 
