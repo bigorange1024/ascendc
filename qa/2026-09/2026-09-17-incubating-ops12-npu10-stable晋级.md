@@ -28,9 +28,15 @@ Ops12 · incubating · NPU×10 · Task Duration · stable 晋级 · cube-ntt · 
 
 | 约束 | 约定 |
 |------|------|
-| 规格先 | 各 `stable-*-实现方案-customspec.tex`（由 incubating customspec 改写路径/交付语义） |
+| 规格先 | 各 `stable-*-实现方案-customspec.tex`（由 incubating customspec 改写路径/交付语义）；12/12 PDF 已编 |
 | 自包含 | 仅 `library/shared` + CANN/`scripts/`；禁 incubating/graph-tests/thirdparty 编译依赖 |
-| 注释 | 自研中文注释与实现同轮（文件头/函数头/体内） |
+| 注释 | 自研中文注释与实现同轮；晋级时补「stable 交付副本」文件头 |
 | 本轮验收 | **仅 SIM**：Part A 单算子 vs liboqs；Part B KEM kg+ep+dp roundtrip；**暂不上 NPU**；**不推送**除非用户说推送 |
 
-baseline-registry：六份 `docs/specs/fips203-mlkem1024-*-baseline-registry.md` 已存在；晋级时刷新适用路径指向新 `stable-*`。
+baseline-registry：六份 `docs/specs/fips203-mlkem1024-*-baseline-registry.md` 已注「现行交付」双路线路径。
+
+### 目录落地
+
+- `examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-*-cube-ntt-k4/` ×6
+- `examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-*-aiv-ntt-k4/` ×6
+- INDEX：`examples/stable/INDEX.md` · `ml-kem-1024/INDEX.md` · 各路线 INDEX

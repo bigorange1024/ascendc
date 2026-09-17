@@ -4,6 +4,8 @@
 **适用**：交付以 **`examples/history/history-stable-fips203-mlkem-pke-keygen-k4`** 为准（2026-06-29 自 incubating 复制晋级）；预研副本 `examples/history/history-exp-fips203-mlkem-pke-keygen-k4` 保留。  
 **补登记**：2026-07-20（历史晋级时缺表；按现网 `scripts/gen_data.py` / `keygen_golden.py` 回溯）。  
 **规则**：生成 `input/` / `golden_*` 的计算内核**仅**可调用下表已验证来源；缺项须停下补登记。
+**现行交付（2026-09-17 Ops12 双路线）**：`examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-pke-keygen-cube-ntt-k4` · `examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-pke-keygen-aiv-ntt-k4`；预研源 `examples/incubating/ml-kem/ml-kem-1024/cube-ntt/exp-fips203-mlkem-pke-keygen-cube-ntt-k4` · `examples/incubating/ml-kem/ml-kem-1024/aiv-ntt/exp-fips203-mlkem-pke-keygen-aiv-ntt-k4`。
+**历史路径**（已 history/frozen，勿再晋级抄码）：见下文旧「适用」句。
 
 ---
 

@@ -5,6 +5,8 @@
 **行为基线（只读）**：`ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4`（勿当 golden 计算源 / 编译依赖）。  
 **CT 专题副本（脚注）**：`research/formal-lang-dag` 上另有 **`-ct`** 三树（`pass-fix-…-device-ct-k4` / `exp-…-decaps-ct-k4` / `stable-…-decaps-ct-k4`），用于第7章 CT / 五指标实验；**非** `scripts/` 默认；golden 计算块登记与本文相同，勿混引用路径。  
 **规则**：生成 `input/` / `golden/` 的计算内核**仅**可调用下表已验证来源；缺项须停下补登记。
+**现行交付（2026-09-17 Ops12 双路线）**：`examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k4` · `examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k4`；预研源 `examples/incubating/ml-kem/ml-kem-1024/cube-ntt/exp-fips203-mlkem-kem-decaps-cube-ntt-k4` · `examples/incubating/ml-kem/ml-kem-1024/aiv-ntt/exp-fips203-mlkem-kem-decaps-aiv-ntt-k4`。
+**历史路径**（已 history/frozen，勿再晋级抄码）：见下文旧「适用」句。
 
 ---
 

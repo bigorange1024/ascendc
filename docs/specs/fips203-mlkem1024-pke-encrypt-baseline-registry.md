@@ -3,6 +3,8 @@
 **主题**：Alg.14 K-PKE.Encrypt（k=4）交付侧 golden / KAT 计算块登记  
 **适用**：`examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-pke-encrypt-k4`、晋级后 `examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-pke-encrypt-k4`  
 **规则**：生成 `input/` / `golden/` 的计算内核**仅**可调用下表已验证来源；缺项须停下补登记（见 Rule「Golden、基准与 baseline-registry」）。
+**现行交付（2026-09-17 Ops12 双路线）**：`examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-pke-encrypt-cube-ntt-k4` · `examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-pke-encrypt-aiv-ntt-k4`；预研源 `examples/incubating/ml-kem/ml-kem-1024/cube-ntt/exp-fips203-mlkem-pke-encrypt-cube-ntt-k4` · `examples/incubating/ml-kem/ml-kem-1024/aiv-ntt/exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4`。
+**历史路径**（已 history/frozen，勿再晋级抄码）：见下文旧「适用」句。
 
 ---
 

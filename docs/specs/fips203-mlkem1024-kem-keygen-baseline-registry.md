@@ -3,6 +3,8 @@
 **主题**：Alg.19 `ML-KEM.KeyGen()`（经 Alg.16 → Alg.13；k=4）交付侧 golden / KAT 计算块登记  
 **适用**：交付以 **`examples/history/history-stable-fips203-mlkem-kem-keygen-k4`** 为准（2026-07-14 `#交付#` 自 incubating 复制晋级）；预研副本 `examples/history/history-exp-fips203-mlkem-kem-keygen-k4` 保留。  
 **规则**：生成 `input/` / `golden_*` 的计算内核**仅**可调用下表已验证来源；缺项须停下补登记。
+**现行交付（2026-09-17 Ops12 双路线）**：`examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k4` · `examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-keygen-aiv-ntt-k4`；预研源 `examples/incubating/ml-kem/ml-kem-1024/cube-ntt/exp-fips203-mlkem-kem-keygen-cube-ntt-k4` · `examples/incubating/ml-kem/ml-kem-1024/aiv-ntt/exp-fips203-mlkem-kem-keygen-aiv-ntt-k4`。
+**历史路径**（已 history/frozen，勿再晋级抄码）：见下文旧「适用」句。
 
 ---
 
