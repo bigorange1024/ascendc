@@ -36,8 +36,9 @@
 | — | **T-lead-brief** | 领导短讲 CASE-002 v4 + 教材草案 | **关闭**（2026-08-18：已讲、效果不错；效率/token 满意） |
 | — | **T-WebViz** | **方法论网页可视化**：参考领导用 DAG 网页展示研究/解决问题过程的思路，探索用网页更直观展示本方法论（依赖 DAG、门禁流、闭包演化等）；待拍板技术路线（静态 HTML / D3.js / 其它） | **低优先级，实现完成后再规划**（2026-07-27） |
 | **P0** | **T6f** | Alg.19 KeyGen **CPU flaky**（历史一次 FAIL/复跑 PASS；`ek_kem[768]`=`t_hat` 后半） | **隔离后 8 次未再现**；疑共享 build 混链；不加脚本重试；再现则 FORCE_REBUILD 再定位 |
-| **P0** | **T512** | ML-KEM-512：**W4+glue 完成**；禁 stable-512 | **现：文档+代码审阅完善**（见 HANDOFF）；`#交付#` 才 stable |
-| **P0** | **T768-post** | ML-KEM-768 可选后续：device KAT 加压、D14↔D15 PKE RT、stable-768（须 `#交付#`） | **KEM liboqs 交叉 RT 已绿**（2026-07-27：`USE_LIBOQS=1` CPU×1+SIM×1）；其余仍可选；禁 stable-768 |
+| **P0** | **T512** | ML-KEM-512：**一口气**按 1024 Ops12 模板派生（勿解冻旧树当默认）；SIM Part A/B → NPU → `#交付#` stable-512 | **打开**（方案见 HANDOFF 2026-09-17）；原 incubating 在 frozen |
+| **P0** | **T768** | ML-KEM-768：与 T512 **同构并行**（规格→派生→SIM→NPU→stable-768）；旧 **T768-post** 并入本项 | **打开**（方案见 HANDOFF）；原 incubating 在 frozen |
+| **P1** | **T768-post** | （历史）device KAT / PKE RT / stable-768 | **并入 T768**；保留行避免断链 |
 | **P1** | **T23** | **实验**：多 **AI Core** 并行跑 **stable 算子**（先 **2 Core**；每 Core 一份独立实例，乃至一轮 **round-trip**） | **待开工**；理论：**N 颗 AI Core ≈ N 路并行 stable**（与单算子内双 AIV 分片不同） |
 | **P1** | **T21** | **调研**：能否用 [`thirdparty/SHA3hp`](../thirdparty/SHA3hp/) 把设备侧 **SHA3-256/512**（现 `library/shared/keccak_f1600_kernel` 标量）改成 AscendC 实现；范围含 KEM 尾 `H(ek)`/`z` 与 KeyGen prep `G(d‖k)` | **初步结论（2026-07-13）**：SHA3hp≠现成 SHA3-256/512；与既有 SHAKE **同系**；permute 已在用；详见当日纪要 §6；**待用户拍板** |
 | **P0** | **T-decrypt-hang** | PKE Decrypt fused 实机卡死：单独图谱 `docs/history/rg/rg-kem-decrypt-hang.yaml`；toy 沉 SoftSync/GATE；**未沉机制不上机** | **打开**（2026-09-03 W0 + TASK-009） |

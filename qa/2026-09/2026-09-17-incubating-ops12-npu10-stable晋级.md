@@ -61,6 +61,8 @@ baseline-registry：六份 `docs/specs/fips203-mlkem1024-*-baseline-registry.md`
 | KEM roundtrip NPU | **cube PASS · aiv PASS**（kg→ep→dp accept/reject）；[`../artifacts/stable-ops12-kem-rt-20260917T082030Z/`](../artifacts/stable-ops12-kem-rt-20260917T082030Z/) |
 | 吞吐 throughput | **未测**（仅有 Σus→反推 ops/s）；记入 [`../TODO.md`](../TODO.md) **T-npu-throughput**，之后择机补测 |
 
-## 5. 打开项备忘（同日）
+## 6. 下一主线：ML-KEM-512 + 768（一口气）
 
-- **T-npu-throughput**（P1）：吞吐是性能测试重要指标；勿用 host_wall；正式测需持续加压 / 多流或驱动内登记 `thr_ops_s`。
+用户要求规划一口气完成。**不要**解冻 `frozen-exp-mlkem-{512,768}-incubating` 当上机默认。  
+以 **1024 Ops12 已绿路径**为模板按 k=2/k=3 派生；验收漏斗与 1024 同构（SIM Part A/B → NPU×N+RT → `#交付#`）。  
+细则见 [`AGENT_HANDOFF.md`](../../AGENT_HANDOFF.md)；TODO：**T512** / **T768**。
