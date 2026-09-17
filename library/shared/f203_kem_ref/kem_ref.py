@@ -46,16 +46,30 @@ import subprocess
 from pathlib import Path
 from typing import Callable, Optional
 
-EK_BYTES = 1568
-DK_PKE_BYTES = 1536
-DK_KEM_BYTES = 3168
-CT_BYTES = 1568
-M_BYTES = 32
+# 默认 1024（兼容 stable）；incubating 经 MLKEM_PARAM=512|768 覆盖长度。
+import sys
 
-# 调用方注入的 PKE golden 件签名：
-#   PkeKeygenFn: d(32B) → (ek_pke 1568B, dk_pke 1536B)
-#   PkeEncryptFn: (ek 1568B, m 32B, coins 32B) → c 1568B
-#   PkeDecryptFn: (dk_pke 1536B, c 1568B) → m' 32B
+_SCRIPTS = str(Path(__file__).resolve().parents[3] / "scripts")
+# kem_ref lives at library/shared/f203_kem_ref/ → parents[3] is repo? 
+# Path: REPO/library/shared/f203_kem_ref/kem_ref.py → parents[0]=f203_kem_ref, [1]=shared, [2]=library, [3]=REPO
+if _SCRIPTS not in sys.path:
+    sys.path.insert(0, _SCRIPTS)
+from mlkem_param import resolve_param  # noqa: E402
+
+_P = resolve_param(os.environ.get("MLKEM_PARAM", "1024"))
+EK_BYTES = int(_P["ek"])
+DK_KEM_BYTES = int(_P["dk"])
+CT_BYTES = int(_P["ct"])
+# dk_pke = ByteEncode12(ŝ) = k * 384
+DK_PKE_BYTES = int(_P["k"]) * 384
+M_BYTES = 32
+_PARAM_TAG = str(_P["tag"])
+_K = int(_P["k"])
+
+# 调用方注入的 PKE golden 件签名（长度随 MLKEM_PARAM）：
+#   PkeKeygenFn: d(32B) → (ek_pke, dk_pke)
+#   PkeEncryptFn: (ek, m 32B, coins 32B) → c
+#   PkeDecryptFn: (dk_pke, c) → m' 32B
 PkeKeygenFn = Callable[[bytes], "tuple[bytes, bytes]"]
 PkeEncryptFn = Callable[[bytes, bytes, bytes], bytes]
 PkeDecryptFn = Callable[[bytes, bytes], bytes]
@@ -132,7 +146,12 @@ def derand_d(seed_d: int) -> bytes:
 
 def derand_z(seed_d: int) -> bytes:
     """z：与设备 kem/f203_kem_kg_derand_ub.hpp 的 DerandZFromSeedD 同式（域分离串锁定）。"""
-    return hashlib.sha3_256(f"exp-mlkem-f203-kem-k4:SEED_Z={seed_d}".encode()).digest()
+    # 1024 历史串锁定 k4；512/768 用 k{k}（与 liboqs_kem_fixture 对齐）
+    if _K == 4:
+        msg = f"exp-mlkem-f203-kem-k4:SEED_Z={seed_d}".encode()
+    else:
+        msg = f"exp-mlkem-f203-kem-k{_K}:SEED_Z={seed_d}".encode()
+    return hashlib.sha3_256(msg).digest()
 
 
 def stable_pke_keygen(seed_d: int) -> PkeKeygenFn:
@@ -217,7 +236,9 @@ def kem_keygen(
 
     ref = liboqs_ref()
     if ref is not None:
-        subprocess.check_call([str(ref), "keygen", str(ek_out), str(dk_out), kem_seed.hex()])
+        subprocess.check_call(
+            [str(ref), "--param", _PARAM_TAG, "keygen", str(ek_out), str(dk_out), kem_seed.hex()]
+        )
         if os.environ.get("KEM_GOLDEN_CROSS") == "1" and pke_keygen is not None:
             ek_py, dk_py = _keygen_python(kem_seed, pke_keygen)
             _cross_check("keygen", {"ek": (ek_out.read_bytes(), ek_py), "dk": (dk_out.read_bytes(), dk_py)})
@@ -267,7 +288,9 @@ def kem_encaps(
         if p is None:
             p = c_out.parent / "_kem_ref_ek.bin"
             p.write_bytes(ek)
-        subprocess.check_call([str(ref), "encaps", str(p), str(c_out), str(k_out), m.hex()])
+        subprocess.check_call(
+            [str(ref), "--param", _PARAM_TAG, "encaps", str(p), str(c_out), str(k_out), m.hex()]
+        )
         if os.environ.get("KEM_GOLDEN_CROSS") == "1" and pke_encrypt is not None:
             c_py, k_py = _encaps_python(ek, m, pke_encrypt)
             _cross_check("encaps", {"c": (c_out.read_bytes(), c_py), "K": (k_out.read_bytes(), k_py)})
@@ -320,7 +343,9 @@ def kem_decaps(
         if cp is None:
             cp = k_out.parent / "_kem_ref_c.bin"
             cp.write_bytes(c)
-        subprocess.check_call([str(ref), "decaps", str(dp), str(cp), str(k_out)])
+        subprocess.check_call(
+            [str(ref), "--param", _PARAM_TAG, "decaps", str(dp), str(cp), str(k_out)]
+        )
         return "liboqs"
 
     k = _decaps_python(

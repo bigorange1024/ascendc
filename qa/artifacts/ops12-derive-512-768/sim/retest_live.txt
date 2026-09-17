@@ -1,0 +1,23 @@
+[START] retest-768-cube-pke-keygen 10:41:24Z
+[DONE] retest-768-cube-pke-keygen cpu=FAIL sim=SKIP tick=-
+[START] retest-768-cube-kem-keygen 10:41:31Z
+[DONE] retest-768-cube-kem-keygen cpu=FAIL sim=SKIP tick=-
+[START] retest-768-cube-pke-encrypt 10:41:39Z
+[DONE] retest-768-cube-pke-encrypt cpu=FAIL sim=SKIP tick=-
+[START] retest-768-cube-pke-decrypt 10:41:45Z
+[DONE] retest-768-cube-pke-decrypt cpu=PASS sim=PASS tick=493973
+[START] retest-768-cube-kem-encaps 10:43:35Z
+[DONE] retest-768-cube-kem-encaps cpu=FAIL sim=SKIP tick=-
+[START] retest-768-cube-kem-decaps 10:43:42Z
+[DONE] retest-768-cube-kem-decaps cpu=FAIL sim=SKIP tick=-
+[START] retest-512-cube-pke-keygen 10:43:47Z
+[DONE] retest-512-cube-pke-keygen cpu=FAIL sim=SKIP tick=-
+[START] retest-512-cube-kem-keygen 10:43:48Z
+[DONE] retest-512-cube-kem-keygen cpu=FAIL sim=SKIP tick=-
+[START] retest-512-cube-pke-decrypt 10:43:50Z
+[DONE] retest-512-cube-pke-decrypt cpu=FAIL sim=SKIP tick=-
+[START] retest-512-cube-kem-decaps 10:43:56Z
+[DONE] retest-512-cube-kem-decaps cpu=PASS sim=PASS tick=844145
+[START] retest-512-cube-pke-encrypt 10:47:10Z
+[DONE] retest-512-cube-pke-encrypt cpu=FAIL sim=SKIP tick=-
+RETEST_DONE 10:47:17Z

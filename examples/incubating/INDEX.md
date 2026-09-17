@@ -10,28 +10,26 @@
 
 ---
 
-## 目录结构（2026-09-16）
+## 目录结构（2026-09-17）
 
 ```text
 examples/incubating/
 ├── ml-kem/
-│   └── ml-kem-1024/
-│       ├── cube-ntt/    # Ops12 全链 · cube-ntt（6）
-│       ├── aiv-ntt/     # Ops12 全链 · aiv-ntt（6）
-│       └── …            # NTT/compress/stage 积木
+│   ├── ml-kem-1024/   # Ops12 已绿
+│   ├── ml-kem-512/    # Ops12 派生中（cube-ntt + aiv-ntt）
+│   └── ml-kem-768/    # Ops12 派生中（cube-ntt + aiv-ntt）
 └── INDEX.md
 ```
 
 | 路径 | 角色 |
 |------|------|
 | [ml-kem/](ml-kem/INDEX.md) | ML-KEM 预研按参数组 |
-| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | 路线分目录 + 积木详表 |
-| [ml-kem/ml-kem-1024/cube-ntt/](ml-kem/ml-kem-1024/cube-ntt/INDEX.md) | cube-ntt 六算子 |
-| [ml-kem/ml-kem-1024/aiv-ntt/](ml-kem/ml-kem-1024/aiv-ntt/INDEX.md) | aiv-ntt 六算子 |
-| ~~ml-kem/ml-kem-768/~~ | **已冻结** → [`../frozen/frozen-exp-mlkem-768-incubating/`](../frozen/frozen-exp-mlkem-768-incubating/FROZEN.md) |
-| ~~ml-kem/ml-kem-512/~~ | **已冻结** → [`../frozen/frozen-exp-mlkem-512-incubating/`](../frozen/frozen-exp-mlkem-512-incubating/FROZEN.md) |
+| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | Ops12 已交付预研 |
+| [ml-kem/ml-kem-512/](ml-kem/ml-kem-512/INDEX.md) | Ops12 派生中（k=2） |
+| [ml-kem/ml-kem-768/](ml-kem/ml-kem-768/INDEX.md) | Ops12 派生中（k=3） |
+| 旧单路线 | 仍冻结于 [`../frozen/frozen-exp-mlkem-512-incubating/`](../frozen/frozen-exp-mlkem-512-incubating/) · [`../frozen/frozen-exp-mlkem-768-incubating/`](../frozen/frozen-exp-mlkem-768-incubating/) |
 
-**交付入口**：[`../../graph-tests/`](../../graph-tests/INDEX.md) Ops12 FIXED。
+派生手册：[`docs/engineering/ops12-derive-512-768-playbook.md`](../../docs/engineering/ops12-derive-512-768-playbook.md)。
 
 ---
 
