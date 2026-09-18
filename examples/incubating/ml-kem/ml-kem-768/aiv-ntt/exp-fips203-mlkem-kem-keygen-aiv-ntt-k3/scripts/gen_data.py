@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # coding=utf-8
-"""AK-K gen_data：核输入仅 d|z[64] + NTT 表；权威 golden=ek/dk≡liboqs KEM KeyGen。"""
+"""AK-K gen_data：核输入仅 d|z[64] + NTT 表；权威 golden=ek/dk≡liboqs KEM KeyGen。
+
+roundtrip：KEM_KG_EXT_SEED=1 + input/kem_seed.bin（64B=d‖z）喂同字节；
+默认：SEED_D 定点 fixture（--param 768）。
+"""
 from __future__ import annotations
 
 import os
@@ -23,6 +27,10 @@ import numpy as np
 CASE = Path(__file__).resolve().parents[1]
 REPO = _repo_root(CASE)
 SEED_D = int(os.environ.get("SEED_D", "20260619"))
+PARAM = "768"
+EK_LEN = 1184
+DK_LEN = 2400
+REF_BIN = REPO / "scripts" / "liboqs_kem_ref"
 
 
 def _load_array(path: Path, name: str, dtype) -> np.ndarray:
@@ -34,49 +42,75 @@ def _load_array(path: Path, name: str, dtype) -> np.ndarray:
     return np.asarray(vals, dtype=dtype)
 
 
-def main() -> None:
-    fix = CASE / "input" / "liboqs_fixture"
-    fix.mkdir(parents=True, exist_ok=True)
-    subprocess.check_call(
-        [
-            sys.executable,
-            str(REPO / "scripts" / "liboqs_kem_fixture.py"),
-            "--param",
-            "768",
-            "--seed-d",
-            str(SEED_D),
-            "--out-dir",
-            str(fix),
-        ]
-    )
-    dz = (fix / "kem_seed.bin").read_bytes()
-    ek = (fix / "ek_kem.bin").read_bytes()
-    dk = (fix / "dk_kem.bin").read_bytes()
-    if len(dz) != 64 or len(ek) != 1184 or len(dk) != 2400:
-        raise SystemExit(f"[AK-K] bad sizes dz={len(dz)} ek={len(ek)} dk={len(dk)}")
-
+def _load_tables():
     tables = CASE / "generated" / "tables.hpp"
-    roots = _load_array(tables, "kKemRoots", np.int32)
-    inv_roots = _load_array(tables, "kKemInvRoots", np.int32)
-    indices = _load_array(tables, "kKemPermutations", np.uint32)
-    inv_indices = _load_array(tables, "kKemInvPermutations", np.uint32)
-    gammas = _load_array(tables, "kGammas", np.int32)
+    return (
+        _load_array(tables, "kKemRoots", np.int32),
+        _load_array(tables, "kKemInvRoots", np.int32),
+        _load_array(tables, "kKemPermutations", np.uint32),
+        _load_array(tables, "kKemInvPermutations", np.uint32),
+        _load_array(tables, "kGammas", np.int32),
+    )
 
+
+def main() -> None:
     inp = CASE / "input"
     out = CASE / "output"
-    inp.mkdir(exist_ok=True)
-    out.mkdir(exist_ok=True)
+    inp.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
 
+    if os.environ.get("KEM_KG_EXT_SEED", "0") == "1":
+        seed_p = inp / "kem_seed.bin"
+        if not seed_p.is_file():
+            raise SystemExit("[BLOCKED] KEM_KG_EXT_SEED=1 需要 input/kem_seed.bin")
+        dz = seed_p.read_bytes()
+        if len(dz) != 64:
+            raise SystemExit(f"[BLOCKED] kem_seed.bin len={len(dz)}")
+        if not REF_BIN.is_file():
+            raise SystemExit(f"[BLOCKED] missing {REF_BIN}")
+        ek_path = out / "golden_ek_kem.bin"
+        dk_path = out / "golden_dk_kem.bin"
+        subprocess.check_call(
+            [str(REF_BIN), "--param", PARAM, "keygen", str(ek_path), str(dk_path), dz.hex()]
+        )
+        ek = ek_path.read_bytes()
+        dk = dk_path.read_bytes()
+        how = "kem_seed.bin(ext)"
+    else:
+        fix = inp / "liboqs_fixture"
+        fix.mkdir(parents=True, exist_ok=True)
+        subprocess.check_call(
+            [
+                sys.executable,
+                str(REPO / "scripts" / "liboqs_kem_fixture.py"),
+                "--param",
+                PARAM,
+                "--seed-d",
+                str(SEED_D),
+                "--out-dir",
+                str(fix),
+            ]
+        )
+        dz = (fix / "kem_seed.bin").read_bytes()
+        ek = (fix / "ek_kem.bin").read_bytes()
+        dk = (fix / "dk_kem.bin").read_bytes()
+        (out / "golden_ek_kem.bin").write_bytes(ek)
+        (out / "golden_dk_kem.bin").write_bytes(dk)
+        how = f"SEED_D={SEED_D}"
+
+    if len(dz) != 64 or len(ek) != EK_LEN or len(dk) != DK_LEN:
+        raise SystemExit(f"[AK-K] bad sizes dz={len(dz)} ek={len(ek)} dk={len(dk)}")
+
+    roots, inv_roots, indices, inv_indices, gammas = _load_tables()
     (inp / "dz.bin").write_bytes(dz)
+    (inp / "kem_seed.bin").write_bytes(dz)
     roots.tofile(inp / "roots.bin")
     indices.tofile(inp / "indices.bin")
     inv_roots.tofile(inp / "inv_roots.bin")
     inv_indices.tofile(inp / "inv_indices.bin")
     gammas.tofile(inp / "gammas.bin")
-    Path(out / "golden_ek_kem.bin").write_bytes(ek)
-    Path(out / "golden_dk_kem.bin").write_bytes(dk)
-    (out / "cross_backend.txt").write_text(f"liboqs_kem_ref SEED_D={SEED_D}\n", encoding="utf-8")
-    print(f"[AK-K] SEED_D={SEED_D} DEVICE_FULL: dz+tables; golden ek/dk=liboqs")
+    (out / "cross_backend.txt").write_text(f"liboqs_kem_ref how={how}\n", encoding="utf-8")
+    print(f"[AK-K] {how} DEVICE_FULL: dz+tables; golden ek/dk=liboqs")
 
 
 if __name__ == "__main__":

@@ -104,12 +104,30 @@ def gen_gammas() -> np.ndarray:
     return out
 
 
+def _resolve_dz() -> tuple[bytes, str]:
+    """解析 Alg.16 输入 dz=d‖z。
+
+    背景：stable_kem_liboqs_roundtrip 以 KEM_KG_EXT_SEED=1 + input/kem_seed.bin 喂同字节；
+    默认路径仍用 SEED_D 域分离派生（单算子自洽门禁）。
+    """
+    if os.environ.get("KEM_KG_EXT_SEED", "0") == "1":
+        p = _CASE / "input" / "kem_seed.bin"
+        if not p.is_file():
+            raise SystemExit("[BLOCKED] KEM_KG_EXT_SEED=1 需要 input/kem_seed.bin（64B=d‖z）")
+        dz = p.read_bytes()
+        if len(dz) != DZ_LEN:
+            raise SystemExit(f"[BLOCKED] kem_seed.bin len={len(dz)} want {DZ_LEN}")
+        return dz, "kem_seed.bin(ext)"
+    seed_d = int(os.environ.get("SEED_D", str(SEED_D_DEFAULT)))
+    d = derand_bytes_from_seed(seed_d, kyber_k=K)
+    z = derand_z_from_seed(seed_d)
+    return d + z, f"SEED_D={seed_d}"
+
+
 def main() -> int:
     seed_d = int(os.environ.get("SEED_D", str(SEED_D_DEFAULT)))
     ref = _require_liboqs_ref()
-    d = derand_bytes_from_seed(seed_d, kyber_k=K)
-    z = derand_z_from_seed(seed_d)
-    dz = d + z
+    dz, dz_how = _resolve_dz()
     if len(dz) != DZ_LEN:
         raise SystemExit(f"[FAIL] dz len={len(dz)}")
     hex_seed = dz.hex()
@@ -140,6 +158,7 @@ def main() -> int:
     tiling[5] = 0
 
     (inp / "dz.bin").write_bytes(dz)
+    (inp / "kem_seed.bin").write_bytes(dz)
     old_seed = inp / "seed_d.bin"
     if old_seed.exists():
         old_seed.unlink()
@@ -148,13 +167,13 @@ def main() -> int:
     tiling.tofile(inp / "tiling.bin")
 
     (out / "cross_backend.txt").write_text(
-        f"liboqs_kem_ref:{ref}\nSEED_D={seed_d} (host-fixture-only)\n"
+        f"liboqs_kem_ref:{ref}\nhow={dz_how}\n"
         f"alg=16\nin=dz[64]=d|z+LUT\nout=ek_kem|dk_kem\n"
         f"kem_seed_len={len(dz)}\nhost_launch=1\n",
         encoding="utf-8",
     )
     print(
-        f"[gen_data] Alg.16 dz[64] (fixture SEED_D={seed_d}) oracle=liboqs_kem_ref --param 512 "
+        f"[gen_data] Alg.16 dz[64] ({dz_how}) oracle=liboqs_kem_ref --param 512 "
         f"ek={EK_LEN} dk_kem={DK_KEM_LEN} NTT_BENCH={bench} (z from input; no device derand)"
     )
     return 0

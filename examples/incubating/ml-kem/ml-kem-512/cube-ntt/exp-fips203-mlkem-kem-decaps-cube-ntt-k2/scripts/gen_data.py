@@ -114,7 +114,11 @@ def gen_decrypt_luts() -> None:
 
 
 def gen_decaps_fixture() -> None:
-    """liboqs_kem_ref --param 512 KeyGen+Encaps → dk_kem|c|K；Decaps 自洽。"""
+    """写 dk_kem|c|golden_K。
+
+    默认：liboqs_kem_ref --param 512 KeyGen+Encaps 自洽。
+    roundtrip：EK_KEM_SRC/DK_KEM_SRC/C_SRC[/K_ENC_SRC]；拒绝路径 KEM_DECAPS_REJECT=1。
+    """
     from golden_se_sampling import derand_bytes_from_seed
     from liboqs_kem_fixture import derand_m_from_seed
 
@@ -125,43 +129,91 @@ def gen_decaps_fixture() -> None:
     c_path = fix / "c.bin"
     k_path = fix / "K.bin"
     kdec_path = fix / "K_decaps.bin"
+    reject = os.environ.get("KEM_DECAPS_REJECT", "0") == "1"
 
     ref = _REPO / "scripts" / "liboqs_kem_ref"
     if not (ref.is_file() and os.access(ref, os.X_OK)):
         raise SystemExit("[BLOCKED] scripts/liboqs_kem_ref missing")
 
-    d = derand_bytes_from_seed(SEED_D, kyber_k=K)
-    z = hashlib.sha3_256(f"exp-mlkem-f203-kem-k2:SEED_Z={SEED_D}".encode()).digest()
-    subprocess.check_call(
-        [str(ref), "--param", "512", "keygen", str(ek_path), str(dk_path), (d + z).hex()]
-    )
-    ek = ek_path.read_bytes()
-    dk = dk_path.read_bytes()
-    if len(ek) != 800 or len(dk) != DK_KEM:
-        raise SystemExit(f"[BLOCKED] keygen size ek={len(ek)} dk={len(dk)}")
+    if os.environ.get("DK_KEM_SRC"):
+        dk = Path(os.environ["DK_KEM_SRC"]).read_bytes()
+        dk_path.write_bytes(dk)
+        src_kg = f"DK_KEM_SRC={os.environ['DK_KEM_SRC']}"
+        if os.environ.get("EK_KEM_SRC"):
+            ek = Path(os.environ["EK_KEM_SRC"]).read_bytes()
+            ek_path.write_bytes(ek)
+        else:
+            ek = b""
+    else:
+        d = derand_bytes_from_seed(SEED_D, kyber_k=K)
+        z = hashlib.sha3_256(f"exp-mlkem-f203-kem-k2:SEED_Z={SEED_D}".encode()).digest()
+        subprocess.check_call(
+            [str(ref), "--param", "512", "keygen", str(ek_path), str(dk_path), (d + z).hex()]
+        )
+        ek = ek_path.read_bytes()
+        dk = dk_path.read_bytes()
+        src_kg = "liboqs_kem_ref keygen"
 
-    m = derand_m_from_seed(SEED_D, 2)
-    (fix / "m.bin").write_bytes(m)
-    subprocess.check_call(
-        [str(ref), "--param", "512", "encaps", str(ek_path), str(c_path), str(k_path), m.hex()]
-    )
-    c = c_path.read_bytes()
-    k = k_path.read_bytes()
+    if len(dk) != DK_KEM:
+        raise SystemExit(f"[BLOCKED] dk size={len(dk)}")
+
+    if reject:
+        if os.environ.get("C_SRC"):
+            c = Path(os.environ["C_SRC"]).read_bytes()
+        else:
+            c = os.urandom(C_BYTES)
+        if len(c) != C_BYTES:
+            raise SystemExit(f"[BLOCKED] reject c len={len(c)}")
+        c_path.write_bytes(c)
+        subprocess.check_call(
+            [str(ref), "--param", "512", "decaps", str(dk_path), str(c_path), str(kdec_path)]
+        )
+        k = kdec_path.read_bytes()
+        Path("./input/dk_kem.bin").write_bytes(dk)
+        Path("./input/c.bin").write_bytes(c)
+        Path("./output/golden_K.bin").write_bytes(k)
+        Path("./output/cross_backend.txt").write_text("liboqs-reject\n", encoding="utf-8")
+        print(f"[INFO] REJECT decaps via {src_kg} golden_K={k.hex()[:16]}…")
+        return
+
+    if os.environ.get("C_SRC"):
+        c = Path(os.environ["C_SRC"]).read_bytes()
+        c_path.write_bytes(c)
+        if os.environ.get("K_ENC_SRC"):
+            k = Path(os.environ["K_ENC_SRC"]).read_bytes()
+            k_path.write_bytes(k)
+        else:
+            subprocess.check_call(
+                [str(ref), "--param", "512", "decaps", str(dk_path), str(c_path), str(kdec_path)]
+            )
+            k = kdec_path.read_bytes()
+    else:
+        if os.environ.get("M_FILE"):
+            m = Path(os.environ["M_FILE"]).read_bytes()
+        else:
+            m = derand_m_from_seed(SEED_D, 2)
+        (fix / "m.bin").write_bytes(m)
+        if not ek:
+            raise SystemExit("[BLOCKED] accept path needs ek (EK_KEM_SRC or local keygen)")
+        subprocess.check_call(
+            [str(ref), "--param", "512", "encaps", str(ek_path), str(c_path), str(k_path), m.hex()]
+        )
+        c = c_path.read_bytes()
+        k = k_path.read_bytes()
+        subprocess.check_call(
+            [str(ref), "--param", "512", "decaps", str(dk_path), str(c_path), str(kdec_path)]
+        )
+        kdec = kdec_path.read_bytes()
+        if kdec != k:
+            raise SystemExit("[BLOCKED] liboqs Decaps(K) ≠ Encaps(K)")
+        print(f"[INFO] decaps fixture via {src_kg} encaps/decaps=liboqs_kem_ref --param 512")
+
     if len(c) != C_BYTES or len(k) != 32:
-        raise SystemExit("[BLOCKED] encaps size")
-
-    subprocess.check_call(
-        [str(ref), "--param", "512", "decaps", str(dk_path), str(c_path), str(kdec_path)]
-    )
-    kdec = kdec_path.read_bytes()
-    if kdec != k:
-        raise SystemExit("[BLOCKED] liboqs Decaps(K) ≠ Encaps(K)")
-
+        raise SystemExit("[BLOCKED] encaps/c size")
     Path("./input/dk_kem.bin").write_bytes(dk)
     Path("./input/c.bin").write_bytes(c)
     Path("./output/golden_K.bin").write_bytes(k)
     Path("./output/cross_backend.txt").write_text("liboqs\n", encoding="utf-8")
-    print("[INFO] decaps fixture via liboqs_kem_ref --param 512")
     print(f"[INFO] golden_K hex={k.hex()[:16]}…")
 
 

@@ -4,6 +4,8 @@
 
 设备同 launch：FO→K + CBD + SampleNTT + ByteDecode + Encrypt。
 假绿防护：golden 来自 liboqs；Host FO 仅交叉校验，不写 output/K.bin。
+
+roundtrip：EK_KEM_SRC + M_FILE 喂同字节；默认 SEED_D fixture（--param 768）。
 """
 from __future__ import annotations
 
@@ -28,7 +30,11 @@ import numpy as np
 CASE = Path(__file__).resolve().parents[1]
 REPO = _repo_root(CASE)
 SEED_D = int(os.environ.get("SEED_D", "20260619"))
-
+PARAM = "768"
+EK_LEN = 1184
+C_LEN = 1088
+os.environ.setdefault("MLKEM_PARAM", PARAM)
+REF_BIN = REPO / "scripts" / "liboqs_kem_ref"
 
 
 def _load_array(path: Path, name: str, dtype) -> np.ndarray:
@@ -48,28 +54,63 @@ def host_fo(ek: bytes, m: bytes) -> tuple[bytes, bytes]:
 
 
 def main() -> None:
-    fix = CASE / "input" / "liboqs_fixture"
-    subprocess.check_call(
-        [
-            sys.executable,
-            str(REPO / "scripts" / "liboqs_kem_fixture.py"),
-            "--param",
-            "768",
-            "--seed-d",
-            str(SEED_D),
-            "--out-dir",
-            str(fix),
-        ]
-    )
-    ek = (fix / "ek_kem.bin").read_bytes()
-    m = (fix / "m.bin").read_bytes()
-    c_liboqs = (fix / "c.bin").read_bytes()
-    k_liboqs = (fix / "K.bin").read_bytes()
+    inp = CASE / "input"
+    out = CASE / "output"
+    inp.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
 
-    K, coins = host_fo(ek, m)
+    if os.environ.get("EK_KEM_SRC") and os.environ.get("M_FILE"):
+        ek = Path(os.environ["EK_KEM_SRC"]).read_bytes()
+        m = Path(os.environ["M_FILE"]).read_bytes()
+        if len(ek) != EK_LEN or len(m) != 32:
+            raise SystemExit(f"[BLOCKED] ek/m size ek={len(ek)} m={len(m)}")
+        if not REF_BIN.is_file():
+            raise SystemExit(f"[BLOCKED] missing {REF_BIN}")
+        ek_tmp = out / "_rt_ek_kem.bin"
+        ek_tmp.write_bytes(ek)
+        c_path2 = out / "golden_c.bin"
+        k_path2 = out / "golden_K.bin"
+        subprocess.check_call(
+            [
+                str(REF_BIN),
+                "--param",
+                PARAM,
+                "encaps",
+                str(ek_tmp),
+                str(c_path2),
+                str(k_path2),
+                m.hex(),
+            ]
+        )
+        c_liboqs = c_path2.read_bytes()
+        k_liboqs = k_path2.read_bytes()
+        how = "EK_KEM_SRC+M_FILE"
+    else:
+        fix = inp / "liboqs_fixture"
+        fix.mkdir(parents=True, exist_ok=True)
+        subprocess.check_call(
+            [
+                sys.executable,
+                str(REPO / "scripts" / "liboqs_kem_fixture.py"),
+                "--param",
+                PARAM,
+                "--seed-d",
+                str(SEED_D),
+                "--out-dir",
+                str(fix),
+            ]
+        )
+        ek = (fix / "ek_kem.bin").read_bytes()
+        m = (fix / "m.bin").read_bytes()
+        c_liboqs = (fix / "c.bin").read_bytes()
+        k_liboqs = (fix / "K.bin").read_bytes()
+        how = f"SEED_D={SEED_D}"
+
+    K, _coins = host_fo(ek, m)
     if K != k_liboqs:
         raise SystemExit("[AE-P] Host FO K ≠ liboqs（交叉失败）")
-    # 权威 golden=liboqs；本目录自包含，不引用 examples/stable host_golden
+    if len(c_liboqs) != C_LEN:
+        raise SystemExit(f"[AE-P] bad c len={len(c_liboqs)} want {C_LEN}")
 
     tables = CASE / "generated" / "tables.hpp"
     roots = _load_array(tables, "kKemRoots", np.int32)
@@ -77,11 +118,6 @@ def main() -> None:
     indices = _load_array(tables, "kKemPermutations", np.uint32)
     inv_indices = _load_array(tables, "kKemInvPermutations", np.uint32)
     gammas = _load_array(tables, "kGammas", np.int32)
-
-    inp = CASE / "input"
-    out = CASE / "output"
-    inp.mkdir(exist_ok=True)
-    out.mkdir(exist_ok=True)
 
     (inp / "ek_kem.bin").write_bytes(ek)
     np.frombuffer(m, dtype=np.uint8).tofile(inp / "m.bin")
@@ -92,7 +128,7 @@ def main() -> None:
     gammas.tofile(inp / "gammas.bin")
     Path(out / "golden_c.bin").write_bytes(c_liboqs)
     Path(out / "golden_K.bin").write_bytes(k_liboqs)
-    print(f"[AE-P] SEED_D={SEED_D} DEVICE_FULL: ek|m+tables; golden c/K=liboqs")
+    print(f"[AE-P] {how} DEVICE_FULL: ek|m+tables; golden c/K=liboqs")
 
 
 if __name__ == "__main__":

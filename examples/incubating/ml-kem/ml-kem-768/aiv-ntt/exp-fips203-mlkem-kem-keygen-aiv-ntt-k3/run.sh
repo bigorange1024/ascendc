@@ -16,6 +16,8 @@ CURRENT_DIR=$(
 _ORIG_ARGS=("$@")
 # incubating exp → REPO_ROOT（六层上）；仅 library/shared + CANN 壳
 REPO_ROOT="$(cd "${CURRENT_DIR}/../../../../../.." && pwd)"
+export KEM_KG_EXT_SEED="${KEM_KG_EXT_SEED:-0}"
+export KEM_KEYGEN_VERIFY="${KEM_KEYGEN_VERIFY:-1}"
 CUSTOM_SPEC="${CURRENT_DIR}/exp-fips203-mlkem-kem-keygen-aiv-ntt-k3-实现方案-customspec.pdf"
 
 BUILD_TYPE="Debug"
@@ -133,8 +135,17 @@ _pass=0
 for ((_r=1; _r<=RUN_ROUNDS; _r++)); do
     echo "[round] ${_r}/${RUN_ROUNDS} SKIP_BUILD=${SKIP_BUILD}"
     if [ "${_r}" -eq 1 ] || [ "${GEN_DATA_EACH_ROUND}" = "1" ]; then
+        _preserve_kem_seed=""
+        if [ "${KEM_KG_EXT_SEED}" = "1" ] && [ -f "${CURRENT_DIR}/input/kem_seed.bin" ]; then
+            _preserve_kem_seed="$(mktemp)"
+            cp -f "${CURRENT_DIR}/input/kem_seed.bin" "${_preserve_kem_seed}"
+        fi
         rm -rf input output
         mkdir -p input output
+        if [ -n "${_preserve_kem_seed}" ]; then
+            cp -f "${_preserve_kem_seed}" "${CURRENT_DIR}/input/kem_seed.bin"
+            rm -f "${_preserve_kem_seed}"
+        fi
         python3 "${CURRENT_DIR}/scripts/gen_data.py"
     else
         # 保留 gen_data 写入的 golden_* / cross_backend（禁整目录抹掉导致第2轮 verify missing）
@@ -150,10 +161,15 @@ for ((_r=1; _r<=RUN_ROUNDS; _r++)); do
         echo "[FAIL] kernel exit=${_rc} (${RUN_MODE}) round=${_r}/${RUN_ROUNDS}" >&2
         exit "${_rc}"
     fi
+    if [ "${KEM_KEYGEN_VERIFY}" = "0" ]; then
+        echo "[INFO] KEM_KEYGEN_VERIFY=0 skip local verify (roundtrip 外层对拍)"
+        _vr=0
+    else
     set +e
     python3 "${CURRENT_DIR}/scripts/verify_result.py"
     _vr=$?
     set -e
+    fi
     if [ "${_vr}" -ne 0 ]; then
         echo "[FAIL] AK-K-kem-keygen verify 未过（${RUN_MODE}）round=${_r}/${RUN_ROUNDS}" >&2
         exit "${_vr}"

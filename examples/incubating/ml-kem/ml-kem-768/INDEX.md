@@ -1,7 +1,8 @@
-# examples/incubating/ml-kem/ml-kem-768 — ML-KEM-768 预研（Ops12 派生中）
+# examples/incubating/ml-kem/ml-kem-768 — ML-KEM-768（Ops12 派生）
 
 **参数组**：FIPS 203 **ML-KEM-768**（k=3）。  
 **来源**：由 ml-kem-1024 Ops12 模板派生（见 [`docs/engineering/ops12-derive-512-768-playbook.md`](../../../../docs/engineering/ops12-derive-512-768-playbook.md)）。  
+**验收**：Part A SIM 12/12 · Part B KEM RT aiv+cube CPU+SIM PASS（`qa/artifacts/ops12-derive-512-768/`）。  
 **上级**：[../INDEX.md](../INDEX.md)
 
 | 路线 | 目录 |

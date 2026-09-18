@@ -1,14 +1,15 @@
 # AGENT_HANDOFF
 
-**日期**：2026-09-17  
+**日期**：2026-09-18  
 **分支**：`cursor/kem-2launch-sticky-1534`（已 push）
 
 ---
 
 ## ★ 定位
 
-**stable Ops12（1024）SIM + NPU 正确性/RT 已绿**。下一主线：**一口气完成 ML-KEM-512 + 768**（见下方案）。  
-吞吐实测见 TODO **T-npu-throughput**。
+**stable Ops12（1024）SIM + NPU 正确性/RT 已绿**。  
+**incubating Ops12 512/768**：Part A SIM **24/24** + Part B KEM RT **4/4（CPU+SIM）** 已绿。  
+**下一刀**：**NPU**（开卡）正确性/RT；stable 晋级须用户明示。吞吐见 **T-npu-throughput**。
 
 ---
 
@@ -67,11 +68,12 @@
 4. 有卡：NPU 矩阵 512∥768（或串行省卡时）  
 5. `#交付#` stable  
 
-### 2026-09-17 进度快照（derive）
+### 2026-09-18 进度快照（derive）
 
-- **768 cube-ntt Ops12**：**6/6 PASS**（encrypt 族：prep `k!=3`；decaps h/z 2336/2368）。见 `qa/artifacts/ops12-derive-512-768/fix-768-cube.md`。
-- **512 cube pke-encrypt**：fixture 零占位假红已修；CPU+SIM PASS（tick 421250）。见 `fix-512-cube-encrypt.md`。
-- **results.tsv**：`qa/artifacts/ops12-derive-512-768/sim/results.tsv` 现为 **24/24 PASS**（本轮仅刷新上述 FAIL 行）。
+- **Part A SIM**：`qa/artifacts/ops12-derive-512-768/sim/results.tsv` → **24/24 PASS**。
+- **Part B KEM RT**：`qa/artifacts/ops12-derive-512-768/rt/results.tsv` → **4/4 PASS**（512/768 × aiv/cube · CPU+SIM_DIRECT；accept+reject）。
+- **RT hooks**：12 树 `gen_data.py`/`run.sh` 已接 `KEM_KG_EXT_SEED` / `EK_KEM_SRC`+`M_FILE` / `DK_KEM_SRC`+`C_SRC`/`KEM_DECAPS_REJECT`（`rt-hooks.md`）。
+- **未做**：NPU RT；`#交付#` → stable。
 
 ---
 
@@ -80,8 +82,9 @@
 | 项 | 路径 |
 |----|------|
 | 1024 Ops12 | `examples/stable/ml-kem/ml-kem-1024/{cube-ntt,aiv-ntt}/` |
+| 512/768 incubating Ops12 | `examples/incubating/ml-kem/ml-kem-{512,768}/{cube-ntt,aiv-ntt}/` |
 | 512/768 冻结源（只读） | `examples/frozen/frozen-exp-mlkem-{512,768}-incubating/` |
-| 历史探针 | `ascendc-tests/history/ml-kem/ml-kem-{512,768}/` |
-| RT 脚本 | `scripts/exp_kem{512,768}_liboqs_roundtrip.sh`（现指 frozen） |
+| Part A/B 产物 | `qa/artifacts/ops12-derive-512-768/{sim,rt}/` |
+| RT 脚本 | `scripts/stable_kem_liboqs_roundtrip.sh`（`MLKEM_PARAM=512\|768` + KEYGEN/ENCAPS/DECAPS_DIR） |
 | 纪要 | `qa/2026-09/2026-09-17-incubating-ops12-npu10-stable晋级.md` |
-| TODO | **T512** / **T768-post** / **T-npu-throughput** |
+| TODO | **T-npu-512-768** / **T-npu-throughput** |

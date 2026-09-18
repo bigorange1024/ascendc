@@ -204,6 +204,7 @@ def ensure_encaps_inputs(out_dir: Path) -> tuple[bytes, bytes, bytes, bytes, byt
     """
     Encaps 造数：liboqs_kem_ref --param 512 KeyGen+Encaps；
     Host G(m‖H(ek)) 得 (K̄,r) 供 Encrypt 段自洽门禁。
+    roundtrip：EK_KEM_SRC / M_FILE 喂同字节（禁 Host 另造钥/消息）。
     @return ek, m, r, c, K
     """
     sys.path.insert(0, str(_REPO / "scripts"))
@@ -217,13 +218,26 @@ def ensure_encaps_inputs(out_dir: Path) -> tuple[bytes, bytes, bytes, bytes, byt
 
     ek_path = out_dir / "ek_kem.bin"
     dk_path = out_dir / "dk_kem.bin"
-    d = derand_bytes_from_seed(SEED_D, kyber_k=K)
-    z = hashlib.sha3_256(f"exp-mlkem-f203-kem-k2:SEED_Z={SEED_D}".encode()).digest()
-    subprocess.check_call(
-        [str(ref), "--param", "512", "keygen", str(ek_path), str(dk_path), (d + z).hex()]
-    )
-    ek = ek_path.read_bytes()
-    m = derand_m_from_seed(SEED_D, 2)
+    if os.environ.get("EK_KEM_SRC"):
+        ek = Path(os.environ["EK_KEM_SRC"]).read_bytes()
+        if len(ek) != EK_BYTES:
+            raise SystemExit(f"[BLOCKED] EK_KEM_SRC len={len(ek)} want {EK_BYTES}")
+        ek_path.write_bytes(ek)
+        src_kg = f"EK_KEM_SRC={os.environ['EK_KEM_SRC']}"
+    else:
+        d = derand_bytes_from_seed(SEED_D, kyber_k=K)
+        z = hashlib.sha3_256(f"exp-mlkem-f203-kem-k2:SEED_Z={SEED_D}".encode()).digest()
+        subprocess.check_call(
+            [str(ref), "--param", "512", "keygen", str(ek_path), str(dk_path), (d + z).hex()]
+        )
+        ek = ek_path.read_bytes()
+        src_kg = "liboqs_kem_ref keygen"
+    if os.environ.get("M_FILE"):
+        m = Path(os.environ["M_FILE"]).read_bytes()
+        if len(m) != 32:
+            raise SystemExit(f"[BLOCKED] M_FILE len={len(m)} want 32")
+    else:
+        m = derand_m_from_seed(SEED_D, 2)
     (out_dir / "m.bin").write_bytes(m)
     h = hashlib.sha3_256(ek).digest()
     kr = hashlib.sha3_512(m + h).digest()
@@ -239,7 +253,7 @@ def ensure_encaps_inputs(out_dir: Path) -> tuple[bytes, bytes, bytes, bytes, byt
     k = k_path.read_bytes()
     if k != k_bar:
         raise SystemExit("BUG: liboqs Encaps K ≠ Host G K̄")
-    print("[INFO] encaps inputs via liboqs_kem_ref --param 512")
+    print(f"[INFO] encaps inputs via kg={src_kg} encaps=liboqs_kem_ref --param 512")
     return ek, m, r, c, k
 
 

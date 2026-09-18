@@ -210,6 +210,7 @@ def ensure_encaps_inputs(out_dir: Path) -> tuple[bytes, bytes, bytes, bytes, byt
     """
     Encaps 造数：KeyGen→ek；m derand； (K̄,r)←G(m‖H(ek))；
     再用 liboqs/kem_ref Encaps 得权威 c/K（EP04 自洽门禁；EP04 再硬交叉）。
+    roundtrip：EK_KEM_SRC / M_FILE 喂同字节（禁 Host 另造钥/消息）。
     @return ek, m, r(r), c, K
     """
     sys.path.insert(0, str(_REPO / "scripts"))
@@ -220,10 +221,22 @@ def ensure_encaps_inputs(out_dir: Path) -> tuple[bytes, bytes, bytes, bytes, byt
     out_dir.mkdir(parents=True, exist_ok=True)
     ek_path = out_dir / "ek_kem.bin"
     dk_path = out_dir / "dk_kem.bin"
-    kem_seed = derand_d(SEED_D) + derand_z(SEED_D)
-    src_kg = kem_keygen(kem_seed, ek_path, dk_path)
-    ek = ek_path.read_bytes()
-    m = derand_m_from_seed(SEED_D, 3)
+    if os.environ.get("EK_KEM_SRC"):
+        ek = Path(os.environ["EK_KEM_SRC"]).read_bytes()
+        if len(ek) != EK_LEN:
+            raise SystemExit(f"[BLOCKED] EK_KEM_SRC len={len(ek)} want {EK_LEN}")
+        ek_path.write_bytes(ek)
+        src_kg = f"EK_KEM_SRC={os.environ['EK_KEM_SRC']}"
+    else:
+        kem_seed = derand_d(SEED_D) + derand_z(SEED_D)
+        src_kg = kem_keygen(kem_seed, ek_path, dk_path)
+        ek = ek_path.read_bytes()
+    if os.environ.get("M_FILE"):
+        m = Path(os.environ["M_FILE"]).read_bytes()
+        if len(m) != 32:
+            raise SystemExit(f"[BLOCKED] M_FILE len={len(m)} want 32")
+    else:
+        m = derand_m_from_seed(SEED_D, 3)
     (out_dir / "m.bin").write_bytes(m)
     h = h_sha3_256(ek)
     k_bar, r = g_sha3_512(m + h)

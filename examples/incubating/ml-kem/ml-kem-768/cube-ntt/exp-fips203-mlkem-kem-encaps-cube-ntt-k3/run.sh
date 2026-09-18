@@ -17,6 +17,7 @@ CURRENT_DIR=$(
 )
 _ORIG_ARGS=("$@")
 REPO_ROOT="$(cd "${CURRENT_DIR}/../../../../../.." && pwd)"
+export KEM_ENCAPS_VERIFY="${KEM_ENCAPS_VERIFY:-1}"
 CUSTOM_SPEC="${CURRENT_DIR}/exp-fips203-mlkem-kem-encaps-cube-ntt-k3-实现方案-customspec.pdf"
 
 BUILD_TYPE="Debug"
@@ -159,10 +160,15 @@ for ((_r=1; _r<=RUN_ROUNDS; _r++)); do
         echo "[FAIL] kernel exit=${_rc} (${RUN_MODE}) round=${_r}/${RUN_ROUNDS} — Encaps hang or error" >&2
         exit "${_rc}"
     fi
+    if [ "${KEM_ENCAPS_VERIFY}" = "0" ]; then
+        echo "[INFO] KEM_ENCAPS_VERIFY=0 skip local verify (roundtrip 外层对拍)"
+        _vr=0
+    else
     set +e
     python3 "${CURRENT_DIR}/scripts/verify_result.py"
     _vr=$?
     set -e
+    fi
     if [ "${_vr}" -ne 0 ]; then
         echo "[FAIL] EP07 c/K vs liboqs Encaps 对拍未过（${RUN_MODE}）round=${_r}/${RUN_ROUNDS}" >&2
         exit "${_vr}"

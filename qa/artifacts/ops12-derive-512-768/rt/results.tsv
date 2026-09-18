@@ -1,0 +1,5 @@
+param	route	mode	status	note
+768	aiv	cpu+sim	PASS	
+768	cube	cpu+sim	PASS	
+512	aiv	cpu+sim	PASS	
+512	cube	cpu+sim	PASS	
