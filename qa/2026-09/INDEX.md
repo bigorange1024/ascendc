@@ -2,6 +2,8 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-18 | [stable Ops12 512/768 NPU 正确性+RT](2026-09-18-stable-ops12-512-768-NPU.md)（**24/24** · KEM RT **4/4** · Ascend910B3） |
+| 2026-09-18 | [stable Ops12 512/768 `#交付#` + SIM](2026-09-18-stable-ops12-512-768-交付SIM.md) |
 | 2026-09-17 | [incubating Ops12 NPU×10 + stable 晋级](2026-09-17-incubating-ops12-npu10-stable晋级.md)（NPU×10 · RT · **768 cube Encrypt 6/6** · 512 cube enc fixture · **T-npu-throughput** 待测） |
 | 2026-09-16 | [incubating 双路线 NTT（cann-mix / aiv-only）](2026-09-16-incubating-ntt-cann-aiv.md) CPU+SIM 绿 |
 | 2026-09-16 | [2s1e→frozen · sepolyvec8-ntt-k8→history](2026-09-16-examples-2s1e-freeze-nttk8-history.md) |

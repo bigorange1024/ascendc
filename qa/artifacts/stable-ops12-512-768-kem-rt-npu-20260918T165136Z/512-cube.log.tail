@@ -1,0 +1,30 @@
+[SUCCESS] DP07-decaps-1launch (npu) rounds=1/1
+[liboqs_kem_vs] PASS K(decaps) max=0 (32 bytes)
+[liboqs_kem_vs] PASS shared-secret agreement (K_decaps.bin == K.bin)
+[stable_kem_liboqs_rt] Phase 4 Decaps reject
+[runtime_env] host=linux cann=1 sim=1 npu=1 case_npu=1 soc=Ascend910B3
+[runtime_env] resolved RUN_MODE=npu
+[npu_device_map] keep ASCEND_DEVICE_ID=0 (explicit; map would be stable→0)
+SOC=Ascend910B3 RUN_MODE=npu CANN=/home/developer/Ascend/cann-9.0.0 ASCEND_DEVICE_ID=0
+[build] SKIP_BUILD=1 reuse ./ascendc_kernels_bbit
+[round] 1/1 SKIP_BUILD=1
+[liboqs_kem_ref] param=512 alg=ML-KEM-512 ek=800 dk=1632 c=768
+[INFO] tiling n=256 bench=2 q=3329
+[INFO] REJECT decaps via DK_KEM_SRC=/mnt/workspace/ascendc/examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k2/output/dk_kem.bin golden_K=7bb2624a6408a219…
+[INFO] Encrypt LUT M4_ntt/M4_intt/gammas OK
+[INFO] Decrypt LUT dec_zetas/gammas/mat OK (computed FIPS)
+[OK] DP07 decaps-1launch inputs written (dk_kem|c + LUT; golden_K via liboqs)
+[DP07] SIM fused dp07_decaps_fused_1 begin (expect 1 launch; device FO)
+[DP07] SIM fused done (device Decrypt+G+ReEnc+FO)
+[DP07] host_launch_count=1 (expect 1)
+[DP07] segments finished OK (Decaps 1-launch full-device AscendC)
+[wall_sec] 2.453
+[kernel-run-timeout] wall_sec=2.453 budget=300s rc=0 bin=ascendc_kernels_bbit
+[INFO] KEM_DECAPS_VERIFY=0 skip local verify (roundtrip 外层对拍)
+[round] 1/1 PASS
+[SUCCESS] DP07-decaps-1launch (npu) rounds=1/1
+[liboqs_kem_vs] PASS K(reject) max=0 (32 bytes)
+[liboqs_kem_vs] PASS reject != accept (K_reject.bin != K.bin)
+[stable_kem_liboqs_rt] npu npu_t1 PASS
+[SUCCESS] stable KEM ↔ liboqs（每 trial：liboqs 随机 → AscendC）root=/mnt/workspace/stable_ops12_512_768_kem_rt_20260918T165136Z/rt-512-cube
+[stable_kem_liboqs_rt] DECAPS=/mnt/workspace/ascendc/examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k2 CPU_TRIALS=1 SIM_TRIALS=1 NPU_TRIALS=1

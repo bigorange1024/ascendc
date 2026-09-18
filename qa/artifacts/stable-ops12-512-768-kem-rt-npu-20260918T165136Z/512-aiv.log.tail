@@ -1,0 +1,30 @@
+[build] SKIP_BUILD=1 reuse ./ascendc_kernels_bbit
+[round] 1/1 SKIP_BUILD=1
+[AD-P] DK+C+K_ENC_SRC DEVICE_FULL: dk_kem|c+tables; golden_K=liboqs
+[wall_sec] 3.262
+[kernel-run-timeout] wall_sec=3.262 budget=60s rc=0 bin=ascendc_kernels_bbit
+[INFO] KEM_DECAPS_VERIFY=0 skip local verify (roundtrip 外层对拍)
+[round] 1/1 PASS
+[SUCCESS] AD-P-decaps (npu) rounds=1/1
+[liboqs_kem_vs] PASS K(decaps) max=0 (32 bytes)
+[liboqs_kem_vs] PASS shared-secret agreement (K_decaps.bin == K.bin)
+[stable_kem_liboqs_rt] Phase 4 Decaps reject
+[runtime_env] host=linux cann=1 sim=1 npu=1 case_npu=1 soc=Ascend910B3
+[runtime_env] resolved RUN_MODE=npu
+[npu_device_map] keep ASCEND_DEVICE_ID=0 (explicit; map would be stable→0)
+[npu_device_map] keep ASCEND_DEVICE_ID=0 (explicit; map would be stable→0)
+SOC=Ascend910B3 RUN_MODE=npu CANN=/home/developer/Ascend/cann-9.0.0 ASCEND_DEVICE_ID=0
+[build] SKIP_BUILD=1 reuse ./ascendc_kernels_bbit
+[round] 1/1 SKIP_BUILD=1
+[liboqs_kem_ref] param=512 alg=ML-KEM-512 ek=800 dk=1632 c=768
+[AD-P] DK+C+liboqs_decaps/reject DEVICE_FULL: dk_kem|c+tables; golden_K=liboqs
+[wall_sec] 2.452
+[kernel-run-timeout] wall_sec=2.452 budget=60s rc=0 bin=ascendc_kernels_bbit
+[INFO] KEM_DECAPS_VERIFY=0 skip local verify (roundtrip 外层对拍)
+[round] 1/1 PASS
+[SUCCESS] AD-P-decaps (npu) rounds=1/1
+[liboqs_kem_vs] PASS K(reject) max=0 (32 bytes)
+[liboqs_kem_vs] PASS reject != accept (K_reject.bin != K.bin)
+[stable_kem_liboqs_rt] npu npu_t1 PASS
+[SUCCESS] stable KEM ↔ liboqs（每 trial：liboqs 随机 → AscendC）root=/mnt/workspace/stable_ops12_512_768_kem_rt_20260918T165136Z/rt-512-aiv
+[stable_kem_liboqs_rt] DECAPS=/mnt/workspace/ascendc/examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k2 CPU_TRIALS=1 SIM_TRIALS=1 NPU_TRIALS=1

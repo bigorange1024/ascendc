@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-17**（incubating NPU×10；stable Ops12；SIM Part A **12/12** + Part B **cube/aiv PASS**） |
+| **刷新** | **2026-09-18**（stable Ops12 512/768 NPU×5 **24/24** + KEM RT **4/4**；SIM Part A/B 同日上午） |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` 新晋级 `stable-*`（若有）、`ascendc-tests/` 本层玩具 |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
@@ -129,14 +129,48 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-17**（incubating Ops12 ×12 NPU×10；对照保留 09-14 graph-tests） |
+| **刷新** | **2026-09-18**（stable Ops12 512/768 NPU×5 **24/24** + KEM RT **4/4**；1024 incubating 对照仍见 B2） |
 | **平台** | Ascend910B3 真机；lean msprof `op_summary`（Σ Task Duration） |
 | **口径** | 各 kernel **Task Duration** 求和（µs）= 算子端到端设备计算；**禁止**用 host `[wall_sec]` |
-| **来源（现行）** | [`2026-09-17-incubating-ops12-npu10-stable晋级.md`](2026-09/2026-09-17-incubating-ops12-npu10-stable晋级.md) · [`artifacts/incubating-ops12-npu10-20260917/`](artifacts/incubating-ops12-npu10-20260917/) |
-| **驱动** | `scripts/cannlab/incubating_ops12_npu10_taskdur.sh` |
+| **来源（512/768）** | [`2026-09-18-stable-ops12-512-768-NPU.md`](2026-09/2026-09-18-stable-ops12-512-768-NPU.md) · [`artifacts/stable-ops12-512-768-npu-20260918T162036Z/`](artifacts/stable-ops12-512-768-npu-20260918T162036Z/) |
+| **驱动（512/768）** | `scripts/cannlab/stable_ops12_512_768_npu_taskdur.sh` |
 | **不含** | 旧 launch-reduce RB-*（已迁 `graph-tests/{history,frozen}/`） |
 
-## B2. incubating Ops12 · 双路线（★现行 NPU 口径 · 2026-09-17）
+## B2s. stable Ops12 · ML-KEM-512/768（★现行交付 NPU · 2026-09-18）
+
+> 每算子编 1 次 + `SKIP_BUILD` 正确性 **5** 轮 + 1× lean msprof。正确性 **24/24 PASS**；KEM RT **4/4 PASS**；**hang=0**。  
+> 路径根：[`examples/stable/ml-kem/ml-kem-{512,768}/`](../examples/stable/ml-kem/)。
+
+### 512 · cube-ntt / aiv-ntt
+
+| 组别 | 算子 | cube Σus | aiv Σus |
+|------|------|--------:|--------:|
+| PKE | Alg.13 KeyGen | **210.440** | **246.100** |
+| PKE | Alg.14 Encrypt | **252.180** | **480.760** |
+| PKE | Alg.15 Decrypt | **258.760** | **194.120** |
+| KEM | Alg.16 KeyGen | **262.120** | **277.300** |
+| KEM | Alg.17 Encaps | **278.180** | **501.960** |
+| KEM | Alg.18 Decaps | **540.760** | **726.980** |
+
+### 768 · cube-ntt / aiv-ntt
+
+| 组别 | 算子 | cube Σus | aiv Σus |
+|------|------|--------:|--------:|
+| PKE | Alg.13 KeyGen | **358.980** | **471.100** |
+| PKE | Alg.14 Encrypt | **388.180** | **790.760** |
+| PKE | Alg.15 Decrypt | **352.960** | **251.840** |
+| KEM | Alg.16 KeyGen | **433.300** | **509.360** |
+| KEM | Alg.17 Encaps | **417.480** | **824.280** |
+| KEM | Alg.18 Decaps | **786.800** | **1108.120** |
+
+### 采集命令
+
+```bash
+RUN_ROUNDS=5 bash scripts/cannlab/stable_ops12_512_768_npu_taskdur.sh
+SKIP_BUILD=1 NPU_TRIALS=1 bash scripts/cannlab/stable_ops12_512_768_kem_rt_npu.sh
+```
+
+## B2. incubating Ops12 · 双路线（1024 对照 · 2026-09-17）
 
 > 每算子编 1 次 + `SKIP_BUILD` 正确性 **10** 轮 + 1× lean msprof。正确性 **12/12 PASS**；**hang=0**；Host launch=1。  
 > 路径根：[`examples/incubating/ml-kem/ml-kem-1024/`](../examples/incubating/ml-kem/ml-kem-1024/INDEX.md)。

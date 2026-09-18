@@ -14,6 +14,9 @@
 | `ops12-sim-<stamp>/`、`ops12-SIM-REPORT.md` | `scripts/ops12_sim_matrix.sh` |
 | `ops12-npu30-<stamp>/` | `scripts/cannlab/ops12_npu30_taskdur.sh` |
 | `ntt-incubating-20260916/` | incubating cann-ntt / aiv-ntt CPU+SIM 验收日志 |
+| `stable-ops12-512-768-sim/` | stable 512/768 SIM Part A/B（#交付#） |
+| `stable-ops12-512-768-npu-20260918T162036Z/` | stable 512/768 NPU 正确性×5 + Σ Task Duration **24/24** |
+| `stable-ops12-512-768-kem-rt-npu-20260918T165136Z/` | stable 512/768 KEM RT NPU **4/4** |
 | `sim-pipe-encaps/` | Encaps 流水 msprof/SIM 证据（见子目录 INDEX） |
 
 ## 维护

@@ -1,0 +1,145 @@
+===== 512-kg-cube begin 2026-09-19T00:20:40+08:00 =====
+[build] 512-kg-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-kg-cube OK
+[run] 512-kg-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-kg-cube lean READY E2E.txt op_statistic_20260919002152.csv op_statistic_20260919002155.csv op_summary_20260919002152.csv op_summary_20260919002155.csv taskdur.env task_time_20260919002152.csv task_time_20260919002155.csv 
+512-kg-cube PASS rounds=5/5 task_us=210.440 wall=65s 2026-09-19T00:21:55+08:00
+===== 512-enc-cube begin 2026-09-19T00:21:55+08:00 =====
+[build] 512-enc-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-enc-cube OK
+[run] 512-enc-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-enc-cube lean READY E2E.txt op_statistic_20260919002313.csv op_statistic_20260919002316.csv op_summary_20260919002313.csv op_summary_20260919002316.csv taskdur.env task_time_20260919002313.csv task_time_20260919002316.csv 
+512-enc-cube PASS rounds=5/5 task_us=252.180 wall=72s 2026-09-19T00:23:16+08:00
+===== 512-dec-cube begin 2026-09-19T00:23:16+08:00 =====
+[build] 512-dec-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-dec-cube OK
+[run] 512-dec-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-dec-cube lean READY E2E.txt op_statistic_20260919002353.csv op_statistic_20260919002357.csv op_summary_20260919002353.csv op_summary_20260919002357.csv taskdur.env task_time_20260919002353.csv task_time_20260919002357.csv 
+512-dec-cube PASS rounds=5/5 task_us=258.760 wall=31s 2026-09-19T00:23:57+08:00
+===== 512-kk-cube begin 2026-09-19T00:23:57+08:00 =====
+[build] 512-kk-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-kk-cube OK
+[run] 512-kk-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-kk-cube lean READY E2E.txt op_statistic_20260919002515.csv op_statistic_20260919002518.csv op_summary_20260919002515.csv op_summary_20260919002518.csv taskdur.env task_time_20260919002515.csv task_time_20260919002518.csv 
+512-kk-cube PASS rounds=5/5 task_us=262.120 wall=71s 2026-09-19T00:25:18+08:00
+===== 512-ep-cube begin 2026-09-19T00:25:18+08:00 =====
+[build] 512-ep-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-ep-cube OK
+[run] 512-ep-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-ep-cube lean READY E2E.txt op_statistic_20260919002639.csv op_statistic_20260919002642.csv op_summary_20260919002639.csv op_summary_20260919002642.csv taskdur.env task_time_20260919002639.csv task_time_20260919002642.csv 
+512-ep-cube PASS rounds=5/5 task_us=278.180 wall=75s 2026-09-19T00:26:42+08:00
+===== 512-dp-cube begin 2026-09-19T00:26:42+08:00 =====
+[build] 512-dp-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-dp-cube OK
+[run] 512-dp-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-dp-cube lean READY E2E.txt op_statistic_20260919002848.csv op_statistic_20260919002851.csv op_summary_20260919002848.csv op_summary_20260919002851.csv taskdur.env task_time_20260919002848.csv task_time_20260919002851.csv 
+512-dp-cube PASS rounds=5/5 task_us=540.760 wall=120s 2026-09-19T00:28:51+08:00
+===== 512-kg-aiv begin 2026-09-19T00:28:51+08:00 =====
+[build] 512-kg-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-kg-aiv OK
+[run] 512-kg-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-kg-aiv lean READY E2E.txt op_statistic_20260919002933.csv op_statistic_20260919002936.csv op_summary_20260919002933.csv op_summary_20260919002936.csv taskdur.env task_time_20260919002933.csv task_time_20260919002936.csv 
+512-kg-aiv PASS rounds=5/5 task_us=246.100 wall=36s 2026-09-19T00:29:37+08:00
+===== 512-enc-aiv begin 2026-09-19T00:29:37+08:00 =====
+[build] 512-enc-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-enc-aiv OK
+[run] 512-enc-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-enc-aiv lean READY E2E.txt op_statistic_20260919003021.csv op_statistic_20260919003024.csv op_summary_20260919003021.csv op_summary_20260919003024.csv taskdur.env task_time_20260919003021.csv task_time_20260919003024.csv 
+512-enc-aiv PASS rounds=5/5 task_us=480.760 wall=39s 2026-09-19T00:30:25+08:00
+===== 512-dec-aiv begin 2026-09-19T00:30:25+08:00 =====
+[build] 512-dec-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-dec-aiv OK
+[run] 512-dec-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-dec-aiv lean READY E2E.txt op_statistic_20260919003105.csv op_statistic_20260919003108.csv op_summary_20260919003105.csv op_summary_20260919003108.csv taskdur.env task_time_20260919003105.csv task_time_20260919003108.csv 
+512-dec-aiv PASS rounds=5/5 task_us=194.120 wall=34s 2026-09-19T00:31:08+08:00
+===== 512-kk-aiv begin 2026-09-19T00:31:08+08:00 =====
+[build] 512-kk-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-kk-aiv OK
+[run] 512-kk-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-kk-aiv lean READY E2E.txt op_statistic_20260919003150.csv op_statistic_20260919003153.csv op_summary_20260919003150.csv op_summary_20260919003153.csv taskdur.env task_time_20260919003150.csv task_time_20260919003153.csv 
+512-kk-aiv PASS rounds=5/5 task_us=277.300 wall=37s 2026-09-19T00:31:54+08:00
+===== 512-ep-aiv begin 2026-09-19T00:31:54+08:00 =====
+[build] 512-ep-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-ep-aiv OK
+[run] 512-ep-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-ep-aiv lean READY E2E.txt op_statistic_20260919003239.csv op_statistic_20260919003243.csv op_summary_20260919003239.csv op_summary_20260919003243.csv taskdur.env task_time_20260919003239.csv task_time_20260919003243.csv 
+512-ep-aiv PASS rounds=5/5 task_us=501.960 wall=40s 2026-09-19T00:32:43+08:00
+===== 512-dp-aiv begin 2026-09-19T00:32:43+08:00 =====
+[build] 512-dp-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 512-dp-aiv OK
+[run] 512-dp-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 512-dp-aiv lean READY E2E.txt op_statistic_20260919003338.csv op_statistic_20260919003341.csv op_summary_20260919003338.csv op_summary_20260919003341.csv taskdur.env task_time_20260919003338.csv task_time_20260919003341.csv 
+512-dp-aiv PASS rounds=5/5 task_us=726.980 wall=48s 2026-09-19T00:33:41+08:00
+===== 768-kg-cube begin 2026-09-19T00:33:41+08:00 =====
+[build] 768-kg-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-kg-cube OK
+[run] 768-kg-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-kg-cube lean READY E2E.txt op_statistic_20260919003444.csv op_statistic_20260919003447.csv op_summary_20260919003444.csv op_summary_20260919003447.csv taskdur.env task_time_20260919003444.csv task_time_20260919003447.csv 
+768-kg-cube PASS rounds=5/5 task_us=358.980 wall=57s 2026-09-19T00:34:48+08:00
+===== 768-enc-cube begin 2026-09-19T00:34:48+08:00 =====
+[build] 768-enc-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-enc-cube OK
+[run] 768-enc-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-enc-cube lean READY E2E.txt op_statistic_20260919003606.csv op_statistic_20260919003609.csv op_summary_20260919003606.csv op_summary_20260919003609.csv taskdur.env task_time_20260919003606.csv task_time_20260919003609.csv 
+768-enc-cube PASS rounds=5/5 task_us=388.180 wall=73s 2026-09-19T00:36:10+08:00
+===== 768-dec-cube begin 2026-09-19T00:36:10+08:00 =====
+[build] 768-dec-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-dec-cube OK
+[run] 768-dec-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-dec-cube lean READY E2E.txt op_statistic_20260919003644.csv op_statistic_20260919003647.csv op_summary_20260919003644.csv op_summary_20260919003647.csv taskdur.env task_time_20260919003644.csv task_time_20260919003647.csv 
+768-dec-cube PASS rounds=5/5 task_us=352.960 wall=29s 2026-09-19T00:36:48+08:00
+===== 768-kk-cube begin 2026-09-19T00:36:48+08:00 =====
+[build] 768-kk-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-kk-cube OK
+[run] 768-kk-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-kk-cube lean READY E2E.txt op_statistic_20260919003806.csv op_statistic_20260919003809.csv op_summary_20260919003806.csv op_summary_20260919003809.csv taskdur.env task_time_20260919003806.csv task_time_20260919003809.csv 
+768-kk-cube PASS rounds=5/5 task_us=433.300 wall=70s 2026-09-19T00:38:09+08:00
+===== 768-ep-cube begin 2026-09-19T00:38:09+08:00 =====
+[build] 768-ep-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-ep-cube OK
+[run] 768-ep-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-ep-cube lean READY E2E.txt op_statistic_20260919003929.csv op_statistic_20260919003932.csv op_summary_20260919003929.csv op_summary_20260919003932.csv taskdur.env task_time_20260919003929.csv task_time_20260919003932.csv 
+768-ep-cube PASS rounds=5/5 task_us=417.480 wall=74s 2026-09-19T00:39:33+08:00
+===== 768-dp-cube begin 2026-09-19T00:39:33+08:00 =====
+[build] 768-dp-cube SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-dp-cube OK
+[run] 768-dp-cube SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-dp-cube lean READY E2E.txt op_statistic_20260919004138.csv op_statistic_20260919004141.csv op_summary_20260919004138.csv op_summary_20260919004141.csv taskdur.env task_time_20260919004138.csv task_time_20260919004141.csv 
+768-dp-cube PASS rounds=5/5 task_us=786.800 wall=119s 2026-09-19T00:41:42+08:00
+===== 768-kg-aiv begin 2026-09-19T00:41:42+08:00 =====
+[build] 768-kg-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-kg-aiv OK
+[run] 768-kg-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-kg-aiv lean READY E2E.txt op_statistic_20260919004223.csv op_statistic_20260919004226.csv op_summary_20260919004223.csv op_summary_20260919004226.csv taskdur.env task_time_20260919004223.csv task_time_20260919004226.csv 
+768-kg-aiv PASS rounds=5/5 task_us=471.100 wall=36s 2026-09-19T00:42:26+08:00
+===== 768-enc-aiv begin 2026-09-19T00:42:26+08:00 =====
+[build] 768-enc-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-enc-aiv OK
+[run] 768-enc-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-enc-aiv lean READY E2E.txt op_statistic_20260919004311.csv op_statistic_20260919004314.csv op_summary_20260919004311.csv op_summary_20260919004314.csv taskdur.env task_time_20260919004311.csv task_time_20260919004314.csv 
+768-enc-aiv PASS rounds=5/5 task_us=790.760 wall=39s 2026-09-19T00:43:14+08:00
+===== 768-dec-aiv begin 2026-09-19T00:43:14+08:00 =====
+[build] 768-dec-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-dec-aiv OK
+[run] 768-dec-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-dec-aiv lean READY E2E.txt op_statistic_20260919004354.csv op_statistic_20260919004357.csv op_summary_20260919004354.csv op_summary_20260919004357.csv taskdur.env task_time_20260919004354.csv task_time_20260919004357.csv 
+768-dec-aiv PASS rounds=5/5 task_us=251.840 wall=34s 2026-09-19T00:43:58+08:00
+===== 768-kk-aiv begin 2026-09-19T00:43:58+08:00 =====
+[build] 768-kk-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-kk-aiv OK
+[run] 768-kk-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-kk-aiv lean READY E2E.txt op_statistic_20260919004440.csv op_statistic_20260919004443.csv op_summary_20260919004440.csv op_summary_20260919004443.csv taskdur.env task_time_20260919004440.csv task_time_20260919004443.csv 
+768-kk-aiv PASS rounds=5/5 task_us=509.360 wall=37s 2026-09-19T00:44:43+08:00
+===== 768-ep-aiv begin 2026-09-19T00:44:43+08:00 =====
+[build] 768-ep-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-ep-aiv OK
+[run] 768-ep-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-ep-aiv lean READY E2E.txt op_statistic_20260919004529.csv op_statistic_20260919004532.csv op_summary_20260919004529.csv op_summary_20260919004532.csv taskdur.env task_time_20260919004529.csv task_time_20260919004532.csv 
+768-ep-aiv PASS rounds=5/5 task_us=824.280 wall=41s 2026-09-19T00:45:32+08:00
+===== 768-dp-aiv begin 2026-09-19T00:45:32+08:00 =====
+[build] 768-dp-aiv SKIP_BUILD=0 RUN_ROUNDS=1
+[build] 768-dp-aiv OK
+[run] 768-dp-aiv SKIP_BUILD=1 RUN_ROUNDS=4
+[prof] 768-dp-aiv lean READY E2E.txt op_statistic_20260919004626.csv op_statistic_20260919004629.csv op_summary_20260919004626.csv op_summary_20260919004629.csv taskdur.env task_time_20260919004626.csv task_time_20260919004629.csv 
+768-dp-aiv PASS rounds=5/5 task_us=1108.120 wall=47s 2026-09-19T00:46:30+08:00
+DONE pass=24 fail=0 hang=0 OUT=/mnt/workspace/stable_ops12_512_768_npu_20260918T162036Z
