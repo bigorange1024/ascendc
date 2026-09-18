@@ -1,6 +1,6 @@
 # FIPS 203 ML-KEM-512 参数卡（P0 已锁）
 
-**状态**：**已锁定**（2026-07-27 用户确认 §0）· **P0–P3 有条件完成**（W4+glue 全绿；禁 stable-512）  
+**状态**：**已锁定**（2026-07-27 用户确认 §0）· **P0–P3 完成**；Ops12 stable 已晋级 2026-09-18（SIM；NPU 延后）  
 **参数组**：ML-KEM-512（k=2）  
 **范围**：§0 已锁；本阶段 **不建** stable-512  
  
@@ -21,7 +21,7 @@
 - [x] **#5 PKE exp** — **要做**（三个 `exp-…-pke-*-k2`）
 - [x] **#6 命名后缀** — `-k2`
 - [x] **#7 liboqs-512 交叉** — **本阶段必达**
-- [x] **#8 stable-512** — **本阶段不建**
+- [x] **#8 stable-512** — Ops12 `#交付#` 2026-09-18（SIM；NPU 延后）
 - [x] **#9 自主推进** — 锁本卡后 Agent 按计划推进至有条件完成（停问点见计划 §0.1）
 
 附加默认（随 #1–#9 一并锁定）：
@@ -125,7 +125,7 @@ c = c1 ‖ c2                              # 640+128 = 768
 | ---------- | ---------------------------------------- | --- | ----- | --------- |
 | 探针         | `ascendc-tests/history/ml-kem/ml-kem-512/`       | P2  | W0–W3 | **全绿**（**未**随 incubating 冻结） |
 | incubating | [`examples/frozen/frozen-exp-mlkem-512-incubating/`](../../examples/frozen/frozen-exp-mlkem-512-incubating/FROZEN.md)（原 `examples/incubating/ml-kem/ml-kem-512/`） | P3  | W4    | **2026-09-16 风险冻结**（NPU Encaps/Decaps 卡死未排除）；冻结前 W4+glue SIM 曾全绿 |
-| stable     | —                                        | —   | —     | **本阶段不建** |
+| stable     | [`examples/stable/ml-kem/ml-kem-512/`](../../examples/stable/ml-kem/ml-kem-512/) | Ops12 | SIM | **已晋级 2026-09-18**（NPU 延后） |
 
 
 命名：`pass-fix-f203-…-k2` / `exp-fips203-…-k2`。

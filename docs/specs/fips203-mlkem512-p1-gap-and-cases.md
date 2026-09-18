@@ -1,6 +1,6 @@
 # ML-KEM-512 P1：缺项对照（补缺图）与必建用例表（已定稿）
 
-**状态**：**P1 定稿**（2026-07-27）· **P2/P3 已实现**（W0–W4+glue 全绿；禁 stable-512）  
+**状态**：**P1 定稿**（2026-07-27）· **P2/P3 已实现**（W0–W4+glue 全绿；Ops12 stable 已晋级 2026-09-18）  
 **依据**：[参数卡](fips203-mlkem512-parameter-card.md) · [完整计划](../research/MLKEM-512-从0到exp完整实现计划.md)  
 **下一阶段**：P2 W0 起按表建探针；本文件不授权跳过 customspec（`examples/`）
 
@@ -50,7 +50,7 @@
 | PKE/KEM device+exp | 全套 | **同构重建** I/O 800/1632/768 | **高** |
 | liboqs 交叉 | 可选 | **本阶段必达**（KEM helper 已可切 512） | **高（工程）** |
 | frozen poly2 等 | — | **只读判决，不抄码** | — |
-| stable | 不做 | **本阶段不建** | — |
+| stable | Ops12 | **已晋级 2026-09-18**（SIM；NPU 延后） | `examples/stable/ml-kem/ml-kem-512/` |
 
 ---
 

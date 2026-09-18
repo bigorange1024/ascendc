@@ -3,7 +3,11 @@
 **主题**：Alg.21 Decaps（含 CT）（k=2）交付/预研侧 golden / KAT 计算块登记  
 **适用（目标）**：`examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-kem-decaps-k2（及 `-ct`）/`  
 **参数卡**：[fips203-mlkem512-parameter-card.md](fips203-mlkem512-parameter-card.md)  
-**状态**：**P0 骨架**（2026-07-27）；incubating 绿后补登记
+**状态**：**Ops12 交付登记（2026-09-18）**（2026-07-27）；incubating 绿后补登记
+
+**现行交付（2026-09-18 Ops12 双路线）**：`examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k2` · `examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k2`；预研源 `examples/incubating/ml-kem/ml-kem-512/`。
+**SIM 证据**：`qa/artifacts/ops12-derive-512-768/sim/`（incubating）· `qa/artifacts/stable-ops12-512-768-sim/`（stable 复验）。
+
 
 ---
 

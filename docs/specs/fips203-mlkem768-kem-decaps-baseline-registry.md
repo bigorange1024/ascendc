@@ -5,6 +5,10 @@
 **参数卡**：[fips203-mlkem768-parameter-card.md](fips203-mlkem768-parameter-card.md)  
 **状态**：E21 / E21ct 预研均已验证（accept/reject CPU + `SIM_DIRECT=1` sim）；liboqs KAT / NPU 未跑
 
+**现行交付（2026-09-18 Ops12 双路线）**：`examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k3` · `examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k3`；预研源 `examples/incubating/ml-kem/ml-kem-768/`。
+**SIM 证据**：`qa/artifacts/ops12-derive-512-768/sim/`（incubating）· `qa/artifacts/stable-ops12-512-768-sim/`（stable 复验）。
+
+
 ---
 
 ## 1. 生产 I/O（黑盒）
@@ -44,4 +48,4 @@
 
 ## 4. 维护
 
-E21 / E21ct 已登记；后续若补 liboqs KAT / NPU，应在本表追加具体命令、fixture 与提交。本表当前仅支撑 768 E21/E21ct incubating 预研与 AscendC-only roundtrip，不表示 stable-768 可晋级。
+E21 / E21ct 已登记；后续若补 liboqs KAT / NPU，应在本表追加具体命令、fixture 与提交。本表当前仅支撑 768 E21/E21ct incubating 预研与 AscendC-only roundtrip，stable-768 Ops12 已晋级（2026-09-18）。

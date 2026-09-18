@@ -330,3 +330,5 @@ library/docs/qa 分工 · 仅根 README · 各目录 INDEX 侧重点
 - 当日有新讨论 → 编辑 `qa/YYYY-MM/YYYY-MM-DD-….md`，更新本 INDEX **一行**关键字、当月 `INDEX.md`、`TODO.md`（若有遗留变更）。
 - 新日 → 在对应月目录**新建一篇**，勿复制昨日文件当模板除非有意延续结构。
 - 2026-09-12：单 AIV ML-KEM NTT 抽取 AV01；SIM tick≈7871；对照 EN01；作基础积木、Encrypt 重写另议
+
+| 2026-09-18 | [stable Ops12 512/768 `#交付#` + SIM](2026-09/2026-09-18-stable-ops12-512-768-交付SIM.md) |

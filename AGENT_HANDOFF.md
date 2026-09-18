@@ -7,9 +7,9 @@
 
 ## ★ 定位
 
-**stable Ops12（1024）SIM + NPU 正确性/RT 已绿**。  
+**stable Ops12 1024**：SIM + NPU 正确性/RT 已绿。  
 **incubating Ops12 512/768**：Part A SIM **24/24** + Part B KEM RT **4/4（CPU+SIM）** 已绿。  
-**下一刀**：**NPU**（开卡）正确性/RT；stable 晋级须用户明示。吞吐见 **T-npu-throughput**。
+**stable Ops12 512/768**：2026-09-18 `#交付#` 24× `stable-*`；SIM Part A **24/24** + Part B RT **4/4** 已绿（NPU 延后一并测）。吞吐见 **T-npu-throughput**。
 
 ---
 
@@ -68,12 +68,12 @@
 4. 有卡：NPU 矩阵 512∥768（或串行省卡时）  
 5. `#交付#` stable  
 
-### 2026-09-18 进度快照（derive）
+### 2026-09-18 进度快照
 
-- **Part A SIM**：`qa/artifacts/ops12-derive-512-768/sim/results.tsv` → **24/24 PASS**。
-- **Part B KEM RT**：`qa/artifacts/ops12-derive-512-768/rt/results.tsv` → **4/4 PASS**（512/768 × aiv/cube · CPU+SIM_DIRECT；accept+reject）。
-- **RT hooks**：12 树 `gen_data.py`/`run.sh` 已接 `KEM_KG_EXT_SEED` / `EK_KEM_SRC`+`M_FILE` / `DK_KEM_SRC`+`C_SRC`/`KEM_DECAPS_REJECT`（`rt-hooks.md`）。
-- **未做**：NPU RT；`#交付#` → stable。
+- **incubating Part A/B**：24/24 SIM + 4/4 KEM RT（`qa/artifacts/ops12-derive-512-768/`）。
+- **stable `#交付#`**：24× `examples/stable/ml-kem/ml-kem-{512,768}/{cube,aiv}-ntt/stable-*`（自 incubating 复制）。
+- **stable SIM**：Part A **24/24** + Part B RT **4/4**（`qa/artifacts/stable-ops12-512-768-sim/`）。
+- **未做**：NPU（512/768）延后一并测。
 
 ---
 

@@ -3,7 +3,11 @@
 **主题**：Alg.19 ML-KEM.KeyGen（k=3）交付/预研侧 golden / KAT 计算块登记  
 **适用（目标）**：`examples/frozen/frozen-exp-mlkem-768-incubating/exp-fips203-mlkem-kem-keygen-k3/`  
 **参数卡**：[fips203-mlkem768-parameter-card.md](fips203-mlkem768-parameter-card.md)  
-**状态**：预研 E19 **CPU+SIM 已验证**（2026-07-26）· 非 stable 交付登记
+**状态**：预研 E19 **CPU+SIM 已验证**（2026-07-26）· Ops12 stable 已晋级（SIM 门禁；NPU 延后）
+
+**现行交付（2026-09-18 Ops12 双路线）**：`examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k3` · `examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-kem-keygen-aiv-ntt-k3`；预研源 `examples/incubating/ml-kem/ml-kem-768/`。
+**SIM 证据**：`qa/artifacts/ops12-derive-512-768/sim/`（incubating）· `qa/artifacts/stable-ops12-512-768-sim/`（stable 复验）。
+
 
 ---
 
@@ -43,4 +47,4 @@
 
 ## 4. 维护
 
-每通过一块 → 把「未验证」改为具体路径与提交；进 INDEX 时同步日期。本表当前仅支撑 768 E19 incubating 预研与 AscendC-only roundtrip，不表示 stable-768 可晋级。
+每通过一块 → 把「未验证」改为具体路径与提交；进 INDEX 时同步日期。本表当前仅支撑 768 E19 incubating 预研与 AscendC-only roundtrip，stable-768 Ops12 已晋级（2026-09-18）。

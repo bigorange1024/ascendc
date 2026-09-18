@@ -2,7 +2,7 @@
 
 **状态**：**已锁定**（2026-07-26 用户确认 §决议）；**实现有条件完成至 incubating**（2026-07-26/27）
 **参数组**：ML-KEM-768（\(k=3\)）
-**范围**：P0 文书已锁；P2（W0–W3）+ P3（W4 + glue）已绿；**本阶段不建** stable-768
+**范围**：P0 文书已锁；P2（W0–W3）+ P3（W4 + glue）已绿；Ops12 stable 已晋级 2026-09-18（SIM；NPU 延后）
 **完整计划**：[docs/research/MLKEM-768-从0到exp完整实现计划.md](../research/MLKEM-768-从0到exp完整实现计划.md)
 **P1 用例表**：[fips203-mlkem768-p1-gap-and-cases.md](fips203-mlkem768-p1-gap-and-cases.md)
 **收尾纪要**：[qa/2026-07/2026-07-27-768收尾复盘与文档刷新.md](../../qa/2026-07/2026-07-27-768收尾复盘与文档刷新.md)
@@ -26,7 +26,7 @@
 |----|------|
 | Compress/ByteEncode 树策略 | **C-1**：768 树自建探针，默认 \(d\in\{10,4\}\)（密钥域另用 d=12） |
 | 零垫 | **禁止**（前提 4） |
-| stable-768 | **本阶段不建** |
+| stable-768 | Ops12 `#交付#` 2026-09-18（SIM；NPU 延后） |
 | Launch | CPU 可多分段；SIM/生产少 launch；首版正确性优先，STATUS 标非性能基线 |
 
 ---
@@ -210,7 +210,7 @@ c = c1 ‖ c2                              # du*k*n/8 + dv*n/8 = 960+128 = 1088
 |----|------|---|---|------|
 | 探针 | `ascendc-tests/history/ml-kem/ml-kem-768/` | P2 | W0–W3 | 全绿；见该树 `INDEX.md`（**未**随 incubating 冻结） |
 | incubating | [`examples/frozen/frozen-exp-mlkem-768-incubating/`](../../examples/frozen/frozen-exp-mlkem-768-incubating/FROZEN.md)（原 `examples/incubating/ml-kem/ml-kem-768/`） | P3 | W4 | **2026-09-16 风险冻结**（NPU Encaps/Decaps 卡死未排除）；冻结前 E13–E21ct SIM 曾全绿 |
-| stable | — | — | — | **本阶段不建**（须 `#交付#`） |
+| stable | [`examples/stable/ml-kem/ml-kem-768/`](../../examples/stable/ml-kem/ml-kem-768/) | Ops12 | SIM | **已晋级 2026-09-18**（NPU 延后） |
 
 命名：探针 `pass-fix-f203-…-k3`；exp `exp-fips203-…-k3`。
 

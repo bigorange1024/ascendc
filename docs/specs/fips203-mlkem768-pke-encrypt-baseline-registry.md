@@ -5,6 +5,10 @@
 **参数卡**：[fips203-mlkem768-parameter-card.md](fips203-mlkem768-parameter-card.md)  
 **状态**：E14 预研已验证（CPU + `SIM_DIRECT=1` sim）；PKE roundtrip / liboqs KAT / NPU 未跑
 
+**现行交付（2026-09-18 Ops12 双路线）**：`examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-pke-encrypt-cube-ntt-k3` · `examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-pke-encrypt-aiv-ntt-k3`；预研源 `examples/incubating/ml-kem/ml-kem-768/`。
+**SIM 证据**：`qa/artifacts/ops12-derive-512-768/sim/`（incubating）· `qa/artifacts/stable-ops12-512-768-sim/`（stable 复验）。
+
+
 ---
 
 ## 1. 生产 I/O（黑盒）
@@ -42,4 +46,4 @@
 
 ## 4. 维护
 
-E14 已登记；后续若补 PKE roundtrip / liboqs KAT / NPU，应在本表追加具体命令、fixture 与提交。本表当前仅支撑 768 E14 incubating 预研，不表示 stable-768 可晋级。
+E14 已登记；后续若补 PKE roundtrip / liboqs KAT / NPU，应在本表追加具体命令、fixture 与提交。本表当前仅支撑 768 E14 incubating 预研，stable-768 Ops12 已晋级（2026-09-18）。

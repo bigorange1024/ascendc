@@ -132,5 +132,5 @@ KAT 起步建议：device/exp **CPU×3 + SIM×1**（非 stable 门禁）。
 - [x] 目录壳与 INDEX 对齐本表  
 - [x] 与参数卡交叉引用  
 - [x] P2（W0–W3）与 P3（W4 + glue）已按授权完成（2026-07-26/27）  
-- [ ] stable-768（须 `#交付#`）  
+- [ ] stable-768 Ops12 已晋级 2026-09-18（SIM；NPU 延后）  
 - [ ] T768-post（liboqs-768 helper / device KAT 等，可选）

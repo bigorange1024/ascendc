@@ -1,0 +1,286 @@
+% stable-fips203-mlkem-pke-encrypt-cube-ntt-k3 — ML-KEM-768 PKE Encrypt · cube-ntt 预研规格（详版 · history-PKE 深度）
+% 编译：bash scripts/xelatex-clean.sh examples/incubating/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-pke-encrypt-cube-ntt-k3/stable-fips203-mlkem-pke-encrypt-cube-ntt-k3-实现方案-customspec.tex
+% 体例对齐：scripts/gen_stable_ops12_customspecs.py / history-stable-fips203-mlkem-pke-keygen-k4
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb,booktabs,geometry,hyperref,longtable,array,seqsplit}
+\geometry{margin=2.2cm}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\apiname}[1]{\texttt{\seqsplit{#1}}}
+\newcommand{\dirname}[1]{\texttt{\seqsplit{#1}}}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\title{stable-fips203-mlkem-pke-encrypt-cube-ntt-k3\\ML-KEM-768 PKE Encrypt · cube-ntt 预研规格}
+\author{ascendc 工程（incubating 预研）}
+\date{2026-09-17}
+\begin{document}
+\maketitle
+\begin{abstract}
+本文档描述 \textbf{预研算子} \dirname{examples/incubating/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-pke-encrypt-cube-ntt-k3/}：
+在 \textbf{Atlas A2 / Ascend910B4（SIM）} 上以 AscendC 实现
+FIPS~203 \textbf{Algorithm 14}（K-PKE.Encrypt；参数组 \textbf{ML-KEM-768}，$k=3$）。
+
+\textbf{路线}：MIX Cube / CrossCore（cube-ntt）。由 ML-KEM-1024 Ops12 {\\ttfamily cube-ntt} 按参数组派生（见 \dirname{docs/engineering/ops12-derive-512-768-playbook.md}）。
+对照 FIXED \texttt{EN16}。
+
+\textbf{生产 I/O}：
+\begin{itemize}
+  \item \textbf{输入}：\texttt{ek\_pke}(1184\,B)+\texttt{m}(32\,B)+\texttt{r}/coins(32\,B)+静态 LUT。
+  \item \textbf{输出}：\textbf{仅} \texttt{c.bin}（1088\,B=$c_1\Vert c_2$）。
+  \item \textbf{禁止}将 $\hat{A}$、$\hat{s}$、$u$、$v$、中间 FO 态等以 \texttt{.bin} 落盘到 \texttt{input/}/\texttt{output/}，或经 Host 代算冒充设备输出。
+\end{itemize}
+
+\textbf{自包含原则}：AscendC / Host 脚本 \textbf{全部 vendored 于本目录}。
+\textbf{唯一允许的外部代码依赖}：仓库 \dirname{library/shared/} + 仓库 \texttt{scripts/} CANN 运行壳。
+\textbf{禁止}编译期/运行时指向 \dirname{graph-tests/}、\dirname{ascendc-tests/}、\dirname{thirdparty/}、其它 \texttt{exp-*}/\texttt{stable-*}、\textbf{frozen 旧树}（frozen 仅作参数对照，不可运行时外链）。
+
+\textbf{设备 Launch}：Host \textbf{1} 次（单融合核）。中间 GM \textbf{仅设备内 handoff}，不落盘。
+SIM Total tick：\textbf{待 Part~A 登记}（本规格预留栏）；NPU $\Sigma$ Task Duration：\textbf{待真机登记}（本轮默认门禁为 CPU+SIM）。
+
+本轮默认门禁：\texttt{-r cpu} + \texttt{SIM\_DIRECT=1 -r sim}；NPU 另授权。
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{工程约束（自包含）}
+
+\subsection{允许的外部依赖}
+
+\begin{longtable}{@{}L{4.5cm}L{8.5cm}@{}}
+\toprule
+路径 & 用途 \\
+\midrule
+\dirname{library/shared/shake\_xof\_kernel/} & AscendC SHAKE XOF（SampleNTT / PRF / FO） \\
+\dirname{library/shared/keccak\_f1600\_kernel/} & Keccak-f[1600] \\
+\dirname{library/shared/} & 公共头（byte codec 等） \\
+仓库 \texttt{scripts/} & \texttt{env.sh} / \texttt{sim\_env.sh} / \texttt{runtime\_env.sh} \\
+CANN / tikicpulib & 工具链与 CAModel 仿真 \\
+\bottomrule
+\end{longtable}
+
+\subsection{禁止的外部依赖与不安全 I/O}
+
+\begin{itemize}
+  \item graph-tests / ascendc-tests / thirdparty / frozen 旧 incubating 的编译期 include 或 Python import。
+  \item liboqs 作为 \textbf{生产运行时依赖}（仅作 golden/KAT/roundtrip \textbf{外层}对照）。
+  \item 将算法中间态写成 \texttt{input/*.bin} / \texttt{output/*.bin} 作为交付契约。
+  \item Host 对拍以外的密码学计算写回 \texttt{output/} 冒充设备结果。
+  \item prep$\leftrightarrow$compute 之间 D2H 再 H2D 中转中间态（本预研为单 launch）。
+\end{itemize}
+
+\subsection{唯一实现路径}
+
+\begin{longtable}{@{}L{4.2cm}L{8.8cm}@{}}
+\toprule
+组件 & 锁定配置 \\
+\midrule
+核入口 & \texttt{enc\_fused\_1}；\texttt{KERNEL\_TYPE\_MIX\_AIC\_1\_2} \\
+Host launch & \textbf{1} \\
+NTT 路线 & cube-ntt \\
+Golden & liboqs 0.15.0 同输入交叉；\texttt{max=0}；\texttt{--param 768} \\
+验收默认 & \texttt{-r cpu} + \texttt{SIM\_DIRECT=1 -r sim} \\
+\bottomrule
+\end{longtable}
+
+\subsection{目录布局（本目录 vendored）}
+
+\begin{verbatim}
+stable-fips203-mlkem-pke-encrypt-cube-ntt-k3/
+  stable-fips203-mlkem-pke-encrypt-cube-ntt-k3-实现方案-customspec.tex/.pdf
+  STATUS.md
+  enc_fused_1.cpp
+  enc_prep_phase.hpp / enc_ek_decode_phase.hpp / enc_compute_phase.hpp
+  enc_mmad_phase.hpp / enc_aiv_bodies.hpp
+  aic_func.hpp / aiv_func.hpp / ntt_vec.hpp / basic.hpp / tiling.h / data_utils.h
+  main.cpp / STATUS.md
+  CMakeLists.txt / cmake/ / run.sh / scripts/
+  CMakeLists.txt  cmake/
+  run.sh
+\end{verbatim}
+
+\section{数学语义（Alg.14；k=3；N=256；q=3329）}
+\label{sec:math}
+
+\subsection{参数与符号}
+
+\begin{itemize}
+  \item 参数集：\textbf{ML-KEM-768}（FIPS 203；$k=3$；$d_u=10$；$d_v=4$）。
+  \item $\\eta_1=2$，$\\eta_2=2$（与 1024 同系时为 2）。
+  \item $\hat{A}$：SampleNTT 次数 $k^2=9$。
+  \item 密文长度：$|c|=1088$\,B（$c_1=960$\,B，$c_2=128$\,B）——加解密/封装路径。
+  \item 公钥 \texttt{ek\_PKE}：1184\,B $=$ ByteEncode$_{12}$($\hat{t}$) $\Vert$ $\rho$（32\,B）。
+  \item 私钥 \texttt{dk\_PKE}：1152\,B；\texttt{dk\_kem}：2400\,B（含 $H(\texttt{ek})$ 与 $z$）。
+\end{itemize}
+
+\subsection{输入输出（生产契约）}
+
+\begin{itemize}
+  \item \textbf{输入}：\texttt{ek\_pke}(1184\,B)+\texttt{m}(32\,B)+\texttt{r}/coins(32\,B)+静态 LUT。
+  \item \textbf{输出}：\textbf{仅} \texttt{c.bin}（1088\,B=$c_1\Vert c_2$）。
+  \item 静态 LUT：与 seed 无关的 NTT/INTT 常量表；\textbf{不是}算法中间态。
+\end{itemize}
+
+\subsection{流水线}
+
+\begin{enumerate}
+  \item 设备 ByteDecode$_{12}$(\texttt{ek})$\to\hat{t}$；$\rho\leftarrow$ ek 尾 32\,B
+  \item $\mathrm{SampleNTT}(\rho)\to\hat{A}$；$\mathrm{PRF}+\mathrm{CBD}_{\eta_1=2}/\mathrm{CBD}_{\eta_2=2}(r)\to y\Vert e_1\Vert e_2$
+  \item $\hat{y}\leftarrow\mathrm{NTT}(y)$；内积得 $\hat{u},\mathrm{tr}$
+  \item $u\leftarrow\mathrm{INTT}(\hat{u})+e_1$；$v\leftarrow\mathrm{INTT}(\mathrm{tr})+e_2+\mu(m)$
+  \item $c_1\leftarrow\mathrm{ByteEncode}_{10}(\mathrm{Compress}_{10}(u))$；$c_2\leftarrow\mathrm{ByteEncode}_{4}(\mathrm{Compress}_{4}(v))$
+\end{enumerate}
+
+\textbf{本阶段不做}：未授权 NPU$\times$N 作为门禁；跨参数组混编；把 frozen 旧树解冻当默认上机路径。
+
+\subsection{Golden（I/O 等价）}
+
+\begin{itemize}
+  \item 权威：\texttt{liboqs} ML-KEM-768（\texttt{liboqs\_kem\_fixture.py --param 768} / \texttt{liboqs\_kem\_ref}）。
+  \item 验收：设备输出 vs golden \textbf{max\_abs\_diff=0}（逐字节 max=0）。
+  \item \textbf{禁止}以「与某探针源码同构」代替 I/O 等价。
+  \item 若仓库暂无专用 \texttt{liboqs\_pke\_ref} 于本参数组：允许经 KEM fixture 切片 / FO 同字节路径造 PKE 向量，但须在 STATUS 标明，且最终仍 vs liboqs 字节一致。
+\end{itemize}
+
+\section{编排与 Launch}
+\label{sec:launch}
+
+\begin{verbatim}
+Session (aclrtStream)
+  Host H2D: 生产输入 + LUT
+  Launch×1  fused kernel   blockDim 见 §AI Core
+            设备内完成全链；中间 GM 不落盘
+  Host D2H: 仅生产输出
+\end{verbatim}
+
+用户入口：
+\begin{verbatim}
+cd examples/incubating/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-pke-encrypt-cube-ntt-k3/
+bash run.sh -r cpu -v Ascend910B4
+SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+\end{verbatim}
+
+KEM roundtrip（路线级）：
+\texttt{MLKEM\_PARAM=768} + \texttt{scripts/stable\_kem\_liboqs\_roundtrip.sh}
+（\texttt{KEM\_KG\_EXT\_SEED} / \texttt{EK\_KEM\_SRC} / \texttt{M\_FILE} / \texttt{C\_SRC}）。
+
+\section{AI Core 规模}
+\label{sec:aicore}
+
+\begin{longtable}{@{}L{3.2cm}L{10cm}@{}}
+\toprule
+项 & 约定 \\
+\midrule
+核类型 & \texttt{KERNEL\_TYPE\_MIX\_AIC\_1\_2} \\
+计划核数 & \texttt{aicore=1}（串行占用 1 颗 AI Core）；Host \textbf{launch=1} \\
+AIC:AIV & 1 AIC + 2 AIV（同核 MIX） \\
+数据划分 & 单 launch 全链；$k=3$ poly 在 AIV 间按阶段分片 \\
+选型理由 & 对齐 Ops12 FIXED 1-launch；减少 Host 粘性挂风险 \\
+\bottomrule
+\end{longtable}
+
+\section{数据与同步规划}
+\label{sec:sync}
+
+单 launch 内：CopyIn $\to$ Compute（含跨核握手，若 MIX）$\to$ CopyOut。
+cube-ntt：CrossCore flag 仅用于 NTT/INTT 矩阵化；\texttt{SyncAll} 不得置于 Wait 环内傻等。
+aiv-ntt：无 CrossCore；阶段间 \texttt{PipeBarrier} / 队列同步。
+
+$k=3$ 时 CBD/Â 分片须与 poly 行数一致（KeyGen：$2k$ 行 $s\Vert e$；Â：$k^2$ poly）。
+ML-KEM-512 须使用 CBD$_{\eta=3}$ 路径（非 $\eta=2$ LUT）。
+
+\subsection{实现映射（示意）}
+
+\begin{verbatim}
+main.cpp
+  -> 分配 GM / H2D
+  -> <<<fused kernel>>>   # enc_fused_1
+  -> D2H + verify vs liboqs
+\end{verbatim}
+
+CMake 仅链接本目录源 + \dirname{library/shared}。
+
+\section{API 表（查阅索引已登记；本轮无新增）}
+
+字段：API / 分类 / 文档族 / A2 / dtype / 备注。详见
+\dirname{library/documents/CANN-AscendC算子开发接口参考-查阅索引.md}。
+
+\begin{longtable}{@{}L{3.4cm}L{1.6cm}L{2.4cm}L{1.2cm}L{2.0cm}L{3.2cm}@{}}
+\toprule
+API & 分类 & 文档 & A2 & dtype & 备注 \\
+\midrule
+\endhead
+\apiname{DataCopy} & 搬运 & API07 & $\checkmark$ & int8/16/32 & GM$\leftrightarrow$UB/L1 \\
+\apiname{TPipe}/\apiname{TQue}/\apiname{TBuf} & 资源 & API07 & $\checkmark$ & — & 队列与缓冲 \\
+\apiname{PipeBarrier} & 同步 & API07 & $\checkmark$ & — & 同核流水 \\
+
+\apiname{Nd2Nz}/\apiname{LoadData}/\apiname{Mmad}/\apiname{Fixpipe} & Cube & API07 & $\checkmark$ & int8$\to$int32 & 封装 \texttt{AicMmad}；NTT/INTT 矩阵化 \\
+\apiname{CrossCoreSetFlag}/\apiname{CrossCoreWaitFlag} & 同步 & API07 & $\checkmark$ & — & modeId=0x2；flag$\in\{1,2,3\}$ \\
+\apiname{Mul}/\apiname{Muls}/\apiname{Add}/\apiname{Sub} & 矢量 & API07 & $\checkmark$ & int16/32 & Barrett/合并 \\
+\apiname{ShiftLeft}/\apiname{ShiftRight}/\apiname{Cast} & 矢量 & API07 & $\checkmark$ & int16/32 & digit/缩位 \\
+\bottomrule
+\end{longtable}
+
+\subsection{评估过但本核未直接暴露的 API}
+
+\begin{itemize}
+  \item 旧 2-launch SoftSync / GATE：\textbf{否决}（粘性挂风险）。
+  \item Host 侧 liboqs 原语：仅 golden。
+\end{itemize}
+
+\section{覆盖率（数学步骤到设备）}
+
+\begin{longtable}{@{}L{4.5cm}L{3.5cm}L{5.2cm}@{}}
+\toprule
+数学步骤 & 设备覆盖 & 缺口 \\
+\midrule
+\endhead
+步骤 1（流水线） & 设备 AscendC & 100\%（相对 Ops12 FIXED 语义） \\
+步骤 2（流水线） & 设备 AscendC & 100\%（相对 Ops12 FIXED 语义） \\
+步骤 3（流水线） & 设备 AscendC & 100\%（相对 Ops12 FIXED 语义） \\
+步骤 4（流水线） & 设备 AscendC & 100\%（相对 Ops12 FIXED 语义） \\
+步骤 5（流水线） & 设备 AscendC & 100\%（相对 Ops12 FIXED 语义） \\
+Golden vs liboqs & Host 对拍 & 无（目标 max=0） \\
+\bottomrule
+\end{longtable}
+
+主路径目标：\textbf{100\% 设备密码学}；Host $=$ I/O + launch + 对拍。
+
+\section{验证}
+
+\subsection{单算子（CPU + SIM Part A）}
+
+\begin{verbatim}
+bash run.sh -r cpu -v Ascend910B4
+SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+# 期望：verify max=0；用例根无 stray dump
+\end{verbatim}
+
+\subsection{KEM roundtrip（Part B；KEM 三件套）}
+
+KeyGen$\to$Encaps$\to$Decaps(accept/reject) 与 liboqs 同输入。
+
+\subsection{NPU}
+
+默认 \textbf{非本轮门禁}；真机须用户授权。上机后登记 $\Sigma$ Task Duration；\textbf{禁止}用 host wall 填性能栏。
+吞吐（ops/s）见 TODO \texttt{T-npu-throughput}。
+
+\section{性能}
+
+\begin{itemize}
+  \item SIM tick：TBD（TBD 表示尚未 Part~A 定稿）。
+  \item NPU $\Sigma$µs：TBD（TBD 表示尚未真机）。
+  \item \textbf{禁止}用 host \texttt{[wall\_sec]} 填性能栏。
+\end{itemize}
+
+\section{自研注释（强制）}
+
+实现须遵守 Rule「中文注释」：文件头 / 函数头 / 体内分段（I/O、dtype/形状、阶段意图、与 $k=3$ 相关的分片）。
+
+\section{不做}
+
+\begin{itemize}
+  \item 跨目录引用 graph-tests / thirdparty / frozen 业务源码。
+  \item 把简骨架 customspec 当作终态（本文件为详版）。
+  \item 未授权时宣称 NPU 交付完成。
+\end{itemize}
+
+\end{document}

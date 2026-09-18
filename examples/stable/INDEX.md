@@ -6,25 +6,26 @@
 
 ---
 
-## 目录结构（2026-09-17）
+## 目录结构（2026-09-18）
 
 ```text
 examples/stable/
 ├── ml-kem/
-│   └── ml-kem-1024/
-│       ├── cube-ntt/     # Ops12 ×6 MIX Cube（stable-*）
-│       ├── aiv-ntt/      # Ops12 ×6 纯 AIV（stable-*）
-│       └── INDEX.md
+│   ├── ml-kem-1024/   # Ops12 ×12（cube+aiv）
+│   ├── ml-kem-768/    # Ops12 ×12（2026-09-18 晋级）
+│   ├── ml-kem-512/    # Ops12 ×12（2026-09-18 晋级）
+│   └── INDEX.md
 └── INDEX.md
 ```
 
 | 路径 | 角色 |
 |------|------|
 | [ml-kem/](ml-kem/INDEX.md) | ML-KEM 定型按参数组 |
-| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | **现行**：12× Ops12 `stable-*`（cube-ntt + aiv-ntt） |
+| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | **现行**：12× Ops12 `stable-*` |
+| [ml-kem/ml-kem-768/](ml-kem/ml-kem-768/INDEX.md) | **现行**：12× Ops12 `stable-*`（SIM；NPU 延后） |
+| [ml-kem/ml-kem-512/](ml-kem/ml-kem-512/INDEX.md) | **现行**：12× Ops12 `stable-*`（SIM；NPU 延后） |
 
-对照预研：[`../incubating/ml-kem/ml-kem-1024/`](../incubating/ml-kem/ml-kem-1024/INDEX.md)。  
-历史 Ops12 FIXED 仍可在 [`../../graph-tests/`](../../graph-tests/INDEX.md) 查阅（非 stable 编译依赖）。
+对照预研：[`../incubating/ml-kem/`](../incubating/ml-kem/INDEX.md)。
 
 ---
 
