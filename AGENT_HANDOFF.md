@@ -33,6 +33,7 @@ HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。
 | 512/768 stable SIM Part A/B | `qa/artifacts/stable-ops12-512-768-sim/` |
 | 512/768 stable NPU×5 + KEM RT | `qa/artifacts/stable-ops12-512-768-npu-20260918T162036Z/` · `…-kem-rt-npu-20260918T165136Z/` |
 | merge `origin/main` HiDevLab | WebIDE boot/手册合入本分支（2026-09-19） |
+| 512/768 AscendC 中文注释补强 | `scripts/enrich_stable_ops12_cn_comments.py` + aiv 分段；已推 `main` |
 
 ---
 
