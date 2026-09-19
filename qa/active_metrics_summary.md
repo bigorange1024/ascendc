@@ -2,8 +2,8 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-18**（stable Ops12 512/768 NPU×5 **24/24** + KEM RT **4/4**；SIM Part A/B 同日上午） |
-| **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` 新晋级 `stable-*`（若有）、`ascendc-tests/` 本层玩具 |
+| **刷新** | **2026-09-19**（补登 stable 512/768 **SIM tick**；NPU Σus：1024×10 + 512/768×5 齐；KEM RT NPU 4/4） |
+| **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具 |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
 
@@ -45,31 +45,14 @@
 | Alg.17 Encaps | [`AE-P-encaps`](../graph-tests/aiv-kem-vector-sim/AE-P-encaps/) | **1977624** |
 | Alg.18 Decaps | [`AD-P-decaps`](../graph-tests/aiv-kem-vector-sim/AD-P-decaps/) | **2511398** |
 
-> `examples/stable/` 现为空壳；六算子交付以本表 Ops12 为准。迁出路径见 `examples/{history,frozen}/`，**不再**登记于此。
+> 图测 FIXED 为 Ops12 对照基线。**现行交付**在 `examples/stable/`（见 **A2c/A2d**）；旧 `examples/` 六算子已迁 history·frozen，**不再**登记于此。
 
 ---
 
 
-## A2. examples/incubating（现存预研）
+## A2. examples — Ops12 stable（★现行 SIM）+ incubating 对照
 
-> 路径根：[`examples/incubating/ml-kem/ml-kem-1024/`](../examples/incubating/ml-kem/ml-kem-1024/INDEX.md)。  
-> 768/512 incubating 已迁 history·frozen。  
-> **Ops12 6×2 全链**已迁入 incubating，并按路线分目录 `cube-ntt/` / `aiv-ntt/`（2026-09-16）：CPU 全绿；Encrypt cube/aiv 已抽测 SIM。
-
-### A2a. Ops12 全链 incubating（CPU 2026-09-16；NPU×10 2026-09-17）
-
-| 目录 | SIM tick | 备注 | 来源 |
-|------|----------|------|------|
-| [`exp-fips203-mlkem-pke-encrypt-cube-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/cube-ntt/exp-fips203-mlkem-pke-encrypt-cube-ntt-k4/) | **1004940** | CPU✓ SIM✓；NPU×10 PASS | STATUS 2026-09-16 / NPU 09-17 |
-| [`exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/aiv-ntt/exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4/) | **1885307** | CPU✓ SIM✓；NPU×10 PASS | STATUS 2026-09-16 / NPU 09-17 |
-| 其余 10× Ops12 incubating | 见 A1 对照 | CPU✓；**NPU×10 12/12 PASS** hang=0 | [`artifacts/incubating-ops12-npu10-20260917/`](artifacts/incubating-ops12-npu10-20260917/) |
-
-日志：[`artifacts/ops12-incubating-20260916/`](artifacts/ops12-incubating-20260916/) · NPU：[`artifacts/incubating-ops12-npu10-20260917/`](artifacts/incubating-ops12-npu10-20260917/)
-
-> **stable 已晋级**：见 **A2c**；Part B KEM roundtrip cube/aiv PASS。
-
-
-### A2c. Ops12 全链 stable（SIM Part A 2026-09-17）
+### A2c. stable ML-KEM-1024（SIM Part A 2026-09-17）
 
 > 路径根：[`examples/stable/ml-kem/ml-kem-1024/`](../examples/stable/ml-kem/ml-kem-1024/INDEX.md)。  
 > 门禁：`SIM_DIRECT=1` 单算子 vs liboqs；**12/12 PASS**。产物：[`artifacts/stable-ops12-sim-20260917/`](artifacts/stable-ops12-sim-20260917/)
@@ -95,6 +78,44 @@
 | Alg.16 KEM KeyGen | [`…-kem-keygen-aiv-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-keygen-aiv-ntt-k4/) | **1358182** |
 | Alg.17 Encaps | [`…-kem-encaps-aiv-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k4/) | **1977641** |
 | Alg.18 Decaps | [`…-kem-decaps-aiv-ntt-k4`](../examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k4/) | **2511451** |
+
+### A2d. stable ML-KEM-512/768（SIM Part A 2026-09-18 · `#交付#`）
+
+> 路径根：[`examples/stable/ml-kem/ml-kem-{512,768}/`](../examples/stable/ml-kem/)。  
+> 门禁：CPU + `SIM_DIRECT` vs liboqs **24/24 PASS**；Part B KEM RT **4/4**。  
+> 产物：[`artifacts/stable-ops12-512-768-sim/results.tsv`](artifacts/stable-ops12-512-768-sim/results.tsv)
+
+#### 512 · cube-ntt / aiv-ntt
+
+| 算子 | cube tick | aiv tick |
+|------|----------:|---------:|
+| Alg.13 PKE KeyGen | **363332** | **411975** |
+| Alg.14 Encrypt | **421316** | **783578** |
+| Alg.15 Decrypt | **360644** | **283358** |
+| Alg.16 KEM KeyGen | **468060** | **472196** |
+| Alg.17 Encaps | **464733** | **826091** |
+| Alg.18 Decaps | **844224** | **1149546** |
+
+#### 768 · cube-ntt / aiv-ntt
+
+| 算子 | cube tick | aiv tick |
+|------|----------:|---------:|
+| Alg.13 PKE KeyGen | **627911** | **760640** |
+| Alg.14 Encrypt | **657113** | **1255829** |
+| Alg.15 Decrypt | **493935** | **362726** |
+| Alg.16 KEM KeyGen | **769136** | **845670** |
+| Alg.17 Encaps | **725559** | **1332183** |
+| Alg.18 Decaps | **1236087** | **1737885** |
+
+### A2a. incubating Ops12 1024（对照；已晋级 stable）
+
+> 路径根：[`examples/incubating/ml-kem/ml-kem-1024/`](../examples/incubating/ml-kem/ml-kem-1024/INDEX.md)。768/512 旧 incubating 在 history·frozen。
+
+| 目录 | SIM tick | 备注 | 来源 |
+|------|----------|------|------|
+| [`exp-…-pke-encrypt-cube-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/cube-ntt/exp-fips203-mlkem-pke-encrypt-cube-ntt-k4/) | **1004940** | ≈ stable A2c | STATUS 2026-09-16 |
+| [`exp-…-pke-encrypt-aiv-ntt-k4`](../examples/incubating/ml-kem/ml-kem-1024/aiv-ntt/exp-fips203-mlkem-pke-encrypt-aiv-ntt-k4/) | **1885307** | ≈ stable A2c | STATUS 2026-09-16 |
+| 其余 10× | 见 A1 / A2c | NPU×10 见 B2 | [`artifacts/incubating-ops12-npu10-20260917/`](artifacts/incubating-ops12-npu10-20260917/) |
 
 ### A2b. 积木
 
@@ -129,17 +150,33 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-18**（stable Ops12 512/768 NPU×5 **24/24** + KEM RT **4/4**；1024 incubating 对照仍见 B2） |
+| **刷新** | **2026-09-19**（stable **1024×10** + **512/768×5** 全表；KEM RT NPU 齐） |
 | **平台** | Ascend910B3 真机；lean msprof `op_summary`（Σ Task Duration） |
 | **口径** | 各 kernel **Task Duration** 求和（µs）= 算子端到端设备计算；**禁止**用 host `[wall_sec]` |
-| **来源（512/768）** | [`2026-09-18-stable-ops12-512-768-NPU.md`](2026-09/2026-09-18-stable-ops12-512-768-NPU.md) · [`artifacts/stable-ops12-512-768-npu-20260918T162036Z/`](artifacts/stable-ops12-512-768-npu-20260918T162036Z/) |
-| **驱动（512/768）** | `scripts/cannlab/stable_ops12_512_768_npu_taskdur.sh` |
+| **现行交付** | **B2** stable-1024 · **B2s** stable-512/768 |
+| **对照** | **B2i** incubating-1024 · **B1** graph-tests（09-14） |
 | **不含** | 旧 launch-reduce RB-*（已迁 `graph-tests/{history,frozen}/`） |
 
-## B2s. stable Ops12 · ML-KEM-512/768（★现行交付 NPU · 2026-09-18）
+## B2. stable Ops12 · ML-KEM-1024（★现行 · 2026-09-17 NPU×10）
 
-> 每算子编 1 次 + `SKIP_BUILD` 正确性 **5** 轮 + 1× lean msprof。正确性 **24/24 PASS**；KEM RT **4/4 PASS**；**hang=0**。  
-> 路径根：[`examples/stable/ml-kem/ml-kem-{512,768}/`](../examples/stable/ml-kem/)。
+> 每算子编 1 次 + `SKIP_BUILD` 正确性 **10** 轮 + 1× lean msprof。**12/12 PASS**；hang=0。  
+> 产物：[`artifacts/stable-ops12-npu10-20260917/`](artifacts/stable-ops12-npu10-20260917/) · 路径根：[`examples/stable/ml-kem/ml-kem-1024/`](../examples/stable/ml-kem/ml-kem-1024/)
+
+### cube-ntt / aiv-ntt
+
+| 组别 | 算子 | cube Σus | aiv Σus |
+|------|------|--------:|--------:|
+| PKE | Alg.13 KeyGen | **578.980** | **781.800** |
+| PKE | Alg.14 Encrypt | **574.600** | **1197.180** |
+| PKE | Alg.15 Decrypt | **454.360** | **321.000** |
+| KEM | Alg.16 KeyGen | **680.560** | **838.840** |
+| KEM | Alg.17 Encaps | **603.460** | **1252.360** |
+| KEM | Alg.18 Decaps | **1097.700** | **1627.720** |
+
+## B2s. stable Ops12 · ML-KEM-512/768（★现行 · 2026-09-18 NPU×5）
+
+> 正确性 **24/24 PASS**；KEM RT **4/4 PASS**；hang=0。  
+> 产物：[`artifacts/stable-ops12-512-768-npu-20260918T162036Z/`](artifacts/stable-ops12-512-768-npu-20260918T162036Z/) · 纪要：[`2026-09-18-stable-ops12-512-768-NPU.md`](2026-09/2026-09-18-stable-ops12-512-768-NPU.md)
 
 ### 512 · cube-ntt / aiv-ntt
 
@@ -163,16 +200,27 @@
 | KEM | Alg.17 Encaps | **417.480** | **824.280** |
 | KEM | Alg.18 Decaps | **786.800** | **1108.120** |
 
+### 参数组对照（cube Decaps Σus）
+
+| param | cube Decaps | aiv Decaps | 相对 1024 cube |
+|------:|------------:|----------:|---------------:|
+| 512 | 540.760 | 726.980 | ~0.49× |
+| 768 | 786.800 | 1108.120 | ~0.72× |
+| 1024 | 1097.700 | 1627.720 | 1.00× |
+
 ### 采集命令
 
 ```bash
+# 1024
+bash scripts/cannlab/stable_ops12_npu10_taskdur.sh
+# 512/768
 RUN_ROUNDS=5 bash scripts/cannlab/stable_ops12_512_768_npu_taskdur.sh
 SKIP_BUILD=1 NPU_TRIALS=1 bash scripts/cannlab/stable_ops12_512_768_kem_rt_npu.sh
 ```
 
-## B2. incubating Ops12 · 双路线（1024 对照 · 2026-09-17）
+## B2i. incubating Ops12 · 1024 对照（2026-09-17；已晋级 stable）
 
-> 每算子编 1 次 + `SKIP_BUILD` 正确性 **10** 轮 + 1× lean msprof。正确性 **12/12 PASS**；**hang=0**；Host launch=1。  
+> 正确性 **12/12 PASS**；hang=0。与 **B2 stable** 偏差 <2%。  
 > 路径根：[`examples/incubating/ml-kem/ml-kem-1024/`](../examples/incubating/ml-kem/ml-kem-1024/INDEX.md)。
 
 ### cube-ntt
@@ -199,16 +247,9 @@ SKIP_BUILD=1 NPU_TRIALS=1 bash scripts/cannlab/stable_ops12_512_768_kem_rt_npu.s
 
 ### 读图要点
 
-- 与 09-14 graph-tests Ops12 同量级（偏差 <2%）；incubating 自包含迁入**未伤**设备算时。
+- 与 09-14 graph-tests Ops12 同量级（偏差 <2%）；incubating→stable 晋级**未伤**设备算时。
 - **Encaps ≈ Encrypt + FO**；**KEM KeyGen ≈ PKE KeyGen + H(ek)/拼 dk**。
 - cube 上 KeyGen≈Encrypt → **KEM KeyGen > Encaps**；aiv 上 Encrypt 更贵 → **Encaps ≫ KEM KeyGen**。
-
-### 采集命令
-
-```bash
-bash scripts/cannlab/incubating_ops12_npu10_taskdur.sh
-# 历史对照（graph-tests）：bash scripts/cannlab/ops12_npu30_taskdur.sh
-```
 
 ## B1. graph-tests Ops12 · 双路线 1-launch（2026-09-14 对照）
 
