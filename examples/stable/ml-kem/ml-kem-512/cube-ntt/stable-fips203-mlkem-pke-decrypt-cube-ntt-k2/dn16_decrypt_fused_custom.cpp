@@ -15,6 +15,14 @@
  * 硬锁：flag∈{1,3}；禁 SoftSync；禁 Wait 环内 SyncAll；BLOCK_DIM=1。
  * 未采用：拆成 2/3 launch；flag 5/7。
  */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-pke-decrypt-cube-ntt-k2/dn16_decrypt_fused_custom.cpp
+ * 角色：ML-KEM-512 PKE Decrypt（FIPS 203 Alg.15） · 路线 cube-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
 #include "kernel_operator.h"
 #include "light_cube.hpp"
 #include "ntt_device_math.hpp"
@@ -61,6 +69,10 @@ extern "C" __global__ __aicore__ void dn16_decrypt_fused_custom(GM_ADDR out, GM_
     (void)tiling;
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
 
+    // 【注释补强 · 核入口分段】ML-KEM-512 PKE Decrypt（FIPS 203 Alg.15） · cube-ntt
+    // 单 launch 全链；中间态仅 GM/UB；k=2 η1=3。
+    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
+
     using namespace d09;
     GM_ADDR traceGm = ws + OFF_TRACE;
     GM_ADDR matA = ws + OFF_MAT_A;
@@ -81,6 +93,7 @@ extern "C" __global__ __aicore__ void dn16_decrypt_fused_custom(GM_ADDR out, GM_
         *pm = MAGIC_PREP_MARK;
         AscendC::PipeBarrier<PIPE_ALL>();
     }
+    // —— 全核 SyncAll：prep 与 compute / 双 AIV 汇合点 ——
     AscendC::SyncAll();
 
     if (isAic) {

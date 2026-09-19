@@ -4,10 +4,19 @@
  *
  * 流水线（同 launch）：
  *   (1) Decrypt(dk_pke,c) → m′
+ // —— 5) 重加密路径（与 Encaps 对称） ——
  *   (2) G(m′‖h) → K′‖r；Encrypt(ek,m′,r) → c′
  *   (3) J(z‖c)；cmov(K′,K̄,c≠c′) → K
  *
  * Host 仅喂 dk_kem|c + NTT 表。禁 Cube/CrossCore。
+ */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k3/aiv_decaps.cpp
+ * 角色：ML-KEM-768 KEM Decaps（FIPS 203 Alg.18） · 路线 aiv-ntt（k=3，η1=2）。
+ * I/O 字节（FIPS 203）：ek_pke=1184 dk_pke=1152 ek_kem=1184 dk_kem=2400 c=1088。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
  */
 #include "kernel_operator.h"
 #include "constants.hpp"
@@ -53,9 +62,13 @@ public:
         GM_ADDR uHatGm, GM_ADDR wHatGm, GM_ADDR wGm, GM_ADDR yGm, GM_ADDR e1Gm, GM_ADDR e2Gm,
         GM_ADDR aHatGm, GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cPrimeGm, GM_ADDR kGm)
     {
+        // 【注释补强 · 2026-09-19 · aiv 分段】
+        // 单 AIV / blockDim=1；禁 Cube/CrossCore；中间态仅 UB/GM workspace。
+        // —— UB/Que 缓冲池初始化（单 poly / 表 / workspace；尺寸随 k 与算法变）——
         pipe.InitBuffer(dataBuf, 1024);
         pipe.InitBuffer(packBuf, 1024);
         pipe.InitBuffer(tBuf, 1024);
+        // —— 1) UB/Que ——
         pipe.InitBuffer(sBuf, 1024);
         pipe.InitBuffer(a0Buf, 512);
         pipe.InitBuffer(a1Buf, 512);
@@ -99,8 +112,10 @@ public:
         GlobalTensor<uint32_t> mapG, invMapG;
         GlobalTensor<uint8_t> dkG, cG, cPrimeG, kG;
 
-        sG.SetGlobalBuffer((__gm__ int32_t *)sHatGm, K * N);
+        sG.// —— 绑定 GlobalTensor（GM 视图；长度按 FIPS 字节/系数）——
+        SetGlobalBuffer((__gm__ int32_t *)sHatGm, K * N);
         uG.SetGlobalBuffer((__gm__ int32_t *)uGm, K * N);
+        // —— 2) 绑定 dk_kem/c / K ——
         vG.SetGlobalBuffer((__gm__ int32_t *)vGm, N);
         uHatG.SetGlobalBuffer((__gm__ int32_t *)uHatGm, K * N);
         wHatG.SetGlobalBuffer((__gm__ int32_t *)wHatGm, N);
@@ -175,6 +190,7 @@ public:
             for (int p = 0; p < K; ++p) {
                 DataCopy(bytes, cG[p * POLY_DU_BYTES], POLY_DU_BYTES);
                 PipeBarrier<PIPE_ALL>();
+                // —— 3) 拆 dk；Decrypt → m' ——
                 ByteDecodeD(data, bytes, DU);
                 for (int i = 0; i < N; ++i) data.SetValue(i, DecompressD(data.GetValue(i), DU));
                 PipeBarrier<PIPE_ALL>();
@@ -234,6 +250,7 @@ public:
                 mh[32 + i] = hStack[i];
             }
             uint8_t gOut[64];
+            // —— 4) FO 重封装比较；accept/reject 选 K ——
             F203SeDeviceKeccak::Sha3OneShot(gOut, 64, mh, 64);
             for (int i = 0; i < 32; ++i) kPrime[i] = gOut[i];
             uint8_t coins[32];
@@ -749,6 +766,10 @@ extern "C" __global__ __aicore__ void aiv_decaps(
     GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cPrimeGm, GM_ADDR kGm)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+
+    // 【注释补强 · 核入口分段】ML-KEM-768 KEM Decaps（FIPS 203 Alg.18） · aiv-ntt
+    // 单 launch 全链；中间态仅 GM/UB；k=3 η1=2。
+    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
     AivDecaps kernel;
     kernel.Run(dkKemGm, cGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, sHatGm, uGm, vGm,
                uHatGm, wHatGm, wGm, yGm, e1Gm, e2Gm, aHatGm, tHatGm, yHatGm, cPrimeGm, kGm);

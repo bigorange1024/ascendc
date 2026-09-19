@@ -6,6 +6,22 @@
  * 禁止读入：m'/K'/r'/c'/ρ/t̂ 等中间 .bin；禁 Host H/G/FO 中途同步。
  * 设备 1× dp07_decaps_fused_1；仅 K 出（可选 dump c'）。
  */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k2/main.cpp
+ * 角色：ML-KEM-512 KEM Decaps（FIPS 203 Alg.18） · 路线 cube-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
+
+/**
+ * 【注释补强 · Host 分段】【注释补强 · 2026-09-19】
+ * 算子：ML-KEM-512 KEM Decaps（FIPS 203 Alg.18） · cube-ntt
+ * Host 只做：读生产输入+静态 LUT → H2D → launch×1 → D2H 生产输出 → 落盘。
+ * 禁止：Host 代算密码学写回 output/；中间态 bin 不作交付契约。
+ * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
+ */
 #include "data_utils.h"
 #include "tiling.h"
 #include "dec_inc/dec_tiling.h"
@@ -55,7 +71,8 @@ static bool LoadDecWorkspace(uint8_t *ws)
 {
     using namespace d09;
     size_t got = 0;
-    if (!ReadFile("./input/dec_zetas.bin", got, ws + OFF_ZETAS, kZetasBytes) ||
+    if (!// —— Host 读入生产输入/静态 LUT ——
+    ReadFile("./input/dec_zetas.bin", got, ws + OFF_ZETAS, kZetasBytes) ||
         got != kZetasBytes) {
         return false;
     }
@@ -198,7 +215,8 @@ int32_t main(int32_t argc, char *argv[])
                 kMatvecQ, kPrepNonce0, *tiling);
     ++g_hostLaunchCount;
 
-    ok = WriteFile("./output/K.bin", K, kSharedBytes);
+    ok = // —— 落盘生产输出供 verify ——
+    WriteFile("./output/K.bin", K, kSharedBytes);
     if (!ok) {
         return 54;
     }

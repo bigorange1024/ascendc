@@ -1,5 +1,10 @@
 #!/usr/bin/python3
 # coding=utf-8
+# 【注释补强 · 2026-09-19】
+# 本文件：ML-KEM-768 KEM Decaps（FIPS 203 Alg.18） · cube-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 参数组：k=3 η1=2；调用方 run.sh。
 """
 DP07-decaps-1launch · Alg.18 Decaps Host golden + 设备输入
 
@@ -15,7 +20,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -126,6 +131,8 @@ def gen_decaps_fixture() -> None:
 
     from kem_ref import kem_decaps, kem_encaps
     from liboqs_kem_fixture import derand_m_from_seed
+
+    # —— 步骤1：liboqs 夹具目录——
 
     fix = Path("./input/decaps_fixture")
     fix.mkdir(parents=True, exist_ok=True)

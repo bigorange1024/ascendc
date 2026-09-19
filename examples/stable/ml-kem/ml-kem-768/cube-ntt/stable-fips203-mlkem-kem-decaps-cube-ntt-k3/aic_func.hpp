@@ -5,6 +5,14 @@
  */
 #ifndef __AIC_FUNC_HPP__
 #define __AIC_FUNC_HPP__
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k3/aic_func.hpp
+ * 角色：ML-KEM-768 KEM Decaps（FIPS 203 Alg.18） · 路线 cube-ntt（k=3，η1=2）。
+ * I/O 字节（FIPS 203）：ek_pke=1184 dk_pke=1152 ek_kem=1184 dk_kem=2400 c=1088。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
 #include "kernel_operator.h"
 #include "basic.hpp"
 #include <cstddef>
@@ -72,7 +80,8 @@ private:
         nd2nzA1Params.dstNzC0Stride = ceil_div(m, 16) * 16; //?
         nd2nzA1Params.dstNzNStride = 1;
         nd2nzA1Params.dstNzMatrixStride = 0;
-        AscendC::DataCopy(a1Local, aGM, nd2nzA1Params);
+        AscendC::// —— DataCopy：GM↔UB；随后须 Que/PipeBarrier，禁 MTE2 后立刻 Scalar GetValue ——
+    DataCopy(a1Local, aGM, nd2nzA1Params);
         inQueueA1.EnQue(a1Local);
     }
     __aicore__ inline void CopyInB() 

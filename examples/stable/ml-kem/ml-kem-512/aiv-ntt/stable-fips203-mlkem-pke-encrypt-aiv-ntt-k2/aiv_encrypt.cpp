@@ -3,13 +3,24 @@
  * @brief AE-E：ML-KEM-512 单 AIV 单 launch 全 AscendC Encrypt（FIPS 203 Alg.14）。
  *
  * 流水线（同 launch）：
+ // —— 4) CBD：y/e1/e2（Encrypt 噪声） ——
  *   (a) r → 混合 CBD（y η1=3；e₁/e₂ η2=2）（写 workspace GM）
+ // —— 3) 自 ek 取 ρ；SampleNTT → Â ——
  *   (b) ρ=ek[768:800] → SampleNTT×4 → Â（写 workspace GM）
  *   (c) ek[0:768] → ByteDecode₁₂×2 → t̂（写 workspace GM）
+ // —— 7) Compress+ByteEncode → c ——
  *   (d) NTT(y) → Âᵀ∘ŷ / ⟨t̂,ŷ⟩ → INTT → +e/+μ → Compress+ByteEncode → c
  *
  * Host 仅喂 ek_pke|m|r + NTT 常量表；Â/t̂/y/e/ŷ 为设备写 workspace。
  * 约束：KERNEL_TYPE_AIV_ONLY、blockDim=1、禁 Cube/CrossCore。
+ */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-pke-encrypt-aiv-ntt-k2/aiv_encrypt.cpp
+ * 角色：ML-KEM-512 PKE Encrypt（FIPS 203 Alg.14） · 路线 aiv-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
  */
 #include "kernel_operator.h"
 #include "constants.hpp"
@@ -41,6 +52,7 @@ constexpr int CAND_PAIRS = 224;
 class AivEncrypt {
 public:
     /**
+     // —— 7) Compress+ByteEncode → c ——
      * @param ekGm     ek_pke[800]：前 768B=ByteEncode₁₂(t̂)，末 32B=ρ
      * @param rGm      r[32]：Alg.14 Encrypt 随机性（CBD 种子）
      * @param mGm      m[32] 消息
@@ -53,9 +65,13 @@ public:
                                GM_ADDR gammaGm, GM_ADDR yGm, GM_ADDR e1Gm, GM_ADDR e2Gm,
                                GM_ADDR aHatGm, GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cGm)
     {
+        // 【注释补强 · 2026-09-19 · aiv 分段】
+        // 单 AIV / blockDim=1；禁 Cube/CrossCore；中间态仅 UB/GM workspace。
+        // —— UB/Que 缓冲池初始化（单 poly / 表 / workspace；尺寸随 k 与算法变）——
         pipe.InitBuffer(dataBuf, 1024);
         pipe.InitBuffer(packBuf, 1024);
         pipe.InitBuffer(tBuf, 1024);
+        // —— 1) UB/Que 缓冲池 ——
         pipe.InitBuffer(sBuf, 1024);
         pipe.InitBuffer(a0Buf, 512);
         pipe.InitBuffer(a1Buf, 512);
@@ -96,8 +112,10 @@ public:
         GlobalTensor<uint32_t> mapG, invMapG;
         GlobalTensor<uint8_t> mG, cG, ekG, rG;
 
-        yG.SetGlobalBuffer((__gm__ int32_t *)yGm, K * N);
+        yG.// —— 绑定 GlobalTensor（GM 视图；长度按 FIPS 字节/系数）——
+        SetGlobalBuffer((__gm__ int32_t *)yGm, K * N);
         e1G.SetGlobalBuffer((__gm__ int32_t *)e1Gm, K * N);
+        // —— 2) 绑定 ek/m/LUT/workspace/c ——
         e2G.SetGlobalBuffer((__gm__ int32_t *)e2Gm, N);
         aG.SetGlobalBuffer((__gm__ int32_t *)aHatGm, K * K * N);
         tG.SetGlobalBuffer((__gm__ int32_t *)tHatGm, K * N);
@@ -620,6 +638,10 @@ extern "C" __global__ __aicore__ void aiv_encrypt(
     GM_ADDR e2Gm, GM_ADDR aHatGm, GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cGm)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+
+    // 【注释补强 · 核入口分段】ML-KEM-512 PKE Encrypt（FIPS 203 Alg.14） · aiv-ntt
+    // 单 launch 全链；中间态仅 GM/UB；k=2 η1=3。
+    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
     AivEncrypt kernel;
     kernel.Run(ekGm, rGm, mGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, yGm, e1Gm,
                e2Gm, aHatGm, tHatGm, yHatGm, cGm);

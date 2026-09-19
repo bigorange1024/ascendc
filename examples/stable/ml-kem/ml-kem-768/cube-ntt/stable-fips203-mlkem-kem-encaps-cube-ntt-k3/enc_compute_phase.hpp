@@ -9,6 +9,14 @@
 #ifndef ENC_COMPUTE_PHASE_HPP
 #define ENC_COMPUTE_PHASE_HPP
 
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k3/enc_compute_phase.hpp
+ * 角色：ML-KEM-768 KEM Encaps（FIPS 203 Alg.17） · 路线 cube-ntt（k=3，η1=2）。
+ * I/O 字节（FIPS 203）：ek_pke=1184 dk_pke=1152 ek_kem=1184 dk_kem=2400 c=1088。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
 #include "kernel_operator.h"
 #include "tiling.h"
 #include "enc_mmad_phase.hpp"
@@ -48,7 +56,8 @@ __aicore__ inline void EncAddModQGm(GM_ADDR dst, GM_ADDR x, GM_ADDR y, int32_t e
     AscendC::LocalTensor<int32_t> yL = bufY.Get<int32_t>();
     {
         AscendC::LocalTensor<int32_t> inL = queIn.AllocTensor<int32_t>();
-        AscendC::DataCopy(inL, gmX, nU);
+        AscendC::// —— DataCopy：GM↔UB；随后须 Que/PipeBarrier，禁 MTE2 后立刻 Scalar GetValue ——
+    DataCopy(inL, gmX, nU);
         queIn.EnQue(inL);
         inL = queIn.DeQue<int32_t>();
         AscendC::DataCopy(xL, inL, nU);

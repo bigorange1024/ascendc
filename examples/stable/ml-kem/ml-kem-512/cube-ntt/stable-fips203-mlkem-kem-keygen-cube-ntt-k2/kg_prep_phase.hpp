@@ -12,6 +12,7 @@
  *   Â：pass-test-f203-alg13-lines3-7-a-hat-k4 → BuildAHat16ShardWithUb(ρ)
  *   ŝ/ê：pass-test-f203-alg13-lines8-15-se-k4 → PRF(σ)+CBD
  *   ρ/σ：pass-test-f203-alg7-sample-ntt-k4 → HashGFull(d)
+ * 本文件隶属 ML-KEM-512（k=2）。
  */
 #ifndef KG_PREP_PHASE_HPP
 #define KG_PREP_PHASE_HPP
@@ -35,6 +36,14 @@
 #define F203_CBD_BLOCK_DIM 1
 #endif
 
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k2/kg_prep_phase.hpp
+ * 角色：ML-KEM-512 KEM KeyGen（FIPS 203 Alg.16） · 路线 cube-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
 #include "f203_a_hat16_ub.hpp"
 #include "f203_alg7_g.hpp"
 #include "f203_se_vector.hpp"
@@ -130,7 +139,8 @@ __aicore__ inline void KgPrepPhaseBody(GM_ADDR dGm, GM_ADDR aHatGm, GM_ADDR sGm,
         AscendC::LocalTensor<uint8_t> dLocal = qD.AllocTensor<uint8_t>();
         AscendC::GlobalTensor<uint8_t> gmD;
         gmD.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(dGm), kDBytes);
-        AscendC::DataCopy(dLocal, gmD, kDBytes);
+        AscendC::// —— DataCopy：GM↔UB；随后须 Que/PipeBarrier，禁 MTE2 后立刻 Scalar GetValue ——
+    DataCopy(dLocal, gmD, kDBytes);
         AscendC::PipeBarrier<PIPE_ALL>();
         for (uint32_t i = 0U; i < kDBytes; ++i) {
             d[i] = dLocal.GetValue(i);

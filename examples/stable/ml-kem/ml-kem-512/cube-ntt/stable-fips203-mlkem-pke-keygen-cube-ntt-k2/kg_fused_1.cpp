@@ -8,6 +8,14 @@
  *
  * Host 仅 H2D d[32]|LUT，D2H ek_pke|dk_pke；禁止导出 Â/ŝ/ê/t̂；禁设备 Derand SEED_D。
  */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-pke-keygen-cube-ntt-k2/kg_fused_1.cpp
+ * 角色：ML-KEM-512 PKE KeyGen（FIPS 203 Alg.13） · 路线 cube-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
 #include "kernel_operator.h"
 #include "tiling.h"
 #include "kg_prep_phase.hpp"
@@ -26,6 +34,10 @@ extern "C" __global__ __aicore__ void kg_fused_1(
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
 
+    // 【注释补强 · 核入口分段】ML-KEM-512 PKE KeyGen（FIPS 203 Alg.13） · cube-ntt
+    // 单 launch 全链；中间态仅 GM/UB；k=2 η1=3。
+    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
+
     const bool AIC = AscendC::GetSubBlockNum() == 1;
     const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
 
@@ -35,6 +47,7 @@ extern "C" __global__ __aicore__ void kg_fused_1(
                                        shake_tiling);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
+    // —— 全核 SyncAll：prep 与 compute / 双 AIV 汇合点 ——
     AscendC::SyncAll();
 
     kg_compute_phase::KgComputePhaseBody(ek_out, dk_out, a_hat, s_in, e_in, rho, s_ntt, e_ntt, t_hat,

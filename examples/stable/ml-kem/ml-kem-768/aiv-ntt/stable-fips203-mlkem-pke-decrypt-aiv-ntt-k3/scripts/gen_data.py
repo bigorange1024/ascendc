@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 # coding=utf-8
+# 【注释补强 · 2026-09-19】
+# 本文件：ML-KEM-768 PKE Decrypt（FIPS 203 Alg.15） · aiv-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 参数组：k=3 η1=2；调用方 run.sh。
 """AD-D gen_data（ML-KEM-768）：核输入仅 dk_pke|c + NTT 表；权威 golden=m≡liboqs Encaps m。
 
 夹具：liboqs_kem_fixture --param 768；dk_pke=dk_kem[:1152]；c/m 来自 fixture。
@@ -13,7 +18,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -40,6 +45,7 @@ def _load_array(path: Path, name: str, dtype) -> np.ndarray:
 
 
 def main() -> None:
+    # —— 步骤1：liboqs 夹具目录——
     fix = CASE / "input" / "liboqs_fixture"
     fix.mkdir(parents=True, exist_ok=True)
     subprocess.check_call(
@@ -60,12 +66,16 @@ def main() -> None:
     if len(dk) != DK_PKE_BYTES or len(c) != CT_BYTES:
         raise SystemExit(f"[AD-D] bad sizes dk={len(dk)} c={len(c)}")
 
+    # —— 步骤2：抽出静态 NTT LUT——
+
     tables = CASE / "generated" / "tables.hpp"
     roots = _load_array(tables, "kKemRoots", np.int32)
     inv_roots = _load_array(tables, "kKemInvRoots", np.int32)
     indices = _load_array(tables, "kKemPermutations", np.uint32)
     inv_indices = _load_array(tables, "kKemInvPermutations", np.uint32)
     gammas = _load_array(tables, "kGammas", np.int32)
+
+    # —— 步骤3：准备 input/output——
 
     inp = CASE / "input"
     out = CASE / "output"

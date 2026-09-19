@@ -5,6 +5,22 @@
  * workspace（ahat/s/e/shat/ehat/that）仅 GmAlloc，由设备写入；禁 ReadFile 喂中间态。
  * CPU：ICPU_RUN_KF + AIV_MODE；SIM：ACLRT_LAUNCH_KERNEL。禁 -r npu（本战役）。
  */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-pke-keygen-aiv-ntt-k2/main.cpp
+ * 角色：ML-KEM-512 PKE KeyGen（FIPS 203 Alg.13） · 路线 aiv-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
+
+/**
+ * 【注释补强 · Host 分段】【注释补强 · 2026-09-19】
+ * 算子：ML-KEM-512 PKE KeyGen（FIPS 203 Alg.13） · aiv-ntt
+ * Host 只做：读生产输入+静态 LUT → H2D → launch×1 → D2H 生产输出 → 落盘。
+ * 禁止：Host 代算密码学写回 output/；中间态 bin 不作交付契约。
+ * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
+ */
 #include "data_utils.h"
 #include <cstring>
 
@@ -66,7 +82,8 @@ int32_t main(int32_t argc, char *argv[])
     uint8_t *dk = alloc(DK_BYTES);
 
     size_t rs = 0;
-    if (!ReadFile("./input/d.bin", rs, d, D_BYTES) || rs != D_BYTES) return 1;
+    if (!// —— Host 读入生产输入/静态 LUT ——
+    ReadFile("./input/d.bin", rs, d, D_BYTES) || rs != D_BYTES) return 1;
     if (!ReadFile("./input/roots.bin", rs, roots, ROOT_BYTES) || rs != ROOT_BYTES) return 2;
     if (!ReadFile("./input/indices.bin", rs, map, MAP_BYTES) || rs != MAP_BYTES) return 3;
     if (!ReadFile("./input/inv_roots.bin", rs, invRoots, ROOT_BYTES) || rs != ROOT_BYTES) return 4;
@@ -76,7 +93,8 @@ int32_t main(int32_t argc, char *argv[])
     ICPU_RUN_KF(aiv_pke_keygen, blockDim, d, roots, map, invRoots, invMap, gamma, ahat, s, e, shat,
                 ehat, that, ek, dk);
 
-    if (!WriteFile("./output/ek_pke.bin", ek, EK_BYTES)) return 7;
+    if (!// —— 落盘生产输出供 verify ——
+    WriteFile("./output/ek_pke.bin", ek, EK_BYTES)) return 7;
     if (!WriteFile("./output/dk_pke.bin", dk, DK_BYTES)) return 8;
     AscendC::GmFree((void *)d);
     AscendC::GmFree((void *)roots);

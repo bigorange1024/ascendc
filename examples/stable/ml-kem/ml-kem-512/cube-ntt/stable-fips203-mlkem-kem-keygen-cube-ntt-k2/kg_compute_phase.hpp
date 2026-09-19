@@ -8,6 +8,14 @@
 #ifndef KG_COMPUTE_PHASE_HPP
 #define KG_COMPUTE_PHASE_HPP
 
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k2/kg_compute_phase.hpp
+ * 角色：ML-KEM-512 KEM KeyGen（FIPS 203 Alg.16） · 路线 cube-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
 #include "kernel_operator.h"
 #include "tiling.h"
 #include "kg_mmad_phase.hpp"

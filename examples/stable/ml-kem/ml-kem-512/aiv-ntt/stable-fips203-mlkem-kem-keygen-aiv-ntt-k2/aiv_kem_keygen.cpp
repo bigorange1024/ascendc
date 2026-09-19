@@ -6,11 +6,20 @@
  *   (a) G(d‖k)=SHA3-512 → ρ‖σ
  *   (b) SampleNTT×4(ρ) → Â；CBD_η1=3(PRF(σ,N)) → s/e
  *   (c) ŝ←NTT(s)；ê←NTT(e)；t̂←Â∘ŝ+ê（NTT 域，非 Âᵀ）
+ // —— 4) 拼 ek_kem；dk_kem←(dk_pke‖ek‖H(ek)‖z) ——
  *   (d) ek←ByteEncode₁₂(t̂)‖ρ；dk_pke←ByteEncode₁₂(ŝ)
  *   (e) dk_kem←dk_pke‖ek‖H(ek)‖z；ek_kem←ek
  *
  * Host 仅喂 d|z[64] + NTT 常量表；Â/s/e/ŝ/ê/t̂ 为设备写 workspace。
  * 约束：KERNEL_TYPE_AIV_ONLY、blockDim=1、禁 Cube/CrossCore。
+ */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-kem-keygen-aiv-ntt-k2/aiv_kem_keygen.cpp
+ * 角色：ML-KEM-512 KEM KeyGen（FIPS 203 Alg.16） · 路线 aiv-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
  */
 #include "kernel_operator.h"
 #include "constants.hpp"
@@ -52,9 +61,13 @@ public:
                                GM_ADDR eGm, GM_ADDR sHatGm, GM_ADDR eHatGm, GM_ADDR tHatGm,
                                GM_ADDR ekGm, GM_ADDR dkGm)
     {
+        // 【注释补强 · 2026-09-19 · aiv 分段】
+        // 单 AIV / blockDim=1；禁 Cube/CrossCore；中间态仅 UB/GM workspace。
+        // —— UB/Que 缓冲池初始化（单 poly / 表 / workspace；尺寸随 k 与算法变）——
         pipe.InitBuffer(dataBuf, 1024);
         pipe.InitBuffer(packBuf, 1024);
         pipe.InitBuffer(tBuf, 1024);
+        // —— 1) UB/Que ——
         pipe.InitBuffer(sBuf, 1024);
         pipe.InitBuffer(a0Buf, 512);
         pipe.InitBuffer(a1Buf, 512);
@@ -93,8 +106,10 @@ public:
         GlobalTensor<uint32_t> mapG, invMapG;
         GlobalTensor<uint8_t> dzG, ekG, dkG;
 
-        aG.SetGlobalBuffer((__gm__ int32_t *)aHatGm, K * K * N);
+        aG.// —— 绑定 GlobalTensor（GM 视图；长度按 FIPS 字节/系数）——
+        SetGlobalBuffer((__gm__ int32_t *)aHatGm, K * K * N);
         sG.SetGlobalBuffer((__gm__ int32_t *)sGm, K * N);
+        // —— 2) 绑定 dz / LUT / ek_kem|dk_kem ——
         eG.SetGlobalBuffer((__gm__ int32_t *)eGm, K * N);
         sHatG.SetGlobalBuffer((__gm__ int32_t *)sHatGm, K * N);
         eHatG.SetGlobalBuffer((__gm__ int32_t *)eHatGm, K * N);
@@ -143,6 +158,7 @@ public:
             }
             dStack[32] = static_cast<uint8_t>(K & 0xFF);
             uint8_t gOut[64];
+            // —— 3) 拆 d‖z；内嵌 PKE.KeyGen ——
             F203SeDeviceKeccak::Sha3OneShot(gOut, 64, dStack, 33);
             for (int i = 0; i < 32; ++i) {
                 rho[i] = gOut[i];
@@ -518,6 +534,10 @@ extern "C" __global__ __aicore__ void aiv_kem_keygen(
     GM_ADDR tHatGm, GM_ADDR ekGm, GM_ADDR dkGm)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+
+    // 【注释补强 · 核入口分段】ML-KEM-512 KEM KeyGen（FIPS 203 Alg.16） · aiv-ntt
+    // 单 launch 全链；中间态仅 GM/UB；k=2 η1=3。
+    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
     AivKemKeygen kernel;
     kernel.Run(dzGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, aHatGm, sGm, eGm, sHatGm,
                eHatGm, tHatGm, ekGm, dkGm);

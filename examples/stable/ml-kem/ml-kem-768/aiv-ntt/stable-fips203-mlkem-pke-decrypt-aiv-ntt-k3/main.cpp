@@ -4,6 +4,22 @@
  *
  * workspace 仅 GmAlloc；禁 mid Host 输入。Host launch=1。
  */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-pke-decrypt-aiv-ntt-k3/main.cpp
+ * 角色：ML-KEM-768 PKE Decrypt（FIPS 203 Alg.15） · 路线 aiv-ntt（k=3，η1=2）。
+ * I/O 字节（FIPS 203）：ek_pke=1184 dk_pke=1152 ek_kem=1184 dk_kem=2400 c=1088。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
+
+/**
+ * 【注释补强 · Host 分段】【注释补强 · 2026-09-19】
+ * 算子：ML-KEM-768 PKE Decrypt（FIPS 203 Alg.15） · aiv-ntt
+ * Host 只做：读生产输入+静态 LUT → H2D → launch×1 → D2H 生产输出 → 落盘。
+ * 禁止：Host 代算密码学写回 output/；中间态 bin 不作交付契约。
+ * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
+ */
 #include "data_utils.h"
 #include <cstring>
 
@@ -66,7 +82,8 @@ int32_t main(int32_t argc, char *argv[])
     uint8_t *m = alloc(M_BYTES);
 
     size_t rs = 0;
-    if (!ReadFile("./input/dk_pke.bin", rs, dk, DK_BYTES) || rs != DK_BYTES) return 1;
+    if (!// —— Host 读入生产输入/静态 LUT ——
+    ReadFile("./input/dk_pke.bin", rs, dk, DK_BYTES) || rs != DK_BYTES) return 1;
     if (!ReadFile("./input/c.bin", rs, c, C_BYTES) || rs != C_BYTES) return 2;
     if (!ReadFile("./input/roots.bin", rs, roots, ROOT_BYTES) || rs != ROOT_BYTES) return 3;
     if (!ReadFile("./input/indices.bin", rs, map, MAP_BYTES) || rs != MAP_BYTES) return 4;
@@ -77,7 +94,8 @@ int32_t main(int32_t argc, char *argv[])
     ICPU_RUN_KF(aiv_decrypt, blockDim, dk, c, roots, map, invRoots, invMap, gamma, shat, u, v,
                 uhat, what, w, m);
 
-    if (!WriteFile("./output/m.bin", m, M_BYTES)) return 8;
+    if (!// —— 落盘生产输出供 verify ——
+    WriteFile("./output/m.bin", m, M_BYTES)) return 8;
     AscendC::GmFree((void *)dk);
     AscendC::GmFree((void *)c);
     AscendC::GmFree((void *)roots);

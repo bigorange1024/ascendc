@@ -5,6 +5,14 @@
  */
 #ifndef __AIV_FUNC_HPP__
 #define __AIV_FUNC_HPP__
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k2/aiv_func.hpp
+ * 角色：ML-KEM-512 KEM Encaps（FIPS 203 Alg.17） · 路线 cube-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
 #include "kernel_operator.h"
 #include "basic.hpp"
 #include "ntt_vec.hpp"
@@ -47,6 +55,13 @@ _AivGmProbe<T>(addr, tileLength);}
 
 using AscendC::DataCopy;
 
+
+/**
+ * 【注释补强 · AivSplit/AivMerge】
+ * Vector 侧 digit 拆分 / Barrett 合并（供 cube-ntt Mmad 的 int8 平面）。
+ * AivSplit*：int32 系数 → 低位 digit；AivMerge*：乘加结果收回 q=3329。
+ * 同步：DataCopy 后须 Que 或 PipeBarrier。已 vendored；禁外链 thirdparty。
+ */
 class AivSplit {
 public:
     __aicore__ inline AivSplit(int32_t subCoreIdx, uint32_t n, int32_t bench) :
@@ -55,6 +70,7 @@ public:
         bench(bench)
     {}
     
+    /** 【Init】绑定 GM 并分配 UB 队列（长度由 n/bench 决定）。 */
     __aicore__ inline void Init(GM_ADDR dst0, GM_ADDR dst1, GM_ADDR dst2, GM_ADDR dst3, GM_ADDR src) {
         // __assertion_info("SPLIT AIV Core #%d", subCoreIdx);
 
@@ -74,7 +90,8 @@ public:
 
     __aicore__ inline void CopyIn() {
         LocalTensor<int32_t> local_src = in_src.AllocTensor<int32_t>();
-        AscendC::DataCopy(local_src, gm_src[subCoreIdx * n * bench / 2], n * bench / 2);
+        AscendC::// —— DataCopy：GM↔UB；随后须 Que/PipeBarrier，禁 MTE2 后立刻 Scalar GetValue ——
+    DataCopy(local_src, gm_src[subCoreIdx * n * bench / 2], n * bench / 2);
         in_src.EnQue(local_src);
     }
 
@@ -206,6 +223,7 @@ public:
         pipe.InitBuffer(out_dst, 1, MaxLocalCount() * sizeof(int32_t));
     }
 
+    /** 【Process】tile 循环：搬运→向量拆分或合并→写回。 */
     __aicore__ inline void Process() {
         const int32_t halfBench = bench >> 1;
         for (int32_t rowBase = 0; rowBase < halfBench; rowBase += kMergeRows) {

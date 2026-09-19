@@ -6,6 +6,14 @@
  */
 #pragma once
 
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k2/decaps_fo_tail_phase.hpp
+ * 角色：ML-KEM-512 KEM Decaps（FIPS 203 Alg.18） · 路线 cube-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
 #include "kernel_operator.h"
 #include "fips203_device_sha3.hpp"
 
@@ -60,7 +68,8 @@ __aicore__ inline void DecapsFoTailPhaseBody(GM_ADDR cGm, GM_ADDR cPrimeGm, GM_A
     AscendC::LocalTensor<uint8_t> dkLocal = queDk.AllocTensor<uint8_t>();
     AscendC::LocalTensor<uint8_t> kLocal = queK.AllocTensor<uint8_t>();
 
-    AscendC::DataCopy(cLocal, gmC, kCtBytes);
+    AscendC::// —— DataCopy：GM↔UB；随后须 Que/PipeBarrier，禁 MTE2 后立刻 Scalar GetValue ——
+    DataCopy(cLocal, gmC, kCtBytes);
     AscendC::DataCopy(cpLocal, gmCp, kCtBytes);
     AscendC::DataCopy(kpLocal, gmKp, kHashHalf);
     AscendC::DataCopy(dkLocal, gmDk, dkUb);

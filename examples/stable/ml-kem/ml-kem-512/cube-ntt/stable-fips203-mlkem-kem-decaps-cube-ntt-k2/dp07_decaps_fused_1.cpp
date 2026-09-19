@@ -13,6 +13,14 @@
  *
  * Host 仅 H2D dk_kem|c|+LUT，D2H K；禁 Host 中途 H/G/FO。
  */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k2/dp07_decaps_fused_1.cpp
+ * 角色：ML-KEM-512 KEM Decaps（FIPS 203 Alg.18） · 路线 cube-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
 #include "kernel_operator.h"
 #include "tiling.h"
 #include "dec_phase.hpp"
@@ -40,12 +48,17 @@ extern "C" __global__ __aicore__ void dp07_decaps_fused_1(
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
 
+    // 【注释补强 · 核入口分段】ML-KEM-512 KEM Decaps（FIPS 203 Alg.18） · cube-ntt
+    // 单 launch 全链；中间态仅 GM/UB；k=2 η1=3。
+    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
+
     const bool AIC = AscendC::GetSubBlockNum() == 1;
     const int32_t subBlockID = (int32_t)AscendC::GetSubBlockIdx();
 
     // -------- PhaseD：Decrypt（AIC+双 AIV）--------
     dp07_dec::DecPhaseBody(m_prime, dk_kem, c_in, dec_ws);
     // Decrypt CrossCore 结束后全局屏障，再开 ReEnc CrossCore（复用 flag 1/3）
+    // —— 全核 SyncAll：prep 与 compute / 双 AIV 汇合点 ——
     AscendC::SyncAll();
 
     // -------- PhaseG：AIV0 G+Decode+Prep；AIC/AIV1 空转 --------

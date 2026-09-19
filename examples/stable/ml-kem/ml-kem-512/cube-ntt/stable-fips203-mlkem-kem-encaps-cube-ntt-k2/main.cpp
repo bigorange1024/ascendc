@@ -8,6 +8,22 @@
  * 背景：曾误将 FO 放 Host；本刀纠正为全算法设备侧。
  * 结论：host_launch_count = 1；Host 不做 H/G/Decode。
  */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k2/main.cpp
+ * 角色：ML-KEM-512 KEM Encaps（FIPS 203 Alg.17） · 路线 cube-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
+
+/**
+ * 【注释补强 · Host 分段】【注释补强 · 2026-09-19】
+ * 算子：ML-KEM-512 KEM Encaps（FIPS 203 Alg.17） · cube-ntt
+ * Host 只做：读生产输入+静态 LUT → H2D → launch×1 → D2H 生产输出 → 落盘。
+ * 禁止：Host 代算密码学写回 output/；中间态 bin 不作交付契约。
+ * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
+ */
 #include "data_utils.h"
 #include "tiling.h"
 #include <cstdio>
@@ -54,7 +70,8 @@ static bool HostLoadIoOnly(uint8_t *ek, uint8_t *m, uint8_t *wsNtt, uint8_t *wsI
 {
     size_t ekR = kEkKemBytes;
     size_t mR = 32, gR = gammaBytes, nttR = matMFileSize, inttR = matMFileSize;
-    if (!ReadFile("./input/ek_kem.bin", ekR, ek, kEkKemBytes) || ekR != kEkKemBytes) {
+    if (!// —— Host 读入生产输入/静态 LUT ——
+    ReadFile("./input/ek_kem.bin", ekR, ek, kEkKemBytes) || ekR != kEkKemBytes) {
         std::printf("[EP07] need input/ek_kem.bin\n");
         return false;
     }
@@ -151,7 +168,8 @@ int32_t main(int32_t argc, char *argv[])
     ICPU_RUN_KF(enc_fused_1, mixBlockDim, cOut, aHat, y, e1, e2, ek, K, rho, r, tPub, gammas, m,
                 wsNtt, wsIntt, scratch, kMatvecK, kMatvecN, kMatvecQ, kPrepNonce0, *tiling);
     ++g_hostLaunchCount;
-    ok = WriteFile("./output/c.bin", cOut, kCipherBytes);
+    ok = // —— 落盘生产输出供 verify ——
+    WriteFile("./output/c.bin", cOut, kCipherBytes);
     if (!ok) {
         return 53;
     }

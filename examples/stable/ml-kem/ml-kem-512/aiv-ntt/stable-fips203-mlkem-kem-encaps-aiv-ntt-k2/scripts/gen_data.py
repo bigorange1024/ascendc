@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 # coding=utf-8
+# 【注释补强 · 2026-09-19】
+# 本文件：ML-KEM-512 KEM Encaps（FIPS 203 Alg.17） · aiv-ntt 的 Host 输入/golden 生成器。
+# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
+# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
+# 参数组：k=2 η1=3；调用方 run.sh。
 """AE-P gen_data：核输入仅 ek|m + NTT 表；权威 golden c/K≡liboqs。
 
 设备同 launch：FO→K + CBD + SampleNTT + ByteDecode + Encrypt。
@@ -17,7 +22,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -54,6 +59,7 @@ def host_fo(ek: bytes, m: bytes) -> tuple[bytes, bytes]:
 
 
 def main() -> None:
+    # —— 步骤3：准备 input/output——
     inp = CASE / "input"
     out = CASE / "output"
     inp.mkdir(parents=True, exist_ok=True)
@@ -86,6 +92,7 @@ def main() -> None:
         k_liboqs = k_path2.read_bytes()
         how = "EK_KEM_SRC+M_FILE"
     else:
+        # —— 步骤1：liboqs 夹具目录——
         fix = inp / "liboqs_fixture"
         fix.mkdir(parents=True, exist_ok=True)
         subprocess.check_call(
@@ -111,6 +118,8 @@ def main() -> None:
         raise SystemExit("[AE-P] Host FO K ≠ liboqs（交叉失败）")
     if len(c_liboqs) != C_LEN:
         raise SystemExit(f"[AE-P] bad c len={len(c_liboqs)} want {C_LEN}")
+
+    # —— 步骤2：抽出静态 NTT LUT——
 
     tables = CASE / "generated" / "tables.hpp"
     roots = _load_array(tables, "kKemRoots", np.int32)

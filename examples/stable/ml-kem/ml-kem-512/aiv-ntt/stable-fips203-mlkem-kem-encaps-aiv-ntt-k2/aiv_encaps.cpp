@@ -1,5 +1,6 @@
 /**
  * @file aiv_encaps.cpp
+ // —— 4) Encrypt 采样 Â / 噪声 ——
  * @brief AE-P：单 AIV 单 launch 全 AscendC Encaps = FO + CBD + SampleNTT + ByteDecode + Encrypt。
  *
  * 流水线：
@@ -8,6 +9,14 @@
  *   3) NTT/matvec/INTT/pack → c；K 设备写
  *
  * Host 仅喂 ek|m + NTT 表；workspace 由设备写。禁 Cube/CrossCore。
+ */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k2/aiv_encaps.cpp
+ * 角色：ML-KEM-512 KEM Encaps（FIPS 203 Alg.17） · 路线 aiv-ntt（k=2，η1=3）。
+ * I/O 字节（FIPS 203）：ek_pke=800 dk_pke=768 ek_kem=800 dk_kem=1632 c=768。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
  */
 #include "kernel_operator.h"
 #include "constants.hpp"
@@ -47,9 +56,13 @@ public:
                                GM_ADDR mapGm, GM_ADDR invRootsGm, GM_ADDR invMapGm,
                                GM_ADDR gammaGm, GM_ADDR yHatGm, GM_ADDR cGm)
     {
+        // 【注释补强 · 2026-09-19 · aiv 分段】
+        // 单 AIV / blockDim=1；禁 Cube/CrossCore；中间态仅 UB/GM workspace。
+        // —— UB/Que 缓冲池初始化（单 poly / 表 / workspace；尺寸随 k 与算法变）——
         pipe.InitBuffer(dataBuf, 1024);
         pipe.InitBuffer(packBuf, 1024);
         pipe.InitBuffer(tBuf, 1024);
+        // —— 1) UB/Que ——
         pipe.InitBuffer(sBuf, 1024);
         pipe.InitBuffer(a0Buf, 512);
         pipe.InitBuffer(a1Buf, 512);
@@ -90,8 +103,10 @@ public:
         GlobalTensor<uint32_t> mapG, invMapG;
         GlobalTensor<uint8_t> mG, cG;
 
-        yG.SetGlobalBuffer((__gm__ int32_t *)yGm, K * N);
+        yG.// —— 绑定 GlobalTensor（GM 视图；长度按 FIPS 字节/系数）——
+        SetGlobalBuffer((__gm__ int32_t *)yGm, K * N);
         e1G.SetGlobalBuffer((__gm__ int32_t *)e1Gm, K * N);
+        // —— 2) 绑定 ek_kem/m / c|K ——
         e2G.SetGlobalBuffer((__gm__ int32_t *)e2Gm, N);
         aG.SetGlobalBuffer((__gm__ int32_t *)aHatGm, K * K * N);
         tG.SetGlobalBuffer((__gm__ int32_t *)tHatGm, K * N);
@@ -138,6 +153,7 @@ public:
                 ekStack[i] = ekLocal.GetValue(i);
             }
             uint8_t hStack[32];
+            // —— 3) FO：H/G 导出 K̄/r；设备侧 Encrypt ——
             F203SeDeviceKeccak::Sha3OneShot(hStack, 32, ekStack, static_cast<uint32_t>(EK_BYTES));
             uint8_t mh[64];
             for (int i = 0; i < 32; ++i) {
@@ -267,6 +283,7 @@ public:
             Add(acc, acc, tmp, N);
             BarrettCanonical(acc);
             PipeBarrier<PIPE_V>();
+            // —— 5) 输出 c；K←K̄（DEVICE_FO） ——
             PackCompressU(cG, p, acc, spare, tBuf.Get<int32_t>());
         }
 
@@ -628,6 +645,10 @@ extern "C" __global__ __aicore__ void aiv_encaps(
     GM_ADDR invMapGm, GM_ADDR gammaGm, GM_ADDR yHatGm, GM_ADDR cGm)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+
+    // 【注释补强 · 核入口分段】ML-KEM-512 KEM Encaps（FIPS 203 Alg.17） · aiv-ntt
+    // 单 launch 全链；中间态仅 GM/UB；k=2 η1=3。
+    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
     AivEncaps kernel;
     kernel.Run(ekGm, kGm, yGm, e1Gm, e2Gm, aHatGm, tHatGm, mGm, rootsGm, mapGm, invRootsGm,
                invMapGm, gammaGm, yHatGm, cGm);

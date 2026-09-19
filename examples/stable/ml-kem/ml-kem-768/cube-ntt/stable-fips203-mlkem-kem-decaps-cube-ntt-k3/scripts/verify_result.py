@@ -1,5 +1,10 @@
 #!/usr/bin/python3
 # coding=utf-8
+# 【注释补强 · 2026-09-19】
+# 本文件：ML-KEM-768 KEM Decaps（FIPS 203 Alg.18） · cube-ntt 的 Host 对拍脚本。
+# 作用：读 output/ 设备产物，与 gen_data 写入的 golden_* 做 max_abs=0 / 逐字节比较。
+# 权威：liboqs（与设备核不同源）；失败非 0，供 run.sh 门禁。
+# 假绿防护：若存在 cross_backend.txt，须指向 liboqs。
 """
 DP07：硬门禁 — K vs liboqs Decaps（scripts/liboqs_kem_vs_ascendc_verify.py --stage decaps）。
 
@@ -13,7 +18,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
@@ -28,6 +33,7 @@ K_BYTES = 32
 
 
 def main() -> int:
+    # —— 读交叉后端标记（防假绿）——
     backend = Path("output/cross_backend.txt")
     if not backend.is_file():
         print("[FAIL] missing cross_backend.txt", file=sys.stderr)
@@ -62,6 +68,7 @@ def main() -> int:
     print("[DP07] running", " ".join(cmd))
     rc = subprocess.call(cmd)
     if rc != 0:
+        # —— 读设备产物（uint8 原始字节）——
         got = np.fromfile(k, dtype=np.uint8)
         ref = np.fromfile(fx / "K_decaps.bin", dtype=np.uint8)
         mx = int(np.abs(got.astype(np.int16) - ref.astype(np.int16)).max())

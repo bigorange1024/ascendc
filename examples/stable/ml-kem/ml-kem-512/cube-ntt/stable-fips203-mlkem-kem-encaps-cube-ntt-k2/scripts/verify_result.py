@@ -1,5 +1,10 @@
 #!/usr/bin/python3
 # coding=utf-8
+# 【注释补强 · 2026-09-19】
+# 本文件：ML-KEM-512 KEM Encaps（FIPS 203 Alg.17） · cube-ntt 的 Host 对拍脚本。
+# 作用：读 output/ 设备产物，与 gen_data 写入的 golden_* 做 max_abs=0 / 逐字节比较。
+# 权威：liboqs（与设备核不同源）；失败非 0，供 run.sh 门禁。
+# 假绿防护：若存在 cross_backend.txt，须指向 liboqs。
 """
 EP07：硬门禁 — c/K vs liboqs Encaps（scripts/liboqs_kem_vs_ascendc_verify.py）。
 """
@@ -11,7 +16,7 @@ import sys
 from pathlib import Path
 
 def _repo_root(start: Path) -> Path:
-    """Walk up to ascendc repo root (AGENTS.md + scripts/)."""
+    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
     p = start.resolve()
     for d in [p, *p.parents]:
         if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():

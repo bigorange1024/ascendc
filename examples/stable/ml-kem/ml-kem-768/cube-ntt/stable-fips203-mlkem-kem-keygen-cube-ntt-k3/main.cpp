@@ -7,6 +7,22 @@
  * 输出：ek_kem[1184]（=ek_pke）、dk_kem[2400]=dk_pke‖ek‖H(ek)‖z
  * I/O 与 aiv AK-K 密码学面一致（LUT 可不同）
  */
+/**
+ * 【注释补强 · 2026-09-19】 stable 交付副本
+ * 路径：examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k3/main.cpp
+ * 角色：ML-KEM-768 KEM KeyGen（FIPS 203 Alg.16） · 路线 cube-ntt（k=3，η1=2）。
+ * I/O 字节（FIPS 203）：ek_pke=1184 dk_pke=1152 ek_kem=1184 dk_kem=2400 c=1088。
+ * 自包含：仅本目录 + library/shared + scripts/ CANN 壳；禁引用 incubating/graph-tests/其它 exp。
+ * 注释约定：函数头与体内分段须保持可读中文（I/O、形状、同步点、禁 GATE/SoftSync/Host mid-sync）。
+ */
+
+/**
+ * 【注释补强 · Host 分段】【注释补强 · 2026-09-19】
+ * 算子：ML-KEM-768 KEM KeyGen（FIPS 203 Alg.16） · cube-ntt
+ * Host 只做：读生产输入+静态 LUT → H2D → launch×1 → D2H 生产输出 → 落盘。
+ * 禁止：Host 代算密码学写回 output/；中间态 bin 不作交付契约。
+ * 对拍：run.sh → scripts/verify_result.py（vs liboqs）。
+ */
 #include "data_utils.h"
 #include "shake_general_tiling_data.h"
 #include "tiling_host.hpp"
@@ -83,7 +99,8 @@ static bool HostLoadIoOnly(uint8_t *dz, uint8_t *wsNtt, uint8_t *gammas, size_t 
                            size_t gammaBytes)
 {
     size_t dzR = kDzBytes, nttR = matMFileSize, gR = gammaBytes;
-    if (!ReadFile("./input/dz.bin", dzR, dz, kDzBytes) || dzR != kDzBytes) {
+    if (!// —— Host 读入生产输入/静态 LUT ——
+    ReadFile("./input/dz.bin", dzR, dz, kDzBytes) || dzR != kDzBytes) {
         std::printf("[KK07] need input/dz.bin (64B = d‖z Alg.16)\n");
         return false;
     }
@@ -102,7 +119,8 @@ static bool HostLoadIoOnly(uint8_t *dz, uint8_t *wsNtt, uint8_t *gammas, size_t 
 static bool HostWriteOutputs(const uint8_t *ek, const uint8_t *dkPke, const uint8_t *dkKem,
                              const uint8_t *h, const uint8_t *z)
 {
-    bool ok = WriteFile("./output/ek_kem.bin", ek, kEkBytes);
+    bool ok = // —— 落盘生产输出供 verify ——
+    WriteFile("./output/ek_kem.bin", ek, kEkBytes);
     if (!ok) {
         return false;
     }
