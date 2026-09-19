@@ -57,15 +57,15 @@ case "$CASE" in
     EXPECT='[SUCCESS] output matches golden'
     ;;
   kem-keygen)
-    REL="examples/history/history-stable-fips203-mlkem-kem-keygen-k4"
+    REL="examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-keygen-k4"
     EXPECT='[verify] KEM KeyGen overall PASS  或  [SUCCESS]'
     ;;
   kem-encaps)
-    REL="examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4"
+    REL="examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4"
     EXPECT='[SUCCESS] 或 verify PASS（注意粘性挂风险，先短超时）'
     ;;
   kem-decaps)
-    REL="examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-decaps-k4"
+    REL="examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-k4"
     EXPECT='[SUCCESS] 或 verify PASS'
     ;;
   probe)
