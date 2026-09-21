@@ -8,6 +8,12 @@
  *   禁止在内嵌路径使用 Process()，否则外层 block1 + batch=1 时 Keccak 空转（KeyGen Opt-4，见 docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md）。
  * staging32 须 ≥32B 且 32B 对齐，供块拼包；块 I/O 用 uint64（SIM 上 UB DataCopy 后 GetValue 不可见）。
  * 派生自 ops-math shake128_general.h。
+ *
+ * ## 【通用最佳实践 · SHAKE128/256 标量 XOF】PermuteFast；可回灌 ascendc
+ * - `ProcessOne` 内三处 Keccak 置换由 `PermuteChain` 改为 `PermuteFast`
+ *   （全展开等价置换，语义不变；短消息 SHAKE128/256 标量峰来自此刀）。
+ * - `PackState8ToU64`：8B 对齐快路径直接取 lane（R4 G2 r4r7）；勿把满 rate 宽吸收外推到 SHAKE。
+ * - 勿在未按原语×case 复测前外推「Fast 全局更优」。
  */
 #pragma once
 
@@ -98,9 +104,13 @@ private:
         return LoadPartialLaneUb(t, base, 8U);
     }
 
-    /** 从 Keccak 状态 a[] 按字节偏移拼 8B 小端字。 */
+    /** 从 Keccak 状态 a[] 按字节偏移拼 8B 小端字（挤出 StoreBlock32 用）。 */
     __aicore__ inline uint64_t PackState8ToU64(const uint64_t a[25], uint32_t byteOffset)
     {
+        /* 挤出侧常见：byteOffset 8 对齐 → 整 lane 即 LE 字，免 8× 字节拼装（R4 G2 r4r7） */
+        if ((byteOffset % 8U) == 0U) {
+            return a[byteOffset / 8U];
+        }
         uint64_t w = 0;
         for (uint32_t j = 0; j < 8U; ++j) {
             const uint32_t pos = byteOffset + j;
@@ -205,7 +215,8 @@ private:
         uint32_t offset = 0;
         while (offset + rate_ <= msgLen) {
             XorBytes(a, msgBase, offset, rate_);
-            KeccakF1600Kernel::PermuteChain(a);
+            /* 满块吸收后置换：PermuteFast（相对 Chain 的标量峰改法） */
+            KeccakF1600Kernel::PermuteFast(a);
             offset += rate_;
         }
 
@@ -221,7 +232,8 @@ private:
         const uint32_t padShift = (padPos % 8U) * 8U;
         a[padLane] ^= static_cast<uint64_t>(0x80U) << padShift;
 
-        KeccakF1600Kernel::PermuteChain(a);
+        /* padding 后首次置换 → 进入挤出 */
+        KeccakF1600Kernel::PermuteFast(a);
 
         uint32_t produced = 0;
         while (produced < outLen_) {
@@ -232,7 +244,8 @@ private:
             StoreOutputBytes(outBase + produced, a, 0, chunk);
             produced += chunk;
             if (produced < outLen_) {
-                KeccakF1600Kernel::PermuteChain(a);
+                /* 多块挤出：每产出一个 rate 后再置换 */
+                KeccakF1600Kernel::PermuteFast(a);
             }
         }
     }

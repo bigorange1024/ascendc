@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
-**日期**：2026-09-19  
-**分支**：`cursor/kem-2launch-sticky-1534`（拟成为 `main` 工程主体；`examples/` / `ascendc-tests/` 以本分支为准）
+**日期**：2026-09-21  
+**分支**：`main`（现行工作分支）
 
 ---
 
@@ -19,9 +19,10 @@ HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。
 
 ## ★ 定位
 
-**stable Ops12 1024**：SIM + NPU 正确性/RT 已绿。  
-**stable Ops12 512/768**：`#交付#` 24× `stable-*`；SIM Part A **24/24** + Part B RT **4/4**；NPU 正确性 **24/24** + KEM RT **4/4**（hang=0）。  
+**stable Ops12 1024/768/512**：SIM + NPU 正确性/RT 已绿（hang=0）；中文注释已在 `main`。  
 指标：[`qa/active_metrics_summary.md`](qa/active_metrics_summary.md)。吞吐加压仍见 **T-npu-throughput**。
+
+**分支收口**：`cursor/kem-2launch-sticky-1534` 任务完成 — PR [#18](https://github.com/bigorange1024/ascendc/pull/18) 已合入；远程/本地分支已删（2026-09-21）。后续只在 **`main`** 工作。
 
 ---
 
@@ -29,11 +30,9 @@ HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。
 
 | 项 | 证据 |
 |----|------|
-| 1024 stable NPU×10 + KEM RT | `qa/artifacts/stable-ops12-npu10-20260917/` · `…-kem-rt-20260917T082030Z/` |
-| 512/768 stable SIM Part A/B | `qa/artifacts/stable-ops12-512-768-sim/` |
-| 512/768 stable NPU×5 + KEM RT | `qa/artifacts/stable-ops12-512-768-npu-20260918T162036Z/` · `…-kem-rt-npu-20260918T165136Z/` |
-| merge `origin/main` HiDevLab | WebIDE boot/手册合入本分支（2026-09-19） |
-| 512/768 AscendC 中文注释补强 | `scripts/enrich_stable_ops12_cn_comments.py` + aiv 分段；已推 `main` |
+| 1024/768/512 Ops12 NPU + RT | `qa/artifacts/stable-ops12-*` · 纪要 09-17/09-18 |
+| 512/768 AscendC 中文注释 | `0b204468` / `d24a256` on `main` |
+| sticky 收口 | PR #18 MERGED；`origin/cursor/kem-2launch-sticky-1534` 已删 |
 
 ---
 
@@ -41,8 +40,8 @@ HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。
 
 | 优先级 | 项 |
 |--------|-----|
-| P0 | 本分支经 PR **合入 / 取代 `main`**（用户已定：算子与 `examples`/`ascendc-tests` 以本分支为准） |
-| P1 | **T-npu-throughput**：持续加压 / 多流 QPS（勿把 host_wall 当吞吐） |
+| P0 | **SHA3 R4 已回灌 shared**（CPU 绿）；待用户授权 **NPU** 正确性 + ΣTD + **T-npu-throughput**（跳过 SIM） |
+| P1 | 回灌证据：`tmp/sha3-opt-extract/REVIEW_GM_SYNC.md` · `/opt/cursor/artifacts/sha3-opt-cpu-tests.log` |
 
 ---
 
@@ -53,7 +52,7 @@ HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。
 | 1024 Ops12 stable | `examples/stable/ml-kem/ml-kem-1024/{cube-ntt,aiv-ntt}/` |
 | 512/768 Ops12 stable | `examples/stable/ml-kem/ml-kem-{512,768}/{cube-ntt,aiv-ntt}/` |
 | 512/768 冻结旧树（只读） | `examples/frozen/frozen-exp-mlkem-{512,768}-incubating/` |
+| SHA3 优化包（本地） | `thirdparty/sha3-ascendc-opt/` · 提取/分析 `tmp/sha3-opt-extract/` |
 | 指标 | `qa/active_metrics_summary.md` |
-| CANNLab 驱动 | `scripts/cannlab/` |
-| HiDevLab 驱动 | `scripts/hidevlab/` |
-| TODO | `qa/TODO.md`（T512/T768 已关；T-npu-throughput 开） |
+| CANNLab / HiDevLab | `scripts/cannlab/` · `scripts/hidevlab/` |
+| TODO | `qa/TODO.md` |
