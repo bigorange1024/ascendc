@@ -36,7 +36,9 @@ Cursor Agent VM                         GitCode CANNLab（Docker 容器, 真机 
    ```bash
    TS_AUTHKEY='tskey-你的key' bash /mnt/workspace/ascendc/scripts/cannlab/agent_bootstrap.sh
    ```
-   看到 `2222` 在 `100.x` 监听即成功。工程持久在 `/mnt/workspace/ascendc`（`git pull` 取最新）。
+   看到 `2222` 在 `100.x` 监听即成功。工程持久在 `/mnt/workspace/ascendc`。
+   **禁止**在 CANNLab 上对 GitHub `git pull`/`git fetch`（容器无凭据，必挂）；
+   Cursor 侧用 [`scripts/cannlab/sync_repo_via_bundle.sh`](../../scripts/cannlab/sync_repo_via_bundle.sh)（bundle+scp）同步 tip。
 
 > 为何需要人工这一步：tailscale/sshd 装在**系统盘**，实例重启会重置（`/mnt/workspace`、`/home` 不受影响）；
 > 且必须先有网+sshd，Agent 才连得进（先有鸡才有蛋）。
@@ -75,19 +77,41 @@ bash -c 'source scripts/cannlab/lib_ssh.sh && cannlab_pick_host && cannlab_ssh_t
 > **正确用法**：Cursor 侧始终 `cannlab_pick_host` / `which_npu.sh`，**不要**把某次的 `-1` 写进文档当永久配方。  
 > **让名字更稳**：Tailscale authkey 开 **ephemeral**，或在 admin 控制台删掉 offline 的旧 `cannlab-npu*`。
 
+## 4.1 禁止把 Cursor(x86) host 二进制盖到 CANNLab(aarch64)
+
+**根因（已反复踩坑）**：`scripts/liboqs_kem_ref` / `liboqs_pke_ref_mlkem1024` 在 `.gitignore`，但 Agent `rsync` 整仓同步时若未 `--exclude`，会把 Cloud 上编好的 **x86-64** 覆盖远端 **aarch64**，表现为 `OSError: [Errno 8] Exec format error`，PKE golden 起不来。
+
+**硬纪律**：
+
+1. **任何** Cursor→CANNLab `rsync` **必须**排除（见 `cannlab_rsync_exclude_host_bins` / 各 `run_*_from_agent.sh`）：
+   - `scripts/liboqs_kem_ref`、`scripts/liboqs_pke_ref*`、`*.o`
+2. 远端开跑前执行：`bash scripts/ensure_host_arch_liboqs_refs.sh`（错架构则删掉重编；fixture/kat/NPU 驱动已挂钩）。
+3. **禁止**把本机 `scripts/liboqs_*_ref` 当「同步产物」；只在目标机编译。
+4. bundle sync（`sync_repo_via_bundle.sh`）不包含 ignored 二进制，但 apply 后仍会跑 ensure，纠偏历史脏文件。
+
 ## 5. 跑真机用例（固定 recipe）
 
 ```bash
 eval $SSH '"bash -s"' <<'R'
 export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:$LD_LIBRARY_PATH
 source /home/developer/Ascend/ascend-toolkit/set_env.sh
-cd /mnt/workspace/ascendc && git pull --ff-only
-cd examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-keygen-k4
+# 代码已由 Cursor 侧 sync_repo_via_bundle.sh 推到 tip；此处不再 git pull
+cd /mnt/workspace/ascendc
+test "$(git rev-parse --short HEAD)" = "$(cat /mnt/workspace/sync/EXPECTED_TIP 2>/dev/null || echo skip)" || echo "WARN: confirm tip manually"
+cd examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k4
 ASCEND_DEVICE_ID=0 CMAKE_BUILD_JOBS=16 bash run.sh -r npu -v Ascend910B3
 R
 ```
 
 期望尾部：`[verify] KEM KeyGen overall PASS` + `[SUCCESS] ... (npu)`。
+
+**同步（必做，替代 git pull）**：
+
+```bash
+# Cursor 侧 — tip 已在本机（push 过的 main / 当前 HEAD）
+bash scripts/cannlab/sync_repo_via_bundle.sh
+# 成功打印 SYNC_OK=<sha>；远端无 GitHub token，勿再试 git pull
+```
 
 ### 5.1 Encaps / Decaps 粘性挂取证（~10 分钟，Agent 亲自跑）
 
@@ -95,7 +119,7 @@ R
 > 不做正确性结案；挂因只记 Host 文案 / 超时 / 轮次。`FORCE_REBUILD=1` 避免旧二进制假绿。
 
 ```bash
-# Cursor 侧：前台 SSH（ServerAlive），一次一把刀；CANNLab 工作树先切到目标分支并 pull
+# Cursor 侧：前台 SSH（ServerAlive）；工作树 tip 必须先用 sync_repo_via_bundle.sh，禁止 git pull
 SSH='ssh -o ServerAliveInterval=15 -o ProxyCommand="nc -X 5 -x 127.0.0.1:1055 %h %p" -o StrictHostKeyChecking=accept-new -i ~/.ssh/cannlab -p 2222 developer@cannlab-npu'
 
 eval $SSH '"bash -s"' <<'R'
@@ -103,7 +127,7 @@ set -euo pipefail
 export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
 source /home/developer/Ascend/ascend-toolkit/set_env.sh
 cd /mnt/workspace/ascendc
-git fetch origin && git checkout cursor/kem-2launch-sticky-1534 && git pull --ff-only
+# tip 已由 Cursor sync_repo_via_bundle.sh 推送；此处禁止 git fetch/pull（无 GitHub 凭据）
 export ASCEND_DEVICE_ID=0 CANNLAB=1 CMAKE_BUILD_JOBS=8
 export KEM_ENCAPS_FORCE_REBUILD=1 KEM_DECAPS_FORCE_REBUILD=1
 ROOT=examples/stable/ml-kem/ml-kem-1024
@@ -173,7 +197,7 @@ R
 - `ascendc-tests/add_custom`：`-r npu` 上板对拍 `[SUCCESS] output matches golden (Ascend910B3)`。
 - `examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-keygen-k4`：真机两 launch
   （`f203_keygen_prep` + `mmad_custom`），`ek_kem`=1568B / `dk_kem`=3168B 与 python 参考 `max=0` 逐字节一致，`[SUCCESS]`。
-- **冷启动全链自检（2026-09-07 复跑）**：全新 Cursor 会话 → `up --reset` 重注册 → `ssh cannlab-npu:2222`（新实例卡槽 `davinci6`，`ASCEND_DEVICE_ID=0`）→ 仓库 `git pull` 命中 `scripts/cannlab/`+本文档 → KeyGen 真机 `[verify] KEM KeyGen overall PASS` → `sudo kill -TERM 1` 停机、节点下线。整套 handoff 闭环可用。
+- **冷启动全链自检（2026-09-07 复跑）**：全新 Cursor 会话 → `up --reset` 重注册 → `ssh cannlab-npu:2222`（新实例卡槽 `davinci6`，`ASCEND_DEVICE_ID=0`）→ Cursor 侧 `sync_repo_via_bundle.sh` 同步 tip（**禁止** CANNLab 上 `git pull`）命中 `scripts/cannlab/`+本文档 → KeyGen 真机 `[verify] KEM KeyGen overall PASS` → `sudo kill -TERM 1` 停机、节点下线。整套 handoff 闭环可用。
 
 ## 9. 多 Agent 并发约定（单卡实例）
 
@@ -182,7 +206,7 @@ R
 | 层 | 并发 | 说明 |
 |----|------|------|
 | 连接（ssh/tailnet） | ✅ 可多个 | sshd 支持多会话，tailnet 每 Agent 一个节点；多个 Cursor Agent 同时 `ssh cannlab-npu:2222` 没问题 |
-| 工作树 `/mnt/workspace/ascendc` | ❌ 会互踩 | 默认同一 git 工作树，多方同时 `git pull`/改文件/build 到同一 `out_prod_npu/`、`input/`、`output/`、`dump/` 会互相覆盖，对拍不可信 |
+| 工作树 `/mnt/workspace/ascendc` | ❌ 会互踩 | 默认同一 git 工作树，多方同时 `sync_repo_via_bundle`/改文件/build 到同一 `out_prod_npu/`、`input/`、`output/`、`dump/` 会互相覆盖，对拍不可信（CANNLab **无** GitHub 凭据，勿 `git pull`） |
 | NPU 算力（1×910B3，ACL 设备仅 0） | ⚠️ 不建议 | 多进程同时上板争 AICore/HBM、dump/profiling 路径冲突；本仓 Rule 禁并行多路 SIM，真机同理 |
 
 **默认：一次一个 Agent 跑用例。** 需要多 Agent 时按下述缓解，但**卡是硬瓶颈、跑真机仍要排队**：

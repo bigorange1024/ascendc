@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-09-17（追加 **T-npu-throughput**：吞吐为性能测试重要指标，择机实测）
+**最近刷新**：2026-09-21（T-npu-throughput：hash-heavy 子集已用 Σus→ops/s + 压力环 smoke；全 Ops12 多流仍开）
 
 ---
 
@@ -48,7 +48,7 @@
 | **P0** | **T2-npu-l18** | Encaps/Decaps 实机卡在 `l18_l19` SynchronizeStream：按 [2026-08-05 纪要](2026-08/2026-08-05-l18卡死初步诊断与实机最小实验.md) E0–E2（`F203_L18_TRACE`）收证据；**未读 trace 禁改 FSM** | **诊断已冻结**；实机跑 [`scripts/npu_kem_real_machine_suite.sh`](../scripts/npu_kem_real_machine_suite.sh)（`SKIP_L18_RISK=0` + `PHASE=e1`） |
 
 | **P1** | **T2-npu** | PKE/KEM **NPU 实机**验收（原 T2 中 NPU 段） | 待有卡环境；先关 T2-npu-l18 |
-| **P1** | **T-npu-throughput** | **吞吐（throughput）**是性能测试重要指标之一（与 Σ Task Duration / 时延并列）。**2026-09-17**：stable Ops12 已有 lean msprof Σus，仅能 **反推** `ops/s≈1e6/Σus`，**未做**持续加压 / 多流 / 系统级 QPS 实测。之后有卡时择机补测并写入 [`active_metrics_summary.md`](active_metrics_summary.md) | **打开**；勿把 host_wall 当吞吐 |
+| **P1** | **T-npu-throughput** | **吞吐**：与 Σ Task Duration 并列。**2026-09-21**：SHA3 R4 后 hash-heavy 四档已测 **ops/s←1e6/Σus** + 30× binary 压力 smoke（见纪要）；**勿**把 host_wall / 压力环 ops/s 当主口径。全 Ops12 多流 / 系统级 QPS 仍未做 | **部分完成**（hash-heavy）；多流仍开 |
 | **P1** | **T2-npu-env** | 实机 env 适配（`env.sh` 回写 CANN_HOME、`run.sh` REPO_ROOT、`ASCEND_DEVICE_ID`） | **已合入** 1024 探针×7+stable×7；**08-18** 分卡 1/2/3；**08-19** 教材 14 档 + incubating/frozen `run.sh` 对齐 `npu_case_env` + `MSPROF_MODE=app`（[`npu_kem_textbook_perf.sh`](../scripts/npu_kem_textbook_perf.sh)） |
 | **P2** | **T2-npu-link** | 512 / 768 / incubating 用例 `run.sh` 里 12 处 `ln -sfn` 仍写**绝对**路径（git 存的多为 Cloud `/workspace/…`），跑一次就把工作区弄脏 | 1024 五处已改 `ln -sfnr`（相对链）；其余留待各自任务顺带改并自验 |
 | — | **T2a** | 写 `docs/specs/fips203-mlkem1024-keygen-plan.md` | 待开工 |

@@ -2,6 +2,8 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-21 | [SHA3 R4 全量 Ops12 NPU 重测](2026-09-21-SHA3-R4-全量Ops12-NPU重测.md)（**36/36** · RT **6/6** · hang=0 · host-arch 门禁） |
+| 2026-09-21 | [SHA3 R4 NPU 正确性 + lean ΣTD + 吞吐](2026-09-21-SHA3-R4-NPU正确性与吞吐.md)（hash-heavy 抽检；随后被全量重测覆盖） |
 | 2026-09-18 | [stable Ops12 512/768 NPU 正确性+RT](2026-09-18-stable-ops12-512-768-NPU.md)（**24/24** · KEM RT **4/4** · Ascend910B3） |
 | 2026-09-18 | [stable Ops12 512/768 `#交付#` + SIM](2026-09-18-stable-ops12-512-768-交付SIM.md) |
 | 2026-09-17 | [incubating Ops12 NPU×10 + stable 晋级](2026-09-17-incubating-ops12-npu10-stable晋级.md)（NPU×10 · RT · **768 cube Encrypt 6/6** · 512 cube enc fixture · **T-npu-throughput** 待测） |

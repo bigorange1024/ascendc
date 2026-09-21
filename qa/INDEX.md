@@ -10,6 +10,14 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-21 — [SHA3 R4 全量 Ops12 NPU 重测](2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md)
+
+关键字：**36/36 PASS** · RT **6/6** · **hang=0** · host-arch 门禁 · bundle sync · **禁 git pull** · PKE 曾被 x86 ref 盖坏后补测绿
+
+### 2026-09-21 — [SHA3 R4 NPU 抽检 + lean ΣTD](2026-09/2026-09-21-SHA3-R4-NPU正确性与吞吐.md)
+
+关键字：**798617e0** · hash-heavy 抽检 · 随后被全量重测覆盖
+
 ### 2026-09-17 — [incubating Ops12 NPU×10 + stable 晋级](2026-09/2026-09-17-incubating-ops12-npu10-stable晋级.md)
 
 关键字：**12/12 PASS** · **hang=0** · incubating Σ Task Duration · aiv NPU flag · `#交付#` · **12× stable-***（cube/aiv）· **768 cube Encrypt 族 6/6**（prep `k!=3` + decaps h/z）· **512 cube enc fixture** · 不推送
