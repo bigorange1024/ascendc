@@ -10,10 +10,11 @@
 | 环境 | 主路径 | 文档 |
 |------|--------|------|
 | **GitCode CANNLab** | Tailscale + `scripts/cannlab/`（Agent 远程驱动） | [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) |
-| **HiDevLab** | **WebIDE + Git 配方**（Agent 不长 SSH） | [`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md) |
+| **HiDevLab** | 人：`webide_start.sh`；Agent：`agent_connect.sh`（WebIDE 常无 git） | **[`docs/engineering/HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md)** · [`HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md) |
 
 HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。  
-开机口令：`bash /workspace/ascendc/scripts/hidevlab/webide_boot.sh`（再粘贴配方）。
+**分支收口（HiDevLab）**：`cursor/hidevlab-webide-start-ffc6` 已并入 `cursor/hidevlab-connect-min-9099`（含 `/tmp` socket + 下载超时）；勿再开第二根 hidevlab 分支。合入后只认 **9099 → main**。  
+开机入网：`TS_AUTHKEY='…' bash /workspace/user_data/webide_start.sh`（socket 必须在 `/tmp`，勿放 `user_data`）。
 
 ---
 
