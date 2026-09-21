@@ -44,17 +44,8 @@ sync_dir library/shared
 sync_dir examples/stable/ml-kem/ml-kem-512
 sync_dir examples/stable/ml-kem/ml-kem-768
 
-echo "[run-stable-512-768-npu] ensure aarch64 liboqs_kem_ref"
-cannlab_ssh_try bash -s <<'REBUILD'
-set -euo pipefail
-cd /mnt/workspace/ascendc
-if file scripts/liboqs_kem_ref 2>/dev/null | grep -q aarch64; then
-  echo "[ref] aarch64 OK"
-else
-  bash scripts/build_liboqs_kem_ref.sh
-  file scripts/liboqs_kem_ref
-fi
-REBUILD
+echo "[run-stable-512-768-npu] ensure host-arch liboqs refs on remote"
+cannlab_ssh_try "cd /mnt/workspace/ascendc && bash scripts/ensure_host_arch_liboqs_refs.sh"
 
 echo "[run-stable-512-768-npu] launch remote OUT=${REMOTE_OUT}"
 cannlab_ssh_try bash -s <<REMOTE

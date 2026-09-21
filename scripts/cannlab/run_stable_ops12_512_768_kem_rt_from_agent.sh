@@ -63,18 +63,8 @@ for d in "${KEM_DIRS[@]}"; do
     "${REPO_ROOT}/${d}/" "developer@${SSH_HOST}:${REMOTE_ROOT}/${d}/"
 done
 
-echo "[run-stable-512-768-kem-rt] ensure aarch64 liboqs_kem_ref on remote"
-cannlab_ssh_try bash -s <<'REBUILD'
-set -euo pipefail
-cd /mnt/workspace/ascendc
-if file scripts/liboqs_kem_ref 2>/dev/null | grep -q aarch64; then
-  echo "[ref] already aarch64 OK"
-else
-  echo "[ref] rebuild aarch64 liboqs_kem_ref"
-  bash scripts/build_liboqs_kem_ref.sh
-  file scripts/liboqs_kem_ref
-fi
-REBUILD
+echo "[run-stable-512-768-kem-rt] ensure host-arch liboqs refs on remote"
+cannlab_ssh_try "cd /mnt/workspace/ascendc && bash scripts/ensure_host_arch_liboqs_refs.sh"
 echo "[run-stable-512-768-kem-rt] launch remote nohup OUT=${REMOTE_OUT}"
 cannlab_ssh_try bash -s <<REMOTE
 set -euo pipefail

@@ -33,6 +33,11 @@ set -u
 export CANNLAB=1 NPU_SINGLE_CARD=1 ASCEND_DEVICE_ID ASCENDC_CASE_SUPPORTS_NPU=1
 set +e
 
+bash "${ROOT}/scripts/ensure_host_arch_liboqs_refs.sh" || {
+  echo "[kem-rt-512-768] FATAL: liboqs ref arch ensure failed" >&2
+  exit 2
+}
+
 # ONLY=768-aiv|768-cube|512-aiv|512-cube|768|512|aiv|cube|空=全4
 ROUTES=()
 add_route() {

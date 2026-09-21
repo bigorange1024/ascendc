@@ -43,9 +43,13 @@ SEED_D_DEFAULT = 20260619
 
 
 def _ensure_ref() -> Path:
-    if REF_BIN.is_file():
-        return REF_BIN
-    subprocess.check_call(["bash", str(BUILD_REF)])
+    # Cursor=x86 / CANNLab=aarch64：错架构二进制必须重编，不能只看 is_file()
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    from liboqs_ref_arch import ensure_host_arch_liboqs_refs  # noqa: E402
+
+    ensure_host_arch_liboqs_refs()
+    if not REF_BIN.is_file():
+        subprocess.check_call(["bash", str(BUILD_REF)])
     return REF_BIN
 
 

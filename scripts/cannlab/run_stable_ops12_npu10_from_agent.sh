@@ -39,8 +39,16 @@ rsync -az --delete \
   --exclude '**/__pycache__/' \
   --exclude 'qa/artifacts/' \
   --exclude 'thirdparty/liboqs/' \
+  --exclude 'scripts/liboqs_kem_ref' \
+  --exclude 'scripts/liboqs_kem_ref.o' \
+  --exclude 'scripts/liboqs_pke_ref' \
+  --exclude 'scripts/liboqs_pke_ref_mlkem1024' \
+  --exclude 'scripts/liboqs_pke_ref_mlkem1024.x86_bak' \
   -e "$RSYNC_RSH" \
   "${REPO_ROOT}/" "developer@${SSH_HOST}:${REMOTE_ROOT}/"
+
+echo "[run-stable-npu10] ensure host-arch liboqs refs on remote"
+cannlab_ssh_try "cd ${REMOTE_ROOT} && bash scripts/ensure_host_arch_liboqs_refs.sh"
 
 echo "[run-stable-npu10] launch remote nohup driver OUT=${REMOTE_OUT}"
 cannlab_ssh_try bash -s <<REMOTE

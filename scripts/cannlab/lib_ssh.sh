@@ -17,6 +17,20 @@ TS_SOCK="${TS_SOCK:-/var/run/tailscale/tailscaled.sock}"
 TS_HOSTNAME="${TS_HOSTNAME:-cursor-agent}"
 # SSH_HOST 由 cannlab_pick_host 填充；调用前可不设
 
+# rsync Cursor→CANNLab 时必须排除的本机 host 二进制（Cursor=x86，CANNLab=aarch64）
+# 漏排除会覆盖远端正确产物 → Exec format error（已反复踩坑）
+cannlab_rsync_exclude_host_bins() {
+  # 打印多行 --exclude，供 rsync 参数展开：eval 或 mapfile
+  cat <<'EX'
+--exclude scripts/liboqs_kem_ref
+--exclude scripts/liboqs_kem_ref.o
+--exclude scripts/liboqs_pke_ref
+--exclude scripts/liboqs_pke_ref_mlkem1024
+--exclude scripts/liboqs_pke_ref_mlkem1024.x86_bak
+--exclude scripts/liboqs_pke_ref*.x86*
+EX
+}
+
 cannlab_ssh_base() {
   local -n _out="$1"
   : "${SSH_HOST:?SSH_HOST unset — call cannlab_pick_host first}"

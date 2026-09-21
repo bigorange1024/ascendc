@@ -41,6 +41,11 @@ export CANNLAB=1 NPU_SINGLE_CARD=1 ASCEND_DEVICE_ID ASCENDC_CASE_SUPPORTS_NPU=1
 set +e  # 单算子 FAIL 不终止整矩阵（env.sh 可能打开 -e）
 export PATH="${ASCEND_TOOLKIT_HOME:-/home/developer/Ascend/ascend-toolkit/latest}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:${PATH}"
 
+bash "${ROOT}/scripts/ensure_host_arch_liboqs_refs.sh" || {
+  echo "[stable_ops12_512_768] FATAL: liboqs ref arch ensure failed" >&2
+  exit 2
+}
+
 # id|alg|route|relpath
 ALL=(
   "512-kg-cube|13|cube|examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-pke-keygen-cube-ntt-k2"

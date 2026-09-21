@@ -33,6 +33,11 @@ set -u
 export CANNLAB=1 NPU_SINGLE_CARD=1 ASCEND_DEVICE_ID ASCENDC_CASE_SUPPORTS_NPU=1
 set +e
 
+bash "${ROOT}/scripts/ensure_host_arch_liboqs_refs.sh" || {
+  echo "[kem-rt-1024] FATAL: liboqs ref arch ensure failed" >&2
+  exit 2
+}
+
 BASE="examples/stable/ml-kem/ml-kem-1024"
 ROUTES=()
 want_cube=1; want_aiv=1

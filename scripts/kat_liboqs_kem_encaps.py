@@ -51,6 +51,10 @@ def _fail(label: str, round_no: int, total: int, msg: str) -> None:
 
 
 def _ensure_ref() -> Path:
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    from liboqs_ref_arch import ensure_host_arch_liboqs_refs  # noqa: E402
+
+    ensure_host_arch_liboqs_refs()
     if REF_BIN.is_file():
         return REF_BIN
     kw = {} if VERBOSE else {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
