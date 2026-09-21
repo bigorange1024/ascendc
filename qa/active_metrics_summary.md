@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-19**（补登 stable 512/768 **SIM tick**；NPU Σus：1024×10 + 512/768×5 齐；KEM RT NPU 4/4） |
+| **刷新** | **2026-09-21**（SHA3 R4 后全量 NPU 重测：1024/512/768 ×36 Σus；新旧 hash 对照表见 **B2r**） |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具 |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
@@ -150,63 +150,124 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-19**（stable **1024×10** + **512/768×5** 全表；KEM RT NPU 齐） |
+| **刷新** | **2026-09-21**（SHA3 R4 后全量重测刷新 B2/B2s；对照表 **B2r**） |
 | **平台** | Ascend910B3 真机；lean msprof `op_summary`（Σ Task Duration） |
 | **口径** | 各 kernel **Task Duration** 求和（µs）= 算子端到端设备计算；**禁止**用 host `[wall_sec]` |
 | **现行交付** | **B2** stable-1024 · **B2s** stable-512/768 |
 | **对照** | **B2i** incubating-1024 · **B1** graph-tests（09-14） |
 | **不含** | 旧 launch-reduce RB-*（已迁 `graph-tests/{history,frozen}/`） |
 
-## B2. stable Ops12 · ML-KEM-1024（★现行 · 2026-09-17 NPU×10）
+## B2. stable Ops12 · ML-KEM-1024（★现行 · 2026-09-21 NPU · SHA3 R4）
 
-> 每算子编 1 次 + `SKIP_BUILD` 正确性 **10** 轮 + 1× lean msprof。**12/12 PASS**；hang=0。  
-> 产物：[`artifacts/stable-ops12-npu10-20260917/`](artifacts/stable-ops12-npu10-20260917/) · 路径根：[`examples/stable/ml-kem/ml-kem-1024/`](../examples/stable/ml-kem/ml-kem-1024/)
+> 每算子编 1 次 + `SKIP_BUILD` 正确性 **5** 轮 + 1× lean msprof。**12/12 PASS**；hang=0；KEM RT 2/2。  
+> 产物：`/opt/cursor/artifacts/sha3-r4-full-retest/` · 纪要：[`2026-09-21-SHA3-R4-全量Ops12-NPU重测.md`](2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md)  
+> 旧 hash 基线（09-17）：[`artifacts/stable-ops12-npu10-20260917/`](artifacts/stable-ops12-npu10-20260917/) · 对照见 **B2r**
 
 ### cube-ntt / aiv-ntt
 
 | 组别 | 算子 | cube Σus | aiv Σus |
 |------|------|--------:|--------:|
-| PKE | Alg.13 KeyGen | **578.980** | **781.800** |
-| PKE | Alg.14 Encrypt | **574.600** | **1197.180** |
-| PKE | Alg.15 Decrypt | **454.360** | **321.000** |
-| KEM | Alg.16 KeyGen | **680.560** | **838.840** |
-| KEM | Alg.17 Encaps | **603.460** | **1252.360** |
-| KEM | Alg.18 Decaps | **1097.700** | **1627.720** |
+| PKE | Alg.13 KeyGen | **584.980** | **778.880** |
+| PKE | Alg.14 Encrypt | **569.360** | **1205.000** |
+| PKE | Alg.15 Decrypt | **455.960** | **320.100** |
+| KEM | Alg.16 KeyGen | **684.500** | **841.760** |
+| KEM | Alg.17 Encaps | **607.860** | **1242.340** |
+| KEM | Alg.18 Decaps | **1085.820** | **1611.800** |
 
-## B2s. stable Ops12 · ML-KEM-512/768（★现行 · 2026-09-18 NPU×5）
+## B2s. stable Ops12 · ML-KEM-512/768（★现行 · 2026-09-21 NPU · SHA3 R4）
 
 > 正确性 **24/24 PASS**；KEM RT **4/4 PASS**；hang=0。  
-> 产物：[`artifacts/stable-ops12-512-768-npu-20260918T162036Z/`](artifacts/stable-ops12-512-768-npu-20260918T162036Z/) · 纪要：[`2026-09-18-stable-ops12-512-768-NPU.md`](2026-09/2026-09-18-stable-ops12-512-768-NPU.md)
+> 产物：同上 `sha3-r4-full-retest` · 旧 hash 基线（09-18）：[`artifacts/stable-ops12-512-768-npu-20260918T162036Z/`](artifacts/stable-ops12-512-768-npu-20260918T162036Z/) · 对照见 **B2r**
 
 ### 512 · cube-ntt / aiv-ntt
 
 | 组别 | 算子 | cube Σus | aiv Σus |
 |------|------|--------:|--------:|
-| PKE | Alg.13 KeyGen | **210.440** | **246.100** |
-| PKE | Alg.14 Encrypt | **252.180** | **480.760** |
-| PKE | Alg.15 Decrypt | **258.760** | **194.120** |
-| KEM | Alg.16 KeyGen | **262.120** | **277.300** |
-| KEM | Alg.17 Encaps | **278.180** | **501.960** |
-| KEM | Alg.18 Decaps | **540.760** | **726.980** |
+| PKE | Alg.13 KeyGen | **207.080** | **246.620** |
+| PKE | Alg.14 Encrypt | **257.640** | **481.820** |
+| PKE | Alg.15 Decrypt | **259.980** | **194.760** |
+| KEM | Alg.16 KeyGen | **263.460** | **276.040** |
+| KEM | Alg.17 Encaps | **274.480** | **500.180** |
+| KEM | Alg.18 Decaps | **545.420** | **721.560** |
 
 ### 768 · cube-ntt / aiv-ntt
 
 | 组别 | 算子 | cube Σus | aiv Σus |
 |------|------|--------:|--------:|
-| PKE | Alg.13 KeyGen | **358.980** | **471.100** |
-| PKE | Alg.14 Encrypt | **388.180** | **790.760** |
-| PKE | Alg.15 Decrypt | **352.960** | **251.840** |
-| KEM | Alg.16 KeyGen | **433.300** | **509.360** |
-| KEM | Alg.17 Encaps | **417.480** | **824.280** |
-| KEM | Alg.18 Decaps | **786.800** | **1108.120** |
+| PKE | Alg.13 KeyGen | **359.800** | **464.440** |
+| PKE | Alg.14 Encrypt | **392.320** | **792.540** |
+| PKE | Alg.15 Decrypt | **354.340** | **251.280** |
+| KEM | Alg.16 KeyGen | **438.860** | **502.560** |
+| KEM | Alg.17 Encaps | **420.600** | **821.440** |
+| KEM | Alg.18 Decaps | **785.460** | **1113.220** |
 
-### 参数组对照（cube Decaps Σus）
+### 参数组对照（cube Decaps Σus · R4）
 
 | param | cube Decaps | aiv Decaps | 相对 1024 cube |
 |------:|------------:|----------:|---------------:|
-| 512 | 540.760 | 726.980 | ~0.49× |
-| 768 | 786.800 | 1108.120 | ~0.72× |
-| 1024 | 1097.700 | 1627.720 | 1.00× |
+| 512 | 545.420 | 721.560 | ~0.50× |
+| 768 | 785.460 | 1113.220 | ~0.72× |
+| 1024 | 1085.820 | 1611.800 | 1.00× |
+
+## B2r. SHA3 R4 新旧 hash · Ops12 Σus / ops/s 对照（2026-09-21）
+
+| 项 | 内容 |
+|----|------|
+| **口径** | NPU Σ Task Duration（µs）；ops/s ≈ 1e6/Σus；**禁止** host_wall |
+| **旧 hash** | 1024：2026-09-17 NPU×10；512/768：2026-09-18 NPU×5（R4 回灌前） |
+| **新 hash** | 2026-09-21 全量重测（`798617e0` R4 OPT；1024 PKE 为 arch 修复后补测） |
+| **结论** | 36 档 Δ% 中位 **+0.22%**、均值 **≈0%**、范围约 **−1.6% ~ +2.2%** → e2e **基本持平**；R4 未显著改 Ops12 墙钟级 Task Duration |
+
+### 1024
+
+| 算子 | 路线 | 旧 Σus | 新 Σus | Δ% | 旧 ops/s | 新 ops/s |
+|------|------|-------:|-------:|----:|--------:|--------:|
+| PKE KeyGen | cube | 578.980 | 584.980 | +1.0% | 1727 | 1710 |
+| PKE Encrypt | cube | 574.600 | 569.360 | −0.9% | 1740 | 1756 |
+| PKE Decrypt | cube | 454.360 | 455.960 | +0.4% | 2201 | 2193 |
+| KEM KeyGen | cube | 680.560 | 684.500 | +0.6% | 1469 | 1461 |
+| KEM Encaps | cube | 603.460 | 607.860 | +0.7% | 1657 | 1645 |
+| KEM Decaps | cube | 1097.700 | 1085.820 | −1.1% | 911 | 921 |
+| PKE KeyGen | aiv | 781.800 | 778.880 | −0.4% | 1279 | 1284 |
+| PKE Encrypt | aiv | 1197.180 | 1205.000 | +0.7% | 835 | 830 |
+| PKE Decrypt | aiv | 321.000 | 320.100 | −0.3% | 3115 | 3124 |
+| KEM KeyGen | aiv | 838.840 | 841.760 | +0.3% | 1192 | 1188 |
+| KEM Encaps | aiv | 1252.360 | 1242.340 | −0.8% | 798 | 805 |
+| KEM Decaps | aiv | 1627.720 | 1611.800 | −1.0% | 614 | 620 |
+
+### 512
+
+| 算子 | 路线 | 旧 Σus | 新 Σus | Δ% | 旧 ops/s | 新 ops/s |
+|------|------|-------:|-------:|----:|--------:|--------:|
+| PKE KeyGen | cube | 210.440 | 207.080 | −1.6% | 4752 | 4829 |
+| PKE Encrypt | cube | 252.180 | 257.640 | +2.2% | 3965 | 3881 |
+| PKE Decrypt | cube | 258.760 | 259.980 | +0.5% | 3865 | 3846 |
+| KEM KeyGen | cube | 262.120 | 263.460 | +0.5% | 3815 | 3796 |
+| KEM Encaps | cube | 278.180 | 274.480 | −1.3% | 3595 | 3643 |
+| KEM Decaps | cube | 540.760 | 545.420 | +0.9% | 1849 | 1833 |
+| PKE KeyGen | aiv | 246.100 | 246.620 | +0.2% | 4063 | 4055 |
+| PKE Encrypt | aiv | 480.760 | 481.820 | +0.2% | 2080 | 2075 |
+| PKE Decrypt | aiv | 194.120 | 194.760 | +0.3% | 5151 | 5135 |
+| KEM KeyGen | aiv | 277.300 | 276.040 | −0.5% | 3606 | 3623 |
+| KEM Encaps | aiv | 501.960 | 500.180 | −0.4% | 1992 | 1999 |
+| KEM Decaps | aiv | 726.980 | 721.560 | −0.7% | 1376 | 1386 |
+
+### 768
+
+| 算子 | 路线 | 旧 Σus | 新 Σus | Δ% | 旧 ops/s | 新 ops/s |
+|------|------|-------:|-------:|----:|--------:|--------:|
+| PKE KeyGen | cube | 358.980 | 359.800 | +0.2% | 2786 | 2779 |
+| PKE Encrypt | cube | 388.180 | 392.320 | +1.1% | 2576 | 2549 |
+| PKE Decrypt | cube | 352.960 | 354.340 | +0.4% | 2833 | 2822 |
+| KEM KeyGen | cube | 433.300 | 438.860 | +1.3% | 2308 | 2279 |
+| KEM Encaps | cube | 417.480 | 420.600 | +0.7% | 2395 | 2378 |
+| KEM Decaps | cube | 786.800 | 785.460 | −0.2% | 1271 | 1273 |
+| PKE KeyGen | aiv | 471.100 | 464.440 | −1.4% | 2123 | 2153 |
+| PKE Encrypt | aiv | 790.760 | 792.540 | +0.2% | 1265 | 1262 |
+| PKE Decrypt | aiv | 251.840 | 251.280 | −0.2% | 3971 | 3980 |
+| KEM KeyGen | aiv | 509.360 | 502.560 | −1.3% | 1963 | 1990 |
+| KEM Encaps | aiv | 824.280 | 821.440 | −0.3% | 1213 | 1217 |
+| KEM Decaps | aiv | 1108.120 | 1113.220 | +0.5% | 902 | 898 |
 
 ### 采集命令
 
