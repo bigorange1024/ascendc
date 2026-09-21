@@ -2,14 +2,14 @@
 # run_npu_ab_nohup.sh — Encaps NPU-A/B：远端 nohup + 心跳；本机短连 submit/poll/fetch
 #
 # 背景：subagent 长 SSH 空闲 → SOCKS/Tailscale 断，或 30min 无 touch 心跳被 watchdog 停机。
-# 对策：实验整段在 CANNLab 后台跑，并每 45s touch /mnt/workspace/.agent_heartbeat。
+# 对策：实验整段在 CANNLab 后台跑；**仅任务进行中** touch 心跳。
+# **禁止**另开 agent_link_keepalive.sh 空转保活（2026-09-21：省卡时）。
 #
 # 本机（Tailscale userspace + SOCKS 1055 + ~/.ssh/cannlab）：
 #   bash scripts/cannlab/which_npu.sh          # 看当前 online 主机名（每次开机可能变）
 #   bash scripts/cannlab/run_npu_ab_nohup.sh submit
 #   bash scripts/cannlab/run_npu_ab_nohup.sh poll
 #   bash scripts/cannlab/run_npu_ab_nohup.sh fetch
-#   nohup bash scripts/cannlab/agent_link_keepalive.sh &   # 建议
 # 勿写死 SSH_HOST=cannlab-npu-1；仅排障用 SSH_HOST_FORCE=...
 set -euo pipefail
 
@@ -194,11 +194,12 @@ fetch)
   ;;
 
 keepalive)
-  exec bash "${SCRIPT_DIR}/agent_link_keepalive.sh"
+  echo "[run_npu_ab] keepalive subcommand disabled (2026-09-21). Use CANNLAB_ALLOW_KEEPALIVE=1 bash scripts/cannlab/agent_link_keepalive.sh only if human insists." >&2
+  exit 2
   ;;
 
 *)
-  echo "Usage: $0 submit|poll|fetch|keepalive" >&2
+  echo "Usage: $0 submit|poll|fetch" >&2
   exit 1
   ;;
 esac

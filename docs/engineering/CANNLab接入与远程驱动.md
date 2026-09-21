@@ -180,8 +180,8 @@ R
 | **持久性** | 重启后 tailscale/sshd 消失 | 仅 `/mnt/workspace`、`/home` 持久；每次开机重跑 `agent_bootstrap.sh` |
 | **GitHub 抖动** | 偶发 `curl github 000` | 多为瞬时；重试即可，实例出网整体可达（gitcode/pypi/github 均 200） |
 | **DERP 延迟/后台挂起** | 经 DERP 中继时 ssh 偏慢；`nohup ... &` 后台跑 `run.sh` 会让 ssh 通道**迟迟不返回** | **前台**跑 `run.sh`（加 `-o ServerAliveInterval=15`），用 `timeout` 兜底；不要在同一 ssh 里后台化再 tail |
-| **长实验 SSH 被掐 / subagent 空闲断连** | Cursor/subagent 挂着长 SSH 不跑命令 → SOCKS 失败；或 30min 无 touch 心跳 → **watchdog 停容器** | **禁止**长 SSH。通用：`scripts/cannlab/remote_job.sh`；Encaps A/B：`run_npu_ab_nohup.sh`。远端 **nohup + 45s heartbeat**；本机只 `submit`/`poll`/`fetch`。另开 `agent_link_keepalive.sh` 喂本机 Tailscale + 远端心跳。实例重 bootstrap 后 hostname 常为 **`cannlab-npu-1`**（旧 `cannlab-npu` 可能仍 offline）→ `SSH_HOST=cannlab-npu-1` 或让 `lib_ssh.sh` 自动挑 online |
-| **闲置节点被摘除** | 会话闲置后**本机** tailscale 节点被摘（`404 node not found`），连 CANNLab 报 SOCKS 失败 | `agent_link_keepalive.sh` 周期 `status` + 失败时 `up --reset`；或手动 §4 `--reset` |
+| **长实验 SSH 被掐 / subagent 空闲断连** | Cursor/subagent 挂着长 SSH 不跑命令 → SOCKS 失败；或 30min 无 touch 心跳 → **watchdog 停容器** | **禁止**长 SSH。用 `remote_job.sh` / `run_npu_ab_nohup.sh`：**仅任务进行中** touch 心跳。**禁止** Agent 另开 `agent_link_keepalive.sh` 空转保活（2026-09-21：省卡时；空闲应交 watchdog/控制台关机） |
+| **闲置节点被摘除** | 会话闲置后**本机** tailscale 节点被摘（`404 node not found`），连 CANNLab 报 SOCKS 失败 | 需要再连时 `up --reset`（§4）；**不要**用心跳脚本长期拖住远端实例 |
 | **停机后控制台“异常”** | `sudo kill -TERM 1` / 看门狗停机是**信号杀 tini**，绕过平台停止流程，控制台常显示 **“异常/error”** 而非干净“已停止” | 属预期副作用；**到控制台手动“关机/停止”再确认一次**（权威停计费）。故 SIGTERM/看门狗只当兜底，日常优先控制台关机 |
 
 ## 7. 停卡时（三选一）

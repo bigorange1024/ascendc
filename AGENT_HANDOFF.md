@@ -9,7 +9,7 @@
 
 | 环境 | 主路径 | 文档 |
 |------|--------|------|
-| **GitCode CANNLab** | Tailscale + `scripts/cannlab/`；同步用 `sync_repo_via_bundle.sh`（**禁止**远端 `git pull`）；host 二进制门禁 `ensure_host_arch_liboqs_refs.sh` | [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) §4 / §4.1 / §5 |
+| **GitCode CANNLab** | Tailscale + `scripts/cannlab/`；同步用 `sync_repo_via_bundle.sh`；host-arch 门禁 `ensure_host_arch_liboqs_refs.sh`；**禁止** `agent_link_keepalive` 空转 | [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) §4 / §4.1 / §5 |
 | **HiDevLab** | **WebIDE + Git 配方**（Agent 不长 SSH） | [`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md) |
 
 HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。  

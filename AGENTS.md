@@ -9,7 +9,7 @@
 > **HiDevLab 真机（WebIDE 主路径）**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（**独立维护**；开机 `bash scripts/hidevlab/webide_boot.sh`；配方 `scripts/hidevlab/webide_recipe.sh`；勿把 SSH直连当 Agent 长连接）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-09-19（merge main HiDevLab WebIDE；CANNLab §5.1；Ops12 stable 512/768/1024 现行）
+**最后刷新**：2026-09-21（禁 Agent keepalive；host-arch liboqs 门禁；Ops12 SHA3 R4 全量 NPU 绿）
 
 
 ---
@@ -62,6 +62,7 @@ bash scripts/clone-thirdparty.sh
 | 验收声称 | 同用例目录须 **CPU + `SIM_DIRECT=1` sim** 双过；用例根无 stray dump |
 | thirdparty | **先** `clone-thirdparty.sh`（含 liboqs **build**）；缺库时 golden/KAT 会挂 |
 | **CANNLab 连通** | **禁止傻等/空等** SSH；**禁止**长退避无限重连却不汇报。短超时探测（≤12s），`cannlab_ssh_try`≤2 次；失败立刻说「连不上」+ 证据。详 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) §5.1 |
+| **CANNLab 卡时** | **禁止**启动 `agent_link_keepalive.sh`（及同类空转心跳）拖住实例。长任务只用 `remote_job.sh`（任务内心跳）；测完让 idle 看门狗停机或请人控制台关机。2026-09-21 用户钉死 |
 
 Skill 符号冲突（同句 `【】` 与 `#…#`）→ **告警、禁止仓库操作**。
 
