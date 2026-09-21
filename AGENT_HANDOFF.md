@@ -1,7 +1,29 @@
 # AGENT_HANDOFF
 
 **日期**：2026-09-21  
-**分支**：`main`（现行工作分支）
+**分支**：`cursor/hidevlab-connect-min-9099`（HiDevLab 连接；PR #24 → main）
+
+---
+
+## ★ HiDevLab 连接（本会话 P0）
+
+| 侧 | 状态（2026-09-21 探活） |
+|----|-------------------------|
+| Agent Secrets | `TAILSCALE_AUTHKEY` + `CANNLAB_SSH_KEY` **有**；`materialize` 公钥校验 OK |
+| Agent Tailscale | `cursor-agent` 已入网（userspace + SOCKS `1055`） |
+| 对端 `hidevlab-npu` | **不在** `tailscale status` → 人侧 WebIDE **尚未**跑通 `webide_start.sh` / 节点离线 |
+| `bash scripts/hidevlab/agent_connect.sh` | exit 5：`!! 连不上 hidevlab-npu:2222`（重试 5 次） |
+
+**人侧下一刀（WebIDE，无 git）**：
+
+```bash
+# 须用含 /tmp socket 的新脚本（见 connect-min）；旧脚本 socket 放 user_data 会假死
+TS_AUTHKEY='…' bash /workspace/user_data/webide_start.sh
+# 成功：===== READY ===== 且 ts_ip=100.…
+# 把 /workspace/user_data/hidevlab_tailscale.env 摘要贴回 Agent（勿贴 key）
+```
+
+假死排查：[`docs/engineering/HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md) §4（socket 必须 `/tmp/hidevlab-ts/`；下载 90s 超时）。
 
 ---
 
@@ -13,8 +35,7 @@
 | **HiDevLab** | 人：`webide_start.sh`；Agent：`agent_connect.sh`（WebIDE 常无 git） | **[`docs/engineering/HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md)** · [`HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md) |
 
 HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。  
-**分支收口（HiDevLab）**：`cursor/hidevlab-webide-start-ffc6` 已并入 `cursor/hidevlab-connect-min-9099`（含 `/tmp` socket + 下载超时）；勿再开第二根 hidevlab 分支。合入后只认 **9099 → main**。  
-开机入网：`TS_AUTHKEY='…' bash /workspace/user_data/webide_start.sh`（socket 必须在 `/tmp`，勿放 `user_data`）。
+**分支收口（HiDevLab）**：`ffc6` 已并入 `cursor/hidevlab-connect-min-9099`（`/tmp` socket + 下载超时）；勿再开第二根。合入后只认 **9099 → main**。
 
 ---
 
