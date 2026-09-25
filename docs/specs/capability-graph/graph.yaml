@@ -1977,7 +1977,8 @@ nodes:
   deps:
   - C-SHAKE-XOF
   - C-DSA87-PARAM-CARD
-  user_certified: false- id: C-DSA-PACK-KEY
+  user_certified: false
+- id: C-DSA-PACK-KEY
   wave: W1
   domain: math-primitive
   title: ML-DSA pk/sk 打包与展开
