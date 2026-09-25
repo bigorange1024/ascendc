@@ -29,6 +29,7 @@
 | 文件 | 说明 |
 |------|------|
 | [ML-KEM-优化技术与性能瓶颈概况.md](ML-KEM-优化技术与性能瓶颈概况.md) | **概况**：现行 Ops12 用了哪些优化、NPU/SIM 量级、瓶颈分层（对齐 `qa/active_metrics_summary`） |
+| [ML-KEM-满卡多实例吞吐模型.md](ML-KEM-满卡多实例吞吐模型.md) | **T23 契约**：每 AIC/AIV 一算子实例；禁单核×N；η 与满卡 ops/s |
 | [MLKEM-NTT-实现总结.md](MLKEM-NTT-实现总结.md) | Tag5T **数学契约**、poly-batch 约束 |
 | [MLKEM-NTT-向量与标量实现指南.md](MLKEM-NTT-向量与标量实现指南.md) | 2s1e **设备实现**、Gather 禁令范围 |
 | [F203-ByteEncode12-prefetch技术总结.md](F203-ByteEncode12-prefetch技术总结.md) | ByteEncode₁₂ **prefetch**、Alg.13 输入契约、encode-only tick |

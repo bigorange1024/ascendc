@@ -44,6 +44,7 @@ ascendc-tests/
 | [**probe-f204-aiv-ntt-pack-key/**](probe-f204-aiv-ntt-pack-key/) | **aiv-ntt 路线** pk/sk pack Host（`C-DSA-PACK-KEY`） | ✓ host | — |
 | [**probe-f204-aiv-ntt-keygen-host/**](probe-f204-aiv-ntt-keygen-host/) | **aiv-ntt 路线** KeyGen_internal Host（`C-DSA87-KEYGEN`）；ACVP×25 | ✓ host | — |
 | [**probe-f204-aiv-ntt-keygen-device/**](probe-f204-aiv-ntt-keygen-device/) | **aiv-ntt 路线** KeyGen_internal 设备（1-launch AIV 标量）；ACVP tc0 | ✓ | **4850517** |
+| [**probe-f203-aiv-multi-inst-kem-keygen/**](probe-f203-aiv-multi-inst-kem-keygen/) | **T23** · ML-KEM-1024 KeyGen · **每 AIV 一实例**（`MULTI_INST`/`blockDim=N`）；非单核×N | ✓ N=2 | **1361576** |
 | [**probe-f204-cube-ntt-author/**](probe-f204-cube-ntt-author/) | cann-ntt **ML-DSA cube 抽离**（自包含）；`C-DSA-CUBE-NTT`；本 T **旁路** | ✓ | **36138** |
 | [**probe-f204-mod-q-host/**](probe-f204-mod-q-host/) | ML-DSA Z_q Host（`C-DSA-MOD-Q`）；无 CANN | ✓ host | — |
 | [add_custom/](add_custom/) | 向量加法冒烟 | — | — |

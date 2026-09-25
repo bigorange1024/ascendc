@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
 **日期**：2026-09-25  
-**分支**：`cursor/freeze-agent-mldsa-ntt-author-only`（ML-DSA-87 KeyGen · route=aiv-ntt）
+**分支**：`cursor/freeze-agent-mldsa-ntt-author-only`
 
 ---
 
@@ -11,19 +11,18 @@
 |----|-----|
 | CT | `T-MLDSA-87-KEYGEN` · `permit=DENIED` · retrospective |
 | 路线 | **仅 aiv-ntt** |
-| `M_probe` | **∅**（Host 链齐；设备标量 KeyGen 为可选 P1 已测） |
-| `next_action` | **Stop**（不催升 Γ） |
-| 已 `tests_ok` | PARAM-CARD · MOD-Q · AIV-NTT · NTT · SAMPLE · PACK · KEYGEN(Host ACVP×25) |
-| 设备 SIM | `probe-f204-aiv-ntt-keygen-device` CPU+SIM PASS · Total tick **4798114**（标量 bring-up） |
+| 设备 SIM | `probe-f204-aiv-ntt-keygen-device` CPU+SIM PASS · UB/GM 双核 · UB tick **4850517** |
+| **T23 满卡模型** | **已锁**：每 AIC/AIV **1 算子实例**（`blockDim=N`）；**禁**单核×20/40 |
 
 ---
 
-## ★ 下一刀（可选）
+## ★ 下一刀
 
 | 优先级 | 项 |
 |--------|-----|
-| P2 | 设备路径换 Gather aiv-ntt / 向量化（压 tick；非本波） |
-| P2 | 实验收工后批量 `确认 certified: …` |
+| P1 | T23：`probe-f203-aiv-multi-inst-kem-keygen` CPU/SIM `MULTI_INST=2` 绿 → 有卡 `N=40` ΣTD |
+| P1 | 有卡：`dsa87_keygen_ub_gm_ab.sh`（UB vs GM ΣTD） |
+| P2 | cube 同构满卡（`blockDim≤20`） |
 
 ---
 
@@ -31,7 +30,8 @@
 
 | 项 | 路径 |
 |----|------|
-| CT | `docs/specs/closure-tables/T-MLDSA-87-KEYGEN.yaml` |
-| KeyGen Host | `ascendc-tests/probe-f204-aiv-ntt-keygen-host/` |
-| KeyGen Device | `ascendc-tests/probe-f204-aiv-ntt-keygen-device/`（UB 驻留 · SIM≈4850517） |
-| PACK | `ascendc-tests/probe-f204-aiv-ntt-pack-key/` |
+| 满卡契约 | `docs/notes/ML-KEM-满卡多实例吞吐模型.md` |
+| T23 探针 | `ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/` |
+| 满卡脚本 | `scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh` |
+| DSA A/B | `scripts/cannlab/dsa87_keygen_ub_gm_ab.sh` |
+| DSA KeyGen Device | `ascendc-tests/probe-f204-aiv-ntt-keygen-device/` |
