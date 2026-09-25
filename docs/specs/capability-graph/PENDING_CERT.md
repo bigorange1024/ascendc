@@ -22,21 +22,22 @@
 
 **\(\Gamma\) 策略**：`gamma_policy=retrospective`（用户 2026-09-25）—  
 **先不升 certified**；按 `tests_ok` 推论继续 Probe。实验**成功**再批量追溯；**失败/中止则不升 cert**。  
+**路线**：本 T **仅 aiv-ntt**（用户 2026-09-25；cube 旁路）。  
 下列为审计清单，**勿催确认**。
 
 | ID | tests_ok | 说明 |
 |----|----------|------|
 | `C-DSA87-PARAM-CARD` | true | 参数卡；延后追溯 |
 | `C-DSA-MOD-Q` | true | Host 探针 PASS；延后追溯；设备向量另开 |
-| `C-DSA-AIV-NTT` | **true** | aiv 抽离自包含；CPU+SIM PASS |
-| `C-DSA-CUBE-NTT` | **true** | cube 抽离自包含；CPU+SIM PASS · tick=36138 |
-| `C-DSA-NTT` | **true** | 契约层；deps=AIV+CUBE 抽离 |
-| `C-DSA-SAMPLE-KEYGEN` | false | KeyGen 采样待探针 |
+| `C-DSA-AIV-NTT` | **true** | 本 T 唯一 NTT 路线；自包含 CPU+SIM PASS |
+| `C-DSA-CUBE-NTT` | true | 已抽离；**本 T 不接入** |
+| `C-DSA-NTT` | **true** | 契约层；deps=`C-DSA-AIV-NTT` only |
+| `C-DSA-SAMPLE-KEYGEN` | false | KeyGen 采样待探针 ← 下一刀 |
 | `C-DSA-PACK-KEY` | false | pk/sk 打包待探针 |
-| `C-DSA87-KEYGEN` | false | 顶层 KeyGen（本实验 \(T\)） |
+| `C-DSA87-KEYGEN` | false | 顶层 KeyGen（本实验 \(T\)）· route=aiv-ntt |
 
 仍 candidate（旧）：3 个 cannbot。  
-CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`next=Probe(C-DSA-SAMPLE-KEYGEN)`）。
+CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`next=Probe(C-DSA-SAMPLE-KEYGEN)`）。
 
 收工成功时追溯话术（现在不用）：  
 `确认 certified: C-DSA87-PARAM-CARD,C-DSA-MOD-Q,…（本 T 相关 tests_ok 全集）`

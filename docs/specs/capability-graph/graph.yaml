@@ -1924,11 +1924,12 @@ nodes:
   statement: >-
     FIPS 204 NTT（q=8380417）Cube/MIX 路径；源码自 thirdparty/cann-ntt 抽离并
     vendored 于探针目录（3-digit BAT / ProcessDsaTilePipeline）；禁止运行时引用 thirdparty/。
+    本轮 T-MLDSA-87-KEYGEN 实验不接入（route=aiv-ntt）；能力保留供后续路线。
   tests_ok: true
   evidence:
   - type: code
     path: ascendc-tests/probe-f204-cube-ntt-author/
-    note: CPU+SIM PASS；SIM tick=36138（2026-09-25）；batch=1 mldsa-poly/ntt
+    note: CPU+SIM PASS；SIM tick=36138（2026-09-25）；batch=1 mldsa-poly/ntt；本 T 旁路
   - type: note
     path: docs/notes/F204-ML-DSA-NTT-契约与探针设计.md
   kind: capability
@@ -1938,30 +1939,36 @@ nodes:
   - C-DSA-MOD-Q
   - X-NO-NTT-MATMUL
   user_certified: false
+  tags:
+  - mldsa
+  - cube-ntt
+  - deferred-for-keygen-exp
 - id: C-DSA-NTT
   wave: W1
   domain: math-primitive
   title: ML-DSA NTT/INTT 契约（q=8380417）
   statement: >-
-    FIPS 204 NTT/INTT 契约层；具体设备证据见 C-DSA-AIV-NTT（aiv）与 C-DSA-CUBE-NTT（cube）；
-    禁 Tag5T / 本仓原位 CT 壳当能力。
+    FIPS 204 NTT/INTT 契约层。T-MLDSA-87-KEYGEN 实验绑定 aiv-ntt（C-DSA-AIV-NTT）；
+    cube（C-DSA-CUBE-NTT）已抽离但本实验不依赖。禁 Tag5T / 本仓原位 CT 壳当能力。
   tests_ok: true
   evidence:
   - type: note
     path: docs/notes/F204-ML-DSA-NTT-契约与探针设计.md
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-author/
-  - type: code
-    path: ascendc-tests/probe-f204-cube-ntt-author/
+    note: 本 T 唯一 NTT 路线证据
   kind: capability
   status: candidate
   gamma: false
   deps:
   - C-DSA-MOD-Q
   - C-DSA-AIV-NTT
-  - C-DSA-CUBE-NTT
   - X-NO-NTT-MATMUL
   user_certified: false
+  tags:
+  - mldsa
+  - aiv-ntt
+  - keygen-exp-route
 - id: C-DSA-SAMPLE-KEYGEN
   wave: W1
   domain: math-primitive
@@ -1998,7 +2005,9 @@ nodes:
   wave: W2
   domain: sig-op
   title: ML-DSA-87 KeyGen 设备算子（probe）
-  statement: ML-DSA-87 设备 KeyGen；CPU+SIM 对拍为 probe 出口；非 stable。
+  statement: >-
+    ML-DSA-87 设备 KeyGen；本实验 route=aiv-ntt（经 C-DSA-NTT→C-DSA-AIV-NTT）；
+    CPU+SIM 对拍为 probe 出口；非 stable。
   tests_ok: false
   evidence:
   - type: doc
@@ -2019,3 +2028,4 @@ nodes:
   - ml-dsa
   - keygen
   - probe
+  - aiv-ntt

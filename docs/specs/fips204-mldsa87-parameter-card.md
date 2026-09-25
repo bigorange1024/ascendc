@@ -17,7 +17,7 @@
 | 参数组 | **仅 ML-DSA-87** |
 | 算子 | **仅 KeyGen**（Sign/Verify 另开 CT） |
 | 验收 \(\ell\) | **probe** → 目标 CPU+SIM 对拍（未达前 `PermitCode=DENIED`） |
-| AI Core | 首版建议 **单 cube / 少 launch**；细节进 customspec 后再锁 |
+| AI Core | **本实验锁 aiv-ntt**（单 AIV / `C-DSA-AIV-NTT`）；cube 旁路；细节进 customspec 后再锁 |
 | golden | liboqs 或 FIPS 204 参考实现对拍（路径登记进 registry 后再写码） |
 
 停问点：参数表数字若与你持有的 FIPS 204 文本不一致，**先改本卡**再继续 Probe。

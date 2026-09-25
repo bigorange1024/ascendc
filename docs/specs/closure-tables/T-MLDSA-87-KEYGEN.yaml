@@ -8,11 +8,13 @@ goal:
   io: >-
     FIPS 204 ML-DSA-87 KeyGen：输入 seed/ξ，输出 pk/sk 字节串；
     与 liboqs（或指定 ref）同 seed 对拍；本阶段目标 CPU+SIM。
+  route: aiv-ntt
 contract_declared: true
 gamma_source: docs/specs/capability-graph/graph.yaml
 parameter_card: docs/specs/fips204-mldsa87-parameter-card.md
 gamma_policy: retrospective
 # 先按 tests_ok 推论推进；实验成功再批量追溯升 Γ；失败/中止则不升 cert
+# 2026-09-25 用户：本实验仅基于 aiv-ntt，降低工程面；cube 能力保留但不进本 T 必选闭包
 
 dep_star:
   - C-DSA87-KEYGEN
@@ -20,7 +22,6 @@ dep_star:
   - C-DSA-MOD-Q
   - C-DSA-NTT
   - C-DSA-AIV-NTT
-  - C-DSA-CUBE-NTT
   - C-DSA-SAMPLE-KEYGEN
   - C-DSA-PACK-KEY
   - C-SHAKE-XOF
@@ -32,9 +33,8 @@ dep_star:
 missing:
   - C-DSA87-PARAM-CARD   # tests_ok；延后确认
   - C-DSA-MOD-Q          # tests_ok；延后确认；Host only
-  - C-DSA-AIV-NTT        # tests_ok；延后确认
-  - C-DSA-CUBE-NTT       # tests_ok；延后确认
-  - C-DSA-NTT            # tests_ok；延后确认
+  - C-DSA-AIV-NTT        # tests_ok；延后确认；本 T 唯一 NTT 路线
+  - C-DSA-NTT            # tests_ok；延后确认；绑定 aiv
   - C-DSA-SAMPLE-KEYGEN
   - C-DSA-PACK-KEY
   - C-DSA87-KEYGEN
@@ -51,7 +51,8 @@ warn:
   - cannbot thirdparty 可能缺失
   - 参数卡为实验草案，生产锁参须你确认
   - C-SHAKE-XOF∈Γ 不等于 DSA 域分离已实现
-  - C-DSA-AIV-NTT / C-DSA-CUBE-NTT 均为第三方抽离自包含探针；禁链 thirdparty 运行时
+  - 本 T route=aiv-ntt；C-DSA-CUBE-NTT 已抽离但本实验不接入
+  - C-DSA-AIV-NTT 自包含探针；禁链 thirdparty 运行时
   - C-DSA-MOD-Q 仍 Host only；设备向量另开
   - gamma_policy=retrospective：不催升 Γ
 permit: DENIED
@@ -79,7 +80,6 @@ infer_from_tests_ok:
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
   - C-DSA-AIV-NTT
-  - C-DSA-CUBE-NTT
   - C-DSA-NTT
 
 cannbot:
@@ -92,9 +92,10 @@ stage_review:
   verdict: pending
   review_path: null
   reviewed_at: null
-  note: AIV+CUBE NTT 抽离均 tests_ok；下一刀 SAMPLE-KEYGEN
+  note: 本 T 锁 aiv-ntt；下一刀 SAMPLE-KEYGEN
 
 updated: '2026-09-25'
 notes: >-
-  retrospective。C-DSA-AIV-NTT / C-DSA-CUBE-NTT 自包含抽离均 CPU+SIM PASS。
-  下一刀 Probe=C-DSA-SAMPLE-KEYGEN。禁止 examples/。
+  retrospective。route=aiv-ntt（用户 2026-09-25：先只做 aiv，减工程面）。
+  C-DSA-CUBE-NTT 保留为旁路能力、不进本 T Dep*。下一刀 Probe=C-DSA-SAMPLE-KEYGEN。
+  禁止 examples/。
