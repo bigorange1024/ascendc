@@ -35,13 +35,12 @@ missing:
   - C-DSA-MOD-Q          # tests_ok；延后确认；Host only
   - C-DSA-AIV-NTT        # tests_ok；延后确认；本 T 唯一 NTT 路线
   - C-DSA-NTT            # tests_ok；延后确认；绑定 aiv
-  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA-SAMPLE-KEYGEN  # tests_ok；延后确认；Host ExpandS
   - C-DSA-PACK-KEY
   - C-DSA87-KEYGEN
 
 # M_probe（仅 tests_ok=false；retrospective 下选队首）
 missing_probe:
-  - C-DSA-SAMPLE-KEYGEN
   - C-DSA-PACK-KEY
   - C-DSA87-KEYGEN
 
@@ -54,10 +53,11 @@ warn:
   - 本 T route=aiv-ntt；C-DSA-CUBE-NTT 已抽离但本实验不接入
   - C-DSA-AIV-NTT 自包含探针；禁链 thirdparty 运行时
   - C-DSA-MOD-Q 仍 Host only；设备向量另开
+  - C-DSA-SAMPLE-KEYGEN 仍 Host only；ExpandA/设备采样另开
   - gamma_policy=retrospective：不催升 Γ
 permit: DENIED
 next_action: Probe
-minimal_fill_head: C-DSA-SAMPLE-KEYGEN
+minimal_fill_head: C-DSA-PACK-KEY
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -81,6 +81,7 @@ infer_from_tests_ok:
   - C-DSA-MOD-Q
   - C-DSA-AIV-NTT
   - C-DSA-NTT
+  - C-DSA-SAMPLE-KEYGEN
 
 cannbot:
   required_ops:
@@ -89,13 +90,14 @@ cannbot:
 
 stage_review:
   stage: Probe
-  verdict: pending
-  review_path: null
-  reviewed_at: null
-  note: 本 T 锁 aiv-ntt；下一刀 SAMPLE-KEYGEN
+  verdict: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-KEYGEN-Probe-SAMPLE-20260925.md
+  reviewed_at: '2026-09-25'
+  note: SAMPLE ExpandS Host PASS（aiv-ntt 命名）；下一刀 PACK-KEY
 
 updated: '2026-09-25'
 notes: >-
   retrospective。route=aiv-ntt（用户 2026-09-25：先只做 aiv，减工程面）。
-  C-DSA-CUBE-NTT 保留为旁路能力、不进本 T Dep*。下一刀 Probe=C-DSA-SAMPLE-KEYGEN。
+  C-DSA-CUBE-NTT 保留为旁路能力、不进本 T Dep*。
+  C-DSA-SAMPLE-KEYGEN Host ExpandS tests_ok；下一刀 Probe=C-DSA-PACK-KEY。
   禁止 examples/。

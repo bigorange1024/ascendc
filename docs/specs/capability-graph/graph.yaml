@@ -1972,12 +1972,19 @@ nodes:
 - id: C-DSA-SAMPLE-KEYGEN
   wave: W1
   domain: math-primitive
-  title: ML-DSA KeyGen 采样（s1/s2 等）
-  statement: KeyGen 所需秘密/噪声采样路径；域分离与 SHAKE 用法按 FIPS 204，可方法论挂靠已证 SHAKE。
-  tests_ok: false
+  title: ML-DSA KeyGen 采样（s1/s2 · ExpandS）
+  statement: >-
+    ML-DSA-87 KeyGen ExpandS（η=2）：s1/s2 ← SHAKE256(ρ'‖nonce)+rej_eta；
+    Host 证据齐；域分离挂靠已证 SHAKE。本 T route=aiv-ntt（探针名标注）。
+  tests_ok: true
   evidence:
-  - type: doc
-    path: docs/specs/fips204-mldsa87-parameter-card.md
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sample-keygen/
+    note: Host ExpandS η=2；Python hashlib ↔ tiny_sha3 逐系数 PASS（2026-09-25）
+  - type: code
+    path: library/shared/f204_sample_keygen/
+  - type: note
+    path: docs/notes/F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md
   kind: capability
   status: candidate
   gamma: false
@@ -1985,6 +1992,11 @@ nodes:
   - C-SHAKE-XOF
   - C-DSA87-PARAM-CARD
   user_certified: false
+  tags:
+  - mldsa
+  - aiv-ntt
+  - keygen-exp-route
+  - expand-s
 - id: C-DSA-PACK-KEY
   wave: W1
   domain: math-primitive

@@ -82,3 +82,4 @@
 | 日期 | 变更 |
 |------|------|
 | 2026-09-25 | 初稿：formal-method 实验 Expand / Probe 队首 |
+| 2026-09-25 | SAMPLE：ExpandS η=2 Host 探针 `probe-f204-aiv-ntt-sample-keygen`（route=aiv-ntt） |
