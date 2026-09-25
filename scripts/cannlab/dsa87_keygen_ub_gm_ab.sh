@@ -2,10 +2,12 @@
 # ML-DSA-87 KeyGen 设备 · UB vs GM 实机 A/B（lean Σ Task Duration）
 #
 # 卡时极省：各路径 1× 正确性 npu + 1× lean msprof；主口径 e2e_compute_us=Σ Task Duration。
-# 在 CANNLab / 有卡机上跑（本仓 Cloud 无卡则只作离线交付）：
 #   bash scripts/cannlab/dsa87_keygen_ub_gm_ab.sh
+# 仅补采（bin 已绿，SKIP_CORRECTNESS=1）：
+#   SKIP_CORRECTNESS=1 bash scripts/cannlab/dsa87_keygen_ub_gm_ab.sh
 #
-# 环境：ROOT=/mnt/workspace/ascendc（或本仓根）；ASCEND_DEVICE_ID；SOC=Ascend910B3
+# 环境：ROOT=/mnt/workspace/ascendc；ASCEND_DEVICE_ID；SOC=Ascend910B3
+# 注意：勿用 `bash msprof_run.sh -o …`（该文件是 source 库，无 CLI）；直接 msprof --application。
 set -u
 ROOT="${ROOT:-/mnt/workspace/ascendc}"
 CASE="${CASE:-${ROOT}/ascendc-tests/probe-f204-aiv-ntt-keygen-device}"
@@ -14,6 +16,7 @@ SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 BUDGET_CASE="${BUDGET_CASE:-900}"
 BUDGET_PROF="${BUDGET_PROF:-600}"
+SKIP_CORRECTNESS="${SKIP_CORRECTNESS:-0}"
 mkdir -p "$OUT/lean"
 TSV="$OUT/results.tsv"
 SUMMARY="$OUT/SUMMARY.md"
@@ -29,14 +32,17 @@ source /home/developer/Ascend/ascend-toolkit/set_env.sh 2>/dev/null \
 source "${ROOT}/scripts/env.sh" 2>/dev/null || true
 set -u
 export CANNLAB=1 NPU_SINGLE_CARD=1 ASCEND_DEVICE_ID ASCENDC_CASE_SUPPORTS_NPU=1
-export PATH="${ASCEND_TOOLKIT_HOME:-/home/developer/Ascend/ascend-toolkit/latest}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:${PATH}"
+# cann-9.0.0 与 toolkit/latest 都可能放 msprof
+export PATH="${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:/home/developer/Ascend/cann-9.0.0/tools/profiler/bin:/home/developer/Ascend/ascend-toolkit/latest/tools/profiler/bin:${PATH}"
 
 {
   echo "# DSA-87 KeyGen UB vs GM · NPU A/B"
   echo "- stamp: $(basename "$OUT")"
   echo "- CASE=${CASE}"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
+  echo "- SKIP_CORRECTNESS=${SKIP_CORRECTNESS}"
   echo "- 口径：Σ Task Duration（µs）；禁 host wall 冒充"
+  echo "- msprof=$(command -v msprof || echo MISSING)"
   echo
 } >"$SUMMARY"
 
@@ -45,23 +51,79 @@ extract_taskdur() {
   python3 - "$lean_case" <<'PY'
 import csv, glob, os, sys
 case = sys.argv[1]
-paths = sorted(glob.glob(os.path.join(case, "**", "op_summary_*.csv"), recursive=True))
+paths = sorted(glob.glob(os.path.join(case, "**", "op_summary*.csv"), recursive=True))
 if not paths:
-    print("NA")
-    raise SystemExit(0)
+    print("NA"); raise SystemExit(0)
 total = 0.0
 with open(paths[-1], newline="") as f:
     r = csv.DictReader(f)
     for row in r:
         for k in ("Task Duration(us)", "Task Duration(µs)", "Task Duration"):
             if k in row and row[k]:
-                try:
-                    total += float(row[k])
-                except ValueError:
-                    pass
+                try: total += float(row[k])
+                except ValueError: pass
                 break
 print(f"{total:.3f}" if total else "NA")
 PY
+}
+
+find_bin() {
+  local d="$1"
+  local b
+  for b in \
+    "${d}/out/bin/ascendc_kernels_bbit" \
+    "${d}/ascendc_kernels_bbit" \
+    "${d}/build/ascendc_kernels_bbit"
+  do
+    [[ -x "$b" ]] && { echo "$b"; return 0; }
+  done
+  return 1
+}
+
+lean_msprof() {
+  local mem="$1" lean="$2" work="$OUT/_prof_${mem}"
+  local bin prof_out prof_dir
+  rm -rf "$work"
+  mkdir -p "$work" "$lean"
+  if ! bin="$(find_bin "$CASE")"; then
+    echo "no_bin" >"$lean/SKIP.txt"
+    return 1
+  fi
+  # 确保用例 cwd 下有可执行名（msprof --application 相对路径更稳）
+  (
+    cd "$CASE" || exit 91
+    export KEYGEN_MEM="$mem" ASCEND_DEVICE_ID CANNLAB=1
+    export LD_LIBRARY_PATH="$(pwd)/out/lib:$(pwd)/out/lib64:${LD_LIBRARY_PATH:-}"
+    if [[ ! -x ./ascendc_kernels_bbit ]]; then
+      cp -f "$bin" ./ascendc_kernels_bbit
+      chmod +x ./ascendc_kernels_bbit
+    fi
+    # gen_data 若缺 input
+    if [[ -f scripts/gen_data.py ]]; then
+      mkdir -p input output
+      KEYGEN_MEM="$mem" python3 scripts/gen_data.py >/dev/null 2>&1 || true
+    fi
+    prof_out="${work}/msprof_raw"
+    mkdir -p "$prof_out"
+    timeout --foreground -k 20 "$BUDGET_PROF" \
+      msprof --application="./ascendc_kernels_bbit" --output="${prof_out}" \
+      >"${work}/msprof.log" 2>&1
+  )
+  local rc=$?
+  if [[ $rc -ne 0 ]]; then
+    echo "msprof_rc=${rc}" >"$lean/SKIP.txt"
+    tail -30 "${work}/msprof.log" >>"$SUMMARY" || true
+    return "$rc"
+  fi
+  prof_dir="$(find "${work}/msprof_raw" -maxdepth 3 -type d -name 'PROF_*' 2>/dev/null | head -1)"
+  if [[ -z "${prof_dir}" ]]; then
+    echo "no_PROF" >"$lean/SKIP.txt"
+    return 1
+  fi
+  timeout --foreground -k 10 300 msprof --export=on --output="${prof_dir}" >"${work}/export.log" 2>&1 || true
+  find "${prof_dir}" -type f \( -name 'op_summary*.csv' -o -name 'op_statistic*.csv' -o -name 'task_time*.csv' \) \
+    -exec cp -f {} "${lean}/" \;
+  return 0
 }
 
 run_one() {
@@ -70,32 +132,25 @@ run_one() {
   local lean="$OUT/lean/${mem}"
   mkdir -p "$lean"
   echo "===== KEYGEN_MEM=${mem} =====" | tee -a "$SUMMARY"
-  set +e
-  (
-    cd "$CASE" || exit 91
-    export KEYGEN_MEM="$mem" ASCEND_DEVICE_ID CANNLAB=1
-    timeout "$BUDGET_CASE" bash run.sh -r npu -v "$SOC"
-  ) >"$log" 2>&1
-  local rc=$?
-  set -e
-  if [[ $rc -ne 0 ]]; then
-    echo -e "${mem}\tFAIL_npu\tNA\t${log}" >>"$TSV"
-    echo "- ${mem}: FAIL npu rc=${rc}" >>"$SUMMARY"
-    return 0
-  fi
-  # lean msprof：复用 bin
-  set +e
-  (
-    cd "$CASE" || exit 91
-    export KEYGEN_MEM="$mem" ASCEND_DEVICE_ID SKIP_BUILD=1 MSPROF_MODE=app
-    # 若用例支持 lean 包装则走 msprof_run；否则跳过并标 NA
-    if [[ -x "${ROOT}/scripts/msprof_run.sh" ]]; then
-      timeout "$BUDGET_PROF" bash "${ROOT}/scripts/msprof_run.sh" \
-        -o "$lean" -- bash -c "cd '$CASE' && SKIP_BUILD=1 KEYGEN_MEM=$mem bash run.sh -r npu -v $SOC"
-    else
-      echo "no msprof_run.sh" >"$lean/SKIP.txt"
+  if [[ "${SKIP_CORRECTNESS}" != "1" ]]; then
+    set +e
+    (
+      cd "$CASE" || exit 91
+      export KEYGEN_MEM="$mem" ASCEND_DEVICE_ID CANNLAB=1
+      timeout "$BUDGET_CASE" bash run.sh -r npu -v "$SOC"
+    ) >"$log" 2>&1
+    local rc=$?
+    set -e
+    if [[ $rc -ne 0 ]]; then
+      echo -e "${mem}\tFAIL_npu\tNA\t${log}" >>"$TSV"
+      echo "- ${mem}: FAIL npu rc=${rc}" >>"$SUMMARY"
+      return 0
     fi
-  ) >>"$log" 2>&1
+  else
+    echo "(SKIP_CORRECTNESS=1 — 仅 lean msprof)" | tee -a "$SUMMARY" | tee "$log"
+  fi
+  set +e
+  lean_msprof "$mem" "$lean" >>"$log" 2>&1
   set -e
   local td
   td="$(extract_taskdur "$lean")"
