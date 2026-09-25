@@ -16,13 +16,16 @@
 
 ---
 
-## ★ 下一刀
+## ★ 下一刀（实机顺序 · 用户钉死）
 
-| 优先级 | 项 |
-|--------|-----|
-| P0 | 机开了立刻：`bash scripts/cannlab/sync_then_run_from_agent.sh fullchip`（**禁 pull / 禁纠结连接**） |
-| P1 | 有卡：`MULTI_INST=20` cube + `=40` aiv ΣTD |
-| P1 | DSA：`… sync_then_run_from_agent.sh dsa-ab` |
+| 步 | 项 | 命令 |
+|----|-----|------|
+| 0 | 开机 sync→交测 | `bash scripts/cannlab/sync_then_run_from_agent.sh`（默认整链） |
+| **①** | **ML-DSA KeyGen** 正确性 + 性能（UB/GM ΣTD） | 同上 Phase1 / 或 `… dsa-ab` |
+| **②** | **ML-KEM 满核** 时间与吞吐（aiv≤40 / cube≤20） | 同上 Phase2 / 或 `… fullchip` |
+| 收工 | **禁止**挂 `agent_link_keepalive` | 任务内心跳结束即杀；空闲交给 watchdog/控制台 |
+
+**禁**：`git pull` · 纠结连接空等 · 测完空转心跳占卡。
 
 ---
 
@@ -30,9 +33,8 @@
 
 | 项 | 路径 |
 |----|------|
-| **开机一键** | `scripts/cannlab/sync_then_run_from_agent.sh` |
+| **开机一键** | `scripts/cannlab/sync_then_run_from_agent.sh`（默认 `dsa-then-kem`） |
+| DSA A/B | `scripts/cannlab/dsa87_keygen_ub_gm_ab.sh` |
+| KEM 满核 | `scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh` |
 | 契约 | `docs/notes/ML-KEM-满卡多实例吞吐模型.md` |
-| cube 探针 | `ascendc-tests/probe-f203-cube-multi-inst-kem-keygen/` |
-| aiv 探针 | `ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/` |
-| 满卡脚本 | `scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh` |
 | CANNLab 铁律 | `docs/engineering/CANNLab接入与远程驱动.md` 文首 |

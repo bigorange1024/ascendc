@@ -62,8 +62,19 @@ else
   fi
   RANGE="${REMOTE_BASE}..${TIP}"
   BUNDLE="/tmp/ascendc-sync-${TIP_SHORT}.bundle"
-  echo "[sync] bundling ${RANGE}"
-  git bundle create "${BUNDLE}" "${RANGE}"
+  # remote 超前 / 分叉时 REMOTE_BASE..TIP 可能为空 → bundle 拒绝；改为推 tip 可达对象后 reset
+  ahead_n="$(git rev-list --count "${RANGE}" 2>/dev/null || echo 0)"
+  if [[ "${ahead_n}" == "0" ]]; then
+    echo "[sync] empty ${RANGE} (remote ahead or diverged) — bundle tip~50..tip"
+    if git rev-parse --verify "${TIP}~50" >/dev/null 2>&1; then
+      git bundle create "${BUNDLE}" "${TIP}~50..${TIP}" "${TIP}"
+    else
+      git bundle create "${BUNDLE}" "${TIP}"
+    fi
+  else
+    echo "[sync] bundling ${RANGE} (commits=${ahead_n})"
+    git bundle create "${BUNDLE}" "${RANGE}"
+  fi
 fi
 
 ls -lh "${BUNDLE}"
