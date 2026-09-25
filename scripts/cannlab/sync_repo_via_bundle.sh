@@ -60,20 +60,20 @@ else
     echo "[sync] already in sync SYNC_OK=${TIP_SHORT}"
     exit 0
   fi
-  RANGE="${REMOTE_BASE}..${TIP}"
+  # 注意：git bundle 对「裸 SHA..裸 SHA」在部分版本会误判 empty；正端必须用 ref（HEAD/分支名）
+  RANGE="${REMOTE_BASE}..HEAD"
   BUNDLE="/tmp/ascendc-sync-${TIP_SHORT}.bundle"
-  # remote 超前 / 分叉时 REMOTE_BASE..TIP 可能为空 → bundle 拒绝；改为推 tip 可达对象后 reset
-  ahead_n="$(git rev-list --count "${RANGE}" 2>/dev/null || echo 0)"
+  ahead_n="$(git rev-list --count "${REMOTE_BASE}..HEAD" 2>/dev/null || echo 0)"
   if [[ "${ahead_n}" == "0" ]]; then
-    echo "[sync] empty ${RANGE} (remote ahead or diverged) — bundle tip~50..tip"
-    if git rev-parse --verify "${TIP}~50" >/dev/null 2>&1; then
-      git bundle create "${BUNDLE}" "${TIP}~50..${TIP}" "${TIP}"
+    echo "[sync] empty ${REMOTE_BASE:0:12}..HEAD (remote ahead/diverged) — bundle HEAD~50..HEAD"
+    if git rev-parse --verify "HEAD~50" >/dev/null 2>&1; then
+      git bundle create "${BUNDLE}" "HEAD~50..HEAD" HEAD
     else
-      git bundle create "${BUNDLE}" "${TIP}"
+      git bundle create "${BUNDLE}" HEAD
     fi
   else
-    echo "[sync] bundling ${RANGE} (commits=${ahead_n})"
-    git bundle create "${BUNDLE}" "${RANGE}"
+    echo "[sync] bundling ${REMOTE_BASE:0:12}..HEAD (commits=${ahead_n})"
+    git bundle create "${BUNDLE}" "${REMOTE_BASE}..HEAD"
   fi
 fi
 
