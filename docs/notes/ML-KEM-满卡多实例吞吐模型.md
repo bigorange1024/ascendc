@@ -85,12 +85,14 @@ Run_one_instance(...)        // 与现网单实例同构
 
 ## 4. 测量脚本意图（离线备好、有卡再跑）
 
+探针：
+- aiv：[`ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/`](../../ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/)（`MULTI_INST≤40`）
+- cube：[`ascendc-tests/probe-f203-cube-multi-inst-kem-keygen/`](../../ascendc-tests/probe-f203-cube-multi-inst-kem-keygen/)（`MULTI_INST≤20`）
+
 | 脚本 | 角色 |
 |------|------|
 | [`scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh`](../../scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh) | aiv `N∈{1,2,40}` + cube `N∈{1,2,20}` lean ΣTD；打 \(\eta\) |
-| [`scripts/cannlab/dsa87_keygen_ub_gm_ab.sh`](../../scripts/cannlab/dsa87_keygen_ub_gm_ab.sh) | ML-DSA-87 KeyGen **UB vs GM** 实机 A/B（与满卡无关，同批卡时） |
-
-探针落点（aiv 先行）：[`ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/`](../../ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/)（T23 首刀；**不改** stable 默认）。
+| [`scripts/cannlab/dsa87_keygen_ub_gm_ab.sh`](../../scripts/cannlab/dsa87_keygen_ub_gm_ab.sh) | ML-DSA-87 KeyGen **UB vs GM** 实机 A/B |
 
 ---
 

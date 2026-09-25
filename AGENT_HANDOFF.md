@@ -5,14 +5,14 @@
 
 ---
 
-## ★ 现行实验
+## ★ 现行
 
 | 项 | 值 |
 |----|-----|
-| CT | `T-MLDSA-87-KEYGEN` · `permit=DENIED` · retrospective |
-| 路线 | **仅 aiv-ntt** |
-| 设备 SIM | `probe-f204-aiv-ntt-keygen-device` CPU+SIM PASS · UB/GM 双核 · UB tick **4850517** |
-| **T23 满卡模型** | **已锁**：每 AIC/AIV **1 算子实例**（`blockDim=N`）；**禁**单核×20/40 |
+| T23 满卡 | **aiv + cube 双探针齐**；每槽 1 完整算子实例 |
+| aiv | `probe-f203-aiv-multi-inst-kem-keygen` CPU+SIM N=2 PASS |
+| cube | `probe-f203-cube-multi-inst-kem-keygen` SIM N=1/2 PASS（tick≈1.20M） |
+| 坑 | MIX 下 AIV 的 `GetBlockIdx()` 是全局 AIV 号 → 须 `/2` 得 AIC；否则 SyncAll 死锁 |
 
 ---
 
@@ -20,9 +20,8 @@
 
 | 优先级 | 项 |
 |--------|-----|
-| P1 | T23：`probe-f203-aiv-multi-inst-kem-keygen` CPU/SIM `MULTI_INST=2` 绿 → 有卡 `N=40` ΣTD |
-| P1 | 有卡：`dsa87_keygen_ub_gm_ab.sh`（UB vs GM ΣTD） |
-| P2 | cube 同构满卡（`blockDim≤20`） |
+| P1 | 有卡：`MULTI_INST=20` cube + `=40` aiv ΣTD（`kem1024_fullchip_multi_inst_taskdur.sh`） |
+| P1 | DSA UB/GM A/B（`dsa87_keygen_ub_gm_ab.sh`） |
 
 ---
 
@@ -30,8 +29,7 @@
 
 | 项 | 路径 |
 |----|------|
-| 满卡契约 | `docs/notes/ML-KEM-满卡多实例吞吐模型.md` |
-| T23 探针 | `ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/` |
+| 契约 | `docs/notes/ML-KEM-满卡多实例吞吐模型.md` |
+| cube 探针 | `ascendc-tests/probe-f203-cube-multi-inst-kem-keygen/` |
+| aiv 探针 | `ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/` |
 | 满卡脚本 | `scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh` |
-| DSA A/B | `scripts/cannlab/dsa87_keygen_ub_gm_ab.sh` |
-| DSA KeyGen Device | `ascendc-tests/probe-f204-aiv-ntt-keygen-device/` |
