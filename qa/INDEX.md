@@ -10,6 +10,10 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-25 — [DSA KeyGen + KEM 满核实机](2026-09/2026-09-25-DSA-KeyGen与KEM满核实机.md)
+
+关键字：**DSA-87** ub/gm PASS · ΣTD 2927/2287 µs · **KEM满核** aiv≤40 cube≤20 · η≈0.99/0.96 · ops/s 46.9k/28.3k · 禁 pull · 禁 keepalive · **合 main**
+
 ### 2026-09-21 — [SHA3 R4 全量 Ops12 NPU 重测](2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md)
 
 关键字：**36/36 PASS** · RT **6/6** · **hang=0** · host-arch 门禁 · bundle sync · **禁 git pull** · PKE 曾被 x86 ref 盖坏后补测绿
@@ -115,7 +119,7 @@
 
 ### 2026-09-03 — [Encrypt 卡死 · 推理图谱 · toy 近目标](2026-09/2026-09-03-Encrypt卡死图谱与toy近目标.md)
 
-关键字：**`docs/history/rg/rg-encrypt-l18.yaml`** · **Decrypt 独立 `rg-decrypt-fused.yaml`** · **DGT-1 SoftSync toy** · **Q-ULT NPU 不卡+正确** · **GT-1..7 SIM 绿** · **DataCopy TRACE** · **`graph-tests/`** · 禁全量 SIM 磨 FSM · 禁空耗催上机
+关键字：**`docs/history/reasoning-graphs/rg-encrypt-l18.yaml`** · **Decrypt 独立 `rg-decrypt-fused.yaml`** · **DGT-1 SoftSync toy** · **Q-ULT NPU 不卡+正确** · **GT-1..7 SIM 绿** · **DataCopy TRACE** · **`graph-tests/`** · 禁全量 SIM 磨 FSM · 禁空耗催上机
 
 
 ### 2026-09-02 — [实机 l18 粘性 · TRACE 107002 · 安全拆分（当日 3-launch）](2026-09/2026-09-02-实机l18粘性与TRACE-107002.md)
