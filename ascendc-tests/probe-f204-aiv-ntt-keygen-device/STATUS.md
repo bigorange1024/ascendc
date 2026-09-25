@@ -4,12 +4,16 @@
 |----|-----|
 | 能力 | `C-DSA87-KEYGEN` 设备证据（route=aiv-ntt） |
 | Launch | **1** · `AIV_ONLY` · `blockDim=1` |
-| 实现 | 标量 KeyGen_internal（设备 SHAKE + 标量 NTT）；**非** Gather aiv-ntt 性能终态 |
-| Host CPU | **PASS**（ACVP tc0 pk/sk） |
-| SIM | **PASS** · Total tick **4798114**（wall ≈975s · Ascend910B4 SIM_DIRECT） |
+| 内存 | **UB 驻留**（`TBuf<VECCALC>` ≈50KB / 192KB）；**计算段零 GM**；仅书挡 `DataCopy` seed IN / pk·sk OUT |
+| 实现 | 设备 SHAKE + 标量 NTT（非 Gather aiv-ntt 性能终态） |
+| Host CPU | **PASS**（ACVP tc0） |
+| SIM | **PASS** · Total tick **4850517**（UB 改写后） |
 | Golden | ACVP ML-DSA-87 首向量 |
-| 升 Γ | 否（retrospective；标量 bring-up） |
+| cannbot | `thirdparty/cannbot-skills`：`npu-arch` + `ascendc-api-best-practices`（api-buffer / api-datacopy） |
+| 升 Γ | 否 |
 
-对照：ML-KEM-1024 aiv KeyGen SIM ≈1.36M；本标量 DSA KeyGen ≈4.80M（≈3.5×），与 liboqs DSA/KEM KeyGen 墙钟比 ≈3.7–3.9× 同量级（实现路径不同，勿直接当性能终态）。
+对照（同探针、同 ACVP tc0）：
+- 此前 GM spill 标量：tick ≈4798114
+- 现 UB 驻留：tick ≈4850517（量级同；路径改为无中间 GM）
 
 更新：2026-09-25

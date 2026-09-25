@@ -17,11 +17,12 @@
 
 ## KEYGEN Device（可选 P1 · 标量 bring-up）
 
-- 探针 `probe-f204-aiv-ntt-keygen-device/`：**1-launch AIV_ONLY**  
+- 探针 `probe-f204-aiv-ntt-keygen-device/`：**1-launch AIV_ONLY** · **UB 驻留**（`TBuf`≈50KB；计算段零 GM）  
 - 实现：设备 SHAKE + **标量** NTT（非 Gather aiv-ntt 性能终态）  
 - golden：ACVP ML-DSA-87 tc0  
-- **CPU+SIM PASS**；SIM Total tick **4798114**（Ascend910B4 SIM_DIRECT）  
-- 对照：KEM-1024 aiv KeyGen SIM ≈1.36M → 本测 ≈3.5×（与 liboqs DSA/KEM 墙钟比同量级，非终态）
+- **CPU+SIM PASS**；SIM Total tick **4850517**（Ascend910B4 SIM_DIRECT）  
+- cannbot：`npu-arch` + `api-buffer` / `api-datacopy`  
+- 对照：KEM-1024 aiv KeyGen SIM ≈1.36M → 本测 ≈3.6×（标量 bring-up，非终态）
 
 ## 诚实边界
 

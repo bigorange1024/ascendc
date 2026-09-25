@@ -1,6 +1,6 @@
 /**
  * @file main.cpp
- * @brief Host：ML-DSA-87 aiv-ntt KeyGen 设备探针（cpu / sim）。
+ * @brief Host：ML-DSA-87 KeyGen 设备探针（cpu / sim）。无 workspace GM。
  */
 #include "data_utils.h"
 #include "params.hpp"
@@ -13,14 +13,13 @@
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif
-extern "C" void aiv_mldsa_keygen(GM_ADDR seed, GM_ADDR pk, GM_ADDR sk, GM_ADDR workspace);
+extern "C" void aiv_mldsa_keygen(GM_ADDR seed, GM_ADDR pk, GM_ADDR sk);
 #endif
 
 namespace {
 constexpr size_t kSeedBytes = mldsa87_device::kSeedBytes;
 constexpr size_t kPkBytes = mldsa87_device::kPublicKeyBytes;
 constexpr size_t kSkBytes = mldsa87_device::kSecretKeyBytes;
-constexpr size_t kWsBytes = mldsa87_device::kWorkspaceBytes;
 } // namespace
 
 int32_t main()
@@ -31,12 +30,11 @@ int32_t main()
     uint8_t *seedBuf = (uint8_t *)AscendC::GmAlloc(kSeedBytes);
     uint8_t *pkBuf = (uint8_t *)AscendC::GmAlloc(kPkBytes);
     uint8_t *skBuf = (uint8_t *)AscendC::GmAlloc(kSkBytes);
-    uint8_t *wsBuf = (uint8_t *)AscendC::GmAlloc(kWsBytes);
     size_t rs = 0;
     if (!ReadFile("./input/seed.bin", rs, seedBuf, kSeedBytes) || rs != kSeedBytes) {
         return 1;
     }
-    ICPU_RUN_KF(aiv_mldsa_keygen, blockDim, seedBuf, pkBuf, skBuf, wsBuf);
+    ICPU_RUN_KF(aiv_mldsa_keygen, blockDim, seedBuf, pkBuf, skBuf);
     if (!WriteFile("./output/pk.bin", pkBuf, kPkBytes)) {
         return 2;
     }
@@ -46,7 +44,6 @@ int32_t main()
     AscendC::GmFree((void *)seedBuf);
     AscendC::GmFree((void *)pkBuf);
     AscendC::GmFree((void *)skBuf);
-    AscendC::GmFree((void *)wsBuf);
 #else
     CHECK_ACL(aclInit(nullptr));
     int32_t deviceId = 0;
@@ -55,7 +52,7 @@ int32_t main()
     CHECK_ACL(aclrtCreateStream(&stream));
 
     uint8_t *seedHost = nullptr, *pkHost = nullptr, *skHost = nullptr;
-    uint8_t *seedDev = nullptr, *pkDev = nullptr, *skDev = nullptr, *wsDev = nullptr;
+    uint8_t *seedDev = nullptr, *pkDev = nullptr, *skDev = nullptr;
     CHECK_ACL(aclrtMallocHost((void **)(&seedHost), kSeedBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&pkHost), kPkBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&skHost), kSkBytes));
@@ -66,9 +63,8 @@ int32_t main()
     CHECK_ACL(aclrtMalloc((void **)&seedDev, kSeedBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&pkDev, kPkBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&skDev, kSkBytes, ACL_MEM_MALLOC_HUGE_FIRST));
-    CHECK_ACL(aclrtMalloc((void **)&wsDev, kWsBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMemcpy(seedDev, kSeedBytes, seedHost, kSeedBytes, ACL_MEMCPY_HOST_TO_DEVICE));
-    ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen)(blockDim, stream, seedDev, pkDev, skDev, wsDev);
+    ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen)(blockDim, stream, seedDev, pkDev, skDev);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(pkHost, kPkBytes, pkDev, kPkBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(skHost, kSkBytes, skDev, kSkBytes, ACL_MEMCPY_DEVICE_TO_HOST));
@@ -81,7 +77,6 @@ int32_t main()
     CHECK_ACL(aclrtFree(seedDev));
     CHECK_ACL(aclrtFree(pkDev));
     CHECK_ACL(aclrtFree(skDev));
-    CHECK_ACL(aclrtFree(wsDev));
     CHECK_ACL(aclrtFreeHost(seedHost));
     CHECK_ACL(aclrtFreeHost(pkHost));
     CHECK_ACL(aclrtFreeHost(skHost));

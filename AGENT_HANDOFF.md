@@ -33,5 +33,5 @@
 |----|------|
 | CT | `docs/specs/closure-tables/T-MLDSA-87-KEYGEN.yaml` |
 | KeyGen Host | `ascendc-tests/probe-f204-aiv-ntt-keygen-host/` |
-| KeyGen Device | `ascendc-tests/probe-f204-aiv-ntt-keygen-device/` |
+| KeyGen Device | `ascendc-tests/probe-f204-aiv-ntt-keygen-device/`（UB 驻留 · SIM≈4850517） |
 | PACK | `ascendc-tests/probe-f204-aiv-ntt-pack-key/` |
