@@ -20,8 +20,9 @@
 
 | 优先级 | 项 |
 |--------|-----|
-| P1 | 有卡：`MULTI_INST=20` cube + `=40` aiv ΣTD（`kem1024_fullchip_multi_inst_taskdur.sh`） |
-| P1 | DSA UB/GM A/B（`dsa87_keygen_ub_gm_ab.sh`） |
+| P0 | 机开了立刻：`bash scripts/cannlab/sync_then_run_from_agent.sh fullchip`（**禁 pull / 禁纠结连接**） |
+| P1 | 有卡：`MULTI_INST=20` cube + `=40` aiv ΣTD |
+| P1 | DSA：`… sync_then_run_from_agent.sh dsa-ab` |
 
 ---
 
@@ -29,7 +30,9 @@
 
 | 项 | 路径 |
 |----|------|
+| **开机一键** | `scripts/cannlab/sync_then_run_from_agent.sh` |
 | 契约 | `docs/notes/ML-KEM-满卡多实例吞吐模型.md` |
 | cube 探针 | `ascendc-tests/probe-f203-cube-multi-inst-kem-keygen/` |
 | aiv 探针 | `ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/` |
 | 满卡脚本 | `scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh` |
+| CANNLab 铁律 | `docs/engineering/CANNLab接入与远程驱动.md` 文首 |
