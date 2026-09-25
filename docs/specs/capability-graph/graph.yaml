@@ -2029,12 +2029,15 @@ nodes:
   title: ML-DSA-87 KeyGen（Host KeyGen_internal · probe）
   statement: >-
     ML-DSA-87 KeyGen_internal(ξ) Host 孪生；ACVP ML-DSA-87 对拍；route=aiv-ntt。
-    设备 AscendC 整包 KeyGen/SIM 另开（NTT 设备证据见 C-DSA-AIV-NTT）。
+    设备标量整包 KeyGen/SIM 见 probe-f204-aiv-ntt-keygen-device（Total tick≈4.80M；非 Gather 终态）。
   tests_ok: true
   evidence:
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-keygen-host/
-    note: ACVP×25 PASS + PACK 交叉；Host only（2026-09-25）
+    note: ACVP×25 PASS + PACK 交叉；Host（2026-09-25）
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-keygen-device/
+    note: 1-launch AIV 标量 KeyGen；CPU+SIM PASS；SIM tick 4798114（2026-09-25）
   - type: note
     path: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
   kind: capability
