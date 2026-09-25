@@ -1,39 +1,99 @@
 # Cursor Skills — 场景操作手册索引
 
-**位置**：仅 `.cursor/skills/`（仓库根**无** `skills/` 目录）。
-
-**变更**：修改本目录下任意 `SKILL.md` **须用户当次任务明确确认**（见 Rule「Rule 与 Skill 变更」）。
+**位置**：仅 `.cursor/skills/`（仓库根**无** `skills/` 目录）。  
+**约定**：本仓 Skill 必须是 `.cursor/skills/<name>/SKILL.md`（勿再套业务父目录）。  
+**变更**：改本目录下任意 `SKILL.md` **须用户当次确认**。
 
 ---
 
-## Skill 一览
+## 路由总表（先看这个，避免乱加载）
 
-| Skill | 目录 | 何时激活 |
-|-------|------|----------|
-| **ascendc-engineering-notes** | [ascendc-engineering-notes/SKILL.md](ascendc-engineering-notes/SKILL.md) | **不依赖触发词**；**写码前强制阅读**（平台约束 + **§8.1 会话排程**：先 CPU 成批 SIM、交叉前移） |
-| *(可选)* 场景路线纪要 | [ascendc-engineering-notes/references/route-and-scenario-notes.md](ascendc-engineering-notes/references/route-and-scenario-notes.md) | **非强制**；NTT / merged_kyber 等；**MLKEM Tag5T 定稿**见 [docs/notes/MLKEM-NTT-实现总结.md](../../docs/notes/MLKEM-NTT-实现总结.md) |
-| **ascendc-impl-spec** | [ascendc-impl-spec/SKILL.md](ascendc-impl-spec/SKILL.md) | `$方案$` `$写方案$` `$计划$` `$写计划$` `$规格$` `$写规格$` 等 `$…$`；产出 `*-customspec.*`（须写清计划 **AI Core** 数：1 / 多 / 多档验证） |
-| **pre-research** | [pre-research/SKILL.md](pre-research/SKILL.md) | `【预研】` `【调研】` `【实验】` `【迭代】` 等；**且**用户已指明 `*-customspec.*` 才可动 `examples/` 代码 |
-| **ascendc-delivery** | [ascendc-delivery/SKILL.md](ascendc-delivery/SKILL.md) | `#交付#` `#验收#` `#修改#` 等（`#关键词#`）；**且**用户已指明 `*-customspec.*` 才可动 `examples/` 代码 |
+| 你要做的事 | 激活 | **不要**默认加载 |
+|------------|------|------------------|
+| 普通【预研】小改（同域） | `ascendc-impl-spec`（若需方案）→ `pre-research` + **强制** `ascendc-engineering-notes` | `formal-method`、vendor |
+| `#交付#` / 晋级 | `ascendc-delivery` + engineering-notes + customspec | `formal-method`（除非用户同时要方法论验收） |
+| `$写方案$` | `ascendc-impl-spec` | 写码 Skill |
+| **跨域 / ML-DSA /【方法论】/【能力图谱】/ 闭包缺项** | **仅 `formal-method` 一扇门**（内含图谱+CT）→ 再 engineering-notes → customspec → pre-research | 勿再找已删除的 `capability-graph` / `formal-method` |
+| CANN 环境 / npu-smi / profiling | 对应 `vendor/*` | 写码主链 |
 
-### 昇腾官方 Skill（精选 vendored）
+**原则**：一轮任务优先 **1 个场景 Skill + engineering-notes**；方法论场景用 **`formal-method` 替代两个旧目录**。
 
-见 [vendor/README.md](vendor/README.md)。来源 [Ascend/agent-skills](https://github.com/Ascend/agent-skills)。
+---
+
+## 一、方法论（跨域 / 闭包）— 1 个 Skill
+
+| Skill | 目录 | 触发 |
+|-------|------|------|
+| **formal-method** | [formal-method/SKILL.md](formal-method/SKILL.md) | `【能力图谱】` `【能力入库】` `【闭包底座】` `【方法论】` `【闭包】` `【缺项】` `【补缺】` `【PermitCode】`；ML-DSA / 跨域开局 |
+
+数据面：`docs/specs/capability-graph/` · 控制面 CT：`docs/specs/closure-tables/`  
+人读说明：`docs/research/method-math-Skill写法与使用说明.md`  
+Agent 理解：[formal-method/references/agent-mental-model.md](formal-method/references/agent-mental-model.md)
+
+> 2026-09-25：原 `capability-graph` + `formal-method` **已合并**为 `formal-method`。
+
+---
+
+## 二、写码工作流（本仓主路径）
+
+| Skill | 目录 | 触发 |
+|-------|------|------|
+| **ascendc-impl-spec** | [ascendc-impl-spec/SKILL.md](ascendc-impl-spec/SKILL.md) | `$方案$` `$写方案$` `$计划$` `$规格$` 等 → `*-customspec.*` |
+| **pre-research** | [pre-research/SKILL.md](pre-research/SKILL.md) | `【预研】` `【调研】` `【实验】` `【迭代】`；须 customspec 才可改 `examples/` |
+| **ascendc-delivery** | [ascendc-delivery/SKILL.md](ascendc-delivery/SKILL.md) | `#交付#` `#验收#` `#修改#`；须 customspec |
+
+---
+
+## 三、平台通则（写码前强制）
+
+| Skill | 目录 | 说明 |
+|-------|------|------|
+| **ascendc-engineering-notes** | [ascendc-engineering-notes/SKILL.md](ascendc-engineering-notes/SKILL.md) | **不依赖触发词**；写 `examples/` / `ascendc-tests/` 内核前必读 |
+| *(可选)* 路线纪要 | [references/route-and-scenario-notes.md](ascendc-engineering-notes/references/route-and-scenario-notes.md) | 仅 customspec / 任务点名时读 |
+
+---
+
+## 四、官方外围（vendor · 按需）
+
+见 [vendor/README.md](vendor/README.md)。**默认不进**预研/交付主链。
 
 | 目录 | 用途 |
 |------|------|
-| [vendor/cann-operator-env-config](vendor/cann-operator-env-config/SKILL.md) | CANN 安装与环境 |
-| [vendor/npu-smi](vendor/npu-smi/SKILL.md) | NPU 设备管理 |
-| [vendor/ascend-profiling-anomaly](vendor/ascend-profiling-anomaly/SKILL.md) | Profiling / 瓶颈 |
+| [vendor/cann-operator-env-config](vendor/cann-operator-env-config/SKILL.md) | CANN 环境 |
+| [vendor/npu-smi](vendor/npu-smi/SKILL.md) | 设备查询 |
+| [vendor/ascend-profiling-anomaly](vendor/ascend-profiling-anomaly/SKILL.md) | Profiling |
 
 ---
 
-## 写码加载顺序（pre-research / ascendc-delivery）
+## 写码加载顺序
 
-1. `.cursor/rules/ascendc-development.mdc`
-2. **ascendc-engineering-notes**（本仓经验）
-3. 用户指定的 `*-customspec.*`（仅 `examples/`）
-4. 场景 Skill 正文（pre-research 或 ascendc-delivery）
+### 普通预研 / 交付
+
+1. Rule `ascendc-development.mdc`  
+2. `ascendc-engineering-notes`  
+3. 用户指定的 `*-customspec.*`  
+4. `pre-research` 或 `ascendc-delivery`  
+
+### 跨域 / 方法论 / ML-DSA
+
+1. Rule  
+2. **`formal-method`**（查/补 Γ → CT → PermitCode）  
+3. `ascendc-engineering-notes`  
+4. cannbot-skills（若 thirdparty 存在且改握手/排障）  
+5. customspec（须 `PermitCode=GRANTED`）  
+6. `pre-research` 或 `ascendc-delivery`  
+
+---
+
+## 冲突
+
+| 情况 | 处理 |
+|------|------|
+| 同一句 **【】** 与 **`#…#`** | 告警、禁止操作 |
+| **`$…$`** 与 **【】** | 先 customspec，再预研写码 |
+| 【预研】/ `#交付#` 无 customspec | **禁止**改 `examples/` |
+| 方法论适用且 PermitCode=DENIED | **禁止**写顶层实现；仅 CT `fill_whitelist` 补缺 |
+| 仍提到 `capability-graph` / `formal-method` 目录 | 视为 **`formal-method`** |
 
 ---
 
@@ -41,22 +101,10 @@
 
 | 用例 | 路径 |
 |------|------|
-| F203 Stage1 纯向量 | `examples/incubating/exp-fips203-mlkem-pke-stage1-encode-vec/exp-fips203-mlkem-pke-stage1-encode-vec-实现方案-customspec.tex` |
-| F203 Stage3 预研 | `examples/incubating/exp-fips203-mlkem-pke-stage3-routea-mod-vec/exp-fips203-mlkem-pke-stage3-routea-mod-vec-实现方案-customspec.tex` |
-| F203 批 NTT k=8 | `examples/incubating/exp-sepolyvec8-ntt-k8/exp-sepolyvec8-ntt-k8-实现方案.tex`（规格书；实现已对齐 poly8 探针） |
+| F203 Stage1 纯向量 | `examples/incubating/exp-fips203-mlkem-pke-stage1-encode-vec/…-customspec.tex` |
+| F203 Stage3 预研 | `examples/incubating/exp-fips203-mlkem-pke-stage3-routea-mod-vec/…-customspec.tex` |
 
-## 冲突
+## 与 Rule
 
-| 情况 | 处理 |
-|------|------|
-| 同一句 **【】** 与 **`#…#`** | **告警、禁止操作**，请用户指定 Skill |
-| **`$…$`** 与 **【】** | 默认 **先 customspec（ascendc-impl-spec），再预研写码** |
-| **【预研】/ `#交付#` 写 examples 代码但无 customspec 路径** | **禁止写码**；索要路径或 `$写方案$` |
-
-## 与 Rule 关系
-
-本目录为**流程与检查清单**；恒定底线见 `.cursor/rules/ascendc-development.mdc`。
-
-**`ascendc-tests/`**：平台功能探针；**不适用** customspec、**不**晋级 stable；子目录**无** `exp-` 前缀。见 `ascendc-tests/INDEX.md`。
-
-**`examples/` 外**（含 `ascendc-tests/`、`src/`、`thirdparty/` 等）：不受 `examples/` customspec 门禁。
+恒定底线：`.cursor/rules/ascendc-development.mdc`。  
+`examples/` 外（含 `ascendc-tests/`）不受 examples customspec 门禁；方法论任务仍受 CT `fill_whitelist` 约束。

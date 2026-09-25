@@ -52,7 +52,7 @@
 | 技术 | 要点 | 代表文档 |
 |------|------|----------|
 | **NTT↔内积 UB 驻留融合** | 中间态不落 GM；行 18 类乘加与 NTT 同驻留 | [`F203-2s1e-NTT内积UB融合技术总结.md`](F203-2s1e-NTT内积UB融合技术总结.md) · Encrypt 行18–19 note |
-| **Decrypt / Encaps 少 launch 融合** | 生产 Decrypt **1 Host launch**；Decaps 压缩到更少 launch（图测战役 RB-D09/T30 → Ops12 1-launch） | [`docs/perf/round_003_…`](../perf/round_003_pke_decrypt_1launch/README.md) · qa 2026-09-10 |
+| **Decrypt / Encaps 少 launch 融合** | 生产 Decrypt **1 Host launch**；Decaps 压缩到更少 launch（图测战役 RB-D09/T30 → Ops12 1-launch） | [`docs/history/perf/round_003_…`](../history/perf/round_003_pke_decrypt_1launch/README.md) · qa 2026-09-10 |
 | **KeyGen prep / compute 切分** | Â+CBD prep 与 NTT/内积/编码 compute；KEM 尾（H(ek)/拼 dk）内嵌 | KeyGen / KEM notes |
 | **反卡死拓扑（MIX SoftSync / GATE）** | CrossCore 握手纪律；正确性优先于「再砍 sync」 | [`MIX-Encrypt-Encaps-反卡死拓扑技术总结.md`](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md) 等 |
 
@@ -93,7 +93,7 @@
 | NTT 内 `Matmul<>` 宽表 / Gather 路线 | **废弃**（见 [`NTT-Matmul路线废弃说明.md`](NTT-Matmul路线废弃说明.md)） |
 | limbsplit / 零垫凑 \(k\) | **禁止** |
 | Host 冒充设备 FO / 生产 SHA3 | **禁止** |
-| 多 AI Core 并行多实例（T23） | **打开、未成生产** |
+| 多 AI Core / 多 AIV 并行多实例（T23） | **契约已锁**（每核/每 AIV 一算子实例；禁单核×N）；aiv 探针已起，满卡实测待卡 |
 | 设备向量 SHA3-256/512 换后端（T21 / SHA3hp） | **调研中，未换生产后端** |
 
 ---
@@ -169,7 +169,7 @@ Ops12 stable-1024（2026-09-17 Part A）cube 例：KeyGen ~1.03M、Encrypt ~1.00
 | **Decaps 端到端最重** | = Decrypt + Encrypt 侧重加密 + FO；1024 cube ~1.09 ms，aiv ~1.61 ms |
 | **aiv 路线 Encrypt/Encaps 偏贵** | 纯 AIV NTT/INTT 在写密文路径上不如 Cube MMAD；选型时不要「全 aiv」一刀切 |
 | **设备 SHA3-256/512 仍是标量后端** | T21 未落地；KEM 尾 H(ek)/G/… 与 prep 哈希叠在标量 permute 上；R4 已挖标量峰，**向量 SHA3 才是下一阶** |
-| **单算子内并行 ≠ 多实例吞吐** | 双 AIV / poly-batch 已用；**多 AI Core 并行多份 stable（T23）未做** → 卡级 QPS 仍单实例墙 |
+| **单算子内并行 ≠ 多实例吞吐** | 双 AIV / poly-batch 已用；满卡须 **blockDim=N 并行实例**（见 [`ML-KEM-满卡多实例吞吐模型.md`](ML-KEM-满卡多实例吞吐模型.md)）；单核×N 仅上界 |
 
 ### 4.3 工程 / 测量层（常被误当成「算子慢」）
 
@@ -184,7 +184,7 @@ Ops12 stable-1024（2026-09-17 Part A）cube 例：KeyGen ~1.03M、Encrypt ~1.00
 1. **剖面驱动减 scalar/wait**（Decrypt/Decaps 融合核）：在满频 msopprof 下对标 round_003，区分「真标量算」与「等 CrossCore」。  
 2. **向量 SHA3/SHAKE 后端（T21）**：替换 `Sha3OneShot` 等门面后端，先打 hash-heavy 段再看 e2e。  
 3. **按算子选路线**：Decrypt→aiv、Encaps/KeyGen→cube；或业务只交付单路线子集。  
-4. **多 AI Core 多实例（T23）**：冲系统 QPS，而非单次 Task Duration。  
+4. **多 AI Core / 多 AIV 多实例（T23）**：`cube≤20` / `aiv≤40` 并行实例冲卡级 QPS；测 \(\eta=T_1/T_N\)，禁单核×N。  
 5. **SampleNTT XOF 策略**：504B+lazy tail 等（正确性回归成本高，单独立项）。  
 6. **勿期望**：再做一轮 Keccak 标量微优化就能让 Ops12 Decaps 明显掉到「半毫秒以下」。
 
@@ -195,7 +195,7 @@ Ops12 stable-1024（2026-09-17 Part A）cube 例：KeyGen ~1.03M、Encrypt ~1.00
 | ID | 与性能关系 |
 |----|------------|
 | **T-npu-throughput** | 多流 / 系统级 QPS；Σus→ops/s 子集已有，全 Ops12 多流仍开 |
-| **T23** | 多 AI Core 并行实例 |
+| **T23** | 每 AIC/AIV 一算子实例（满卡并行）；见满卡模型笔记 |
 | **T21** | 设备 SHA3 向量化换后端 |
 | **T-decrypt-hang / T2-npu-l18** | **正确性/可用性**；修好前性能数字不可对外当「可上线吞吐」 |
 
@@ -207,7 +207,7 @@ Ops12 stable-1024（2026-09-17 Part A）cube 例：KeyGen ~1.03M、Encrypt ~1.00
 |------|------|
 | 指标总表 | [`qa/active_metrics_summary.md`](../../qa/active_metrics_summary.md) |
 | NPU 重测纪要 | [`qa/2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md`](../../qa/2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md) |
-| Decrypt 剖面 | [`docs/perf/round_003_pke_decrypt_1launch/`](../perf/round_003_pke_decrypt_1launch/) |
+| Decrypt 剖面 | [`docs/history/perf/round_003_pke_decrypt_1launch/`](../history/perf/round_003_pke_decrypt_1launch/) |
 | NTT / 融合 / CBD / Encode | 本目录 `MLKEM-NTT-*`、`F203-2s1e-*`、`F203-CBD-*`、`F203-ByteEncode12-*` |
 | 打开项 | [`qa/TODO.md`](../../qa/TODO.md) |
 

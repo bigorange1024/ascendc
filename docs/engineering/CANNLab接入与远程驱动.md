@@ -7,6 +7,30 @@
 
 ---
 
+## ★ 开机铁律（2026-09-25 用户钉死 · 先读）
+
+| # | 铁律 |
+|---|------|
+| 1 | CANNLab **无 GitHub token** → **禁止** `git pull` / `git fetch`（必挂） |
+| 2 | Cursor 侧同步：**只用** [`sync_repo_via_bundle.sh`](../../scripts/cannlab/sync_repo_via_bundle.sh) |
+| 3 | SSH：`cannlab_ssh_try` **≤2**；不通立刻反馈，**禁止**几十分钟纠结连接 |
+| 4 | 通了 → **立刻交测**；**禁止**空转 `agent_link_keepalive` 占卡 |
+| 5 | **测试顺序**：① **ML-DSA KeyGen** 正确性+性能 → ② **ML-KEM 满核** 时间与吞吐 |
+| 6 | **测完禁止**再挂心跳；一键默认：`bash scripts/cannlab/sync_then_run_from_agent.sh`（`dsa-then-kem`） |
+
+```bash
+# 用户说「机开了」之后 Agent 唯一正确顺序（分钟级）：
+bash scripts/cannlab/which_npu.sh                         # 可选
+bash scripts/cannlab/sync_then_run_from_agent.sh           # 默认 ①DSA→②KEM满核；测完 NO_KEEPALIVE
+# 单段：
+# bash scripts/cannlab/sync_then_run_from_agent.sh dsa-ab
+# bash scripts/cannlab/sync_then_run_from_agent.sh fullchip
+```
+
+不通时话术：**「连不上，请重 bootstrap / 控制台确认开机」** + 一行证据；等用户下一句。禁止沉默重试、禁止挂 keepalive 干等。
+
+---
+
 ## 1. 架构
 
 ```

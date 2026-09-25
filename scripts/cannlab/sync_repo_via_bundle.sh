@@ -60,10 +60,21 @@ else
     echo "[sync] already in sync SYNC_OK=${TIP_SHORT}"
     exit 0
   fi
-  RANGE="${REMOTE_BASE}..${TIP}"
+  # 注意：git bundle 对「裸 SHA..裸 SHA」在部分版本会误判 empty；正端必须用 ref（HEAD/分支名）
+  RANGE="${REMOTE_BASE}..HEAD"
   BUNDLE="/tmp/ascendc-sync-${TIP_SHORT}.bundle"
-  echo "[sync] bundling ${RANGE}"
-  git bundle create "${BUNDLE}" "${RANGE}"
+  ahead_n="$(git rev-list --count "${REMOTE_BASE}..HEAD" 2>/dev/null || echo 0)"
+  if [[ "${ahead_n}" == "0" ]]; then
+    echo "[sync] empty ${REMOTE_BASE:0:12}..HEAD (remote ahead/diverged) — bundle HEAD~50..HEAD"
+    if git rev-parse --verify "HEAD~50" >/dev/null 2>&1; then
+      git bundle create "${BUNDLE}" "HEAD~50..HEAD" HEAD
+    else
+      git bundle create "${BUNDLE}" HEAD
+    fi
+  else
+    echo "[sync] bundling ${REMOTE_BASE:0:12}..HEAD (commits=${ahead_n})"
+    git bundle create "${BUNDLE}" "${REMOTE_BASE}..HEAD"
+  fi
 fi
 
 ls -lh "${BUNDLE}"
@@ -83,7 +94,10 @@ if ! git rev-parse --verify "${TIP_REF}" >/dev/null 2>&1; then
   git fetch "${BUNDLE}" "+${TIP_REF}:refs/bundle/sync"
   TIP_REF=refs/bundle/sync
 fi
-git checkout -B main "${TIP_REF}"
+# 远端常有脏改/未跟踪挡 checkout（无 GitHub，只能强制对齐 tip）
+git reset --hard HEAD >/tmp/sync_reset_pre.log 2>&1 || true
+git clean -fd --exclude=thirdparty --exclude=build --exclude='*.o' >/tmp/sync_clean_pre.log 2>&1 || true
+git checkout -f -B main "${TIP_REF}"
 git reset --hard "${TIP_REF}"
 git clean -fd --exclude=thirdparty --exclude=build --exclude='*.o' >/tmp/sync_clean.log 2>&1 || true
 # 勿用 Cursor 侧 host 二进制；若此前 rsync 盖坏，此处纠偏

@@ -1,0 +1,95 @@
+# 闭包表 CT — T-MLDSA-87-KEYGEN
+# formal-method：gamma_policy=retrospective；Host 探针链已齐；不催升 Γ
+version: 1
+goal:
+  id: T-MLDSA-87-KEYGEN
+  title: ML-DSA-87 KeyGen 探针（formal-method 检验 · Host 链）
+  level: probe
+  io: >-
+    FIPS 204 ML-DSA-87 KeyGen_internal：输入 ξ，输出 pk/sk；
+    Host 与 ACVP/liboqs 语义对拍；设备 SIM 整包另开。
+  route: aiv-ntt
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_card: docs/specs/fips204-mldsa87-parameter-card.md
+gamma_policy: retrospective
+
+dep_star:
+  - C-DSA87-KEYGEN
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA-PACK-KEY
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - C-CG-SCHEMA-V1
+  - X-NO-NTT-MATMUL
+
+missing:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-AIV-NTT
+  - C-DSA-NTT
+  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA-PACK-KEY
+  - C-DSA87-KEYGEN
+
+missing_probe: []
+
+seams: []
+forbidden_hit: []
+warn:
+  - cannbot thirdparty 可能缺失
+  - 参数卡为实验草案，生产锁参须你确认
+  - C-SHAKE-XOF∈Γ 不等于 DSA 域分离已实现
+  - 本 T route=aiv-ntt；C-DSA-CUBE-NTT 旁路
+  - C-DSA87-KEYGEN 本波 Host ACVP 齐；设备标量 KeyGen SIM tick≈4850517（UB 驻留）（可选 P1）
+  - gamma_policy=retrospective：不催升 Γ；M_probe 已空
+permit: DENIED
+next_action: Stop
+minimal_fill_head: null
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - library/shared/
+  - ascendc-tests/
+
+reuse_from_gamma:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-ACL-SESSION
+  - C-HANG-ENG-RG
+  - C-FAIL-FALSE-GREEN
+  - C-PERF-CALIBER-SIGMA-US
+
+infer_from_tests_ok:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-AIV-NTT
+  - C-DSA-NTT
+  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA-PACK-KEY
+  - C-DSA87-KEYGEN
+
+cannbot:
+  required_ops:
+    - ascendc-sync-audit
+  status: skipped_missing_thirdparty
+
+stage_review:
+  stage: Probe
+  verdict: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-KEYGEN-Probe-PACK-KEYGEN-20260925.md
+  reviewed_at: '2026-09-25'
+  note: Host 链 PACK+KEYGEN 齐；M_probe=∅；next=Stop（追溯升 Γ 待实验收工确认）
+
+updated: '2026-09-25'
+notes: >-
+  retrospective。route=aiv-ntt。Host 探针链完成（含 ACVP KeyGen）。
+  可选 P1：设备标量 KeyGen SIM PASS（tick≈4.85M（UB））；Gather aiv-ntt 编排另开。禁止 examples/。

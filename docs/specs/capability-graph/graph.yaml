@@ -1,0 +1,2060 @@
+version: 1
+kind: capability-graph
+meta:
+  schema_version: '1'
+  title: AscendC · ML-KEM 工程能力图谱（全量底座）
+  updated: '2026-09-25'
+  coverage:
+  - W0
+  - W1
+  - W2
+  - W3
+  - W4
+  - W5
+  - W6
+  - W7
+  coverage_gaps:
+  - 本机未装 thirdparty/cannbot-skills：tool-cannbot 节点 tests_ok=false（reasoning-graph-skill 已软链可用）
+  - Ops12 节点未逐一展开 STATUS.md 内命令（统一挂 metrics/目录）
+  - history RG 仅挂代表文件，未逐节点搬运全部 F/J
+  cert_policy: user_confirm
+  layout: single-graph-yaml
+  note: 用户确认 PENDING_CERT 全量升 Γ（2026-09-23）；forbidden 与 tests_ok=false 的 cannbot 节点未改。；2026-09-25 登记 ML-DSA-87
+    KeyGen 实验 candidate
+  previous_tip: d78ea86b
+  last_user_cert:
+    date: '2026-09-23'
+    scope: PENDING_CERT_all
+    count: 88
+nodes:
+- id: C-CG-SCHEMA-V1
+  wave: W0
+  domain: meta
+  title: 能力图谱 schema v1
+  statement: 单文件 graph.yaml + SCHEMA.md；升 certified 须用户确认。
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/specs/capability-graph/SCHEMA.md
+  - type: skill
+    path: .cursor/skills/formal-method/SKILL.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-BUILD-MODE
+  wave: W1
+  domain: platform-env
+  title: CPU/SIM 编译与 SIM host 选项入口
+  statement: CPU/SIM 编译与 SIM host 选项入口（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/ascendc_build_mode.hpp
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-MOD-Q-BARRETT-VEC
+  wave: W1
+  domain: math-primitive
+  title: q=3329 向量 Barrett mod/模加 μ=314 k=20
+  statement: q=3329 向量 Barrett mod/模加 μ=314 k=20（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/f203_mod_q
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-SHAKE-XOF
+  wave: W1
+  domain: math-primitive
+  title: SHAKE128/256 XOF LocalTensor I/O；ProcessInline
+  statement: SHAKE128/256 XOF LocalTensor I/O；ProcessInline（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/shake_xof_kernel
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-KECCAK-F1600
+  wave: W1
+  domain: math-primitive
+  title: Keccak-f[1600] + 设备 SHA3-256/512 标量封装
+  statement: Keccak-f[1600] + 设备 SHA3-256/512 标量封装（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/keccak_f1600_kernel
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-BYTE-CODEC
+  wave: W1
+  domain: math-primitive
+  title: ByteDecode12 等设备编解码辅助
+  statement: ByteDecode12 等设备编解码辅助（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/f203_byte_codec
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-UNIFIED-ROUND
+  wave: W1
+  domain: math-primitive
+  title: Compress/Decompress 统一整数舍入
+  statement: Compress/Decompress 统一整数舍入（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/f203_unified_round
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HOST-RNG
+  wave: W1
+  domain: verify
+  title: Host SEED_D/m/coins 默认 SHA3/SHAKE 派生
+  statement: Host SEED_D/m/coins 默认 SHA3/SHAKE 派生（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/fips203_host_rng
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-SE-SAMPLE
+  wave: W1
+  domain: math-primitive
+  title: CBD 等 Host golden 采样参考
+  statement: CBD 等 Host golden 采样参考（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/fips203_se_sample
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-KEM-REF
+  wave: W1
+  domain: verify
+  title: KEM golden 后端 liboqs 优先/python 回落
+  statement: KEM golden 后端 liboqs 优先/python 回落（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/f203_kem_ref
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-ACL-SESSION
+  wave: W1
+  domain: platform-env
+  title: DeviceGuard 减轻杀挂次生污染
+  statement: DeviceGuard 减轻杀挂次生污染（library/shared）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: library/shared/acl_session
+  - type: doc
+    path: library/shared/INDEX.md
+  tags:
+  - shared
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-NTT-TAG5T-CONTRACT
+  wave: W1
+  domain: math-primitive
+  title: Tag5T/2s1e NTT 数学契约；poly-batch 完整 poly 驻留
+  statement: Tag5T/2s1e NTT 数学契约；poly-batch 完整 poly 驻留
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/MLKEM-NTT-实现总结.md
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-NTT-VEC-IMPL-GUIDE
+  wave: W1
+  domain: math-primitive
+  title: NTT 向量/标量实现指南；行18默认 Barrett
+  statement: NTT 向量/标量实现指南；行18默认 Barrett
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/MLKEM-NTT-向量与标量实现指南.md
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-SAMPLE-NTT
+  wave: W1
+  domain: math-primitive
+  title: Alg.7 SampleNTT 单 poly
+  statement: Alg.7 SampleNTT 单 poly
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-Alg7-SampleNTT-单poly技术总结.md
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-CBD-ETA2
+  wave: W1
+  domain: math-primitive
+  title: Alg.8 CBD η=2 优化路径
+  statement: Alg.8 CBD η=2 优化路径
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-CBD-eta2-性能优化技术总结.md
+  deps: []
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-INNERPRODUCT
+  wave: W1
+  domain: math-primitive
+  title: NTT 域内积
+  statement: NTT 域内积
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-innerproduct-k4-技术总结.md
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-MULTIPLY-NTTS
+  wave: W1
+  domain: math-primitive
+  title: MultiplyNTTs/内积与 UB 融合语境
+  statement: MultiplyNTTs/内积与 UB 融合语境
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-2s1e-NTT内积UB融合技术总结.md
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-CUBE-PKE_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 cube-ntt PKE KeyGen
+  statement: Ops12 stable Alg.13；路线 cube-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-pke-keygen-cube-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-CUBE-PKE_ENCRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 cube-ntt PKE Encrypt
+  statement: Ops12 stable Alg.14；路线 cube-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-pke-encrypt-cube-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-CUBE-PKE_DECRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 cube-ntt PKE Decrypt
+  statement: Ops12 stable Alg.15；路线 cube-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-pke-decrypt-cube-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-CUBE-KEM_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 cube-ntt KEM KeyGen
+  statement: Ops12 stable Alg.16；路线 cube-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-CUBE-KEM_ENCAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 cube-ntt KEM Encaps
+  statement: Ops12 stable Alg.17；路线 cube-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-CUBE-KEM_DECAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 cube-ntt KEM Decaps
+  statement: Ops12 stable Alg.18；路线 cube-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-AIV--PKE_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 aiv-ntt PKE KeyGen
+  statement: Ops12 stable Alg.13；路线 aiv-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-pke-keygen-aiv-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-AIV--PKE_ENCRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 aiv-ntt PKE Encrypt
+  statement: Ops12 stable Alg.14；路线 aiv-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-pke-encrypt-aiv-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-AIV--PKE_DECRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 aiv-ntt PKE Decrypt
+  statement: Ops12 stable Alg.15；路线 aiv-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-pke-decrypt-aiv-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-AIV--KEM_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 aiv-ntt KEM KeyGen
+  statement: Ops12 stable Alg.16；路线 aiv-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-keygen-aiv-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-AIV--KEM_ENCAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 aiv-ntt KEM Encaps
+  statement: Ops12 stable Alg.17；路线 aiv-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-1024-AIV--KEM_DECAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-1024 aiv-ntt KEM Decaps
+  statement: Ops12 stable Alg.18；路线 aiv-ntt；参数组 1024。
+  tests_ok: true
+  param: 1024
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k4
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-CUBE-PKE_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 cube-ntt PKE KeyGen
+  statement: Ops12 stable Alg.13；路线 cube-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-pke-keygen-cube-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-CUBE-PKE_ENCRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 cube-ntt PKE Encrypt
+  statement: Ops12 stable Alg.14；路线 cube-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-pke-encrypt-cube-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-CUBE-PKE_DECRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 cube-ntt PKE Decrypt
+  statement: Ops12 stable Alg.15；路线 cube-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-pke-decrypt-cube-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-CUBE-KEM_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 cube-ntt KEM KeyGen
+  statement: Ops12 stable Alg.16；路线 cube-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-CUBE-KEM_ENCAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 cube-ntt KEM Encaps
+  statement: Ops12 stable Alg.17；路线 cube-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-CUBE-KEM_DECAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 cube-ntt KEM Decaps
+  statement: Ops12 stable Alg.18；路线 cube-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-AIV--PKE_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 aiv-ntt PKE KeyGen
+  statement: Ops12 stable Alg.13；路线 aiv-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-pke-keygen-aiv-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-AIV--PKE_ENCRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 aiv-ntt PKE Encrypt
+  statement: Ops12 stable Alg.14；路线 aiv-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-pke-encrypt-aiv-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-AIV--PKE_DECRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 aiv-ntt PKE Decrypt
+  statement: Ops12 stable Alg.15；路线 aiv-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-pke-decrypt-aiv-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-AIV--KEM_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 aiv-ntt KEM KeyGen
+  statement: Ops12 stable Alg.16；路线 aiv-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-kem-keygen-aiv-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-AIV--KEM_ENCAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 aiv-ntt KEM Encaps
+  statement: Ops12 stable Alg.17；路线 aiv-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-768-AIV--KEM_DECAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-768 aiv-ntt KEM Decaps
+  statement: Ops12 stable Alg.18；路线 aiv-ntt；参数组 768。
+  tests_ok: true
+  param: 768
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k3
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-CUBE-PKE_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 cube-ntt PKE KeyGen
+  statement: Ops12 stable Alg.13；路线 cube-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-pke-keygen-cube-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-CUBE-PKE_ENCRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 cube-ntt PKE Encrypt
+  statement: Ops12 stable Alg.14；路线 cube-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-pke-encrypt-cube-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-CUBE-PKE_DECRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 cube-ntt PKE Decrypt
+  statement: Ops12 stable Alg.15；路线 cube-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-pke-decrypt-cube-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-CUBE-KEM_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 cube-ntt KEM KeyGen
+  statement: Ops12 stable Alg.16；路线 cube-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-CUBE-KEM_ENCAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 cube-ntt KEM Encaps
+  statement: Ops12 stable Alg.17；路线 cube-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-CUBE-KEM_DECAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 cube-ntt KEM Decaps
+  statement: Ops12 stable Alg.18；路线 cube-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: cube-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-AIV--PKE_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 aiv-ntt PKE KeyGen
+  statement: Ops12 stable Alg.13；路线 aiv-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-pke-keygen-aiv-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-AIV--PKE_ENCRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 aiv-ntt PKE Encrypt
+  statement: Ops12 stable Alg.14；路线 aiv-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-pke-encrypt-aiv-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-AIV--PKE_DECRYPT
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 aiv-ntt PKE Decrypt
+  statement: Ops12 stable Alg.15；路线 aiv-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-pke-decrypt-aiv-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-AIV--KEM_KEYGEN
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 aiv-ntt KEM KeyGen
+  statement: Ops12 stable Alg.16；路线 aiv-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-kem-keygen-aiv-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-AIV--KEM_ENCAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 aiv-ntt KEM Encaps
+  statement: Ops12 stable Alg.17；路线 aiv-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-512-AIV--KEM_DECAPS
+  wave: W2
+  domain: kem-op
+  title: ML-KEM-512 aiv-ntt KEM Decaps
+  statement: Ops12 stable Alg.18；路线 aiv-ntt；参数组 512。
+  tests_ok: true
+  param: 512
+  route: aiv-ntt
+  deps:
+  - C-MOD-Q-BARRETT-VEC
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-NTT-TAG5T-CONTRACT
+  evidence:
+  - type: code
+    path: examples/stable/ml-kem/ml-kem-512/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k2
+  - type: metric
+    path: qa/active_metrics_summary.md
+    note: B2/B2s NPU Σus；SIM A2
+  tags:
+  - ops12
+  - stable
+  kind: capability
+  status: certified
+  gamma: true
+  user_certified: true
+- id: C-OPT-BYTEENCODE12-PREFETCH
+  wave: W3
+  domain: eng-opt
+  title: ByteEncode12 prefetch
+  statement: 已定稿优化实践：ByteEncode12 prefetch
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-ByteEncode12-prefetch技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-OPT-CBD-P2
+  wave: W3
+  domain: eng-opt
+  title: CBD P2 双 AIV+MTE2
+  statement: 已定稿优化实践：CBD P2 双 AIV+MTE2
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-CBD-eta2-性能优化技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-OPT-NTT-INNER-UB-FUSE
+  wave: W3
+  domain: eng-opt
+  title: NTT↔内积 UB 驻留融合
+  statement: 已定稿优化实践：NTT↔内积 UB 驻留融合
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-2s1e-NTT内积UB融合技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-OPT-PREP-DUAL-AIV-SHAKE
+  wave: W3
+  domain: eng-opt
+  title: KeyGen prep 双 AIV + SHAKE Inline
+  statement: 已定稿优化实践：KeyGen prep 双 AIV + SHAKE Inline
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-OPT-PIPE-NARROW-SYNC
+  wave: W3
+  domain: eng-opt
+  title: prep PipeBarrier 窄化
+  statement: 已定稿优化实践：prep PipeBarrier 窄化
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-KeyGen-prep-Pipe细同步技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-OPT-COMPRESS-UNIFIED
+  wave: W3
+  domain: eng-opt
+  title: Compress/Decompress 统一整数
+  statement: 已定稿优化实践：Compress/Decompress 统一整数
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-Compress-Decompress-统一整数舍入技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-OPT-ENCRYPT-UB-RESIDE
+  wave: W3
+  domain: eng-opt
+  title: Encrypt 行18-19 UB 驻留
+  statement: 已定稿优化实践：Encrypt 行18-19 UB 驻留
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-Encrypt-compute-行18-19-UB驻留技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-OPT-LESS-LAUNCH
+  wave: W3
+  domain: eng-opt
+  title: Decrypt/少 launch 编排演进（生产 1-launch 语境）
+  statement: 已定稿优化实践：Decrypt/少 launch 编排演进（生产 1-launch 语境）
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F203-Alg15-Decrypt-2launch编排技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-ENG-RG
+  wave: W4
+  domain: eng-anti-hang
+  title: 工程正确∧不卡总图机制底座
+  statement: 工程正确∧不卡总图机制底座
+  tests_ok: true
+  evidence:
+  - type: rg
+    path: docs/specs/reasoning-graphs/rg-ascendc-engineering.yaml
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-ENC-CANN-NTT
+  wave: W4
+  domain: eng-anti-hang
+  title: Encrypt cann-ntt 路线战役图能力
+  statement: Encrypt cann-ntt 路线战役图能力
+  tests_ok: true
+  evidence:
+  - type: rg
+    path: docs/specs/reasoning-graphs/rg-encrypt-cann-ntt.yaml
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-ENC-AIV
+  wave: W4
+  domain: eng-anti-hang
+  title: Encrypt aiv-vector 路线战役图能力
+  statement: Encrypt aiv-vector 路线战役图能力
+  tests_ok: true
+  evidence:
+  - type: rg
+    path: docs/specs/reasoning-graphs/rg-encrypt-aiv-vector.yaml
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-MIX-ENC
+  wave: W4
+  domain: eng-anti-hang
+  title: Encrypt/Encaps MIX 反卡死拓扑
+  statement: Encrypt/Encaps MIX 反卡死拓扑
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-MIX-DEC
+  wave: W4
+  domain: eng-anti-hang
+  title: Decrypt/Decaps MIX 反卡死拓扑
+  statement: Decrypt/Decaps MIX 反卡死拓扑
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/MIX-Decrypt-Decaps-反卡死拓扑技术总结.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-KB-NPU
+  wave: W4
+  domain: eng-anti-hang
+  title: Encrypt 实机无卡死知识库
+  statement: Encrypt 实机无卡死知识库
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/Encrypt-实机无卡死-知识库.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-HIST-L18
+  wave: W4
+  domain: eng-anti-hang
+  title: 历史 l18 卡死图谱（提炼源）
+  statement: 历史 l18 卡死图谱（提炼源）
+  tests_ok: true
+  evidence:
+  - type: rg
+    path: docs/history/reasoning-graphs/rg-encrypt-l18.yaml
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-HIST-ENC
+  wave: W4
+  domain: eng-anti-hang
+  title: 历史 KEM Encrypt hang 图谱
+  statement: 历史 KEM Encrypt hang 图谱
+  tests_ok: true
+  evidence:
+  - type: rg
+    path: docs/history/reasoning-graphs/rg-kem-encrypt-hang.yaml
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-HIST-DEC
+  wave: W4
+  domain: eng-anti-hang
+  title: 历史 KEM Decrypt hang 图谱
+  statement: 历史 KEM Decrypt hang 图谱
+  tests_ok: true
+  evidence:
+  - type: rg
+    path: docs/history/reasoning-graphs/rg-kem-decrypt-hang.yaml
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-HIST-FUSED
+  wave: W4
+  domain: eng-anti-hang
+  title: Decrypt fused SoftSync 图谱
+  statement: Decrypt fused SoftSync 图谱
+  tests_ok: true
+  evidence:
+  - type: rg
+    path: docs/history/reasoning-graphs/rg-decrypt-fused.yaml
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-HANG-HIST-NPUFREE
+  wave: W4
+  domain: eng-anti-hang
+  title: NPU 无卡死探索图谱
+  statement: NPU 无卡死探索图谱
+  tests_ok: true
+  evidence:
+  - type: rg
+    path: docs/history/reasoning-graphs/rg-encrypt-npu-hangfree.yaml
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: X-NO-NTT-MATMUL
+  wave: W5
+  kind: forbidden
+  domain: eng-fail
+  title: 禁止 NTT 内 Matmul 宽表/Gather 废弃路线当模板
+  statement: 禁止 NTT 内 Matmul 宽表/Gather 废弃路线当模板
+  status: forbidden
+  forbidden_as_template: true
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/notes/NTT-Matmul路线废弃说明.md
+  gamma: false
+  deps: []
+  user_certified: false
+- id: X-NO-FROZEN-COPY
+  wave: W5
+  kind: forbidden
+  domain: eng-fail
+  title: 禁止从 frozen 向活跃树抄实现当新能力
+  statement: 禁止从 frozen 向活跃树抄实现当新能力
+  status: forbidden
+  forbidden_as_template: true
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/notes/研究路线与frozen治理.md
+  gamma: false
+  deps: []
+  user_certified: false
+- id: X-NO-ZERO-PAD-K
+  wave: W5
+  kind: forbidden
+  domain: eng-fail
+  title: 禁止零垫凑 k/核数硬闯参数组
+  statement: 禁止零垫凑 k/核数硬闯参数组
+  status: forbidden
+  forbidden_as_template: true
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/specs/fips203-mlkem768-parameter-card.md
+  gamma: false
+  deps: []
+  user_certified: false
+- id: X-NO-HOST-FO
+  wave: W5
+  kind: forbidden
+  domain: eng-fail
+  title: 禁止 Host 冒充设备 FO/生产 SHA3
+  statement: 禁止 Host 冒充设备 FO/生产 SHA3
+  status: forbidden
+  forbidden_as_template: true
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/notes/F203-KEM-Alg21-Decaps设备全链与SIM单session技术总结.md
+  gamma: false
+  deps: []
+  user_certified: false
+- id: X-NO-L18-BLIND-EDIT
+  wave: W5
+  kind: forbidden
+  domain: eng-fail
+  title: 禁止未读 F203_L18_TRACE 就改 FSM
+  statement: 禁止未读 F203_L18_TRACE 就改 FSM
+  status: forbidden
+  forbidden_as_template: true
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/history/reasoning-graphs/rg-encrypt-l18.yaml
+  gamma: false
+  deps: []
+  user_certified: false
+- id: C-FAIL-FALSE-GREEN
+  wave: W5
+  kind: capability
+  domain: eng-fail
+  title: 假绿阶梯：单轮对拍绿≠结案
+  statement: 假绿阶梯：单轮对拍绿≠结案
+  status: certified
+  forbidden_as_template: false
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/specs/reasoning-graphs/rg-ascendc-engineering.yaml
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-PERF-METRICS-OPS12
+  wave: W6
+  domain: eng-perf
+  title: Ops12 SIM tick + NPU Σus/ops/s 权威表
+  statement: Ops12 SIM tick + NPU Σus/ops/s 权威表
+  tests_ok: true
+  evidence:
+  - type: metric
+    path: qa/active_metrics_summary.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-PERF-DECRYPT-SCALAR-WAIT
+  wave: W6
+  domain: eng-perf
+  title: Decrypt 1-launch：vector0 scalar≈97%，跨核等待主导
+  statement: Decrypt 1-launch：vector0 scalar≈97%，跨核等待主导
+  tests_ok: true
+  evidence:
+  - type: perf
+    path: docs/history/perf/round_003_pke_decrypt_1launch/README.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-PERF-OVERVIEW
+  wave: W6
+  domain: eng-perf
+  title: 优化/吞吐/瓶颈概况（人读）
+  statement: 优化/吞吐/瓶颈概况（人读）
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/ML-KEM-优化技术与性能瓶颈概况.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-PERF-CALIBER-SIGMA-US
+  wave: W6
+  domain: eng-perf
+  title: 性能口径：Σ Task Duration；禁 host_wall
+  statement: 性能口径：Σ Task Duration；禁 host_wall
+  tests_ok: true
+  evidence:
+  - type: metric
+    path: qa/active_metrics_summary.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-SKILL-CAPABILITY-GRAPH
+  wave: W7
+  domain: tool-cursor-skill
+  title: 本仓 formal-method Skill（能力图谱+闭包门禁）
+  statement: 本仓 formal-method Skill（合并原 capability-graph 与 method-math）。
+  tests_ok: true
+  evidence:
+  - type: skill
+    path: .cursor/skills/formal-method/SKILL.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-SKILL-PRE-RESEARCH
+  wave: W7
+  domain: tool-cursor-skill
+  title: pre-research 写码/目录门禁
+  statement: pre-research 写码/目录门禁
+  tests_ok: true
+  evidence:
+  - type: skill
+    path: .cursor/skills/pre-research/SKILL.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-SKILL-DELIVERY
+  wave: W7
+  domain: tool-cursor-skill
+  title: ascendc-delivery 交付门禁
+  statement: ascendc-delivery 交付门禁
+  tests_ok: true
+  evidence:
+  - type: skill
+    path: .cursor/skills/ascendc-delivery/SKILL.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-SKILL-IMPL-SPEC
+  wave: W7
+  domain: tool-cursor-skill
+  title: customspec 规格 Skill
+  statement: customspec 规格 Skill
+  tests_ok: true
+  evidence:
+  - type: skill
+    path: .cursor/skills/ascendc-impl-spec/SKILL.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-SKILL-ENG-NOTES
+  wave: W7
+  domain: tool-cursor-skill
+  title: AscendC 工程 notes Skill
+  statement: AscendC 工程 notes Skill
+  tests_ok: true
+  evidence:
+  - type: skill
+    path: .cursor/skills/ascendc-engineering-notes/SKILL.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-API-ASCENDC-INDEX
+  wave: W7
+  domain: doc-api
+  title: AscendC API 查阅索引
+  statement: AscendC API 查阅索引
+  tests_ok: true
+  evidence:
+  - type: api
+    path: library/documents/CANN-AscendC算子开发接口参考-查阅索引.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-DOC-CANNLAB
+  wave: W7
+  domain: platform-env
+  title: CANNLab 真机远程驱动
+  statement: CANNLab 真机远程驱动
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/engineering/CANNLab接入与远程驱动.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-DOC-RUNTIME-ENV
+  wave: W7
+  domain: platform-env
+  title: 三环境 runtime_env
+  statement: 三环境 runtime_env
+  tests_ok: true
+  evidence:
+  - type: tool
+    path: scripts/runtime_env.sh
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-TOOL-CG-VALIDATE
+  wave: W7
+  domain: tool-rg
+  title: 能力图校验脚本
+  statement: 能力图校验脚本
+  tests_ok: true
+  evidence:
+  - type: tool
+    path: scripts/cg_validate.py
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-TOOL-CHECK-RG-DAG
+  wave: W7
+  domain: tool-rg
+  title: 旧 RG DAG 校验（若存在）
+  statement: 旧 RG DAG 校验（若存在）
+  tests_ok: true
+  evidence:
+  - type: tool
+    path: scripts/check_rg_dag.py
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-CBOT-ASCENDC_SYNC_AUDIT
+  wave: W7
+  domain: tool-cannbot
+  title: cannbot ascendc-sync-audit
+  statement: cannbot-skills op：ascendc-sync-audit（不 vendor 进 .cursor/skills）。
+  tests_ok: false
+  evidence:
+  - type: tool
+    path: docs/history/plans/2026-09-07-Encrypt-cannbot直调开发绑定.md
+    note: 本机 thirdparty 可能未装 cannbot-skills；以绑定文档登记意图
+  kind: capability
+  status: candidate
+  gamma: false
+  deps: []
+  user_certified: false
+- id: C-CBOT-ASCENDC_API_BEST_PRACTICES
+  wave: W7
+  domain: tool-cannbot
+  title: cannbot ascendc-api-best-practices
+  statement: cannbot-skills op：ascendc-api-best-practices（不 vendor 进 .cursor/skills）。
+  tests_ok: false
+  evidence:
+  - type: tool
+    path: docs/history/plans/2026-09-07-Encrypt-cannbot直调开发绑定.md
+    note: 本机 thirdparty 可能未装 cannbot-skills；以绑定文档登记意图
+  kind: capability
+  status: candidate
+  gamma: false
+  deps: []
+  user_certified: false
+- id: C-CBOT-ASCENDC_CRASH_DEBUG
+  wave: W7
+  domain: tool-cannbot
+  title: cannbot ascendc-crash-debug
+  statement: cannbot-skills op：ascendc-crash-debug（不 vendor 进 .cursor/skills）。
+  tests_ok: false
+  evidence:
+  - type: tool
+    path: docs/history/plans/2026-09-07-Encrypt-cannbot直调开发绑定.md
+    note: 本机 thirdparty 可能未装 cannbot-skills；以绑定文档登记意图
+  kind: capability
+  status: candidate
+  gamma: false
+  deps: []
+  user_certified: false
+- id: C-VERIFY-OPS12-MATRIX
+  wave: W2
+  domain: verify
+  title: Ops12 CPU/SIM/NPU+RT 门禁矩阵
+  statement: stable Ops12 正确性与 RT 验收矩阵（见 qa 纪要与 metrics）。
+  tests_ok: true
+  evidence:
+  - type: qa
+    path: qa/2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md
+  - type: metric
+    path: qa/active_metrics_summary.md
+  kind: capability
+  status: certified
+  gamma: true
+  deps: []
+  user_certified: true
+- id: C-DSA87-PARAM-CARD
+  wave: W0
+  domain: meta
+  title: FIPS 204 ML-DSA-87 参数卡（实验草案）
+  statement: ML-DSA-87 真参数 (k,ℓ)=(8,7)、q=8380417；禁零垫；实验开局用。
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/specs/fips204-mldsa87-parameter-card.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-CG-SCHEMA-V1
+  user_certified: false
+- id: C-DSA-MOD-Q
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA Z_q 算术 q=8380417
+  statement: Dilithium/ML-DSA 模 q=8380417 的可引用实现（Host 标量已证；AscendC 向量约简另开 MicroFill；≠ ML-KEM Barrett-3329）。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-Zq-算术探针设计.md
+  - type: code
+    path: library/shared/f204_mod_q/mod_q_host.hpp
+  - type: code
+    path: ascendc-tests/probe-f204-mod-q-host/
+    note: host golden+C++ PASS 2026-09-25；设备向量 Barrett 另开 MicroFill
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  user_certified: false
+- id: C-DSA-AIV-NTT
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA aiv-ntt（第三方抽离 · 自包含）
+  statement: >-
+    FIPS 204 NTT（q=8380417）单 AIV 路径；源码自 thirdparty/aiv-ntt ML-DSA 抽离并
+    vendored 于探针目录；禁止运行时引用 thirdparty/。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-author/
+    note: Gather+MlDsaFold23；CPU+SIM PASS；SIM tick≈14607（2026-09-25）
+  - type: note
+    path: docs/notes/F204-ML-DSA-NTT-契约与探针设计.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-MOD-Q
+  - X-NO-NTT-MATMUL
+  user_certified: false
+- id: C-DSA-CUBE-NTT
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA cube-ntt（第三方抽离 · 自包含）
+  statement: >-
+    FIPS 204 NTT（q=8380417）Cube/MIX 路径；源码自 thirdparty/cann-ntt 抽离并
+    vendored 于探针目录（3-digit BAT / ProcessDsaTilePipeline）；禁止运行时引用 thirdparty/。
+    本轮 T-MLDSA-87-KEYGEN 实验不接入（route=aiv-ntt）；能力保留供后续路线。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-cube-ntt-author/
+    note: CPU+SIM PASS；SIM tick=36138（2026-09-25）；batch=1 mldsa-poly/ntt；本 T 旁路
+  - type: note
+    path: docs/notes/F204-ML-DSA-NTT-契约与探针设计.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-MOD-Q
+  - X-NO-NTT-MATMUL
+  user_certified: false
+  tags:
+  - mldsa
+  - cube-ntt
+  - deferred-for-keygen-exp
+- id: C-DSA-NTT
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA NTT/INTT 契约（q=8380417）
+  statement: >-
+    FIPS 204 NTT/INTT 契约层。T-MLDSA-87-KEYGEN 实验绑定 aiv-ntt（C-DSA-AIV-NTT）；
+    cube（C-DSA-CUBE-NTT）已抽离但本实验不依赖。禁 Tag5T / 本仓原位 CT 壳当能力。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-NTT-契约与探针设计.md
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-author/
+    note: 本 T 唯一 NTT 路线证据
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-MOD-Q
+  - C-DSA-AIV-NTT
+  - X-NO-NTT-MATMUL
+  user_certified: false
+  tags:
+  - mldsa
+  - aiv-ntt
+  - keygen-exp-route
+- id: C-DSA-SAMPLE-KEYGEN
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA KeyGen 采样（s1/s2 · ExpandS）
+  statement: >-
+    ML-DSA-87 KeyGen ExpandS（η=2）：s1/s2 ← SHAKE256(ρ'‖nonce)+rej_eta；
+    Host 证据齐；域分离挂靠已证 SHAKE。本 T route=aiv-ntt（探针名标注）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sample-keygen/
+    note: Host ExpandS η=2；Python hashlib ↔ tiny_sha3 逐系数 PASS（2026-09-25）
+  - type: code
+    path: library/shared/f204_sample_keygen/
+  - type: note
+    path: docs/notes/F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-SHAKE-XOF
+  - C-DSA87-PARAM-CARD
+  user_certified: false
+  tags:
+  - mldsa
+  - aiv-ntt
+  - keygen-exp-route
+  - expand-s
+- id: C-DSA-PACK-KEY
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA pk/sk 打包与展开
+  statement: >-
+    ML-DSA-87 pk/sk bit-pack/unpack（η/t0/t1）；Host 证据齐；route=aiv-ntt 探针命名。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-pack-key/
+    note: Host pack/unpack PASS（2026-09-25）
+  - type: code
+    path: library/shared/f204_pack_key/
+  - type: note
+    path: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  user_certified: false
+  tags:
+  - mldsa
+  - aiv-ntt
+  - keygen-exp-route
+- id: C-DSA87-KEYGEN
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-87 KeyGen（Host KeyGen_internal · probe）
+  statement: >-
+    ML-DSA-87 KeyGen_internal(ξ) Host 孪生；ACVP ML-DSA-87 对拍；route=aiv-ntt。
+    设备标量整包 KeyGen/SIM 见 probe-f204-aiv-ntt-keygen-device（Total tick≈4.85M · UB 驻留零中间 GM；非 Gather 终态）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-keygen-host/
+    note: ACVP×25 PASS + PACK 交叉；Host（2026-09-25）
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-keygen-device/
+    note: 1-launch AIV 标量 KeyGen；CPU+SIM PASS；SIM tick 4850517（UB 驻留）（2026-09-25）
+  - type: note
+    path: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA-PACK-KEY
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  user_certified: false
+  tags:
+  - ml-dsa
+  - keygen
+  - probe
+  - aiv-ntt
+  - host

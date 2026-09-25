@@ -1,6 +1,6 @@
 # docs/notes — 定稿技术总结
 
-> **2026-09-15**：cannbot-rebuild / hang-rewrite 笔记已迁 [`../history/notes/`](../history/notes/INDEX.md)；旧图谱见 [`../history/rg/`](../history/rg/INDEX.md)。
+> **2026-09-15**：cannbot-rebuild / hang-rewrite 笔记已迁 [`../history/notes/`](../history/notes/INDEX.md)；旧图谱见 [`../history/reasoning-graphs/`](../history/reasoning-graphs/INDEX.md)。
 
 **本目录唯一职责**：原理层技术总结与平台知识库（数学/不变量/可复用模式 + 可选案例附录）。  
 **写法**：[技术总结写作模板.md](技术总结写作模板.md)；归档约定见 Rule [`ascendc-development.mdc`](../../.cursor/rules/ascendc-development.mdc)（`docs/notes` 写作质量）  
@@ -15,11 +15,21 @@
 |------|------|
 | [Encrypt-实机无卡死-知识库.md](Encrypt-实机无卡死-知识库.md) | **探索期知识库**；停既有 l18 debug；收官包 → [`research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/`](../research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md) |
 
+## ML-DSA / F204
+
+| 文件 | 说明 |
+|------|------|
+| [F204-ML-DSA-Zq-算术探针设计.md](F204-ML-DSA-Zq-算术探针设计.md) | **C-DSA-MOD-Q** Host 标量（q=8380417）；≠ f203 Barrett-3329 |
+| [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-AIV-NTT** / **C-DSA-CUBE-NTT** 自包含抽离 |
+| [F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md](F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md) | **C-DSA-SAMPLE-KEYGEN** Host ExpandS η=2；**route=aiv-ntt** 命名 |
+| [F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md](F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md) | **C-DSA-PACK-KEY** + **C-DSA87-KEYGEN** Host/设备标量；ACVP；SIM≈4.80M |
+
 ## ML-KEM / F203
 
 | 文件 | 说明 |
 |------|------|
 | [ML-KEM-优化技术与性能瓶颈概况.md](ML-KEM-优化技术与性能瓶颈概况.md) | **概况**：现行 Ops12 用了哪些优化、NPU/SIM 量级、瓶颈分层（对齐 `qa/active_metrics_summary`） |
+| [ML-KEM-满卡多实例吞吐模型.md](ML-KEM-满卡多实例吞吐模型.md) | **T23 契约**：每 AIC/AIV 一算子实例；禁单核×N；η 与满卡 ops/s |
 | [MLKEM-NTT-实现总结.md](MLKEM-NTT-实现总结.md) | Tag5T **数学契约**、poly-batch 约束 |
 | [MLKEM-NTT-向量与标量实现指南.md](MLKEM-NTT-向量与标量实现指南.md) | 2s1e **设备实现**、Gather 禁令范围 |
 | [F203-ByteEncode12-prefetch技术总结.md](F203-ByteEncode12-prefetch技术总结.md) | ByteEncode₁₂ **prefetch**、Alg.13 输入契约、encode-only tick |
@@ -55,8 +65,8 @@
 | [MIX-Decrypt-Decaps-反卡死拓扑技术总结.md](MIX-Decrypt-Decaps-反卡死拓扑技术总结.md) | **案例附录**（三核拓扑）；写码以工程 KB 为准 |
 | [MIX-Encrypt-Encaps-反卡死拓扑技术总结.md](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md) | **案例附录**（Encrypt/Encaps 拓扑）；写码以工程 KB 为准 |
 | [Encrypt-cannbot-rebuild-kb.md](../history/notes/Encrypt-cannbot-rebuild-kb.md) | **归档指针** → ascendc-engineering-kb |
-| [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程唯一**机读推理 DAG |
-| [`docs/rg-ascendc-engineering.viz.html`](../rg-ascendc-engineering.viz.html) | 可视化（`scripts/rg_viz.py`） |
+| [`docs/specs/reasoning-graphs/rg-ascendc-engineering.yaml`](../specs/reasoning-graphs/rg-ascendc-engineering.yaml) | **全工程唯一**机读推理 DAG |
+| [`docs/specs/reasoning-graphs/rg-ascendc-engineering.viz.html`](../specs/reasoning-graphs/rg-ascendc-engineering.viz.html) | 可视化（`scripts/rg_viz.py`） |
 
 ## AscendC 平台
 
@@ -77,16 +87,16 @@
 | [Encrypt-cannbot-rebuild-work-mode.md](../history/notes/Encrypt-cannbot-rebuild-work-mode.md) | 主控设计 + subagent 编码；cannbot 路由；实验环 |
 | [Encrypt-cannbot-rebuild-kb.md](../history/notes/Encrypt-cannbot-rebuild-kb.md) | **归档指针** → ascendc-engineering-kb |
 | [MIX-Encrypt-Encaps-反卡死拓扑技术总结.md](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md) | **案例附录**；机制/决策以工程 KB + yaml 为准 |
-| [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程**机读推理 DAG |
-| [`docs/rg-ascendc-engineering.viz.html`](../rg-ascendc-engineering.viz.html) | `python3 scripts/rg_viz.py` |
-| [`docs/history/rg/rg-encrypt-cannbot-rebuild.yaml`](../history/rg/rg-encrypt-cannbot-rebuild.yaml) | **归档指针** |
+| [`docs/specs/reasoning-graphs/rg-ascendc-engineering.yaml`](../specs/reasoning-graphs/rg-ascendc-engineering.yaml) | **全工程**机读推理 DAG |
+| [`docs/specs/reasoning-graphs/rg-ascendc-engineering.viz.html`](../specs/reasoning-graphs/rg-ascendc-engineering.viz.html) | `python3 scripts/rg_viz.py` |
+| [`docs/history/reasoning-graphs/rg-encrypt-cannbot-rebuild.yaml`](../history/reasoning-graphs/rg-encrypt-cannbot-rebuild.yaml) | **归档指针** |
 | [`graph-tests/INDEX.md`](../../graph-tests/INDEX.md) | 试验场索引（一刀一目录） |
 
 ## Encrypt 卡死重写（归档可读 · SIM 加压暂停）
 
 | 文件 | 说明 |
 |------|------|
-| [Encrypt-hang-rewrite-kb.md](../history/notes/Encrypt-hang-rewrite-kb.md) | **旧线知识库**：SynchronizeStream 卡死；配套 [`rg-encrypt-hang-rewrite.yaml`](../history/rg/rg-encrypt-hang-rewrite.yaml) |
+| [Encrypt-hang-rewrite-kb.md](../history/notes/Encrypt-hang-rewrite-kb.md) | **旧线知识库**：SynchronizeStream 卡死；配套 [`rg-encrypt-hang-rewrite.yaml`](../history/reasoning-graphs/rg-encrypt-hang-rewrite.yaml) |
 
 ## Encrypt × 单 AIV 全向量（SIM 完成 · 2026-09-12）
 
@@ -94,7 +104,7 @@
 |------|------|
 | [Encrypt-aiv-vector-kb.md](Encrypt-aiv-vector-kb.md) | **本线知识库**：AIV-only、全 AscendC、多 AIV=多任务 |
 | [Encrypt-aiv-vector-capability-inventory.md](Encrypt-aiv-vector-capability-inventory.md) | Alg.14/20 能力清单（DEVICE_FULL） |
-| [`docs/rg-encrypt-aiv-vector.yaml`](../rg-encrypt-aiv-vector.yaml) | 推理图谱 |
+| [`docs/specs/reasoning-graphs/rg-encrypt-aiv-vector.yaml`](../specs/reasoning-graphs/rg-encrypt-aiv-vector.yaml) | 推理图谱 |
 | [`graph-tests/aiv-kem-vector-sim/ASSETS.md`](../../graph-tests/aiv-kem-vector-sim/ASSETS.md) | **代码资产清单** |
 | [`graph-tests/aiv-kem-vector-sim/`](../../graph-tests/aiv-kem-vector-sim/INDEX.md) | Encrypt/Encaps 试验场 |
 
@@ -104,7 +114,7 @@
 |------|------|
 | [Encrypt-cann-ntt-capability-inventory.md](Encrypt-cann-ntt-capability-inventory.md) | Alg.14 **基础能力清单**（积木/禁抄/缺口） |
 | [Encrypt-cann-ntt-workmode.md](Encrypt-cann-ntt-workmode.md) | **工作模式**（主控/subagent/cannbot） |
-| [Encrypt-cann-ntt-kb.md](Encrypt-cann-ntt-kb.md) | **本线知识库**；配套 [`rg-encrypt-cann-ntt.yaml`](../rg-encrypt-cann-ntt.yaml)；试验场 [`graph-tests/enc_cann_ntt/`](../../graph-tests/enc_cann_ntt/) |
+| [Encrypt-cann-ntt-kb.md](Encrypt-cann-ntt-kb.md) | **本线知识库**；配套 [`rg-encrypt-cann-ntt.yaml`](../specs/reasoning-graphs/rg-encrypt-cann-ntt.yaml)；试验场 [`graph-tests/enc_cann_ntt/`](../../graph-tests/enc_cann_ntt/) |
 
 
 ## 治理与模板

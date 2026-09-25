@@ -1,0 +1,40 @@
+# Method card / CT — T-MLDSA-V0（草稿壳）
+
+# 使用前：用 capability-graph 登记 dep_star 内各 id 后再刷新 missing。
+# Agent：【方法论】开局复制本文件字段填实，勿脑补未入库 id。
+
+version: 1
+goal:
+  id: T-MLDSA-V0
+  title: ML-DSA AscendC incubating v0（单参数组 KeyGen/Sign/Verify）
+  level: incubating
+  io: >-
+    选定参数组（建议 ML-DSA-65 或任务指定）上，
+    KeyGen/Sign/Verify 设备路径与 golden 对拍；CPU+SIM。
+contract_declared: false
+gamma_source: docs/specs/capability-graph/graph.yaml
+dep_star: []          # 先 CG 入库再填
+missing: []           # = dep_star \ Γ
+seams: []
+forbidden_hit: []
+warn:
+  - CT 壳未展开；contract_declared 仍 false
+  - 须搭配 capability-graph 登记 DSA 积木后方可计算 Missing
+permit: DENIED
+next_action: Expand
+minimal_fill_head: null
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - library/shared/
+  - ascendc-tests/
+cannbot:
+  required_ops:
+    - ascendc-sync-audit
+  status: skipped_missing_thirdparty
+updated: '2026-09-25'
+notes: >-
+  一版质量定义见 method-math/references/worked-ml-dsa-v0.md。
+  PermitCode=DENIED 直至 Missing∅ 且 Seams⊆Γ 且 ForbiddenHit∅ 且 contract_declared。

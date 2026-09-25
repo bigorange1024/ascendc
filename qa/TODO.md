@@ -39,12 +39,12 @@
 | **P0** | **T512** | ML-KEM-512：**一口气**按 1024 Ops12 模板派生（勿解冻旧树当默认）；SIM Part A/B → NPU → `#交付#` stable-512 | **关闭**（2026-09-18：stable `#交付#` + SIM 24/24+RT4/4 + NPU 24/24+RT4/4） |
 | **P0** | **T768** | ML-KEM-768：与 T512 **同构并行**（规格→派生→SIM→NPU→stable-768）；旧 **T768-post** 并入本项 | **关闭**（2026-09-18：同 T512） |
 | **P1** | **T768-post** | （历史）device KAT / PKE RT / stable-768 | **并入 T768**；保留行避免断链 |
-| **P1** | **T23** | **实验**：多 **AI Core** 并行跑 **stable 算子**（先 **2 Core**；每 Core 一份独立实例，乃至一轮 **round-trip**） | **待开工**；理论：**N 颗 AI Core ≈ N 路并行 stable**（与单算子内双 AIV 分片不同） |
+| **P1** | **T23** | **实验**：多 **AI Core / AIV** 并行跑算子实例（每核/每 AIV **1 份完整算子**；`blockDim=N`+`GetBlockIdx` 步进）。禁单核串行×N。首刀 aiv KeyGen：`probe-f203-aiv-multi-inst-kem-keygen`（默认 N=2；满卡 N≤40）。契约 [`docs/notes/ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md) | **CPU+SIM N=2 绿**（tick≈1.36M）；满卡 NPU 待卡 |
 | **P1** | **T21** | **调研**：能否用 [`thirdparty/SHA3hp`](../thirdparty/SHA3hp/) 把设备侧 **SHA3-256/512**（现 `library/shared/keccak_f1600_kernel` 标量）改成 AscendC 实现；范围含 KEM 尾 `H(ek)`/`z` 与 KeyGen prep `G(d‖k)` | **初步结论（2026-07-13）**：SHA3hp≠现成 SHA3-256/512；与既有 SHAKE **同系**；permute 已在用；详见当日纪要 §6；**待用户拍板** |
-| **P0** | **T-decrypt-hang** | PKE Decrypt fused 实机卡死：单独图谱 `docs/history/rg/rg-kem-decrypt-hang.yaml`；toy 沉 SoftSync/GATE；**未沉机制不上机** | **打开**（2026-09-03 W0 + TASK-009） |
+| **P0** | **T-decrypt-hang** | PKE Decrypt fused 实机卡死：单独图谱 `docs/history/reasoning-graphs/rg-kem-decrypt-hang.yaml`；toy 沉 SoftSync/GATE；**未沉机制不上机** | **打开**（2026-09-03 W0 + TASK-009） |
 | **P0** | **T2-npu-l18** | Encaps/Decaps 实机卡在 `l18_l19` SynchronizeStream：按 [2026-08-05 纪要](2026-08/2026-08-05-l18卡死初步诊断与实机最小实验.md) E0–E2（`F203_L18_TRACE`）收证据；**未读 trace 禁改 FSM** | **诊断已冻结**；实机跑 [`scripts/npu_kem_real_machine_suite.sh`](../scripts/npu_kem_real_machine_suite.sh)（`SKIP_L18_RISK=0` + `PHASE=e1`）；**Decrypt hang 另线** |
 
-| **P0** | **T-decrypt-fused-hang** | stable decrypt prod input-only 卡死：独立图谱 [`docs/history/rg/rg-decrypt-fused.yaml`](../docs/history/rg/rg-decrypt-fused.yaml)；DGT-1..4 toy SIM 未挂；**禁**以催上机替代更近生产体量实验 | **打开**（2026-09-03） |
+| **P0** | **T-decrypt-fused-hang** | stable decrypt prod input-only 卡死：独立图谱 [`docs/history/reasoning-graphs/rg-decrypt-fused.yaml`](../docs/history/reasoning-graphs/rg-decrypt-fused.yaml)；DGT-1..4 toy SIM 未挂；**禁**以催上机替代更近生产体量实验 | **打开**（2026-09-03） |
 | **P0** | **T2-npu-l18** | Encaps/Decaps 实机卡在 `l18_l19` SynchronizeStream：按 [2026-08-05 纪要](2026-08/2026-08-05-l18卡死初步诊断与实机最小实验.md) E0–E2（`F203_L18_TRACE`）收证据；**未读 trace 禁改 FSM** | **诊断已冻结**；实机跑 [`scripts/npu_kem_real_machine_suite.sh`](../scripts/npu_kem_real_machine_suite.sh)（`SKIP_L18_RISK=0` + `PHASE=e1`） |
 
 | **P1** | **T2-npu** | PKE/KEM **NPU 实机**验收（原 T2 中 NPU 段） | 待有卡环境；先关 T2-npu-l18 |
@@ -90,18 +90,21 @@
 | 验收 | 替换后 `exp-…-kem-keygen-k4` / stable PKE KeyGen CPU+SIM + golden max=0；SIM tick 对比 |
 | 非目标 | 本项**仅分析**；未拍板前不改生产默认路径 |
 
-### T23 — 多 AI Core 并行跑 stable（实验）
+### T23 — 多 AI Core / 多 AIV 并行跑算子实例
 
-**目标**：验证「**一颗 AI Core = 一路独立的 stable 计算**」；有多少 Core 就有多少路并行。与单算子内部 **双 AIV 分片**（如 KeyGen prep Â）不是同一层。
+**目标**：验证「**一颗 AI Core（cube）或一颗 AIV（aiv-ntt）= 一路独立的完整算子实例**」；有多少槽就有多少路并行。与单算子内部 **双 AIV 分片**（如 KeyGen prep Â）不是同一层。
+
+**禁读（2026-09-25 钉死）**：禁止把满卡理解成「1 个核上串行跑 20/40 次」；单核时间×N 只是乐观上界。
 
 | 项 | 说明 |
 |----|------|
-| **首刀** | **2 颗 AI Core**：各跑一份 **stable** 算子实例（同算子两份 I/O，或两路不同算子） |
-| **进阶** | 每 Core 跑完整 **round-trip**（如 PKE KeyGen→Encrypt→Decrypt，或 KEM KeyGen→Encaps→Decaps） |
-| **缩放** | 理论吞吐随 **AI Core 数**近似线性；须用 msprof / SIM profile 证并行占用，勿把 CPU `[SUCCESS][AIC_x]` 误读成多核（见 KeyGen 技术总结 §4.1） |
-| **非目标** | 不改现有 stable 默认单实例路径；不把「算子内 AIV 并行」重标为本项 |
-| **建议落点** | 新 `ascendc-tests/` 探针或 host 编排壳；复用 `examples/stable/stable-*`，**禁止**从 frozen 抄码 |
-| **验收草案** | 2 路 I/O 各自与 golden/`cmp` 一致；profile 显示 2 Core 同时占用；再讨论扩到 N |
+| **首刀** | **aiv-ntt** KEM-1024 KeyGen：`MULTI_INST=2` 门禁 → 实机 `≤40` |
+| **探针** | [`ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/`](../ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/) |
+| **脚本** | [`scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh`](../scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh) |
+| **契约** | [`docs/notes/ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md) |
+| **进阶** | cube `blockDim≤20` 同构；每核 round-trip |
+| **非目标** | 不改现有 stable 默认单实例路径 |
+| **验收草案** | N 路 I/O 各自与 golden/`cmp` 一致；ΣTD 测 \(\eta=T_1/T_N\)；profile 显示 N 路同时占用 |
 
 ---
 

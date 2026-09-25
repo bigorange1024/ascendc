@@ -39,6 +39,15 @@ ascendc-tests/
 
 | 目录 | 简述 | CPU | SIM |
 |------|------|-----|-----|
+| [**probe-f204-aiv-ntt-author/**](probe-f204-aiv-ntt-author/) | 原作者 aiv-ntt **ML-DSA 抽离**（自包含）；`C-DSA-AIV-NTT`；**KeyGen 实验路线** | ✓ | **≈14607** |
+| [**probe-f204-aiv-ntt-sample-keygen/**](probe-f204-aiv-ntt-sample-keygen/) | **aiv-ntt 路线** KeyGen ExpandS Host（`C-DSA-SAMPLE-KEYGEN`）；η=2 | ✓ host | — |
+| [**probe-f204-aiv-ntt-pack-key/**](probe-f204-aiv-ntt-pack-key/) | **aiv-ntt 路线** pk/sk pack Host（`C-DSA-PACK-KEY`） | ✓ host | — |
+| [**probe-f204-aiv-ntt-keygen-host/**](probe-f204-aiv-ntt-keygen-host/) | **aiv-ntt 路线** KeyGen_internal Host（`C-DSA87-KEYGEN`）；ACVP×25 | ✓ host | — |
+| [**probe-f204-aiv-ntt-keygen-device/**](probe-f204-aiv-ntt-keygen-device/) | **aiv-ntt 路线** KeyGen_internal 设备（1-launch AIV 标量）；ACVP tc0 | ✓ | **4850517** |
+| [**probe-f203-aiv-multi-inst-kem-keygen/**](probe-f203-aiv-multi-inst-kem-keygen/) | **T23** · ML-KEM-1024 KeyGen · **每 AIV 一实例**（`MULTI_INST`/`blockDim=N`）；非单核×N | ✓ N=2 | **1361576** |
+| [**probe-f203-cube-multi-inst-kem-keygen/**](probe-f203-cube-multi-inst-kem-keygen/) | **T23** · 每 AIC 一实例（cube MIX；满卡≤20） | SIM N=1/2 ✓ | **1195898** |
+| [**probe-f204-cube-ntt-author/**](probe-f204-cube-ntt-author/) | cann-ntt **ML-DSA cube 抽离**（自包含）；`C-DSA-CUBE-NTT`；本 T **旁路** | ✓ | **36138** |
+| [**probe-f204-mod-q-host/**](probe-f204-mod-q-host/) | ML-DSA Z_q Host（`C-DSA-MOD-Q`）；无 CANN | ✓ host | — |
 | [add_custom/](add_custom/) | 向量加法冒烟 | — | — |
 | [**pass-shake128-ops-math-toy/**](pass-shake128-ops-math-toy/) | 共享核 SHAKE128 | ✓ | **12285** |
 | [**pass-shake256-ascendc-toy/**](pass-shake256-ascendc-toy/) | 共享 SHAKE256 | ✓ | **12285** |
@@ -49,7 +58,8 @@ ascendc-tests/
 | [**pass-toy-decrypt-fsm-fused-skel1/**](pass-toy-decrypt-fsm-fused-skel1/) | Decrypt fused Soft×GATE toy；不对正确性 | — | ✓ |
 
 ~~`ml-kem/`~~ → [`history/ml-kem/`](history/ml-kem/)  
-~~6× `fix-{encrypt,decrypt,toy}-*` hang 骨架~~ → [`history/`](history/INDEX.md)（对现行 Ops12 **无效**）
+~~6× `fix-{encrypt,decrypt,toy}-*` hang 骨架~~ → [`history/`](history/INDEX.md)（对现行 Ops12 **无效**）  
+~~`probe-f204-aiv-ntt/`~~ → [`frozen/frozen-probe-f204-aiv-ntt/`](frozen/frozen-probe-f204-aiv-ntt/)（本仓改造；**不作为能力**）
 
 ---
 

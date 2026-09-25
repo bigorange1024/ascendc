@@ -1,9 +1,12 @@
 # docs/specs — 规格与实施说明
 
-定型前的**研究计划**、接口约定、**baseline-registry**（交付侧基准计算登记表）等。
+定型前的**研究计划**、接口约定、**baseline-registry**、以及方法论机读文书（能力图谱 / 闭包表 / 现行推理图谱）。
 
 | 子目录 / 文件 | 何时阅读 |
 |---------------|----------|
+| **[capability-graph/](capability-graph/INDEX.md)** | **能力图谱**台账 \(G,\Gamma\) + 能力闭包推理图 |
+| **[closure-tables/](closure-tables/INDEX.md)** | **闭包表 CT**（method-math；先交表再写码） |
+| **[reasoning-graphs/](reasoning-graphs/INDEX.md)** | **现行**工程/路线推理图谱（yaml + viz） |
 | [ascendc/INDEX.md](ascendc/INDEX.md) | AscendC 多核 tiling、融合算子 Host 配参规范 |
 | [fips203-mlkem1024-pke-keygen-baseline-registry.md](fips203-mlkem1024-pke-keygen-baseline-registry.md) | Alg.13 PKE KeyGen 交付 golden / KAT 计算块登记（2026-07-20 补登记） |
 | [fips203-mlkem1024-pke-encrypt-baseline-registry.md](fips203-mlkem1024-pke-encrypt-baseline-registry.md) | Alg.14 Encrypt 交付 golden / KAT 计算块登记 |

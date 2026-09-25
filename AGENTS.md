@@ -9,8 +9,27 @@
 > **HiDevLab 真机（WebIDE 主路径）**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（**独立维护**；开机 `bash scripts/hidevlab/webide_boot.sh`；配方 `scripts/hidevlab/webide_recipe.sh`；勿把 SSH直连当 Agent 长连接）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-09-21（禁 Agent keepalive；host-arch liboqs 门禁；Ops12 SHA3 R4 全量 NPU 绿）
+**最后刷新**：2026-09-25（CANNLab：禁 pull；①DSA KeyGen→②KEM满核；测完禁 keepalive）
 
+
+---
+
+## 0. CANNLab 开机铁律（2026-09-25 用户钉死）
+
+> 真机容器 **无 GitHub 凭据**，`git pull`/`git fetch` **必挂**。  
+> **禁止**启动后几十分钟反复纠结连接 / 重试 pull；通了就测。  
+> **测完禁止**挂 `agent_link_keepalive`（空转心跳浪费卡时）。
+
+| 禁止 | 正确做法 |
+|------|----------|
+| 在 CANNLab 上 `git pull` / `git fetch` | Cursor 侧 `bash scripts/cannlab/sync_repo_via_bundle.sh` |
+| SSH 长退避空等、不汇报 | `cannlab_ssh_try`≤2；不通立刻说「连不上」 |
+| 连上了还不交测 / 空转 keepalive | 立刻 `bash scripts/cannlab/sync_then_run_from_agent.sh`（默认 **①DSA KeyGen→②KEM满核**） |
+| 测完仍挂心跳占卡 | 任务内心跳随 `remote_job` 结束即杀；**勿**再启 `agent_link_keepalive` |
+
+**实机测试顺序（强制）**：① ML-DSA KeyGen 正确性+性能 → ② ML-KEM 满核算子时间与吞吐。
+
+一键：[`scripts/cannlab/sync_then_run_from_agent.sh`](scripts/cannlab/sync_then_run_from_agent.sh)（默认 `dsa-then-kem`）。详文 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) 文首。
 
 ---
 
@@ -61,8 +80,9 @@ bash scripts/clone-thirdparty.sh
 | Rule/Skill | `.cursor/rules/`、`.cursor/skills/` 变更须用户当次确认 |
 | 验收声称 | 同用例目录须 **CPU + `SIM_DIRECT=1` sim** 双过；用例根无 stray dump |
 | thirdparty | **先** `clone-thirdparty.sh`（含 liboqs **build**）；缺库时 golden/KAT 会挂 |
+| **CANNLab 同步** | **禁止** CANNLab 上 `git pull`/`git fetch`（无凭据）。只用 Cursor 侧 `sync_repo_via_bundle.sh`；开机优先 `sync_then_run_from_agent.sh` |
 | **CANNLab 连通** | **禁止傻等/空等** SSH；**禁止**长退避无限重连却不汇报。短超时探测（≤12s），`cannlab_ssh_try`≤2 次；失败立刻说「连不上」+ 证据。详 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) §5.1 |
-| **CANNLab 卡时** | **禁止**启动 `agent_link_keepalive.sh`（及同类空转心跳）拖住实例。长任务只用 `remote_job.sh`（任务内心跳）；测完让 idle 看门狗停机或请人控制台关机。2026-09-21 用户钉死 |
+| **CANNLab 卡时** | **禁止**启动 `agent_link_keepalive.sh`（及同类空转心跳）拖住实例。长任务只用 `remote_job.sh`（**仅任务中**心跳，结束后杀掉）；**测完勿再挂心跳**。空闲交给 idle 看门狗或控制台关机。2026-09-25 再钉 |
 
 Skill 符号冲突（同句 `【】` 与 `#…#`）→ **告警、禁止仓库操作**。
 
@@ -73,7 +93,10 @@ Skill 符号冲突（同句 `【】` 与 `#…#`）→ **告警、禁止仓库�
 ## 4. 环境与常用命令
 
 ```bash
-git pull
+# Cloud / 本仓：正常 git pull 即可。CANNLab 真机侧禁止 git pull——用 bundle：
+#   bash scripts/cannlab/sync_repo_via_bundle.sh
+# 或一键 sync→交测：
+#   bash scripts/cannlab/sync_then_run_from_agent.sh   # 默认 ①DSA KeyGen→②KEM满核；测完禁 keepalive
 bash scripts/clone-thirdparty.sh          # 缺依赖则装；已装则 skip；默认 build liboqs
 bash ~/ascendc/scripts/verify-cann.sh     # CANN 冒烟（Cloud 若无 CANN：标阻塞）
 
