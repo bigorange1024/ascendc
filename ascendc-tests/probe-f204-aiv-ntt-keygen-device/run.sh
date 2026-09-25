@@ -28,12 +28,12 @@ done
 
 # shellcheck source=/dev/null
 source "${REPO_ROOT}/scripts/runtime_env.sh"
-export ASCENDC_CASE_SUPPORTS_NPU=0
+export ASCENDC_CASE_SUPPORTS_NPU=1
 runtime_env_dispatch "${BASH_SOURCE[0]}" "${_ORIG_ARGS[@]}"
 
+# npu 允许（双核实机 A/B）；无卡时 runtime_env 会拒绝
 if [ "${RUN_MODE}" = "npu" ]; then
-  echo "[ERROR] 本探针禁 -r npu（仅 cpu + SIM_DIRECT sim）" >&2
-  exit 2
+  echo "[INFO] KEYGEN_MEM=${KEYGEN_MEM:-ub} · 实机 A/B（ub vs gm）" 
 fi
 
 set +e
@@ -64,10 +64,16 @@ export ASCEND_CANN_PACKAGE_PATH="${_ASCEND_INSTALL_PATH}"
 if [ "${RUN_MODE}" = "sim" ]; then
   export ASCEND_DEVICE_ID=0
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
+elif [ "${RUN_MODE}" = "npu" ]; then
+  # shellcheck source=/dev/null
+  source "${REPO_ROOT}/scripts/npu_device_map.sh"
+  npu_device_map_apply "${CURRENT_DIR}"
+  export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
+  echo "[npu] ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID} KEYGEN_MEM=${KEYGEN_MEM:-ub}"
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH} KEYGEN_MEM=${KEYGEN_MEM:-ub} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
 
 cd "${CURRENT_DIR}"
 set -e

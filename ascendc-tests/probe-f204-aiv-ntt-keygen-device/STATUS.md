@@ -2,18 +2,12 @@
 
 | 项 | 值 |
 |----|-----|
-| 能力 | `C-DSA87-KEYGEN` 设备证据（route=aiv-ntt） |
 | Launch | **1** · `AIV_ONLY` · `blockDim=1` |
-| 内存 | **UB 驻留**（`TBuf<VECCALC>` ≈50KB / 192KB）；**计算段零 GM**；仅书挡 `DataCopy` seed IN / pk·sk OUT |
-| 实现 | 设备 SHAKE + 标量 NTT（非 Gather aiv-ntt 性能终态） |
-| Host CPU | **PASS**（ACVP tc0） |
-| SIM | **PASS** · Total tick **4850517**（UB 改写后） |
-| Golden | ACVP ML-DSA-87 首向量 |
-| cannbot | `thirdparty/cannbot-skills`：`npu-arch` + `ascendc-api-best-practices`（api-buffer / api-datacopy） |
+| 双核 | **`aiv_mldsa_keygen_ub`**（默认）· **`aiv_mldsa_keygen_gm`**（`KEYGEN_MEM=gm`） |
+| 切换 | 环境变量 `KEYGEN_MEM=ub\|gm` |
+| Host CPU | UB **PASS**；GM 待同批复测 |
+| SIM | UB tick **4850517**；GM tick **4798114**（历史，同 ACVP tc0） |
+| 实机 A/B | **待测**（用户：GM 搬移开销应大于 UB；SIM 不足下定论） |
 | 升 Γ | 否 |
-
-对照（同探针、同 ACVP tc0）：
-- 此前 GM spill 标量：tick ≈4798114
-- 现 UB 驻留：tick ≈4850517（量级同；路径改为无中间 GM）
 
 更新：2026-09-25

@@ -16,7 +16,10 @@ if(CMAKE_INSTALL_PREFIX STREQUAL /usr/local)
     set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_LIST_DIR}/out" CACHE STRING "install" FORCE)
 endif()
 
-set(KERNEL_FILES ${TEST_ROOT}/aiv_mldsa_keygen.cpp)
+set(KERNEL_FILES
+    ${TEST_ROOT}/aiv_mldsa_keygen_ub.cpp
+    ${TEST_ROOT}/aiv_mldsa_keygen_gm.cpp
+)
 set(CUSTOM_ASCEND310P_LIST "Ascend310P1" "Ascend310P3")
 
 if("${RUN_MODE}" STREQUAL "cpu")
