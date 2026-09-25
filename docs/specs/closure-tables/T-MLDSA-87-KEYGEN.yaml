@@ -1,0 +1,95 @@
+# 闭包表 CT — T-MLDSA-87-KEYGEN
+# formal-method：gamma_policy=retrospective；Probe 链继续；不催升 Γ
+version: 1
+goal:
+  id: T-MLDSA-87-KEYGEN
+  title: ML-DSA-87 KeyGen 设备探针（formal-method 检验）
+  level: probe
+  io: >-
+    FIPS 204 ML-DSA-87 KeyGen：输入 seed/ξ，输出 pk/sk 字节串；
+    与 liboqs（或指定 ref）同 seed 对拍；本阶段目标 CPU+SIM。
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_card: docs/specs/fips204-mldsa87-parameter-card.md
+gamma_policy: retrospective
+# 先按 tests_ok 推论推进；实验成功再批量追溯升 Γ；失败/中止则不升 cert
+
+dep_star:
+  - C-DSA87-KEYGEN
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA-PACK-KEY
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - C-CG-SCHEMA-V1
+  - X-NO-NTT-MATMUL
+
+# M_cert = 尚未 certified（追溯前一直非空 → examples 仍 DENIED）
+missing:
+  - C-DSA87-PARAM-CARD   # tests_ok；延后确认
+  - C-DSA-MOD-Q          # tests_ok；延后确认；Host only
+  - C-DSA-NTT            # tests_ok（author）；延后确认
+  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA-PACK-KEY
+  - C-DSA87-KEYGEN
+
+# M_probe（仅 tests_ok=false；retrospective 下选队首）
+missing_probe:
+  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA-PACK-KEY
+  - C-DSA87-KEYGEN
+
+seams: []
+forbidden_hit: []
+warn:
+  - cannbot thirdparty 可能缺失
+  - 参数卡为实验草案，生产锁参须你确认
+  - C-SHAKE-XOF∈Γ 不等于 DSA 域分离已实现
+  - C-DSA-NTT 证据仅 author 抽离 / thirdparty/aiv-ntt；本仓改造已冻结且非能力
+  - C-DSA-MOD-Q 仍 Host only；设备向量另开
+  - gamma_policy=retrospective：不催升 Γ
+permit: DENIED
+next_action: Probe
+minimal_fill_head: C-DSA-SAMPLE-KEYGEN
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - library/shared/
+  - ascendc-tests/
+
+reuse_from_gamma:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-ACL-SESSION
+  - C-HANG-ENG-RG
+  - C-FAIL-FALSE-GREEN
+  - C-PERF-CALIBER-SIGMA-US
+
+infer_from_tests_ok:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+
+cannbot:
+  required_ops:
+    - ascendc-sync-audit
+  status: skipped_missing_thirdparty
+
+stage_review:
+  stage: Probe
+  verdict: pending
+  review_path: null
+  reviewed_at: null
+  note: C-DSA-NTT tests_ok via author；下一刀 SAMPLE-KEYGEN；阶段门禁待声称完成时再跑
+
+updated: '2026-09-25'
+notes: >-
+  retrospective。C-DSA-NTT：author SIM=14815（唯一能力证据）；本仓改造
+  frozen-probe-f204-aiv-ntt（SIM=97584）已冻结、不作为能力。
+  下一刀 Probe=C-DSA-SAMPLE-KEYGEN。禁止 examples/。

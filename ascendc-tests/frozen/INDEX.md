@@ -13,7 +13,11 @@
 
 **活跃 MLKEM 探针**：向量全链路 [`pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2`](../history/ml-kem/ml-kem-1024/pass-fix-f203-2s1e-alg13-16171820-vec-k4-v2/)；预研 [`exp-k4`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-pke-alg13-16171820-2s1e-k4/) — 见 [MLKEM-NTT-向量与标量实现指南.md](../../docs/notes/MLKEM-NTT-向量与标量实现指南.md)。标量对照组已归档：[`frozen-fix-f203-2s1e-alg13-16171820-k4`](frozen-fix-f203-2s1e-alg13-16171820-k4/)。
 
+## 2026-09-25 — ML-DSA 本仓 NTT 改造冻结（不作为能力）
 
+| 目录 | 原角色 | 关闭原因（摘要） | 继任 |
+|------|--------|------------------|------|
+| [frozen-probe-f204-aiv-ntt/](frozen-probe-f204-aiv-ntt/) | 本仓 F203 aiv 壳 × F204 原位 CT；含归档 `f204_ntt` | 用户判决用原作者；SIM ≈6.6× author；**禁作 `C-DSA-NTT` 证据** | [`probe-f204-aiv-ntt-author`](../probe-f204-aiv-ntt-author/) · [`thirdparty/aiv-ntt`](../../thirdparty/aiv-ntt/) |
 
 ## 2026-07-20 — KEM Alg.19/20/21 正确性 oracle 归档（任务完成）
 

@@ -49,6 +49,7 @@ thirdparty/
 ├── ascend-samples/     # 昇腾官方 samples（体积大）
 ├── SHA3hp/             # 第三方 AscendC Keccak/SHA3（OpenI）
 ├── cann-ntt/           # 第三方 AscendC NTT（OpenI）
+├── aiv-ntt/            # 原作者单 AIV NTT（Drive；ML-DSA+KEM）
 ├── ntt_onnx/           # NTT/LUT golden（GitHub bigorange1024/ntt_onnx）
 ├── cannbot-skills/     # CANNBot Agent Skills（GitCode cann/cannbot-skills）
 ├── reasoning-graph-skill/              # 授权推理图谱 skill（从 zip 解压）
@@ -66,8 +67,8 @@ rm -rf reasoning-graph-skill
 mv reasoning-graph-skill-master reasoning-graph-skill
 
 # 校验 + 渲染工程图
-python3 scripts/check_rg_dag.py --yaml docs/rg-ascendc-engineering.yaml
-python3 scripts/rg_viz.py   # → docs/rg-ascendc-engineering.viz.html
+python3 scripts/check_rg_dag.py --yaml docs/specs/reasoning-graphs/rg-ascendc-engineering.yaml
+python3 scripts/rg_viz.py   # → docs/specs/reasoning-graphs/rg-ascendc-engineering.viz.html
 # 或直接拖 yaml 进 thirdparty/reasoning-graph-skill/assets/rg-viewer.html
 
 ├── reasoning-graph-skill/          # 推理图谱 skill（Drive zip；见 SOURCE.md）
@@ -76,7 +77,7 @@ python3 scripts/rg_viz.py   # → docs/rg-ascendc-engineering.viz.html
 ```
 
 方法论：`thirdparty/reasoning-graph-skill/SKILL.md` · 格式：`docs/SCHEMA.md`。  
-机读真理源：`docs/rg-ascendc-engineering.yaml`（四类 kind：fact/inference/decision/question）。
+机读真理源：`docs/specs/reasoning-graphs/rg-ascendc-engineering.yaml`（四类 kind：fact/inference/decision/question）。
 
 ---
 
@@ -84,7 +85,8 @@ python3 scripts/rg_viz.py   # → docs/rg-ascendc-engineering.viz.html
 
 | 目录 | Drive file id | 用途 |
 |------|---------------|------|
-| `reasoning-graph-skill/` | `16TwSu0JPFqL7eVUAAa9CURpmBq8kj0Cp` | 长程推理外脑：YAML DAG + `rg_validate`/`rg_audit`/`rg_review`；入口 `thirdparty/reasoning-graph-skill/SKILL.md` |
+| `reasoning-graph-skill/` | `16TwSu0JPFqL7eVUAAa9CURpmBq8kj0Cp` | 长程推理外脑 |
+| **`aiv-ntt/`** | `1IXaiITHiKGymY9UTgUaFadVVCBPQwXcn` | **原作者单 AIV NTT**（ML-DSA+ML-KEM）；见 `thirdparty/aiv-ntt/SOURCE.md` |
 
 ```bash
 # 缺则下载（与 thirdparty/reasoning-graph-skill/SOURCE.md 同）

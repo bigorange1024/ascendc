@@ -1,0 +1,53 @@
+# PENDING_CERT — Γ 确认记录
+
+**政策**：`tests_ok: true` 的 `candidate` 须你确认后，Agent 才可改为 `certified` + `gamma: true` + `user_certified: true`。
+
+## 2026-09-23 确认结果
+
+- **用户确认**：`确认`（视为 PENDING_CERT **全部**升 Γ）
+- **本轮升 certified**：88
+- **仍 candidate**（`tests_ok: false`，未升）：3  
+  - `C-CBOT-ASCENDC_SYNC_AUDIT`  
+  - `C-CBOT-ASCENDC_API_BEST_PRACTICES`  
+  - `C-CBOT-ASCENDC_CRASH_DEBUG`  
+  （本机缺 `thirdparty/cannbot-skills`）
+- **forbidden**：5（未改 status）  
+  - `X-NO-NTT-MATMUL`, `X-NO-FROZEN-COPY`, `X-NO-ZERO-PAD-K`, `X-NO-HOST-FO`, `X-NO-L18-BLIND-EDIT`
+- **已 certified / γ**：88
+- **节点总数**：96（当时）
+
+确认话术示例（后续增量）：`确认 PENDING_CERT 全部 certified` 或 `确认 certified: C-xxx,C-yyy`。
+
+## 2026-09-25 · ML-DSA-87 KeyGen 实验（formal-method 检验）
+
+**\(\Gamma\) 策略**：`gamma_policy=retrospective`（用户 2026-09-25）—  
+**先不升 certified**；按 `tests_ok` 推论继续 Probe。实验**成功**再批量追溯；**失败/中止则不升 cert**。  
+下列为审计清单，**勿催确认**。
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-DSA87-PARAM-CARD` | true | 参数卡；延后追溯 |
+| `C-DSA-MOD-Q` | true | Host 探针 PASS；延后追溯；设备向量另开 |
+| `C-DSA-NTT` | **true** | author 抽离 SIM=14815 PASS；本仓改造已冻结、**不作为能力** |
+| `C-DSA-SAMPLE-KEYGEN` | false | KeyGen 采样待探针 |
+| `C-DSA-PACK-KEY` | false | pk/sk 打包待探针 |
+| `C-DSA87-KEYGEN` | false | 顶层 KeyGen（本实验 \(T\)） |
+
+仍 candidate（旧）：3 个 cannbot。  
+CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`next=Probe(C-DSA-SAMPLE-KEYGEN)`）。
+
+收工成功时追溯话术（现在不用）：  
+`确认 certified: C-DSA87-PARAM-CARD,C-DSA-MOD-Q,…（本 T 相关 tests_ok 全集）`
+
+## 本轮已升 Γ 波次摘要（2026-09-23）
+
+| 波次 | 数量 |
+|------|------|
+| W0 | 1 |
+| W1 | 16 |
+| W2 | 37 |
+| W3 | 8 |
+| W4 | 11 |
+| W5 | 1（`C-FAIL-FALSE-GREEN`；X-NO-* 保持 forbidden） |
+| W6 | 4 |
+| W7 | 10（不含 3 个 cannbot candidate） |
