@@ -5,7 +5,7 @@
 #   - CANNLab **无** GitHub 凭据 → **禁止** git pull / fetch
 #   - **禁止**启动后几十分钟反复纠结连接；ssh_try≤2，不通立刻退出
 #   - 通了就 sync_repo_via_bundle → 马上交测
-#   - **测试顺序**：① ML-DSA KeyGen 正确性+性能 → ② ML-KEM 满核时间/吞吐
+#   - **测试顺序**：① ML-DSA KeyGen 正确性+性能 → ② ML-KEM **512+768+1024** 满核（禁只测 1024）
 #   - **测完禁止**挂 `agent_link_keepalive`（及同类空转心跳），省卡时；任务内心跳仅在 remote_job 包内、结束后即杀
 #
 # 用法（Cursor 侧，CANNLab 已 bootstrap）：
