@@ -2,10 +2,10 @@
 
 | 项 | 值 |
 |----|-----|
-| 来源 | `thirdparty/aiv-ntt` ML-DSA 抽离 |
-| 能力 | **`C-DSA-NTT`**（唯一活跃证据） |
+| 来源 | `thirdparty/aiv-ntt` ML-DSA 抽离（vendored · 自包含） |
+| 能力 | **`C-DSA-AIV-NTT`** |
 | CPU | PASS |
-| SIM | PASS · Total tick **14607**（重验 2026-09-25；初录 14815） |
-| 对照（冻结） | `frozen/frozen-probe-f204-aiv-ntt/` SIM **97584**；**非能力** |
+| SIM | PASS · Total tick **≈14607**（重验） |
+| 对照（冻结） | `frozen/frozen-probe-f204-aiv-ntt/`；**非能力** |
 
 更新：2026-09-25

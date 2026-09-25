@@ -19,6 +19,8 @@ dep_star:
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
   - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-CUBE-NTT
   - C-DSA-SAMPLE-KEYGEN
   - C-DSA-PACK-KEY
   - C-SHAKE-XOF
@@ -30,7 +32,9 @@ dep_star:
 missing:
   - C-DSA87-PARAM-CARD   # tests_ok；延后确认
   - C-DSA-MOD-Q          # tests_ok；延后确认；Host only
-  - C-DSA-NTT            # tests_ok（author）；延后确认
+  - C-DSA-AIV-NTT        # tests_ok；延后确认
+  - C-DSA-CUBE-NTT       # tests_ok；延后确认
+  - C-DSA-NTT            # tests_ok；延后确认
   - C-DSA-SAMPLE-KEYGEN
   - C-DSA-PACK-KEY
   - C-DSA87-KEYGEN
@@ -47,7 +51,7 @@ warn:
   - cannbot thirdparty 可能缺失
   - 参数卡为实验草案，生产锁参须你确认
   - C-SHAKE-XOF∈Γ 不等于 DSA 域分离已实现
-  - C-DSA-NTT 证据仅 author 抽离 / thirdparty/aiv-ntt；本仓改造已冻结且非能力
+  - C-DSA-AIV-NTT / C-DSA-CUBE-NTT 均为第三方抽离自包含探针；禁链 thirdparty 运行时
   - C-DSA-MOD-Q 仍 Host only；设备向量另开
   - gamma_policy=retrospective：不催升 Γ
 permit: DENIED
@@ -74,6 +78,8 @@ reuse_from_gamma:
 infer_from_tests_ok:
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
+  - C-DSA-AIV-NTT
+  - C-DSA-CUBE-NTT
   - C-DSA-NTT
 
 cannbot:
@@ -86,10 +92,9 @@ stage_review:
   verdict: pending
   review_path: null
   reviewed_at: null
-  note: C-DSA-NTT tests_ok via author；下一刀 SAMPLE-KEYGEN；阶段门禁待声称完成时再跑
+  note: AIV+CUBE NTT 抽离均 tests_ok；下一刀 SAMPLE-KEYGEN
 
 updated: '2026-09-25'
 notes: >-
-  retrospective。C-DSA-NTT：author SIM=14815（唯一能力证据）；本仓改造
-  frozen-probe-f204-aiv-ntt（SIM=97584）已冻结、不作为能力。
+  retrospective。C-DSA-AIV-NTT / C-DSA-CUBE-NTT 自包含抽离均 CPU+SIM PASS。
   下一刀 Probe=C-DSA-SAMPLE-KEYGEN。禁止 examples/。

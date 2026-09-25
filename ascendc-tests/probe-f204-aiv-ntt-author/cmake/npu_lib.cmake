@@ -11,7 +11,7 @@ ascendc_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
 ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE ${TEST_ROOT}
     ${TEST_ROOT}/include
     ${TEST_ROOT}/generated
-    ${REPO_ROOT}/library/shared)
+   )
 
 ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>

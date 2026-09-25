@@ -20,7 +20,7 @@
 | 文件 | 说明 |
 |------|------|
 | [F204-ML-DSA-Zq-算术探针设计.md](F204-ML-DSA-Zq-算术探针设计.md) | **C-DSA-MOD-Q** Host 标量（q=8380417）；≠ f203 Barrett-3329 |
-| [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-NTT**；author 抽离为能力；本仓改造已冻结 |
+| [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-AIV-NTT** / **C-DSA-CUBE-NTT** 自包含抽离 |
 
 ## ML-KEM / F203
 

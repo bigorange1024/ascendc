@@ -1896,26 +1896,70 @@ nodes:
   deps:
   - C-DSA87-PARAM-CARD
   user_certified: false
+- id: C-DSA-AIV-NTT
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA aiv-ntt（第三方抽离 · 自包含）
+  statement: >-
+    FIPS 204 NTT（q=8380417）单 AIV 路径；源码自 thirdparty/aiv-ntt ML-DSA 抽离并
+    vendored 于探针目录；禁止运行时引用 thirdparty/。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-author/
+    note: Gather+MlDsaFold23；CPU+SIM PASS；SIM tick≈14607（2026-09-25）
+  - type: note
+    path: docs/notes/F204-ML-DSA-NTT-契约与探针设计.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-MOD-Q
+  - X-NO-NTT-MATMUL
+  user_certified: false
+- id: C-DSA-CUBE-NTT
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA cube-ntt（第三方抽离 · 自包含）
+  statement: >-
+    FIPS 204 NTT（q=8380417）Cube/MIX 路径；源码自 thirdparty/cann-ntt 抽离并
+    vendored 于探针目录（3-digit BAT / ProcessDsaTilePipeline）；禁止运行时引用 thirdparty/。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-cube-ntt-author/
+    note: CPU+SIM PASS；SIM tick=36138（2026-09-25）；batch=1 mldsa-poly/ntt
+  - type: note
+    path: docs/notes/F204-ML-DSA-NTT-契约与探针设计.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-MOD-Q
+  - X-NO-NTT-MATMUL
+  user_certified: false
 - id: C-DSA-NTT
   wave: W1
   domain: math-primitive
   title: ML-DSA NTT/INTT 契约（q=8380417）
-  statement: FIPS 204 NTT/INTT（q=8380417）；设备证据挂靠原作者 aiv-ntt ML-DSA 抽离（Gather+MlDsaFold23 lazy）；禁 Tag5T / 本仓原位 CT 壳当能力。
+  statement: >-
+    FIPS 204 NTT/INTT 契约层；具体设备证据见 C-DSA-AIV-NTT（aiv）与 C-DSA-CUBE-NTT（cube）；
+    禁 Tag5T / 本仓原位 CT 壳当能力。
   tests_ok: true
   evidence:
   - type: note
     path: docs/notes/F204-ML-DSA-NTT-契约与探针设计.md
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-author/
-    note: 原作者抽离；SIM tick=14815 PASS 2026-09-25；C-DSA-NTT 唯一活跃证据
-  - type: doc
-    path: thirdparty/aiv-ntt/SOURCE.md
-    note: Drive 原包
+  - type: code
+    path: ascendc-tests/probe-f204-cube-ntt-author/
   kind: capability
   status: candidate
   gamma: false
   deps:
   - C-DSA-MOD-Q
+  - C-DSA-AIV-NTT
+  - C-DSA-CUBE-NTT
   - X-NO-NTT-MATMUL
   user_certified: false
 - id: C-DSA-SAMPLE-KEYGEN
@@ -1933,8 +1977,7 @@ nodes:
   deps:
   - C-SHAKE-XOF
   - C-DSA87-PARAM-CARD
-  user_certified: false
-- id: C-DSA-PACK-KEY
+  user_certified: false- id: C-DSA-PACK-KEY
   wave: W1
   domain: math-primitive
   title: ML-DSA pk/sk 打包与展开

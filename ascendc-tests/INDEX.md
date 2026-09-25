@@ -39,7 +39,8 @@ ascendc-tests/
 
 | 目录 | 简述 | CPU | SIM |
 |------|------|-----|-----|
-| [**probe-f204-aiv-ntt-author/**](probe-f204-aiv-ntt-author/) | 原作者 aiv-ntt **ML-DSA 抽离**；`C-DSA-NTT` 证据；Gather+lazy | ✓ | **14815** |
+| [**probe-f204-aiv-ntt-author/**](probe-f204-aiv-ntt-author/) | 原作者 aiv-ntt **ML-DSA 抽离**（自包含）；`C-DSA-AIV-NTT` | ✓ | **≈14607** |
+| [**probe-f204-cube-ntt-author/**](probe-f204-cube-ntt-author/) | cann-ntt **ML-DSA cube 抽离**（自包含）；`C-DSA-CUBE-NTT` | ✓ | **36138** |
 | [**probe-f204-mod-q-host/**](probe-f204-mod-q-host/) | ML-DSA Z_q Host（`C-DSA-MOD-Q`）；无 CANN | ✓ host | — |
 | [add_custom/](add_custom/) | 向量加法冒烟 | — | — |
 | [**pass-shake128-ops-math-toy/**](pass-shake128-ops-math-toy/) | 共享核 SHAKE128 | ✓ | **12285** |

@@ -1,27 +1,28 @@
-# F204 ML-DSA NTT/INTT（C-DSA-NTT）
+# F204 ML-DSA NTT/INTT（C-DSA-NTT + 路线能力）
 
 **CT**：`T-MLDSA-87-KEYGEN` · retrospective  
 
 ---
 
-## 资产
+## 资产（自包含抽离 · 禁链 thirdparty 运行时）
 
-| 来源 | 路径 | 说明 |
-|------|------|------|
-| 原作者 aiv-ntt | `thirdparty/aiv-ntt/` | Drive 包；DSA+KEM |
-| DSA 抽离探针 | `ascendc-tests/probe-f204-aiv-ntt-author/` | **唯一活跃能力证据**；Gather+lazy |
-| 本仓改造（冻结） | `ascendc-tests/frozen/frozen-probe-f204-aiv-ntt/` | 原位 CT 标量；**不作为能力** |
+| 能力 | 探针 | 上游 provenance | 说明 |
+|------|------|-----------------|------|
+| `C-DSA-AIV-NTT` | `ascendc-tests/probe-f204-aiv-ntt-author/` | Drive `aiv-ntt` | Gather + MlDsaFold23 lazy |
+| `C-DSA-CUBE-NTT` | `ascendc-tests/probe-f204-cube-ntt-author/` | OpenI `cann-ntt` | Cube/MIX · 3-digit BAT |
+| （冻结） | `frozen/frozen-probe-f204-aiv-ntt/` | 本仓原位 CT | **不作为能力** |
+
+各探针含 `SELF_CONTAINED.md`：核与 gen/compare 均 vendored。
 
 ---
 
-## SIM 对照（2026-09-25 · Ascend910B4 · SIM_DIRECT=1 · seed=1）
+## SIM 对照（2026-09-25 · Ascend910B4 · SIM_DIRECT=1 · seed=1 · batch=1）
 
 | 实现 | Total tick | 正确性 | 能力 |
 |------|------------|--------|------|
-| 原作者抽离 | **14815** | PASS | **是**（`C-DSA-NTT`） |
-| 本仓改造 | **97584**（≈6.6×） | PASS | **否**（已冻结） |
-
-结论：应用侧挂靠 **author 抽离版**。真机 µs 见 `thirdparty/aiv-ntt/README.md`（ML-DSA 10.280 µs 基线）。
+| aiv 抽离 | **≈14607** | PASS | `C-DSA-AIV-NTT` |
+| cube 抽离 | **36138** | PASS | `C-DSA-CUBE-NTT` |
+| 本仓改造（冻结） | 97584 | PASS | 否 |
 
 ---
 
@@ -30,4 +31,5 @@
 | 日期 | 变更 |
 |------|------|
 | 2026-09-25 | Drive aiv-ntt 入库；DSA 抽离；SIM 对照 |
-| 2026-09-25 | 用户判决：冻结本仓改造；`C-DSA-NTT` 仅 author |
+| 2026-09-25 | 冻结本仓改造；`C-DSA-NTT` 仅第三方抽离 |
+| 2026-09-25 | 抽离 cube（cann-ntt）；登记 `C-DSA-AIV-NTT` / `C-DSA-CUBE-NTT`；用例自包含 |

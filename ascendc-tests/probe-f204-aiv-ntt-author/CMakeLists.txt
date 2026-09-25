@@ -29,7 +29,7 @@ endif()
 
 add_executable(ascendc_kernels_bbit ${TEST_ROOT}/main.cpp)
 target_include_directories(ascendc_kernels_bbit PRIVATE ${TEST_ROOT} ${TEST_ROOT}/include
-                           ${TEST_ROOT}/generated ${REPO_ROOT}/library/shared)
+                           ${TEST_ROOT}/generated)
 target_compile_options(ascendc_kernels_bbit PRIVATE
     $<BUILD_INTERFACE:$<$<STREQUAL:${RUN_MODE},cpu>:-g>>
     -O2 -std=c++17 -D_GLIBCXX_USE_CXX11_ABI=0 -Wall)

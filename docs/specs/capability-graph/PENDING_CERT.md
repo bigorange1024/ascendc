@@ -28,7 +28,9 @@
 |----|----------|------|
 | `C-DSA87-PARAM-CARD` | true | 参数卡；延后追溯 |
 | `C-DSA-MOD-Q` | true | Host 探针 PASS；延后追溯；设备向量另开 |
-| `C-DSA-NTT` | **true** | author 抽离 SIM=14815 PASS；本仓改造已冻结、**不作为能力** |
+| `C-DSA-AIV-NTT` | **true** | aiv 抽离自包含；CPU+SIM PASS |
+| `C-DSA-CUBE-NTT` | **true** | cube 抽离自包含；CPU+SIM PASS · tick=36138 |
+| `C-DSA-NTT` | **true** | 契约层；deps=AIV+CUBE 抽离 |
 | `C-DSA-SAMPLE-KEYGEN` | false | KeyGen 采样待探针 |
 | `C-DSA-PACK-KEY` | false | pk/sk 打包待探针 |
 | `C-DSA87-KEYGEN` | false | 顶层 KeyGen（本实验 \(T\)） |

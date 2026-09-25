@@ -1,7 +1,7 @@
 # probe-f204-aiv-ntt-author
 
 从 `thirdparty/aiv-ntt` **抽离 ML-DSA only**（Gather + MlDsaFold23 lazy）。  
-**能力**：`C-DSA-NTT`（唯一活跃证据）。
+**能力**：`C-DSA-AIV-NTT`（自包含抽离）。
 
 ```bash
 bash run.sh -r cpu -v Ascend910B4

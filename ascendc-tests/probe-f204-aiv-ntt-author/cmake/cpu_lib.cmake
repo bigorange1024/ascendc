@@ -7,7 +7,7 @@ add_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
 target_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE ${TEST_ROOT}
     ${TEST_ROOT}/include
     ${TEST_ROOT}/generated
-    ${REPO_ROOT}/library/shared)
+   )
 target_link_libraries(ascendc_kernels_${RUN_MODE} PUBLIC tikicpulib::${SOC_VERSION})
 target_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
