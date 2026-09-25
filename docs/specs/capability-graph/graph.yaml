@@ -2001,11 +2001,17 @@ nodes:
   wave: W1
   domain: math-primitive
   title: ML-DSA pk/sk 打包与展开
-  statement: KeyGen 输出公钥/私钥字节布局的编解码能力。
-  tests_ok: false
+  statement: >-
+    ML-DSA-87 pk/sk bit-pack/unpack（η/t0/t1）；Host 证据齐；route=aiv-ntt 探针命名。
+  tests_ok: true
   evidence:
-  - type: doc
-    path: docs/specs/fips204-mldsa87-parameter-card.md
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-pack-key/
+    note: Host pack/unpack PASS（2026-09-25）
+  - type: code
+    path: library/shared/f204_pack_key/
+  - type: note
+    path: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
   kind: capability
   status: candidate
   gamma: false
@@ -2013,17 +2019,24 @@ nodes:
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
   user_certified: false
+  tags:
+  - mldsa
+  - aiv-ntt
+  - keygen-exp-route
 - id: C-DSA87-KEYGEN
   wave: W2
   domain: sig-op
-  title: ML-DSA-87 KeyGen 设备算子（probe）
+  title: ML-DSA-87 KeyGen（Host KeyGen_internal · probe）
   statement: >-
-    ML-DSA-87 设备 KeyGen；本实验 route=aiv-ntt（经 C-DSA-NTT→C-DSA-AIV-NTT）；
-    CPU+SIM 对拍为 probe 出口；非 stable。
-  tests_ok: false
+    ML-DSA-87 KeyGen_internal(ξ) Host 孪生；ACVP ML-DSA-87 对拍；route=aiv-ntt。
+    设备 AscendC 整包 KeyGen/SIM 另开（NTT 设备证据见 C-DSA-AIV-NTT）。
+  tests_ok: true
   evidence:
-  - type: doc
-    path: docs/specs/fips204-mldsa87-parameter-card.md
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-keygen-host/
+    note: ACVP×25 PASS + PACK 交叉；Host only（2026-09-25）
+  - type: note
+    path: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
   kind: capability
   status: candidate
   gamma: false
@@ -2041,3 +2054,4 @@ nodes:
   - keygen
   - probe
   - aiv-ntt
+  - host

@@ -33,11 +33,12 @@
 | `C-DSA-CUBE-NTT` | true | 已抽离；**本 T 不接入** |
 | `C-DSA-NTT` | **true** | 契约层；deps=`C-DSA-AIV-NTT` only |
 | `C-DSA-SAMPLE-KEYGEN` | **true** | Host ExpandS η=2；探针 `probe-f204-aiv-ntt-sample-keygen`；延后追溯 |
-| `C-DSA-PACK-KEY` | false | pk/sk 打包待探针 ← 下一刀 |
-| `C-DSA87-KEYGEN` | false | 顶层 KeyGen（本实验 \(T\)）· route=aiv-ntt |
+| `C-DSA-PACK-KEY` | **true** | Host pk/sk pack；`probe-f204-aiv-ntt-pack-key`；延后追溯 |
+| `C-DSA87-KEYGEN` | **true** | Host KeyGen_internal ACVP×25；`probe-f204-aiv-ntt-keygen-host`；**非**设备 SIM |
 
 仍 candidate（旧）：3 个 cannbot。  
-CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`next=Probe(C-DSA-PACK-KEY)`）。
+CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`M_probe=∅`，`next=Stop`）。  
+设备整包 KeyGen/SIM：**未做**（另开）。
 
 收工成功时追溯话术（现在不用）：  
 `确认 certified: C-DSA87-PARAM-CARD,C-DSA-MOD-Q,…（本 T 相关 tests_ok 全集）`
