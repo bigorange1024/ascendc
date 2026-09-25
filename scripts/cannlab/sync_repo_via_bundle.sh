@@ -94,7 +94,10 @@ if ! git rev-parse --verify "${TIP_REF}" >/dev/null 2>&1; then
   git fetch "${BUNDLE}" "+${TIP_REF}:refs/bundle/sync"
   TIP_REF=refs/bundle/sync
 fi
-git checkout -B main "${TIP_REF}"
+# 远端常有脏改/未跟踪挡 checkout（无 GitHub，只能强制对齐 tip）
+git reset --hard HEAD >/tmp/sync_reset_pre.log 2>&1 || true
+git clean -fd --exclude=thirdparty --exclude=build --exclude='*.o' >/tmp/sync_clean_pre.log 2>&1 || true
+git checkout -f -B main "${TIP_REF}"
 git reset --hard "${TIP_REF}"
 git clean -fd --exclude=thirdparty --exclude=build --exclude='*.o' >/tmp/sync_clean.log 2>&1 || true
 # 勿用 Cursor 侧 host 二进制；若此前 rsync 盖坏，此处纠偏
