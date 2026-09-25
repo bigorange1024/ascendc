@@ -28,7 +28,7 @@
 | cube | 20 | 706.8 | 0.956 | **28295** |
 
 证据：`/mnt/workspace/kem1024_fullchip_20260925T113511Z`  
-收工：**未挂 keepalive**（`NO_KEEPALIVE`）
+收工：**未挂 keepalive**；用户已关机（2026-09-25）
 
 ---
 
