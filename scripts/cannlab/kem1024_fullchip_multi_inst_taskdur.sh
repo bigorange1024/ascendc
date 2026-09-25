@@ -172,9 +172,9 @@ run_route() {
         T1="$td"
       fi
       if [[ -n "$T1" ]]; then
-        eta="$(python3 -c "print(f'{float('$T1')/float('$td'):.4f}')")"
+        eta="$(python3 -c 'import sys; print(f"{float(sys.argv[1])/float(sys.argv[2]):.4f}")' "$T1" "$td")"
       fi
-      ops="$(python3 -c "print(f'{float('$N')/(float('$td')*1e-6):.1f}')")"
+      ops="$(python3 -c 'import sys; print(f"{float(sys.argv[1])/(float(sys.argv[2])*1e-6):.1f}")' "$N" "$td")"
     fi
     echo -e "${route}\t${N}\tPASS\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
     echo "- ${route} N=${N}: PASS · ΣTD≈${td} µs · η≈${eta} · ops/s≈${ops}" >>"$SUMMARY"
