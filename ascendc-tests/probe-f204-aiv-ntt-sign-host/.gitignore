@@ -1,0 +1,4 @@
+test_sign_host
+build_objs/
+*.o
+vectors_sign_internal.txt

@@ -1,0 +1,3 @@
+test_expand_a_host
+build_objs/
+*.o

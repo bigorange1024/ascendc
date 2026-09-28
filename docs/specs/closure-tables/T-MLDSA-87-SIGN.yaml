@@ -40,19 +40,9 @@ dep_star:
   - X-NO-NTT-MATMUL
 
 # missing ≈ 本 T 新开且未入 Γ 的审计清单（ROUNDING 已 tests_ok，仍 candidate）
-missing:
-  - C-DSA-EXPAND-A
-  - C-DSA-EXPAND-MASK
-  - C-DSA-SAMPLE-IN-BALL
-  - C-DSA87-SIGN-INTERNAL
-  # C-DSA-ROUNDING / C-DSA-PACK-SIG：tests_ok，待追溯升 Γ
+missing: []
 
-# M_probe = {id∈Dep*: ¬tests_ok}
-missing_probe:
-  - C-DSA-EXPAND-MASK
-  - C-DSA-SAMPLE-IN-BALL
-  - C-DSA-EXPAND-A
-  - C-DSA87-SIGN-INTERNAL
+missing_probe: []
 
 seams: []
 forbidden_hit: []
@@ -64,9 +54,10 @@ warn:
   - Alg.2/ctx 禁止进 AIV 主路径（见 C-DSA-SIGN-BOUNDARY）
   - KeyGen 相关 id 可推论依赖 tests_ok；Γ 仍 retrospective 不催升
   - Verify_internal 不在本 T
+  - SIGN-INTERNAL Host tests_ok≠Device；S3 Device 标量仍待做
 permit: DENIED
 next_action: Probe
-minimal_fill_head: C-DSA-EXPAND-MASK
+minimal_fill_head: C-DSA87-SIGN-INTERNAL
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -101,13 +92,12 @@ cannbot:
 stage_review:
   stage: Probe
   verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-PACK-SIG-20260928.md
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-HOST-20260928.md
   reviewed_at: '2026-09-28'
   note: >-
-    C-DSA-PACK-SIG Host：r1 FAIL（INDEX）→r2 PASS。
-    下一刀 minimal_fill_head=C-DSA-EXPAND-MASK。
+    C-DSA87-SIGN-INTERNAL Host PASS（ACVP×30）。
+    下一刀同 id Device 标量（S3）。
 
 updated: '2026-09-28'
 notes: >-
-  retrospective。autopilot。ROUNDING+PACK-SIG Host tests_ok。
-  M_probe 队首=C-DSA-EXPAND-MASK（待本刀 Reviewer PASS 后开工）。
+  S1+S2 Host 全绿。下一刀 Device 标量 Sign_internal。不升 Γ。

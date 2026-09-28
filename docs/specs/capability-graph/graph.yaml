@@ -2094,13 +2094,15 @@ nodes:
   domain: math-primitive
   title: ML-DSA ExpandA / RejNTTPoly
   statement: >-
-    FIPS 204 Alg.32 ExpandA：ρ→Â∈(T_q)^{k×ℓ}（NTT 域）；Alg.30 RejNTTPoly+SHAKE128。
-    KeyGen/Sign/Verify 共享；本波为 Sign 显式入库（KeyGen 曾内嵌）。
-  tests_ok: false
+    FIPS 204 Alg.32 ExpandA：ρ→Â；Alg.30 RejNTTPoly+SHAKE128。
+    Host 已证（vs vendor poly_uniform；nonce=(i≪8)+j）。
+  tests_ok: true
   evidence:
-  - type: note
-    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
-    note: P1 探针待建 probe-f204-aiv-ntt-expand-a
+  - type: code
+    path: library/shared/f204_expand_a/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-expand-a/
+    note: vs vendor poly_uniform 全矩阵；run.sh ALL PASS 2026-09-28
   kind: capability
   status: candidate
   gamma: false
@@ -2113,17 +2115,21 @@ nodes:
   - mldsa
   - expand-a
   - sign-exp
+  - aiv-ntt
 - id: C-DSA-EXPAND-MASK
   wave: W1
   domain: math-primitive
   title: ML-DSA ExpandMask（Sign y 采样）
   statement: >-
-    FIPS 204 Alg.34 ExpandMask(ρ'',κ)→y∈R_q^ℓ，系数 ∈[-γ₁+1,γ₁]；SHAKE256+BitUnpack。
-    Sign_internal rejection 循环入口。
-  tests_ok: false
+    FIPS 204 Alg.34 ExpandMask(ρ'',κ)→y∈R_q^ℓ，系数 ∈[-γ₁+1,γ₁]；SHAKE256+polyz_unpack。
+    Host 已证（γ₁=2¹⁹；批号 κ 用 L·κ+i nonce）。
+  tests_ok: true
   evidence:
-  - type: note
-    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+  - type: code
+    path: library/shared/f204_expand_mask/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-expand-mask/
+    note: vs vendor poly_uniform_gamma1；run.sh ALL PASS 2026-09-28
   kind: capability
   status: candidate
   gamma: false
@@ -2131,21 +2137,27 @@ nodes:
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
   - C-SHAKE-XOF
+  - C-DSA-PACK-SIG
   user_certified: false
   tags:
   - mldsa
   - expand-mask
   - sign-exp
+  - aiv-ntt
 - id: C-DSA-SAMPLE-IN-BALL
   wave: W1
   domain: math-primitive
   title: ML-DSA SampleInBall（挑战 c）
   statement: >-
-    FIPS 204 Alg.29 SampleInBall：c̃→c∈B_τ；ML-DSA-87 τ=60；Fisher-Yates+SHAKE256。
-  tests_ok: false
+    FIPS 204 Alg.29 SampleInBall：c̃→c∈B_τ；ML-DSA-87 τ=60；SHAKE256+signs。
+    Host 已证（vs vendor poly_challenge）。
+  tests_ok: true
   evidence:
-  - type: note
-    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+  - type: code
+    path: library/shared/f204_sample_in_ball/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sample-in-ball/
+    note: vs vendor poly_challenge ×64 seeds；run.sh ALL PASS 2026-09-28
   kind: capability
   status: candidate
   gamma: false
@@ -2157,6 +2169,7 @@ nodes:
   - mldsa
   - sample-in-ball
   - sign-exp
+  - aiv-ntt
 - id: C-DSA-ROUNDING
   wave: W1
   domain: math-primitive
@@ -2221,12 +2234,14 @@ nodes:
   title: ML-DSA-87 Sign_internal（Alg.7 · aiv-ntt）
   statement: >-
     FIPS 204 Alg.7：输入 sk、M'、rnd(32)；输出 σ。
-    编排 ExpandA+μ/ρ''+rejection(ExpandMask→Âŷ→HighBits→SampleInBall→范数/hint)。
-    设备目标 1-launch AIV；Host 先齐再设备标量再嵌 aiv-ntt。
-  tests_ok: false
+    Host 孪生已证（ACVP internal×30）；设备标量/aiv-ntt 另开。不含 Alg.2。
+  tests_ok: true
   evidence:
-  - type: note
-    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+  - type: code
+    path: library/shared/f204_sign_internal/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sign-host/
+    note: ACVP tg12+tg24 ×30；vendor signature_internal；run.sh ALL PASS 2026-09-28 · Host only
   - type: note
     path: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
   kind: capability
@@ -2248,7 +2263,7 @@ nodes:
   - C-BUILD-MODE
   user_certified: false
   tags:
-  - ml-dsa
+  - mldsa
   - sign-internal
-  - probe
   - aiv-ntt
+  - host-twin

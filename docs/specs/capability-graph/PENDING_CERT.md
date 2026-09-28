@@ -46,7 +46,7 @@ CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`M_probe=∅
 ## 2026-09-28 · ML-DSA-87 Sign_internal（现行 CT）
 
 **拍板**：NPU = FIPS 204 **Alg.7 `Sign_internal`**；Host = Alg.2（`ctx→M'` + `rnd`）。  
-**CT**：`T-MLDSA-87-SIGN.yaml`（`permit=DENIED`，`next=Probe`，`minimal_fill_head=C-DSA-EXPAND-MASK`）。
+**CT**：`T-MLDSA-87-SIGN.yaml`（`permit=DENIED`，`next=Probe`，`minimal_fill_head=C-DSA87-SIGN-INTERNAL` Device）。
 **\(\Gamma\) 策略**：继续 `retrospective`（不催升）。  
 **方案**：[`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](../../notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md)
 
@@ -55,10 +55,10 @@ CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`M_probe=∅
 | `C-DSA-SIGN-BOUNDARY` | **true** | 边界决策笔记齐；延后追溯 |
 | `C-DSA-ROUNDING` | **true** | Host PASS；`probe-f204-aiv-ntt-rounding`；延后追溯 |
 | `C-DSA-PACK-SIG` | **true** | Host PASS；`probe-f204-aiv-ntt-pack-sig`；延后追溯 |
-| `C-DSA-EXPAND-A` | false | P1 探针待建 |
-| `C-DSA-EXPAND-MASK` | false | **队首 Probe** |
-| `C-DSA-SAMPLE-IN-BALL` | false | P1 |
-| `C-DSA87-SIGN-INTERNAL` | false | P2 Host → P3 Device |
+| `C-DSA-EXPAND-MASK` | **true** | Host PASS；`probe-f204-aiv-ntt-expand-mask`；延后追溯 |
+| `C-DSA-SAMPLE-IN-BALL` | **true** | Host PASS；`probe-f204-aiv-ntt-sample-in-ball`；延后追溯 |
+| `C-DSA-EXPAND-A` | **true** | Host PASS；`probe-f204-aiv-ntt-expand-a`；延后追溯 |
+| `C-DSA87-SIGN-INTERNAL` | **true（Host）** | Host PASS ACVP×30；**Device/S3 待做**；延后追溯 |
 
 KeyGen 清单（上节）仍有效，可被 Sign CT `infer_from_tests_ok`。
 

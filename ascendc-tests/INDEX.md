@@ -44,6 +44,10 @@ ascendc-tests/
 | [**probe-f204-aiv-ntt-pack-key/**](probe-f204-aiv-ntt-pack-key/) | **aiv-ntt 路线** pk/sk pack Host（`C-DSA-PACK-KEY`） | ✓ host | — |
 | [**probe-f204-aiv-ntt-rounding/**](probe-f204-aiv-ntt-rounding/) | **aiv-ntt 路线** rounding Host（`C-DSA-ROUNDING`）；vs vendor | ✓ host | — |
 | [**probe-f204-aiv-ntt-pack-sig/**](probe-f204-aiv-ntt-pack-sig/) | **aiv-ntt 路线** sig/w1/hint pack Host（`C-DSA-PACK-SIG`） | ✓ host | — |
+| [**probe-f204-aiv-ntt-expand-mask/**](probe-f204-aiv-ntt-expand-mask/) | **aiv-ntt 路线** ExpandMask Host（`C-DSA-EXPAND-MASK`） | ✓ host | — |
+| [**probe-f204-aiv-ntt-sample-in-ball/**](probe-f204-aiv-ntt-sample-in-ball/) | **aiv-ntt 路线** SampleInBall Host（`C-DSA-SAMPLE-IN-BALL`） | ✓ host | — |
+| [**probe-f204-aiv-ntt-expand-a/**](probe-f204-aiv-ntt-expand-a/) | **aiv-ntt 路线** ExpandA Host（`C-DSA-EXPAND-A`） | ✓ host | — |
+| [**probe-f204-aiv-ntt-sign-host/**](probe-f204-aiv-ntt-sign-host/) | **aiv-ntt 路线** Sign_internal Host（`C-DSA87-SIGN-INTERNAL`）；ACVP×30 | ✓ host | — |
 | [**probe-f204-aiv-ntt-keygen-host/**](probe-f204-aiv-ntt-keygen-host/) | **aiv-ntt 路线** KeyGen_internal Host（`C-DSA87-KEYGEN`）；ACVP×25 | ✓ host | — |
 | [**probe-f204-aiv-ntt-keygen-device/**](probe-f204-aiv-ntt-keygen-device/) | **aiv-ntt 路线** KeyGen_internal 设备（1-launch AIV 标量）；ACVP tc0 | ✓ | **4850517** |
 | [**probe-f203-aiv-multi-inst-kem-keygen/**](probe-f203-aiv-multi-inst-kem-keygen/) | **T23** · ML-KEM-1024 KeyGen · **每 AIV 一实例**（`MULTI_INST`/`blockDim=N`）；非单核×N | ✓ N=2 | **1361576** |

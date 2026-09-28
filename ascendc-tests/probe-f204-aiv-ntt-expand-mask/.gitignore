@@ -1,0 +1,3 @@
+test_expand_mask_host
+build_objs/
+*.o

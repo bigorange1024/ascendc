@@ -84,39 +84,40 @@ Reviewer **必须**按此表给 `recommended_next`（禁止跳号，除非 CT.wa
 
 ---
 
-## 5. 给验收 subagent 的提示词（Sign 专用）
+## 5. 过审标准 + 验收提示词（Sign 专用）
 
-主控调用 Task 时粘贴（自包含）：
+### 5.1 PASS 硬条件（缺任一条 = FAIL）
+
+```text
+P1 复跑：bash <probe>/run.sh 退出码 0，且 STATUS.md 为 host: PASS（非 pending）
+P2 台账：graph.yaml 该 id tests_ok=true，evidence 含 shared/ + probe/ 真实路径
+P3 CT：missing_probe 已去掉本 id；minimal_fill_head == §4 推进表下一 id；
+      stage_review.review_path 指向本刀 reviews 文件
+P4 INDEX：library/shared、ascendc-tests、closure-tables、reviews、PENDING_CERT 均已登记
+P5 边界：未改 examples/；未 Alg.2 上核；未偷做队首外 Missing（禁提前绿 SIGN-INTERNAL）
+P6 recommended_next 必须等于 §4 下一格
+
+仅跑测绿但 P2–P4 未写 → 必须 FAIL（ROUNDING/PACK-SIG r1 模式）。
+blocker/major → FAIL；仅 minor≤2 可 PASS（须列出）。
+```
+
+### 5.2 提示词模板
 
 ```text
 你是 formal-method 阶段门禁评估员（只评估、不实现、不 commit）。
 仓库根：/workspace
-阶段：Probe
+阶段：Probe · 队首：<HEAD>
 CT：docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml
-实验协议：docs/notes/F204-ML-DSA-87-Sign-自动驾驶协议.md
-队首能力 id：<HEAD>
-主控声称产物：
-- <paths>
-声称：permit / next_action / M_probe 剩余：…
+协议：docs/notes/F204-ML-DSA-87-Sign-自动驾驶协议.md §5.1 过审标准强制执行
+产物：<paths>
+请复跑 run.sh；按 P1–P6 + G1–G8 逐条 PASS/FAIL。
 
-必读：
-- .cursor/skills/formal-method/references/stage-gate-review.md
-- .cursor/skills/formal-method/references/artifact-ledger.md
-- CT 全文；graph.yaml 中 <HEAD> 与 deps
-- 上述产物 STATUS.md / run.sh
-
-检查 G1–G6（stage-gate-review.md）。额外：
-G7 Sign 边界：是否把 Alg.2/ctx 塞进设备主路径；是否 Host 冒充设备 SHAKE
-G8 队首：是否只做了 minimal_fill_head，有无偷做顶层 Sign 冒充积木绿
-
-输出严格：
 ## Verdict: PASS|FAIL
 ## Findings
-- [G#] SEV=…
 ## Required fixes
 ## recommended_next
-capability: <id|Certify-prep|Stop>
-rationale: <一句>
+capability: …
+rationale: …
 ## Notes
 ```
 
