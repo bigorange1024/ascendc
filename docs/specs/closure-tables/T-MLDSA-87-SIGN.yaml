@@ -1,0 +1,112 @@
+# 闭包表 CT — T-MLDSA-87-SIGN
+# formal-method：gamma_policy=retrospective；NPU=Sign_internal；route=aiv-ntt
+version: 1
+goal:
+  id: T-MLDSA-87-SIGN
+  title: ML-DSA-87 Sign_internal（aiv-ntt · formal-method）
+  level: probe
+  io: >-
+    FIPS 204 Alg.7 Sign_internal(sk, M', rnd)→σ；
+    Host=Alg.2 拼 M'+供 rnd；设备 1-launch AIV；
+    Host/设备与 ACVP SigGen·liboqs 对拍。
+  route: aiv-ntt
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_card: docs/specs/fips204-mldsa87-parameter-card.md
+gamma_policy: retrospective
+implementation_plan: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+boundary_note: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
+
+dep_star:
+  - C-DSA87-SIGN-INTERNAL
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA-EXPAND-A
+  - C-DSA-EXPAND-MASK
+  - C-DSA-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA-PACK-SIG
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-PACK-KEY
+  - C-DSA87-KEYGEN
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-CG-SCHEMA-V1
+  - X-NO-NTT-MATMUL
+
+missing:
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA-EXPAND-A
+  - C-DSA-EXPAND-MASK
+  - C-DSA-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA-PACK-SIG
+  - C-DSA87-SIGN-INTERNAL
+
+missing_probe:
+  - C-DSA-ROUNDING
+  - C-DSA-PACK-SIG
+  - C-DSA-EXPAND-MASK
+  - C-DSA-SAMPLE-IN-BALL
+  - C-DSA-EXPAND-A
+  - C-DSA87-SIGN-INTERNAL
+
+seams: []
+forbidden_hit: []
+warn:
+  - cannbot thirdparty 可能缺失
+  - 参数卡为实验草案，生产锁参须你确认
+  - C-SHAKE-XOF∈Γ 不等于 DSA Sign 域分离已实现
+  - route=aiv-ntt；C-DSA-CUBE-NTT 旁路
+  - Alg.2/ctx 禁止进 AIV 主路径（见 C-DSA-SIGN-BOUNDARY）
+  - KeyGen 相关 id 可推论依赖 tests_ok；Γ 仍 retrospective 不催升
+  - Verify_internal 不在本 T
+permit: DENIED
+next_action: Probe
+minimal_fill_head: C-DSA-ROUNDING
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - library/shared/
+  - ascendc-tests/
+
+reuse_from_gamma:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-ACL-SESSION
+  - C-HANG-ENG-RG
+  - C-FAIL-FALSE-GREEN
+  - C-PERF-CALIBER-SIGMA-US
+
+infer_from_tests_ok:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-AIV-NTT
+  - C-DSA-NTT
+  - C-DSA-PACK-KEY
+  - C-DSA87-KEYGEN
+
+cannbot:
+  required_ops:
+    - ascendc-sync-audit
+  status: skipped_missing_thirdparty
+
+stage_review:
+  stage: Expand
+  verdict: PASS
+  reviewed_at: '2026-09-28'
+  note: >-
+    边界拍板 Sign_internal；CG 入库 candidate；方案+CT 齐；
+    next=Probe(C-DSA-ROUNDING)
+
+updated: '2026-09-28'
+notes: >-
+  retrospective。NPU=Alg.7；Host=Alg.2。禁止 examples/。
+  P1 Host 原语 → P2 Host Sign → P3 设备标量 → P4 aiv-ntt。

@@ -9,7 +9,7 @@
 > **HiDevLab 真机（WebIDE 主路径）**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（**独立维护**；开机 `bash scripts/hidevlab/webide_boot.sh`；配方 `scripts/hidevlab/webide_recipe.sh`；勿把 SSH直连当 Agent 长连接）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-09-28（KEM 512/768/1024 满核探针齐；上机同批；DSA Sign/Verify 先讨论）
+**最后刷新**：2026-09-28（Sign_internal 边界拍板 + CT/方案入库；下一刀 Probe `C-DSA-ROUNDING`；KEM 满核探针齐待上机）
 
 
 ---
@@ -28,7 +28,7 @@
 | 测完仍挂心跳占卡 | 任务内心跳随 `remote_job` 结束即杀；**勿**再启 `agent_link_keepalive` |
 
 **实机测试顺序（强制）**：① ML-DSA KeyGen 正确性+性能 → ② ML-KEM **512+768+1024** 满核时间与吞吐（禁只测 1024）。  
-DSA Sign/Verify：**先讨论再实现**（本轮未写）。
+DSA Sign：**已拍板 NPU=`Sign_internal`**；现行 CT `T-MLDSA-87-SIGN`（Expand 完成，下一刀 Host Probe `C-DSA-ROUNDING`）；Verify 另开。方案见 [`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md)。
 
 一键：[`scripts/cannlab/sync_then_run_from_agent.sh`](scripts/cannlab/sync_then_run_from_agent.sh)（默认 `dsa-then-kem` → `kem_fullchip_all_params_taskdur.sh`）。详文 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) 文首。
 

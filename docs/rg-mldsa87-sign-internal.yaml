@@ -1,0 +1,74 @@
+# ML-DSA-87 Sign_internal · aiv-ntt 战役推理图（薄）
+# 可视化：python3 scripts/rg_viz.py --yaml docs/rg-mldsa87-sign-internal.yaml --out docs/rg-mldsa87-sign-internal.viz.html
+# 台账能力 id 见 docs/specs/capability-graph/graph.yaml；机制底座见 rg-capability-base.yaml
+version: 1
+kind: reasoning-graph
+meta:
+  title: ML-DSA-87 Sign_internal · aiv-ntt
+  updated: '2026-09-28'
+  ct: docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml
+  plan: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+
+nodes:
+- id: Q-SIGN-WHERE
+  kind: question
+  title: 签名算力切在哪一层？
+  statement: Alg.2 / Sign_internal / external-μ 何者进 NPU？
+  status: answered
+  answered_by: D-SIGN-INTERNAL
+
+- id: F-FIPS-LAYERS
+  kind: fact
+  title: FIPS 分层已定义
+  statement: Alg.2 外壳；Alg.7 rejection 主体；NIST 允 external μ。
+  evidence: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
+  status: verified
+
+- id: F-KEYGEN-READY
+  kind: fact
+  title: KeyGen aiv-ntt 积木可挂靠
+  statement: MOD-Q / AIV-NTT / PACK-KEY / SHAKE / Host+设备 KeyGen tests_ok（Γ 追溯中）。
+  evidence: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
+  status: verified
+
+- id: F-SIGN-GAPS
+  kind: fact
+  title: Sign 新缺 ExpandMask/Ball/Rounding/PackSig/ExpandA
+  statement: KeyGen 未覆盖 rejection 侧积木；须单独 Probe 波次。
+  deps: [F-KEYGEN-READY]
+  status: verified
+
+- id: J-CUT-INTERNAL
+  kind: inference
+  title: 切 Sign_internal 边界最干净
+  statement: 与 KEM internal 同层；Alg.2 无算力；AI Core 避变长 ctx。
+  deps: [F-FIPS-LAYERS, F-SIGN-GAPS]
+  status: verified
+
+- id: D-SIGN-INTERNAL
+  kind: decision
+  by: human
+  title: NPU=Sign_internal；route=aiv-ntt
+  statement: CT T-MLDSA-87-SIGN；Host Alg.2；队首 Probe C-DSA-ROUNDING。
+  deps: [J-CUT-INTERNAL]
+  status: active
+  targets: [Q-SIGN-WHERE]
+
+- id: D-PHASE-ORDER
+  kind: decision
+  by: agent
+  title: Host 原语→Host Sign→设备标量→aiv-ntt
+  statement: 对标 KeyGen 路径；DENIED 禁 examples/。
+  deps: [D-SIGN-INTERNAL, F-SIGN-GAPS]
+  status: active
+
+- id: Q-NEXT
+  kind: question
+  title: 下一 Probe 是什么？
+  statement: Missing 队首。
+  status: answered
+  answered_by: D-PHASE-ORDER
+
+changelog:
+  - date: '2026-09-28'
+    change: 初稿；对齐边界拍板与实现方案 P0–P4。

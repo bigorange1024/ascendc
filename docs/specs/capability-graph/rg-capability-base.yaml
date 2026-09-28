@@ -124,9 +124,10 @@ nodes:
   domain: grow
   kind: question
   title: ML-DSA 如何挂上本底座？
-  statement: 跨域时哪些层复用、哪些必须新开缺项波次？
+  statement: 跨域时哪些层复用、哪些必须新开缺项波次？Sign 边界切在哪一层？
   deps: []
-  status: open
+  status: answered
+  answered_by: D-DSA-NPU-SIGN-INTERNAL
 
 # ══════════════════════════════════════════════════════════
 # W0 / 卫生：什么配进图
@@ -860,6 +861,58 @@ nodes:
   targets: [Q-CAP-HOW-GROW, Q-CAP-MLDSA]
 
 # ══════════════════════════════════════════════════════════
+# ML-DSA Sign_internal 边界（2026-09-28）
+# ══════════════════════════════════════════════════════════
+- id: F-DSA-SIGN-LAYERS
+  domain: grow
+  kind: fact
+  provenance: doc
+  title: FIPS 204 签名分 Alg.2 外层与 Alg.7 Sign_internal
+  statement: >-
+    Alg.2 仅拼 M'=0x00‖|ctx|‖ctx‖M 并供 rnd；Alg.7 含 μ 哈希与 rejection 主循环。
+    NIST 另允许 external μ（FAQ 2025-03）。
+  deps: []
+  status: verified
+  basis: stated
+  evidence: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
+
+- id: F-DSA-INDUSTRY-BOUNDARY
+  domain: grow
+  kind: fact
+  provenance: observation
+  title: 业界加速器切 internal/μ；GPU 库常吞 message
+  statement: >-
+    HSM/OpenSSL/itzmeanjan/liboqs-extmu 把变长消息与 ctx 留在模块外；
+    cuPQC Device API 吃 message+Host entropy、无 ctx；GPU 论文多 Round-3 且忽略 ctx。
+  deps: [F-DSA-SIGN-LAYERS]
+  status: verified
+  basis: stated
+  evidence: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
+
+- id: J-DSA-AICORE-NO-ALG2
+  domain: grow
+  kind: inference
+  derivation: defeasible
+  title: AI Core 不宜承担 Alg.2 变长 ctx 拼接
+  statement: >-
+    变长 absorb + ctx 编码在 AIV 上性价比差且边界糊；
+    与 KEM stable=*_internal 同层对齐更干净。
+  deps: [F-DSA-SIGN-LAYERS, F-DSA-INDUSTRY-BOUNDARY, J-MLDSA-REUSE-LAYERS]
+  status: verified
+
+- id: D-DSA-NPU-SIGN-INTERNAL
+  domain: grow
+  kind: decision
+  by: human
+  title: NPU 契约 = Sign_internal；Host = Alg.2
+  statement: >-
+    设备实现 FIPS Alg.7(sk,M',rnd)→σ；Host 负责 ctx→M' 与 rnd。
+    Verify 同构另开 CT。现行 CT=T-MLDSA-87-SIGN；route=aiv-ntt。
+  deps: [J-DSA-AICORE-NO-ALG2, D-CAP-GROW-GATE]
+  status: active
+  targets: [Q-CAP-MLDSA]
+
+# ══════════════════════════════════════════════════════════
 # 总括
 # ══════════════════════════════════════════════════════════
 - id: J-CAP-STACK
@@ -921,3 +974,7 @@ changelog:
       J-CAP-STACK 纳入 J-W5-FORBIDDEN-SET。
   - date: '2026-09-23'
     change: 用户确认 PENDING_CERT 全量升 Γ；写入 F-USER-CERT-PENDING-ALL 并更新 D-CAP-BASELINE。
+  - date: '2026-09-28'
+    change: >-
+      拍板 NPU=Sign_internal（D-DSA-NPU-SIGN-INTERNAL）；补 F-DSA-SIGN-LAYERS /
+      F-DSA-INDUSTRY-BOUNDARY / J-DSA-AICORE-NO-ALG2；Q-CAP-MLDSA → answered。

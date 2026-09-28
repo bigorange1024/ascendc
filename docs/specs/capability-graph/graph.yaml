@@ -2,8 +2,8 @@ version: 1
 kind: capability-graph
 meta:
   schema_version: '1'
-  title: AscendC · ML-KEM 工程能力图谱（全量底座）
-  updated: '2026-09-25'
+  title: AscendC · ML-KEM / ML-DSA 工程能力图谱（全量底座）
+  updated: '2026-09-28'
   coverage:
   - W0
   - W1
@@ -17,10 +17,13 @@ meta:
   - 本机未装 thirdparty/cannbot-skills：tool-cannbot 节点 tests_ok=false（reasoning-graph-skill 已软链可用）
   - Ops12 节点未逐一展开 STATUS.md 内命令（统一挂 metrics/目录）
   - history RG 仅挂代表文件，未逐节点搬运全部 F/J
+  - ML-DSA Sign 积木均为 candidate（tests_ok 待 Probe）
   cert_policy: user_confirm
   layout: single-graph-yaml
-  note: 用户确认 PENDING_CERT 全量升 Γ（2026-09-23）；forbidden 与 tests_ok=false 的 cannbot 节点未改。；2026-09-25 登记 ML-DSA-87
-    KeyGen 实验 candidate
+  note: >-
+    用户确认 PENDING_CERT 全量升 Γ（2026-09-23）；forbidden 与 tests_ok=false 的 cannbot 节点未改。
+    2026-09-25 登记 ML-DSA-87 KeyGen 实验 candidate。
+    2026-09-28 登记 Sign_internal 边界 + Sign 积木 candidate（T-MLDSA-87-SIGN）。
   previous_tip: d78ea86b
   last_user_cert:
     date: '2026-09-23'
@@ -2058,3 +2061,182 @@ nodes:
   - probe
   - aiv-ntt
   - host
+- id: C-DSA-SIGN-BOUNDARY
+  wave: W0
+  domain: meta
+  title: ML-DSA 签名边界（NPU=Sign_internal）
+  statement: >-
+    拍板：NPU/设备契约=FIPS 204 Alg.7 Sign_internal(sk,M',rnd)；
+    Host 负责 Alg.2（ctx→M' + 供 rnd）。禁变长 ctx 拼接入 AIV 主路径。
+    业界对照：HSM/OpenSSL external-μ、itzmeanjan 分层 API；不跟 cuPQC 吞 raw message。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
+  - type: note
+    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+  - type: note
+    path: docs/notes/F203-ML-KEM-external-vs-internal与liboqs随机性.md
+    note: §5 DSA 类比
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-CG-SCHEMA-V1
+  user_certified: false
+  tags:
+  - mldsa
+  - sign-internal
+  - boundary
+- id: C-DSA-EXPAND-A
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA ExpandA / RejNTTPoly
+  statement: >-
+    FIPS 204 Alg.32 ExpandA：ρ→Â∈(T_q)^{k×ℓ}（NTT 域）；Alg.30 RejNTTPoly+SHAKE128。
+    KeyGen/Sign/Verify 共享；本波为 Sign 显式入库（KeyGen 曾内嵌）。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+    note: P1 探针待建 probe-f204-aiv-ntt-expand-a
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - expand-a
+  - sign-exp
+- id: C-DSA-EXPAND-MASK
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA ExpandMask（Sign y 采样）
+  statement: >-
+    FIPS 204 Alg.34 ExpandMask(ρ'',κ)→y∈R_q^ℓ，系数 ∈[-γ₁+1,γ₁]；SHAKE256+BitUnpack。
+    Sign_internal rejection 循环入口。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - expand-mask
+  - sign-exp
+- id: C-DSA-SAMPLE-IN-BALL
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA SampleInBall（挑战 c）
+  statement: >-
+    FIPS 204 Alg.29 SampleInBall：c̃→c∈B_τ；ML-DSA-87 τ=60；Fisher-Yates+SHAKE256。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - sample-in-ball
+  - sign-exp
+- id: C-DSA-ROUNDING
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA Decompose / HighBits / LowBits / MakeHint
+  statement: >-
+    FIPS 204 Alg.36–38 与 MakeHint/UseHint（Verify 预留 UseHint）。
+    Sign：w1=HighBits(w)、r0=LowBits(·)、h=MakeHint；定点、禁浮点。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+    note: 队首 Probe；对照 keygen-host/vendor/rounding.c
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  user_certified: false
+  tags:
+  - mldsa
+  - rounding
+  - sign-exp
+- id: C-DSA-PACK-SIG
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA sigEncode / w1Encode / hint pack
+  statement: >-
+    FIPS 204 Alg.26–28：σ=c̃‖z‖h；w1Encode 供挑战哈希；hint 重量 ≤ω。
+    ML-DSA-87 |σ|=4627。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-ROUNDING
+  user_certified: false
+  tags:
+  - mldsa
+  - pack-sig
+  - sign-exp
+- id: C-DSA87-SIGN-INTERNAL
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-87 Sign_internal（Alg.7 · aiv-ntt）
+  statement: >-
+    FIPS 204 Alg.7：输入 sk、M'、rnd(32)；输出 σ。
+    编排 ExpandA+μ/ρ''+rejection(ExpandMask→Âŷ→HighBits→SampleInBall→范数/hint)。
+    设备目标 1-launch AIV；Host 先齐再设备标量再嵌 aiv-ntt。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+  - type: note
+    path: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-PACK-KEY
+  - C-DSA-EXPAND-A
+  - C-DSA-EXPAND-MASK
+  - C-DSA-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA-PACK-SIG
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  user_certified: false
+  tags:
+  - ml-dsa
+  - sign-internal
+  - probe
+  - aiv-ntt

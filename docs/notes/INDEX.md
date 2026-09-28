@@ -23,6 +23,8 @@
 | [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-AIV-NTT** / **C-DSA-CUBE-NTT** 自包含抽离 |
 | [F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md](F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md) | **C-DSA-SAMPLE-KEYGEN** Host ExpandS η=2；**route=aiv-ntt** 命名 |
 | [F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md](F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md) | **C-DSA-PACK-KEY** + **C-DSA87-KEYGEN** Host/设备标量；ACVP；SIM≈4.80M |
+| [F204-ML-DSA-Sign_internal-边界与业界实践.md](F204-ML-DSA-Sign_internal-边界与业界实践.md) | **C-DSA-SIGN-BOUNDARY**：Alg.2 vs Alg.7；业界 GPU/HSM/OpenSSL；拍板 NPU=`Sign_internal` |
+| [F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md](F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md) | **T-MLDSA-87-SIGN** aiv-ntt 分阶方案；Dep*/Missing；P0–P4 |
 
 ## ML-KEM / F203
 
@@ -66,8 +68,10 @@
 | [MIX-Decrypt-Decaps-反卡死拓扑技术总结.md](MIX-Decrypt-Decaps-反卡死拓扑技术总结.md) | **案例附录**（三核拓扑）；写码以工程 KB 为准 |
 | [MIX-Encrypt-Encaps-反卡死拓扑技术总结.md](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md) | **案例附录**（Encrypt/Encaps 拓扑）；写码以工程 KB 为准 |
 | [Encrypt-cannbot-rebuild-kb.md](../history/notes/Encrypt-cannbot-rebuild-kb.md) | **归档指针** → ascendc-engineering-kb |
-| [`docs/specs/reasoning-graphs/rg-ascendc-engineering.yaml`](../specs/reasoning-graphs/rg-ascendc-engineering.yaml) | **全工程唯一**机读推理 DAG |
-| [`docs/specs/reasoning-graphs/rg-ascendc-engineering.viz.html`](../specs/reasoning-graphs/rg-ascendc-engineering.viz.html) | 可视化（`scripts/rg_viz.py`） |
+| [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程唯一**机读推理 DAG |
+| [`docs/rg-ascendc-engineering.viz.html`](../rg-ascendc-engineering.viz.html) | 可视化（`scripts/rg_viz.py`） |
+| [`docs/rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) | **ML-DSA-87 Sign_internal** 战役 RG（边界+分阶） |
+| [`docs/specs/capability-graph/rg-capability-base.yaml`](../specs/capability-graph/rg-capability-base.yaml) | 能力闭包推理底座（含 `D-DSA-NPU-SIGN-INTERNAL`） |
 
 ## AscendC 平台
 
@@ -88,8 +92,9 @@
 | [Encrypt-cannbot-rebuild-work-mode.md](../history/notes/Encrypt-cannbot-rebuild-work-mode.md) | 主控设计 + subagent 编码；cannbot 路由；实验环 |
 | [Encrypt-cannbot-rebuild-kb.md](../history/notes/Encrypt-cannbot-rebuild-kb.md) | **归档指针** → ascendc-engineering-kb |
 | [MIX-Encrypt-Encaps-反卡死拓扑技术总结.md](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md) | **案例附录**；机制/决策以工程 KB + yaml 为准 |
-| [`docs/specs/reasoning-graphs/rg-ascendc-engineering.yaml`](../specs/reasoning-graphs/rg-ascendc-engineering.yaml) | **全工程**机读推理 DAG |
-| [`docs/specs/reasoning-graphs/rg-ascendc-engineering.viz.html`](../specs/reasoning-graphs/rg-ascendc-engineering.viz.html) | `python3 scripts/rg_viz.py` |
+| [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程**机读推理 DAG |
+| [`docs/rg-ascendc-engineering.viz.html`](../rg-ascendc-engineering.viz.html) | `python3 scripts/rg_viz.py` |
+| [`docs/rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) | Sign_internal 战役 RG |
 | [`docs/history/reasoning-graphs/rg-encrypt-cannbot-rebuild.yaml`](../history/reasoning-graphs/rg-encrypt-cannbot-rebuild.yaml) | **归档指针** |
 | [`graph-tests/INDEX.md`](../../graph-tests/INDEX.md) | 试验场索引（一刀一目录） |
 

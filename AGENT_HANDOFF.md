@@ -17,15 +17,27 @@
 
 ---
 
-## ★ 下一刀（上机一批）
+## ★ 现行焦点：ML-DSA-87 Sign_internal（aiv-ntt）
+
+| 项 | 路径 / 状态 |
+|----|-------------|
+| 边界拍板 | NPU=`Sign_internal`；Host=Alg.2（`ctx→M'`+`rnd`） |
+| 知识 | [`docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md`](docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md) |
+| 方案 | [`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md) |
+| CT | [`docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml`](docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml) · `DENIED` · **Probe `C-DSA-ROUNDING`** |
+| CG | Sign 积木已入库 candidate；`PENDING_CERT` 2026-09-28 节 |
+
+下一刀写码（whitelist）：Host `C-DSA-ROUNDING` 探针 → `library/shared/f204_rounding/` + `ascendc-tests/probe-f204-aiv-ntt-rounding/`。  
+**禁** `examples/`；**勿 push** 除非明示。
+
+---
+
+## ★ 旁路：KEM 满核上机（可同批）
 
 | 优先级 | 项 |
 |--------|-----|
-| **P0** | **满核 512+768+1024 同批测**（探针已齐） |
-| P1 | ML-DSA-87 Sign/Verify：**先讨论再写**（本轮未动手） |
-| — | 默认在 **main**；勿擅自开分支；测完勿挂 keepalive |
-
-一键：
+| P0 上机 | **满核 512+768+1024**（探针已齐） |
+| — | 默认在 **main**；测完勿挂 keepalive |
 
 ```bash
 PARAMS="512 768 1024" bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh

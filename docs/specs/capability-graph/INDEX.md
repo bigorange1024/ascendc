@@ -19,14 +19,15 @@
 
 ## 统计
 
-以 `python3 scripts/cg_validate.py --yaml docs/specs/capability-graph/graph.yaml` 为准。  
-RG：`python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/specs/capability-graph/rg-capability-base.yaml`。
+以 `python3` 加载 `graph.yaml` 做 deps 闭合检查为准（本机可无 `scripts/cg_validate.py`）。  
+RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需 `thirdparty/reasoning-graph-skill`）。  
+**2026-09-28**：节点约 111；Sign 积木 7 条 candidate；现行 CT=`T-MLDSA-87-SIGN`。
 
 ## 与其它图谱
 
 | 路径 | 角色 |
 |------|------|
 | 本目录 | 能力台账 + 能力闭包推理视图 |
-| [`../reasoning-graphs/`](../reasoning-graphs/) | 现行工程/路线推理图 |
-| [`../../history/reasoning-graphs/`](../../history/reasoning-graphs/) | 退役战役图 |
+| [`../../rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml) | 全工程工程推理 DAG |
+| [`../../rg-mldsa87-sign-internal.yaml`](../../rg-mldsa87-sign-internal.yaml) | Sign_internal 战役 RG |
 | [`../closure-tables/`](../closure-tables/) | 任务闭包表 CT |
