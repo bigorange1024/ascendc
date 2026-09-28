@@ -95,9 +95,9 @@ stage_review:
   review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-S4-20260928.md
   reviewed_at: '2026-09-28'
   note: >-
-    S4 正向 Gather aiv-ntt PASS（CPU+SIM tick=7446383，vs S3 7717167）。
-    INTT/点积仍标量（author 无 INTT）。下一刀同 id 续或用户拍板 Certify-prep。
+    部分 S4（正向 Gather）Reviewer PASS → Certify-prep。
+    INTT/点积仍标量挂 warn；不升 Γ；不 push。
 
 updated: '2026-09-28'
 notes: >-
-  S1–S4(正向) 全绿。INTT 缺口。不升 Γ。不 push。
+  S1–S3 + 部分 S4（fwd aiv-ntt）齐。M_probe=∅。next=Certify-prep（等人升 Γ）。

@@ -46,7 +46,7 @@ CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`M_probe=∅
 ## 2026-09-28 · ML-DSA-87 Sign_internal（现行 CT）
 
 **拍板**：NPU = FIPS 204 **Alg.7 `Sign_internal`**；Host = Alg.2（`ctx→M'` + `rnd`）。  
-**CT**：`T-MLDSA-87-SIGN.yaml`（`permit=DENIED`，`next=Probe`，`minimal_fill_head=C-DSA87-SIGN-INTERNAL` S4 续/Certify-prep 待决）。
+**CT**：`T-MLDSA-87-SIGN.yaml`（`permit=DENIED`，`next=Certify-prep`；部分 S4 正向 aiv-ntt；INTT 标量缺口）。
 **\(\Gamma\) 策略**：继续 `retrospective`（不催升）。  
 **方案**：[`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](../../notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md)
 
