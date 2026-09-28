@@ -16,4 +16,5 @@ ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE
 
 ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
+    SIGN_NTT_AIV=${SIGN_NTT_AIV_VAL}
 )

@@ -9,12 +9,23 @@ set(RUN_MODE "cpu" CACHE STRING "cpu/sim/npu")
 set(SOC_VERSION "Ascend910B4" CACHE STRING "system on chip type")
 set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory")
+# SIGN_NTT：aiv=嵌 C-DSA-AIV-NTT Gather 正向（S4 默认）；scalar=S3 对照
+set(SIGN_NTT "aiv" CACHE STRING "NTT backend: aiv|scalar")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type" FORCE)
 endif()
 if(CMAKE_INSTALL_PREFIX STREQUAL /usr/local)
     set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_LIST_DIR}/out" CACHE STRING "install" FORCE)
 endif()
+
+if(SIGN_NTT STREQUAL "aiv")
+    set(SIGN_NTT_AIV_VAL 1)
+elseif(SIGN_NTT STREQUAL "scalar")
+    set(SIGN_NTT_AIV_VAL 0)
+else()
+    message(FATAL_ERROR "SIGN_NTT must be aiv|scalar, got: ${SIGN_NTT}")
+endif()
+message(STATUS "SIGN_NTT=${SIGN_NTT} (SIGN_NTT_AIV=${SIGN_NTT_AIV_VAL})")
 
 set(KERNEL_FILES
     ${TEST_ROOT}/aiv_mldsa_sign_gm.cpp
@@ -38,7 +49,8 @@ target_compile_options(ascendc_kernels_bbit PRIVATE
 target_compile_definitions(ascendc_kernels_bbit PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
     $<$<STREQUAL:${RUN_MODE},cpu>:ASCENDC_CPU_DEBUG>
-    SOC_VERSION="${SOC_VERSION}")
+    SOC_VERSION="${SOC_VERSION}"
+    SIGN_NTT_AIV=${SIGN_NTT_AIV_VAL})
 target_link_libraries(ascendc_kernels_bbit PRIVATE
     $<BUILD_INTERFACE:$<$<OR:$<STREQUAL:${RUN_MODE},npu>,$<STREQUAL:${RUN_MODE},sim>>:host_intf_pub>>
     $<BUILD_INTERFACE:$<$<STREQUAL:${RUN_MODE},cpu>:ascendcl>>

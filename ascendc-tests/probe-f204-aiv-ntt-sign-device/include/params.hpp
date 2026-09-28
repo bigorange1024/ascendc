@@ -56,9 +56,15 @@ constexpr int kWsZ = kWsY + kL * kN;             // L*N，z / ẑ
 constexpr int kWsW1 = kWsZ + kL * kN;            // K*N，w1（高位 / 矩阵积）
 constexpr int kWsW0 = kWsW1 + kK * kN;           // K*N，w0（低位）
 constexpr int kWsH = kWsW0 + kK * kN;            // K*N，hint / 中间
-constexpr int kWsScratch = kWsH + kK * kN;       // 2*N 可选 scratch
-constexpr int kWsInt32Words = kWsScratch + 2 * kN;
-/** 约 62KB 有效 + 余量 → ≥100KB，便于后续扩展。 */
-constexpr int kWorkspaceBytes = 128 * 1024;
+constexpr int kWsScratch = kWsH + kK * kN;       // 2*N：aiv-ntt poly 暂存（+余量）
+constexpr int kWsScratchWords = 2 * kN;
+// S4：C-DSA-AIV-NTT 表常驻 GM（host 预填）；与 author kDsaRootWords/kDsaMapWords 对齐
+constexpr int kAivRootWords = 3072;
+constexpr int kAivMapWords = 2048; // uint32 字数；按 int32 槽计量
+constexpr int kWsAivRoots = kWsScratch + kWsScratchWords;
+constexpr int kWsAivMap = kWsAivRoots + kAivRootWords;
+constexpr int kWsInt32Words = kWsAivMap + kAivMapWords;
+/** poly 区 ~62KB + roots 12KiB + map 8KiB → 固定 160KiB。 */
+constexpr int kWorkspaceBytes = 160 * 1024;
 
 } // namespace mldsa87_sign_device

@@ -1,9 +1,16 @@
 /**
  * @file main.cpp
  * @brief Host：读 sk/msg/rnd/mlen，1-launch GM Sign_internal，写 sig.bin。
+ *
+ * `SIGN_NTT_AIV=1` 时把 C-DSA-AIV-NTT roots/indices 预填进 workspace 尾部。
  */
 #include "data_utils.h"
 #include "params.hpp"
+
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+#include "vendor/aiv_ntt/generated/constants.hpp"
+#include "vendor/aiv_ntt/generated/tables.hpp"
+#endif
 
 #include <cstdio>
 #include <cstdlib>
@@ -27,6 +34,20 @@ constexpr size_t kSigBytes = mldsa87_sign_device::kSigBytes;
 constexpr size_t kRndBytes = mldsa87_sign_device::kRndBytes;
 constexpr size_t kWsBytes = mldsa87_sign_device::kWorkspaceBytes;
 constexpr size_t kMaxMsg = mldsa87_sign_device::kMaxMsgBytes;
+
+/** 将 aiv-ntt roots/map 写入 workspace 约定偏移（与设备 Init 一致）。 */
+void FillAivNttTables(uint8_t *wsBytes)
+{
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+    auto *ws = reinterpret_cast<int32_t *>(wsBytes);
+    std::memcpy(ws + mldsa87_sign_device::kWsAivRoots, single_ntt::kDsaRoots,
+                sizeof(int32_t) * mldsa87_sign_device::kAivRootWords);
+    std::memcpy(ws + mldsa87_sign_device::kWsAivMap, single_ntt::kDsaPermutations,
+                sizeof(uint32_t) * mldsa87_sign_device::kAivMapWords);
+#else
+    (void)wsBytes;
+#endif
+}
 } // namespace
 
 int32_t main()
@@ -68,6 +89,8 @@ int32_t main()
     }
 
     std::memset(sigBuf, 0, kSigBytes);
+    std::memset(wsBuf, 0, kWsBytes);
+    FillAivNttTables(wsBuf);
     ICPU_RUN_KF(aiv_mldsa_sign_gm, blockDim, skBuf, msgBuf, rndBuf, sigBuf, wsBuf, mlenBuf);
 
     if (!WriteFile("./output/sig.bin", sigBuf, kSigBytes)) {
@@ -87,7 +110,7 @@ int32_t main()
     CHECK_ACL(aclrtCreateStream(&stream));
 
     uint8_t *skHost = nullptr, *msgHost = nullptr, *rndHost = nullptr, *sigHost = nullptr;
-    uint8_t *mlenHost = nullptr;
+    uint8_t *mlenHost = nullptr, *wsHost = nullptr;
     uint8_t *skDev = nullptr, *msgDev = nullptr, *rndDev = nullptr, *sigDev = nullptr;
     uint8_t *wsDev = nullptr, *mlenDev = nullptr;
 
@@ -96,6 +119,7 @@ int32_t main()
     CHECK_ACL(aclrtMallocHost((void **)(&rndHost), kRndBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&sigHost), kSigBytes));
     CHECK_ACL(aclrtMallocHost((void **)(&mlenHost), 4));
+    CHECK_ACL(aclrtMallocHost((void **)(&wsHost), kWsBytes));
 
     size_t rs = 0;
     if (!ReadFile("./input/sk.bin", rs, skHost, kSkBytes) || rs != kSkBytes) {
@@ -117,6 +141,9 @@ int32_t main()
         return 1;
     }
 
+    std::memset(wsHost, 0, kWsBytes);
+    FillAivNttTables(wsHost);
+
     CHECK_ACL(aclrtMalloc((void **)&skDev, kSkBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&msgDev, kMaxMsg, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&rndDev, kRndBytes, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -128,6 +155,7 @@ int32_t main()
     CHECK_ACL(aclrtMemcpy(msgDev, mlen, msgHost, mlen, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(rndDev, kRndBytes, rndHost, kRndBytes, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(mlenDev, 4, mlenHost, 4, ACL_MEMCPY_HOST_TO_DEVICE));
+    CHECK_ACL(aclrtMemcpy(wsDev, kWsBytes, wsHost, kWsBytes, ACL_MEMCPY_HOST_TO_DEVICE));
 
     ACLRT_LAUNCH_KERNEL(aiv_mldsa_sign_gm)
     (blockDim, stream, skDev, msgDev, rndDev, sigDev, wsDev, mlenDev);
@@ -149,6 +177,7 @@ int32_t main()
     CHECK_ACL(aclrtFreeHost(rndHost));
     CHECK_ACL(aclrtFreeHost(sigHost));
     CHECK_ACL(aclrtFreeHost(mlenHost));
+    CHECK_ACL(aclrtFreeHost(wsHost));
     CHECK_ACL(aclrtDestroyStream(stream));
     CHECK_ACL(aclrtResetDevice(deviceId));
     CHECK_ACL(aclFinalize());

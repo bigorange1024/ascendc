@@ -1,10 +1,14 @@
 /**
  * @file dsa_gm_sign.hpp
- * @brief ML-DSA-87 Sign_internal 设备 GM workspace 标量实现（1-launch AIV_ONLY）。
+ * @brief ML-DSA-87 Sign_internal 设备 GM workspace（1-launch AIV_ONLY）。
  *
  * 算法对齐 `probe-f204-aiv-ntt-sign-host/vendor_signature_internal.c`（pqcrystals）。
  * 热路径多项式在本地 int32[256]；持久 NTT(s1/s2/t0) 与拒绝采样向量经
  * CopyGmToLocal / CopyLocalToGm 进出 GM（SIM 禁 `__gm__` 原地 RMW）。
+ *
+ * NTT 后端（编译期 `SIGN_NTT_AIV`）：
+ * - 0/未定义：标量 Cooley–Tukey（S3）
+ * - 1：嵌 C-DSA-AIV-NTT Gather 正向（S4）；INTT / 点积仍标量（author 无 INTT）
  *
  * 本里程碑：prelen=0（ACVP internal · H(tr‖msg)）；deterministic rnd=0。
  */
@@ -15,9 +19,18 @@
 #include "shake_inc.hpp"
 #include "zetas.hpp"
 
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+#include "aiv_ntt_fwd.hpp"
+#endif
+
 #include <cstdint>
 
 namespace mldsa87_sign_device {
+
+#if !(defined(SIGN_NTT_AIV) && SIGN_NTT_AIV)
+/** scalar 后端占位，避免调用点分叉。 */
+struct SignNttOps {};
+#endif
 
 __aicore__ inline int32_t MontgomeryReduce(int64_t a)
 {
@@ -52,7 +65,8 @@ __aicore__ inline void CopyLocalToGm(__gm__ int32_t *dst, const int32_t src[kN])
     }
 }
 
-__aicore__ inline void NttInPlace(int32_t a[kN])
+/** 标量正向 NTT（S3 / `SIGN_NTT=scalar` / INTT 对照）。 */
+__aicore__ inline void NttInPlaceScalar(int32_t a[kN])
 {
     unsigned int len, start, j, k;
     int32_t zeta, t;
@@ -67,6 +81,20 @@ __aicore__ inline void NttInPlace(int32_t a[kN])
             }
         }
     }
+}
+
+/**
+ * 正向 NTT 分发：aiv 后端走 Gather；否则标量。
+ * @param ops  aiv 时须已 Init；scalar 时可默认构造
+ */
+__aicore__ inline void NttInPlace(SignNttOps &ops, int32_t a[kN])
+{
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+    ops.fwd->NttPoly(a, ops.scratch);
+#else
+    (void)ops;
+    NttInPlaceScalar(a);
+#endif
 }
 
 __aicore__ inline void InvNttToMont(int32_t a[kN])
@@ -198,9 +226,10 @@ __aicore__ inline void PolyT0Unpack(int32_t r[kN], const __gm__ uint8_t *a)
  * UnpackSk：字节序 sk = ρ ‖ key ‖ tr ‖ s1 ‖ s2 ‖ t0（与 packing.c 一致）。
  * 解包后对 s1/s2/t0 做 NTT 写入 GM。
  */
-__aicore__ inline void UnpackSkNttToGm(uint8_t rho[32], uint8_t key[32], uint8_t tr[64],
-                                       const __gm__ uint8_t *sk, __gm__ int32_t *s1Gm,
-                                       __gm__ int32_t *s2Gm, __gm__ int32_t *t0Gm)
+__aicore__ inline void UnpackSkNttToGm(SignNttOps &ops, uint8_t rho[32], uint8_t key[32],
+                                       uint8_t tr[64], const __gm__ uint8_t *sk,
+                                       __gm__ int32_t *s1Gm, __gm__ int32_t *s2Gm,
+                                       __gm__ int32_t *t0Gm)
 {
     for (int i = 0; i < kSeedBytes; ++i) {
         rho[i] = sk[i];
@@ -218,19 +247,19 @@ __aicore__ inline void UnpackSkNttToGm(uint8_t rho[32], uint8_t key[32], uint8_t
     int32_t poly[kN];
     for (int i = 0; i < kL; ++i) {
         PolyEtaUnpack(poly, sk + i * kPolyEtaPackedBytes);
-        NttInPlace(poly);
+        NttInPlace(ops, poly);
         CopyLocalToGm(s1Gm + i * kN, poly);
     }
     sk += kL * kPolyEtaPackedBytes;
     for (int i = 0; i < kK; ++i) {
         PolyEtaUnpack(poly, sk + i * kPolyEtaPackedBytes);
-        NttInPlace(poly);
+        NttInPlace(ops, poly);
         CopyLocalToGm(s2Gm + i * kN, poly);
     }
     sk += kK * kPolyEtaPackedBytes;
     for (int i = 0; i < kK; ++i) {
         PolyT0Unpack(poly, sk + i * kPolyT0PackedBytes);
-        NttInPlace(poly);
+        NttInPlace(ops, poly);
         CopyLocalToGm(t0Gm + i * kN, poly);
     }
 }
@@ -410,11 +439,12 @@ __aicore__ inline void PolyPointwiseMontgomery(int32_t c[kN], const int32_t a[kN
  * @param msgGm 消息（ACVP internal 的 M' 字节）
  * @param rndGm 32B 随机（deterministic 全 0）
  * @param sigGm 输出签名 4627B
- * @param wsGm  int32 workspace
+ * @param wsGm  int32 workspace（含可选 aiv roots/map）
  * @param mlen  消息长度（字节）
+ * @param ops   NTT 后端句柄（aiv 须已 Init）
  */
 __aicore__ inline void SignInternal(GM_ADDR skGm, GM_ADDR msgGm, GM_ADDR rndGm, GM_ADDR sigGm,
-                                    GM_ADDR wsGm, uint32_t mlen)
+                                    GM_ADDR wsGm, uint32_t mlen, SignNttOps &ops)
 {
     __gm__ uint8_t *sk = reinterpret_cast<__gm__ uint8_t *>(skGm);
     __gm__ uint8_t *msg = reinterpret_cast<__gm__ uint8_t *>(msgGm);
@@ -434,7 +464,7 @@ __aicore__ inline void SignInternal(GM_ADDR skGm, GM_ADDR msgGm, GM_ADDR rndGm, 
     uint8_t rho[32];
     uint8_t key[32];
     uint8_t tr[64];
-    UnpackSkNttToGm(rho, key, tr, sk, s1Gm, s2Gm, t0Gm);
+    UnpackSkNttToGm(ops, rho, key, tr, sk, s1Gm, s2Gm, t0Gm);
 
     // mu = CRH(tr ‖ msg)；prelen=0
     uint8_t mu[kCrhBytes];
@@ -480,7 +510,7 @@ rej:
     // z = NTT(y)；矩阵积 w1 = A·ẑ（按行 ExpandA on-the-fly）
     for (int i = 0; i < kL; ++i) {
         CopyGmToLocal(poly, yGm + i * kN);
-        NttInPlace(poly);
+        NttInPlace(ops, poly);
         CopyLocalToGm(zGm + i * kN, poly);
     }
 
@@ -539,7 +569,7 @@ rej:
             sig[i] = ctilde[i];
         }
         PolyChallenge(cp, ctilde);
-        NttInPlace(cp);
+        NttInPlace(ops, cp);
     }
 
     // z = y + InvNTT(ĉ ⊙ ŝ1)；范数检查

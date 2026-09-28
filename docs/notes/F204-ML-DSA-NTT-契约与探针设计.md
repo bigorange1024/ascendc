@@ -37,6 +37,7 @@
 
 | 日期 | 变更 |
 |------|------|
+| 2026-09-28 | Sign S4：Device 嵌 author Gather **正向**；INTT 仍标量（author 无 INTT） |
 | 2026-09-25 | Drive aiv-ntt 入库；DSA 抽离；SIM 对照 |
 | 2026-09-25 | 冻结本仓改造；`C-DSA-NTT` 仅第三方抽离 |
 | 2026-09-25 | 抽离 cube；登记 `C-DSA-AIV-NTT` / `C-DSA-CUBE-NTT` |
