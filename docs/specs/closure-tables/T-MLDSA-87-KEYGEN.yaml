@@ -45,7 +45,7 @@ warn:
   - 参数卡为实验草案，生产锁参须你确认
   - C-SHAKE-XOF∈Γ 不等于 DSA 域分离已实现
   - 本 T route=aiv-ntt；C-DSA-CUBE-NTT 旁路
-  - C-DSA87-KEYGEN 本波 Host ACVP 齐；设备标量 KeyGen SIM tick≈4850517（UB 驻留）（可选 P1）
+  - C-DSA87-KEYGEN Host ACVP 齐；设备 Gather KeyGen SIM tick=4668183（vs 标量 4850517）
   - gamma_policy=retrospective：不催升 Γ；M_probe 已空
 permit: DENIED
 next_action: Stop
@@ -89,7 +89,7 @@ stage_review:
   reviewed_at: '2026-09-25'
   note: Host 链 PACK+KEYGEN 齐；M_probe=∅；next=Stop（追溯升 Γ 待实验收工确认）
 
-updated: '2026-09-25'
+updated: '2026-09-28'
 notes: >-
   retrospective。route=aiv-ntt。Host 探针链完成（含 ACVP KeyGen）。
-  可选 P1：设备标量 KeyGen SIM PASS（tick≈4.85M（UB））；Gather aiv-ntt 编排另开。禁止 examples/。
+  设备 Gather KeyGen SIM PASS（tick=4668183）。禁止 examples/。

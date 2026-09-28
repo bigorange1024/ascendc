@@ -1,16 +1,16 @@
 /**
  * @file dsa_gm_keygen.hpp
- * @brief ML-DSA-87 KeyGen_internal 设备GM workspace spill 版（实机 A/B 对照）。
+ * @brief ML-DSA-87 KeyGen_internal 设备 GM workspace（Gather aiv-ntt 主路径）。
  *
- * 对齐 pqcrystals mldsa-87_ref。热路径多项式在 **本地 int32[256]** 上算，
- * 仅持久向量（s1/s2/t/t0/s1hat）经显式拷进出 GM——避免 SIM 上 `__gm__` 原地 RMW 错结果。
+ * 对齐 pqcrystals mldsa-87_ref。热路径多项式在本地 int32[256]；
+ * 持久向量经显式拷进出 GM。NTT/INTT 走 C-DSA-AIV-NTT / C-DSA-AIV-INTT。
  */
 #pragma once
 
 #include "kernel_operator.h"
 #include "params.hpp"
 #include "shake_inc.hpp"
-#include "zetas.hpp"
+#include "aiv_ntt_engine.hpp"
 
 #include <cstdint>
 
@@ -56,42 +56,14 @@ __aicore__ inline void CopyLocalToGm(__gm__ int32_t *dst, const int32_t src[kN])
     }
 }
 
-__aicore__ inline void NttInPlace(int32_t a[kN])
+__aicore__ inline void NttInPlace(KeygenNttOps &ops, int32_t a[kN])
 {
-    unsigned int len, start, j, k;
-    int32_t zeta, t;
-    k = 0;
-    for (len = 128; len > 0; len >>= 1) {
-        for (start = 0; start < static_cast<unsigned>(kN); start = j + len) {
-            zeta = kZetas[++k];
-            for (j = start; j < start + len; ++j) {
-                t = MontgomeryReduce(static_cast<int64_t>(zeta) * static_cast<int64_t>(a[j + len]));
-                a[j + len] = a[j] - t;
-                a[j] = a[j] + t;
-            }
-        }
-    }
+    ops.ntt->NttPoly(a, ops.scratch);
 }
 
-__aicore__ inline void InvNttToMont(int32_t a[kN])
+__aicore__ inline void InvNttToMont(KeygenNttOps &ops, int32_t a[kN])
 {
-    unsigned int start, len, j, k;
-    int32_t t, zeta;
-    k = 256;
-    for (len = 1; len < static_cast<unsigned>(kN); len <<= 1) {
-        for (start = 0; start < static_cast<unsigned>(kN); start = j + len) {
-            zeta = -kZetas[--k];
-            for (j = start; j < start + len; ++j) {
-                t = a[j];
-                a[j] = t + a[j + len];
-                a[j + len] = t - a[j + len];
-                a[j + len] = MontgomeryReduce(static_cast<int64_t>(zeta) * static_cast<int64_t>(a[j + len]));
-            }
-        }
-    }
-    for (j = 0; j < static_cast<unsigned>(kN); ++j) {
-        a[j] = MontgomeryReduce(static_cast<int64_t>(kInvNttF) * static_cast<int64_t>(a[j]));
-    }
+    ops.ntt->InttPoly(a, ops.scratch);
 }
 
 __aicore__ inline unsigned RejUniform(int32_t *a, unsigned len, const uint8_t *buf, unsigned buflen)
@@ -228,7 +200,8 @@ __aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
     }
 }
 
-__aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm, GM_ADDR wsGm)
+__aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm, GM_ADDR wsGm,
+                                       KeygenNttOps &ops)
 {
     __gm__ uint8_t *seedIn = reinterpret_cast<__gm__ uint8_t *>(seedGm);
     __gm__ uint8_t *pk = reinterpret_cast<__gm__ uint8_t *>(pkGm);
@@ -276,7 +249,7 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
 
     for (int i = 0; i < kL; ++i) {
         CopyGmToLocal(poly, s1 + i * kN);
-        NttInPlace(poly);
+        NttInPlace(ops, poly);
         CopyLocalToGm(s1hat + i * kN, poly);
     }
 
@@ -300,7 +273,7 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         for (int c = 0; c < kN; ++c) {
             acc[c] = Reduce32(acc[c]);
         }
-        InvNttToMont(acc);
+        InvNttToMont(ops, acc);
         {
             int32_t s2Local[kN];
             int32_t t0Local[kN];

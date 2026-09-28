@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# ML-DSA-87 KeyGen 设备探针（route=aiv-ntt · 1-launch AIV_ONLY 标量）· cpu / SIM_DIRECT sim
+# ML-DSA-87 KeyGen 设备探针（route=aiv-ntt · 1-launch · Gather NTT/INTT）· cpu / SIM_DIRECT sim
+# 默认 KEYGEN_MEM=gm；KEYGEN_MEM=ub 为同实现入口兼容名
 set -euo pipefail
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
@@ -9,6 +10,7 @@ BUILD_TYPE="Debug"
 INSTALL_PREFIX="${CURRENT_DIR}/out"
 SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
+export KEYGEN_MEM="${KEYGEN_MEM:-gm}"
 
 SHORT=r:,v:,i:,b:,p:
 LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
@@ -33,7 +35,7 @@ runtime_env_dispatch "${BASH_SOURCE[0]}" "${_ORIG_ARGS[@]}"
 
 # npu 允许（双核实机 A/B）；无卡时 runtime_env 会拒绝
 if [ "${RUN_MODE}" = "npu" ]; then
-  echo "[INFO] KEYGEN_MEM=${KEYGEN_MEM:-ub} · 实机 A/B（ub vs gm）" 
+  echo "[INFO] KEYGEN_MEM=${KEYGEN_MEM:-gm} · Gather aiv-ntt"
 fi
 
 set +e
@@ -69,11 +71,11 @@ elif [ "${RUN_MODE}" = "npu" ]; then
   source "${REPO_ROOT}/scripts/npu_device_map.sh"
   npu_device_map_apply "${CURRENT_DIR}"
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
-  echo "[npu] ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID} KEYGEN_MEM=${KEYGEN_MEM:-ub}"
+  echo "[npu] ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID} KEYGEN_MEM=${KEYGEN_MEM:-gm}"
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH} KEYGEN_MEM=${KEYGEN_MEM:-ub} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH} KEYGEN_MEM=${KEYGEN_MEM:-gm} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
 
 cd "${CURRENT_DIR}"
 set -e
@@ -92,8 +94,10 @@ python3 "${CURRENT_DIR}/scripts/gen_data.py"
 
 export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
 if [ "${RUN_MODE}" = "sim" ]; then
-  # 标量整包 KeyGen 可能很慢
-  export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-1800}"
+  # Gather KeyGen；抬低残留 BUDGET
+  _bud="${KERNEL_COMPUTE_BUDGET_SEC:-1800}"
+  if [ "${_bud}" -lt 1800 ]; then _bud=1800; fi
+  export KERNEL_COMPUTE_BUDGET_SEC="${_bud}"
   # shellcheck source=/dev/null
   source "${REPO_ROOT}/scripts/sim_env.sh"
   sim_env_export "${CURRENT_DIR}" "${REPO_ROOT}"

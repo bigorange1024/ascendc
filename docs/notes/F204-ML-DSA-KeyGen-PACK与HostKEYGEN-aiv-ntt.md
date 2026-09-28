@@ -15,21 +15,20 @@
 - 交叉：ACVP 密钥经 `f204_pack_key` unpack→pack 字节不变  
 - vendor：pqcrystals mldsa-87 Host 孪生 + tiny_sha3（自包含）
 
-## KEYGEN Device（可选 P1 · 标量 bring-up）
+## KEYGEN Device（Gather aiv-ntt）
 
-- 探针 `probe-f204-aiv-ntt-keygen-device/`：**1-launch AIV_ONLY** · **UB 驻留**（`TBuf`≈50KB；计算段零 GM）  
-- 实现：设备 SHAKE + **标量** NTT（非 Gather aiv-ntt 性能终态）  
+- 探针 `probe-f204-aiv-ntt-keygen-device/`：**1-launch AIV_ONLY** · 默认 `KEYGEN_MEM=gm`  
+- 实现：设备 SHAKE + **Gather** NTT/INTT（`C-DSA-AIV-NTT` / `C-DSA-AIV-INTT`；**非标量主路径**）  
 - golden：ACVP ML-DSA-87 tc0  
-- **CPU+SIM PASS**；SIM Total tick **4850517**（Ascend910B4 SIM_DIRECT）  
+- 历史对照：标量 bring-up SIM tick **4850517**（2026-09-25）；Gather 重测见 STATUS  
 - cannbot：`npu-arch` + `api-buffer` / `api-datacopy`  
-- 对照：KEM-1024 aiv KeyGen SIM ≈1.36M → 本测 ≈3.6×（标量 bring-up，非终态）
 
 ## 诚实边界
 
 | 已证 | 未做 |
 |------|------|
-| Host ExpandS / PACK / KeyGen_internal | Gather aiv-ntt 编排进 KeyGen（压 tick） |
-| 设备标量整包 KeyGen + SIM tick | NPU 真机 KeyGen |
-| `C-DSA-AIV-NTT` 单 poly NTT | KeyGen 内嵌向量 NTT |
+| Host ExpandS / PACK / KeyGen_internal | NPU 真机 KeyGen Σus |
+| 设备 Gather NTT/INTT 整包 KeyGen | 真 UB 零 GM + Gather 合并 pipe |
+| `C-DSA-AIV-NTT` / `C-DSA-AIV-INTT` 嵌 KeyGen | 点积向量化 |
 
-本 T Host 探针链 `M_probe=∅`；设备标量属可选证据，不催升 Γ。
+本 T Host 探针链 `M_probe=∅`；设备证据不催升 Γ。

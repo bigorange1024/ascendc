@@ -11,7 +11,7 @@
 | vs S3 scalar | tick 7717167 → **6710050**（≈−13.0%） |
 | 缺口 | **点积仍标量** |
 | 升 Γ | 否 |
-| 对照 | KeyGen device SIM ≈ 4.85M tick |
+| 对照 | KeyGen Gather SIM **4668183**（历史标量 4850517） |
 
 ## S4+ 嵌法
 

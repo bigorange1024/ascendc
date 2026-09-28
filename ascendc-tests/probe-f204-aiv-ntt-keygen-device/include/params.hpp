@@ -1,10 +1,9 @@
 /**
  * @file params.hpp
- * @brief ML-DSA-87 设备 KeyGen 公共参数 + UB / GM 两套布局。
+ * @brief ML-DSA-87 设备 KeyGen 公共参数 + GM workspace（含 Gather aiv-ntt 表）。
  *
- * 两版算子并存，实机 A/B：
- *   - UB：`dsa_ub_keygen.hpp`（计算段零 GM）
- *   - GM：`dsa_gm_keygen.hpp`（中间态 spill 到 workspace GM）
+ * 主路径：`dsa_gm_keygen.hpp` + `aiv_ntt_engine`（Gather）。
+ * `KEYGEN_MEM=ub` 入口兼容名，实现同 gm。
  */
 #pragma once
 
@@ -29,9 +28,9 @@ constexpr int kSecretKeyBytes = 2 * kSeedBytes + kTrBytes + kL * kPolyEtaPackedB
                                 kK * kPolyEtaPackedBytes + kK * kPolyT0PackedBytes; // 4896
 
 constexpr int32_t kQinv = 58728449;
-constexpr int32_t kInvNttF = 41978;
+constexpr int32_t kInvNttF = 41978; // Host/legacy；Gather-INTT 已融进末层 LUT
 
-// —— GM workspace（gm 版）——
+// —— GM workspace（gm 版 + aiv-ntt 表）——
 constexpr int kWsS1 = 0;
 constexpr int kWsS2 = kWsS1 + kL * kN;
 constexpr int kWsT = kWsS2 + kK * kN;
@@ -39,8 +38,19 @@ constexpr int kWsT0 = kWsT + kK * kN;
 constexpr int kWsS1Hat = kWsT0 + kK * kN;
 constexpr int kWsA = kWsS1Hat + kL * kN;
 constexpr int kWsAcc = kWsA + kN;
-constexpr int kWsInt32Words = kWsAcc + kN;
-constexpr int kWorkspaceBytes = kWsInt32Words * 4;
+constexpr int kWsScratch = kWsAcc + kN;
+constexpr int kWsScratchWords = 2 * kN;
+constexpr int kAivRootWords = 3072;
+constexpr int kAivMapWords = 2048;
+constexpr int kAivInttScaleWords = 384;
+constexpr int kWsAivRoots = kWsScratch + kWsScratchWords;
+constexpr int kWsAivMap = kWsAivRoots + kAivRootWords;
+constexpr int kWsAivInttRoots = kWsAivMap + kAivMapWords;
+constexpr int kWsAivInttScale = kWsAivInttRoots + kAivRootWords;
+constexpr int kWsAivInttMap = kWsAivInttScale + kAivInttScaleWords;
+constexpr int kWsInt32Words = kWsAivInttMap + kAivMapWords;
+/** poly spill + Gather fwd/intt 表 → 固定 128KiB。 */
+constexpr int kWorkspaceBytes = 128 * 1024;
 
 // —— UB 布局（ub 版）——
 constexpr uint32_t Align32(uint32_t x)

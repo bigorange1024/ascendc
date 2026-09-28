@@ -3,11 +3,17 @@
 | 项 | 值 |
 |----|-----|
 | Launch | **1** · `AIV_ONLY` · `blockDim=1` |
-| 双核 | **`aiv_mldsa_keygen_ub`**（默认）· **`aiv_mldsa_keygen_gm`**（`KEYGEN_MEM=gm`） |
-| 切换 | 环境变量 `KEYGEN_MEM=ub\|gm` |
-| Host CPU | UB **PASS**；GM 待同批复测 |
-| SIM | UB tick **4850517**；GM tick **4798114**（历史，同 ACVP tc0） |
-| 实机 A/B | **待测**（用户：GM 搬移开销应大于 UB；SIM 不足下定论） |
+| NTT | **Gather fwd + Gather-INTT（融 f）** |
+| 默认 | **`KEYGEN_MEM=gm`**（`ub` 入口兼容，同 Gather） |
+| Host CPU | **PASS**（ACVP ML-DSA-87 tc0 · 2026-09-28） |
+| SIM | **PASS** · Total tick **4668183**（wall ≈789s） |
+| vs 标量 UB | 4850517 → **4668183**（≈−3.8%） |
 | 升 Γ | 否 |
 
-更新：2026-09-25
+## 变更（2026-09-28）
+
+- 主路径去掉标量 `zetas` NTT/INTT
+- vendored `vendor/aiv_ntt/`；workspace 预填 fwd+intt 表
+- 真 UB 零 GM + Gather 合并 pipe：另开
+
+更新：2026-09-28

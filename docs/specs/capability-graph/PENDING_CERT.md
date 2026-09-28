@@ -34,11 +34,11 @@
 | `C-DSA-NTT` | **true** | 契约层；deps=`C-DSA-AIV-NTT` only |
 | `C-DSA-SAMPLE-KEYGEN` | **true** | Host ExpandS η=2；探针 `probe-f204-aiv-ntt-sample-keygen`；延后追溯 |
 | `C-DSA-PACK-KEY` | **true** | Host pk/sk pack；`probe-f204-aiv-ntt-pack-key`；延后追溯 |
-| `C-DSA87-KEYGEN` | **true** | Host ACVP×25 + 设备标量 SIM tick≈4850517（UB）；`probe-f204-aiv-ntt-keygen-{host,device}` |
+| `C-DSA87-KEYGEN` | **true** | Host ACVP×25 + 设备 Gather SIM tick=4668183；`probe-f204-aiv-ntt-keygen-{host,device}` |
 
 仍 candidate（旧）：3 个 cannbot。  
 CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`M_probe=∅`，`next=Stop`）。  
-设备整包 KeyGen/SIM：**标量 bring-up 已测**（`probe-f204-aiv-ntt-keygen-device`）；Gather aiv-ntt 编排另开。
+设备整包 KeyGen/SIM：**Gather aiv-ntt 已嵌**（`probe-f204-aiv-ntt-keygen-device`）。
 
 收工成功时追溯话术（现在不用）：  
 `确认 certified: C-DSA87-PARAM-CARD,C-DSA-MOD-Q,…（本 T 相关 tests_ok 全集）`
