@@ -25,6 +25,7 @@
 | [F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md](F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md) | **C-DSA-PACK-KEY** + **C-DSA87-KEYGEN** Host/设备标量；ACVP；SIM≈4.80M |
 | [F204-ML-DSA-Sign_internal-边界与业界实践.md](F204-ML-DSA-Sign_internal-边界与业界实践.md) | **C-DSA-SIGN-BOUNDARY**：Alg.2 vs Alg.7；业界 GPU/HSM/OpenSSL；拍板 NPU=`Sign_internal` |
 | [F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md](F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md) | **T-MLDSA-87-SIGN** aiv-ntt 分阶方案；Dep*/Missing；P0–P4 |
+| [F204-ML-DSA-87-Sign-自动驾驶协议.md](F204-ML-DSA-87-Sign-自动驾驶协议.md) | **实现↔验收 subagent** 闭环；队首推进表；G1–G8 |
 
 ## ML-KEM / F203
 

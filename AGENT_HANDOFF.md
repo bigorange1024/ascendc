@@ -24,11 +24,13 @@
 | 边界拍板 | NPU=`Sign_internal`；Host=Alg.2（`ctx→M'`+`rnd`） |
 | 知识 | [`docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md`](docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md) |
 | 方案 | [`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md) |
-| CT | [`docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml`](docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml) · `DENIED` · **Probe `C-DSA-ROUNDING`** |
-| CG | Sign 积木已入库 candidate；`PENDING_CERT` 2026-09-28 节 |
+| CT | [`T-MLDSA-87-SIGN`](docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml) · `DENIED` · **Probe `C-DSA-ROUNDING`** |
+| 自动驾驶 | [`docs/notes/F204-ML-DSA-87-Sign-自动驾驶协议.md`](docs/notes/F204-ML-DSA-87-Sign-自动驾驶协议.md)（实现→验收 subagent→下一刀） |
+| CG | Sign 积木 candidate；`PENDING_CERT` 2026-09-28 节 |
 
-下一刀写码（whitelist）：Host `C-DSA-ROUNDING` 探针 → `library/shared/f204_rounding/` + `ascendc-tests/probe-f204-aiv-ntt-rounding/`。  
-**禁** `examples/`；**勿 push** 除非明示。
+用户说「按 SIGN 自动驾驶协议推进」即开环；`/pause-sign-auto` 暂停。  
+下一刀写码（whitelist）：Host `C-DSA-ROUNDING` → 独立 stage-gate 验收 → 自动建议 `C-DSA-PACK-SIG`。  
+**禁** `examples/`；**勿 push** 除非明示；**不催**升 Γ。
 
 ---
 

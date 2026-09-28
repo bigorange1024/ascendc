@@ -16,6 +16,8 @@ parameter_card: docs/specs/fips204-mldsa87-parameter-card.md
 gamma_policy: retrospective
 implementation_plan: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
 boundary_note: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
+autopilot: docs/notes/F204-ML-DSA-87-Sign-自动驾驶协议.md
+autopilot_enabled: true   # 用户可 /pause-sign-auto 关闭
 
 dep_star:
   - C-DSA87-SIGN-INTERNAL
@@ -112,3 +114,5 @@ updated: '2026-09-28'
 notes: >-
   retrospective。NPU=Alg.7；Host=Alg.2。禁止 examples/。
   P1 Host 原语 → P2 Host Sign → P3 设备标量 → P4 aiv-ntt。
+  2026-09-28b：对齐 M_probe（去掉已 tests_ok 的 SIGN-BOUNDARY）；闭包分析汇报。
+  2026-09-28c：挂 autopilot 协议（实现↔验收 subagent）；启用 autopilot_enabled。
