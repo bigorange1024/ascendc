@@ -54,7 +54,7 @@ warn:
   - Alg.2/ctx 禁止进 AIV 主路径（见 C-DSA-SIGN-BOUNDARY）
   - KeyGen 相关 id 可推论依赖 tests_ok；Γ 仍 retrospective 不催升
   - Verify_internal 不在本 T
-  - SIGN-INTERNAL Device S4 正向 aiv-ntt CPU+SIM 已绿（tick=7446383）；INTT/点积仍标量（Gather-INTT 原语探针 probe-f204-aiv-ntt-intt-gather 已绿，尚未嵌 Sign）
+  - SIGN-INTERNAL Device S4+ Gather fwd+INTT 已绿（CPU+SIM tick=6710050）；点积仍标量
 permit: DENIED
 next_action: Certify-prep
 minimal_fill_head: C-DSA87-SIGN-INTERNAL
@@ -80,6 +80,7 @@ infer_from_tests_ok:
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
   - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
   - C-DSA-NTT
   - C-DSA-PACK-KEY
   - C-DSA87-KEYGEN
@@ -92,12 +93,12 @@ cannbot:
 stage_review:
   stage: Probe
   verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-S4-20260928.md
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-S4-INTT-20260928.md
   reviewed_at: '2026-09-28'
   note: >-
-    部分 S4（正向 Gather）Reviewer PASS → Certify-prep。
-    INTT/点积仍标量挂 warn；不升 Γ；不 push。
+    S4+（Gather fwd + Gather-INTT 融 f）ACVP CPU+SIM PASS → Certify-prep。
+    点积仍标量挂 warn；不升 Γ；不 push。
 
 updated: '2026-09-28'
 notes: >-
-  S1–S3 + 部分 S4（fwd aiv-ntt）齐。M_probe=∅。next=Certify-prep（等人升 Γ）。
+  S1–S4+（fwd+INTT aiv-ntt）齐。M_probe=∅。next=Certify-prep（等人升 Γ）。

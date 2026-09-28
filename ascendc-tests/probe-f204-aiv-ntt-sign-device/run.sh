@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ML-DSA-87 Sign_internal 设备探针（route=aiv-ntt · 1-launch AIV_ONLY）· cpu / SIM_DIRECT sim
 #
-# Usage（默认 = SIGN_NTT=aiv · S4 Gather 正向）:
+# Usage（默认 = SIGN_NTT=aiv · Gather fwd + Gather-INTT 融 f）:
 #   bash run.sh -r cpu -v Ascend910B4
 #   bash run.sh -r sim -v Ascend910B4
 #
@@ -98,8 +98,11 @@ python3 "${CURRENT_DIR}/scripts/gen_data.py"
 
 export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
 if [ "${RUN_MODE}" = "sim" ]; then
-  # 标量 Sign 拒绝采样 + ExpandA 可能很慢；aiv 正向后仍可能 >15min
-  export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-1800}"
+  # 标量 Sign 拒绝采样 + ExpandA 可能很慢；aiv fwd+INTT 仍可能 >15min
+  # 若环境残留过小 BUDGET（如 cpu 调试的 300），抬到至少 1800
+  _bud="${KERNEL_COMPUTE_BUDGET_SEC:-1800}"
+  if [ "${_bud}" -lt 1800 ]; then _bud=1800; fi
+  export KERNEL_COMPUTE_BUDGET_SEC="${_bud}"
   # shellcheck source=/dev/null
   source "${REPO_ROOT}/scripts/sim_env.sh"
   sim_env_export "${CURRENT_DIR}" "${REPO_ROOT}"

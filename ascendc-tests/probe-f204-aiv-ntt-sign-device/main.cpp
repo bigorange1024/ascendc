@@ -2,7 +2,7 @@
  * @file main.cpp
  * @brief Host：读 sk/msg/rnd/mlen，1-launch GM Sign_internal，写 sig.bin。
  *
- * `SIGN_NTT_AIV=1` 时把 C-DSA-AIV-NTT roots/indices 预填进 workspace 尾部。
+ * `SIGN_NTT_AIV=1` 时把 fwd roots/map + INTT roots/scale/map 预填进 workspace 尾部。
  */
 #include "data_utils.h"
 #include "params.hpp"
@@ -10,6 +10,7 @@
 #if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
 #include "vendor/aiv_ntt/generated/constants.hpp"
 #include "vendor/aiv_ntt/generated/tables.hpp"
+#include "vendor/aiv_ntt/generated/intt_tables.hpp"
 #endif
 
 #include <cstdio>
@@ -35,7 +36,7 @@ constexpr size_t kRndBytes = mldsa87_sign_device::kRndBytes;
 constexpr size_t kWsBytes = mldsa87_sign_device::kWorkspaceBytes;
 constexpr size_t kMaxMsg = mldsa87_sign_device::kMaxMsgBytes;
 
-/** 将 aiv-ntt roots/map 写入 workspace 约定偏移（与设备 Init 一致）。 */
+/** 将 aiv-ntt fwd+intt 表写入 workspace 约定偏移（与设备 Init 一致）。 */
 void FillAivNttTables(uint8_t *wsBytes)
 {
 #if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
@@ -43,6 +44,12 @@ void FillAivNttTables(uint8_t *wsBytes)
     std::memcpy(ws + mldsa87_sign_device::kWsAivRoots, single_ntt::kDsaRoots,
                 sizeof(int32_t) * mldsa87_sign_device::kAivRootWords);
     std::memcpy(ws + mldsa87_sign_device::kWsAivMap, single_ntt::kDsaPermutations,
+                sizeof(uint32_t) * mldsa87_sign_device::kAivMapWords);
+    std::memcpy(ws + mldsa87_sign_device::kWsAivInttRoots, single_ntt::kInttRoots,
+                sizeof(int32_t) * mldsa87_sign_device::kAivRootWords);
+    std::memcpy(ws + mldsa87_sign_device::kWsAivInttScale, single_ntt::kInttScaleF,
+                sizeof(int32_t) * mldsa87_sign_device::kAivInttScaleWords);
+    std::memcpy(ws + mldsa87_sign_device::kWsAivInttMap, single_ntt::kInttPermutations,
                 sizeof(uint32_t) * mldsa87_sign_device::kAivMapWords);
 #else
     (void)wsBytes;

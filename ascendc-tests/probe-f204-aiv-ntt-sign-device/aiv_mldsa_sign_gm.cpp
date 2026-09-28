@@ -2,7 +2,7 @@
  * @file aiv_mldsa_sign_gm.cpp
  * @brief ML-DSA-87 Sign_internal GM 路径核入口（AIV_ONLY · blockIdx==0）。
  *
- * `SIGN_NTT_AIV=1`：同 launch 内 Init Gather 正向引擎后跑 Sign_internal。
+ * `SIGN_NTT_AIV=1`：同 launch 内 Init Gather fwd+INTT（融 f）后跑 Sign_internal。
  * mlen 经 GM 4 字节小端缓冲区传入（与 host main 写入的 mlen.bin 一致）。
  */
 #include "dsa_gm_sign.hpp"
@@ -28,11 +28,14 @@ extern "C" __global__ __aicore__ void aiv_mldsa_sign_gm(GM_ADDR sk, GM_ADDR msg,
 
     mldsa87_sign_device::SignNttOps ops{};
 #if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
-    // roots/map 由 host 预填进 workspace 尾部；scratch 用 kWsScratch 首 poly
+    // fwd+intt 表由 host 预填进 workspace 尾部；scratch 用 kWsScratch 首 poly
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(workspace);
     mldsa87_sign_device::MlDsaAivNttFwd fwd;
     fwd.Init(reinterpret_cast<GM_ADDR>(ws + mldsa87_sign_device::kWsAivRoots),
-             reinterpret_cast<GM_ADDR>(ws + mldsa87_sign_device::kWsAivMap));
+             reinterpret_cast<GM_ADDR>(ws + mldsa87_sign_device::kWsAivMap),
+             reinterpret_cast<GM_ADDR>(ws + mldsa87_sign_device::kWsAivInttRoots),
+             reinterpret_cast<GM_ADDR>(ws + mldsa87_sign_device::kWsAivInttScale),
+             reinterpret_cast<GM_ADDR>(ws + mldsa87_sign_device::kWsAivInttMap));
     ops.fwd = &fwd;
     ops.scratch = ws + mldsa87_sign_device::kWsScratch;
 #endif

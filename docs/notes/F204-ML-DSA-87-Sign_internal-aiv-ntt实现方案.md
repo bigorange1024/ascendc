@@ -132,9 +132,10 @@ Sign(sk, M, ctx):
 
 ### P4 · 嵌 aiv-ntt（性能刀）
 
-- 将 P3 标量 NTT/INTT / 点积替换为 `C-DSA-AIV-NTT` Gather 路径  
+- 将 P3 标量 NTT/INTT / 点积替换为 `C-DSA-AIV-NTT` / `C-DSA-AIV-INTT` Gather 路径  
 - 保持 1-launch、I/O 契约不变  
-- 目标：SIM tick 相对 P3 明显下降；正确性不回退  
+- **已完成（2026-09-28）**：fwd Gather + Gather-INTT（融 f）；SIM tick **6710050**（S3 7717167 → ≈−13%）  
+- 残留：点积仍标量  
 - **不**在本阶段引入多 AIV 分片 Sign（与「一核一实例」满卡模型正交）
 
 ### P5 · （另 CT）Verify_internal

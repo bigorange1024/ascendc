@@ -7,8 +7,8 @@
  * CopyGmToLocal / CopyLocalToGm 进出 GM（SIM 禁 `__gm__` 原地 RMW）。
  *
  * NTT 后端（编译期 `SIGN_NTT_AIV`）：
- * - 0/未定义：标量 Cooley–Tukey（S3）
- * - 1：嵌 C-DSA-AIV-NTT Gather 正向（S4）；INTT / 点积仍标量（author 无 INTT）
+ * - 0/未定义：标量 Cooley–Tukey / GS（S3）
+ * - 1：嵌 Gather 正向 + Gather-INTT 融 f（S4+；C-DSA-AIV-NTT / C-DSA-AIV-INTT）
  *
  * 本里程碑：prelen=0（ACVP internal · H(tr‖msg)）；deterministic rnd=0。
  */
@@ -97,7 +97,8 @@ __aicore__ inline void NttInPlace(SignNttOps &ops, int32_t a[kN])
 #endif
 }
 
-__aicore__ inline void InvNttToMont(int32_t a[kN])
+/** 标量 InvNTT + 末乘 f（S3 / `SIGN_NTT=scalar`）。 */
+__aicore__ inline void InvNttToMontScalar(int32_t a[kN])
 {
     unsigned int start, len, j, k;
     int32_t t, zeta;
@@ -116,6 +117,20 @@ __aicore__ inline void InvNttToMont(int32_t a[kN])
     for (j = 0; j < static_cast<unsigned>(kN); ++j) {
         a[j] = MontgomeryReduce(static_cast<int64_t>(kInvNttF) * static_cast<int64_t>(a[j]));
     }
+}
+
+/**
+ * InvNTT 分发：aiv 走 Gather-INTT（融 f → [0,q)）；否则标量。
+ * 输出契约：与 Host 一样，调用方在需要时再 Reduce32/Caddq。
+ */
+__aicore__ inline void InvNttToMont(SignNttOps &ops, int32_t a[kN])
+{
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+    ops.fwd->InttPoly(a, ops.scratch);
+#else
+    (void)ops;
+    InvNttToMontScalar(a);
+#endif
 }
 
 __aicore__ inline unsigned RejUniform(int32_t *a, unsigned len, const uint8_t *buf, unsigned buflen)
@@ -534,7 +549,7 @@ rej:
         for (int c = 0; c < kN; ++c) {
             acc[c] = Reduce32(acc[c]);
         }
-        InvNttToMont(acc);
+        InvNttToMont(ops, acc);
         CopyLocalToGm(w1Gm + row * kN, acc);
     }
 
@@ -578,7 +593,7 @@ rej:
         int32_t yLocal[kN];
         CopyGmToLocal(s1Hat, s1Gm + i * kN);
         PolyPointwiseMontgomery(poly, cp, s1Hat);
-        InvNttToMont(poly);
+        InvNttToMont(ops, poly);
         CopyGmToLocal(yLocal, yGm + i * kN);
         for (int c = 0; c < kN; ++c) {
             poly[c] = Reduce32(poly[c] + yLocal[c]);
@@ -595,7 +610,7 @@ rej:
         int32_t w0Local[kN];
         CopyGmToLocal(s2Hat, s2Gm + i * kN);
         PolyPointwiseMontgomery(poly, cp, s2Hat);
-        InvNttToMont(poly);
+        InvNttToMont(ops, poly);
         CopyGmToLocal(w0Local, w0Gm + i * kN);
         for (int c = 0; c < kN; ++c) {
             w0Local[c] = Reduce32(w0Local[c] - poly[c]);
@@ -616,7 +631,7 @@ rej:
             int32_t hLocal[kN];
             CopyGmToLocal(t0Hat, t0Gm + i * kN);
             PolyPointwiseMontgomery(poly, cp, t0Hat);
-            InvNttToMont(poly);
+            InvNttToMont(ops, poly);
             for (int c = 0; c < kN; ++c) {
                 poly[c] = Reduce32(poly[c]);
             }

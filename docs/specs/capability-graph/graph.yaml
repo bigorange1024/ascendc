@@ -1927,12 +1927,15 @@ nodes:
   statement: >-
     FIPS 204 / Dilithium invntt_tomont（q=8380417）单 AIV Gather 路径；
     Gentleman–Sande + 3-limb MlDsaFold23；末乘 f=mont²/256 融进最后一层 LUT，
-    核内无独立 N-pass。正向置换取逆。新原语探针，不单独声称 Sign S4 完成。
+    核内无独立 N-pass。正向置换取逆。已嵌 Sign_internal（S4+）。
   tests_ok: true
   evidence:
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-intt-gather/
-    note: CPU+SIM PASS；SIM tick≈16123；prove_fuse_scale PASS（2026-09-28）
+    note: CPU+SIM PASS；gather tick≈16129 vs scalar 74373（≈4.61×）；prove_fuse_scale PASS（2026-09-28）
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sign-device/
+    note: S4+ 嵌 Gather-INTT；Sign SIM tick=6710050（2026-09-28）
   - type: note
     path: docs/notes/F204-ML-DSA-Gather-INTT-融合末乘实验.md
   kind: capability
@@ -2257,7 +2260,7 @@ nodes:
   title: ML-DSA-87 Sign_internal（Alg.7 · aiv-ntt）
   statement: >-
     FIPS 204 Alg.7：输入 sk、M'、rnd(32)；输出 σ。
-    Host 已证；Device S4 正向 aiv-ntt 已证（CPU+SIM tick=7446383）；INTT/点积仍标量。不含 Alg.2。
+    Host 已证；Device S4+ Gather fwd+INTT 已证（CPU+SIM tick=6710050）；点积仍标量。不含 Alg.2。
   tests_ok: true
   evidence:
   - type: code
@@ -2267,7 +2270,7 @@ nodes:
     note: ACVP tg12+tg24 ×30；Host only · 2026-09-28
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-sign-device/
-    note: S4 SIGN_NTT=aiv Gather 正向；CPU+SIM PASS ACVP tg12 tc166；tick=7446383（S3=7717167）；INTT 标量 · 2026-09-28
+    note: S4+ SIGN_NTT=aiv Gather fwd+INTT；CPU+SIM PASS ACVP tg12 tc166；tick=6710050（S4fwd=7446383；S3=7717167）；点积标量 · 2026-09-28
   - type: note
     path: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
   kind: capability
@@ -2279,6 +2282,7 @@ nodes:
   - C-DSA-MOD-Q
   - C-DSA-NTT
   - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
   - C-DSA-PACK-KEY
   - C-DSA-EXPAND-A
   - C-DSA-EXPAND-MASK

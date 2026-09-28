@@ -15,5 +15,6 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 | [`T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-HOST-20260928.md`](T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-HOST-20260928.md) | Probe（C-DSA87-SIGN-INTERNAL Host · S2） | **PASS** |
 | [`T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-20260928.md`](T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-20260928.md) | Probe（C-DSA87-SIGN-INTERNAL Device 标量 · S3） | **PASS** |
 | [`T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-S4-20260928.md`](T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-S4-20260928.md) | Probe（Device S4 正向 aiv-ntt · tick=7446383） | **PASS**（minor：INTT 标量） |
+| [`T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-S4-INTT-20260928.md`](T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-S4-INTT-20260928.md) | Probe（Device S4+ Gather-INTT · tick=6710050） | **PASS**（minor：点积标量） |
 
 命名：`<T-id>-<stage>-<YYYYMMDD>.md`（同日多轮加 `-r2`）。
