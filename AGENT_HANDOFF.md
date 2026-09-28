@@ -25,12 +25,13 @@
 | 知识 | [`docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md`](docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md) |
 | 方案 | [`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md) |
 | CT | [`T-MLDSA-87-SIGN`](docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml) · `DENIED` · **Probe `C-DSA-ROUNDING`** |
-| 自动驾驶 | [`docs/notes/F204-ML-DSA-87-Sign-自动驾驶协议.md`](docs/notes/F204-ML-DSA-87-Sign-自动驾驶协议.md)（实现→验收 subagent→下一刀） |
-| CG | Sign 积木 candidate；`PENDING_CERT` 2026-09-28 节 |
+| 自动驾驶 | [`Sign-自动驾驶协议`](docs/notes/F204-ML-DSA-87-Sign-自动驾驶协议.md) **运行中** |
+| 已绿（Host） | `C-DSA-ROUNDING` · `C-DSA-PACK-SIG`（各经 Reviewer r1FAIL→r2PASS） |
+| 队首下一刀 | **`C-DSA-EXPAND-MASK`** |
+| CT | `T-MLDSA-87-SIGN` · `DENIED` · \(M_{\mathrm{probe}}\) 剩 4 |
 
-用户说「按 SIGN 自动驾驶协议推进」即开环；`/pause-sign-auto` 暂停。  
-下一刀写码（whitelist）：Host `C-DSA-ROUNDING` → 独立 stage-gate 验收 → 自动建议 `C-DSA-PACK-SIG`。  
-**禁** `examples/`；**勿 push** 除非明示；**不催**升 Γ。
+继续说「按 SIGN 自动驾驶协议推进」即做 EXPAND-MASK。  
+**禁** `examples/`；**勿 push**；**不催**升 Γ。
 
 ---
 

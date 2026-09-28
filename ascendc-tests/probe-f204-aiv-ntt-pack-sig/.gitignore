@@ -1,0 +1,3 @@
+test_pack_sig_host
+vendor_sig_pack.o
+*.o

@@ -44,13 +44,11 @@ missing:
   - C-DSA-EXPAND-A
   - C-DSA-EXPAND-MASK
   - C-DSA-SAMPLE-IN-BALL
-  - C-DSA-PACK-SIG
   - C-DSA87-SIGN-INTERNAL
-  # C-DSA-ROUNDING：tests_ok，待追溯升 Γ
+  # C-DSA-ROUNDING / C-DSA-PACK-SIG：tests_ok，待追溯升 Γ
 
-# M_probe = {id∈Dep*: ¬tests_ok} — retrospective 下 Probe 队首只看这里
+# M_probe = {id∈Dep*: ¬tests_ok}
 missing_probe:
-  - C-DSA-PACK-SIG
   - C-DSA-EXPAND-MASK
   - C-DSA-SAMPLE-IN-BALL
   - C-DSA-EXPAND-A
@@ -68,7 +66,7 @@ warn:
   - Verify_internal 不在本 T
 permit: DENIED
 next_action: Probe
-minimal_fill_head: C-DSA-PACK-SIG
+minimal_fill_head: C-DSA-EXPAND-MASK
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -103,13 +101,13 @@ cannbot:
 stage_review:
   stage: Probe
   verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-ROUNDING-20260928.md
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-PACK-SIG-20260928.md
   reviewed_at: '2026-09-28'
   note: >-
-    C-DSA-ROUNDING Host：r1 FAIL（台账）→整改→r2 PASS（Reviewer Task）。
-    下一刀 minimal_fill_head=C-DSA-PACK-SIG。
+    C-DSA-PACK-SIG Host：r1 FAIL（INDEX）→r2 PASS。
+    下一刀 minimal_fill_head=C-DSA-EXPAND-MASK。
 
 updated: '2026-09-28'
 notes: >-
-  retrospective。NPU=Alg.7；Host=Alg.2。禁止 examples/。
-  autopilot_enabled。C-DSA-ROUNDING Host tests_ok；下一刀 C-DSA-PACK-SIG。
+  retrospective。autopilot。ROUNDING+PACK-SIG Host tests_ok。
+  M_probe 队首=C-DSA-EXPAND-MASK（待本刀 Reviewer PASS 后开工）。

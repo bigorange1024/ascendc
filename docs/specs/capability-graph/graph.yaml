@@ -2192,9 +2192,14 @@ nodes:
   title: ML-DSA sigEncode / w1Encode / hint pack
   statement: >-
     FIPS 204 Alg.26–28：σ=c̃‖z‖h；w1Encode 供挑战哈希；hint 重量 ≤ω。
-    ML-DSA-87 |σ|=4627。
-  tests_ok: false
+    ML-DSA-87 |σ|=4627。Host 已证（γ₁=2¹⁹）。
+  tests_ok: true
   evidence:
+  - type: code
+    path: library/shared/f204_pack_sig/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-pack-sig/
+    note: Host vs vendor extract；run.sh ALL PASS 2026-09-28
   - type: note
     path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
   kind: capability
@@ -2209,6 +2214,7 @@ nodes:
   - mldsa
   - pack-sig
   - sign-exp
+  - aiv-ntt
 - id: C-DSA87-SIGN-INTERNAL
   wave: W2
   domain: sig-op
