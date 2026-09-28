@@ -1920,6 +1920,29 @@ nodes:
   - C-DSA-MOD-Q
   - X-NO-NTT-MATMUL
   user_certified: false
+- id: C-DSA-AIV-INTT
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA Gather-INTT（融合末乘 f）
+  statement: >-
+    FIPS 204 / Dilithium invntt_tomont（q=8380417）单 AIV Gather 路径；
+    Gentleman–Sande + 3-limb MlDsaFold23；末乘 f=mont²/256 融进最后一层 LUT，
+    核内无独立 N-pass。正向置换取逆。新原语探针，不单独声称 Sign S4 完成。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-intt-gather/
+    note: CPU+SIM PASS；SIM tick≈16123；prove_fuse_scale PASS（2026-09-28）
+  - type: note
+    path: docs/notes/F204-ML-DSA-Gather-INTT-融合末乘实验.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-MOD-Q
+  - C-DSA-AIV-NTT
+  - X-NO-NTT-MATMUL
+  user_certified: false
 - id: C-DSA-CUBE-NTT
   wave: W1
   domain: math-primitive

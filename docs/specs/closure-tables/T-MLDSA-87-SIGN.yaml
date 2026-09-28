@@ -54,7 +54,7 @@ warn:
   - Alg.2/ctx 禁止进 AIV 主路径（见 C-DSA-SIGN-BOUNDARY）
   - KeyGen 相关 id 可推论依赖 tests_ok；Γ 仍 retrospective 不催升
   - Verify_internal 不在本 T
-  - SIGN-INTERNAL Device S4 正向 aiv-ntt CPU+SIM 已绿（tick=7446383）；INTT/点积仍标量
+  - SIGN-INTERNAL Device S4 正向 aiv-ntt CPU+SIM 已绿（tick=7446383）；INTT/点积仍标量（Gather-INTT 原语探针 probe-f204-aiv-ntt-intt-gather 已绿，尚未嵌 Sign）
 permit: DENIED
 next_action: Certify-prep
 minimal_fill_head: C-DSA87-SIGN-INTERNAL

@@ -10,6 +10,10 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-28 — [Gather-INTT 融合末乘](2026-09/2026-09-28-Gather-INTT融合末乘.md)
+
+关键字：**C-DSA-AIV-INTT** · 融 f 入末层 · 禁 N-pass · CPU+SIM≈16123 · 不声称 Sign S4 完成
+
 ### 2026-09-25 — [DSA KeyGen + KEM 满核实机](2026-09/2026-09-25-DSA-KeyGen与KEM满核实机.md)
 
 关键字：**DSA-87** ub/gm PASS · ΣTD 2927/2287 µs · **KEM满核** aiv≤40 cube≤20 · η≈0.99/0.96 · ops/s 46.9k/28.3k · 禁 pull · 禁 keepalive · **合 main**

@@ -16,6 +16,7 @@
 | 能力 | 探针 | 上游 provenance | 本 T |
 |------|------|-----------------|------|
 | `C-DSA-AIV-NTT` | `ascendc-tests/probe-f204-aiv-ntt-author/` | Drive `aiv-ntt` | **必选** |
+| `C-DSA-AIV-INTT` | `ascendc-tests/probe-f204-aiv-ntt-intt-gather/` | Gather 逆布局 + 融合末乘 f | Sign 可替换原语 |
 | `C-DSA-CUBE-NTT` | `ascendc-tests/probe-f204-cube-ntt-author/` | OpenI `cann-ntt` | 旁路保留 |
 | （冻结） | `frozen/frozen-probe-f204-aiv-ntt/` | 本仓原位 CT | 非能力 |
 
@@ -37,7 +38,8 @@
 
 | 日期 | 变更 |
 |------|------|
-| 2026-09-28 | Sign S4：Device 嵌 author Gather **正向**；INTT 仍标量（author 无 INTT） |
+| 2026-09-28 | **Gather-INTT**：`probe-f204-aiv-ntt-intt-gather`；融 f 入末层 LUT；CPU+SIM PASS（tick≈16123）；见 [F204-ML-DSA-Gather-INTT-融合末乘实验.md](F204-ML-DSA-Gather-INTT-融合末乘实验.md) |
+| 2026-09-28 | Sign S4：Device 嵌 author Gather **正向**；INTT 仍标量（author 无 INTT；原语探针另开） |
 | 2026-09-25 | Drive aiv-ntt 入库；DSA 抽离；SIM 对照 |
 | 2026-09-25 | 冻结本仓改造；`C-DSA-NTT` 仅第三方抽离 |
 | 2026-09-25 | 抽离 cube；登记 `C-DSA-AIV-NTT` / `C-DSA-CUBE-NTT` |

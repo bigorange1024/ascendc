@@ -20,7 +20,8 @@
 | 文件 | 说明 |
 |------|------|
 | [F204-ML-DSA-Zq-算术探针设计.md](F204-ML-DSA-Zq-算术探针设计.md) | **C-DSA-MOD-Q** Host 标量（q=8380417）；≠ f203 Barrett-3329 |
-| [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-AIV-NTT** / **C-DSA-CUBE-NTT** 自包含抽离 |
+| [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-AIV-NTT** / **C-DSA-AIV-INTT** / **C-DSA-CUBE-NTT** 自包含抽离 |
+| [F204-ML-DSA-Gather-INTT-融合末乘实验.md](F204-ML-DSA-Gather-INTT-融合末乘实验.md) | Gather-INTT 融 f 入末层；消 N-pass；`C-DSA-AIV-INTT` |
 | [F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md](F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md) | **C-DSA-SAMPLE-KEYGEN** Host ExpandS η=2；**route=aiv-ntt** 命名 |
 | [F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md](F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md) | **C-DSA-PACK-KEY** + **C-DSA87-KEYGEN** Host/设备标量；ACVP；SIM≈4.80M |
 | [F204-ML-DSA-Sign_internal-边界与业界实践.md](F204-ML-DSA-Sign_internal-边界与业界实践.md) | **C-DSA-SIGN-BOUNDARY**：Alg.2 vs Alg.7；业界 GPU/HSM/OpenSSL；拍板 NPU=`Sign_internal` |
