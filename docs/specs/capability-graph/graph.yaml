@@ -2234,14 +2234,17 @@ nodes:
   title: ML-DSA-87 Sign_internal（Alg.7 · aiv-ntt）
   statement: >-
     FIPS 204 Alg.7：输入 sk、M'、rnd(32)；输出 σ。
-    Host 孪生已证（ACVP internal×30）；设备标量/aiv-ntt 另开。不含 Alg.2。
+    Host 已证；Device 标量 GM 已证（CPU+SIM tick=7717167）；S4 嵌 aiv-ntt 待做。不含 Alg.2。
   tests_ok: true
   evidence:
   - type: code
     path: library/shared/f204_sign_internal/
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-sign-host/
-    note: ACVP tg12+tg24 ×30；vendor signature_internal；run.sh ALL PASS 2026-09-28 · Host only
+    note: ACVP tg12+tg24 ×30；Host only · 2026-09-28
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sign-device/
+    note: S3 Device 标量 GM；CPU+SIM PASS ACVP tg12 tc166；tick=7717167；S4 aiv-ntt pending · 2026-09-28
   - type: note
     path: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
   kind: capability
