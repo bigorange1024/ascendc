@@ -7,5 +7,6 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 | [`T-MLDSA-87-KEYGEN-Probe-20260925.md`](T-MLDSA-87-KEYGEN-Probe-20260925.md) | Probe（C-DSA-MOD-Q Host） | PASS |
 | [`T-MLDSA-87-KEYGEN-Probe-SAMPLE-20260925.md`](T-MLDSA-87-KEYGEN-Probe-SAMPLE-20260925.md) | Probe（C-DSA-SAMPLE-KEYGEN Host ExpandS · aiv-ntt） | PASS |
 | [`T-MLDSA-87-KEYGEN-Probe-PACK-KEYGEN-20260925.md`](T-MLDSA-87-KEYGEN-Probe-PACK-KEYGEN-20260925.md) | Probe（PACK + Host KEYGEN ACVP · aiv-ntt） | PASS |
+| [`T-MLDSA-87-SIGN-Probe-ROUNDING-20260928.md`](T-MLDSA-87-SIGN-Probe-ROUNDING-20260928.md) | Probe（C-DSA-ROUNDING Host · Sign autopilot） | **PASS**（r1 FAIL→r2） |
 
 命名：`<T-id>-<stage>-<YYYYMMDD>.md`（同日多轮加 `-r2`）。

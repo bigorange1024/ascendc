@@ -2162,13 +2162,18 @@ nodes:
   domain: math-primitive
   title: ML-DSA Decompose / HighBits / LowBits / MakeHint
   statement: >-
-    FIPS 204 Alg.36–38 与 MakeHint/UseHint（Verify 预留 UseHint）。
+    FIPS 204 Alg.36–38 与 MakeHint/UseHint（Verify 预留 UseHint）；含 Power2Round。
     Sign：w1=HighBits(w)、r0=LowBits(·)、h=MakeHint；定点、禁浮点。
-  tests_ok: false
+    Host 已证（ML-DSA-87 γ₂=(q-1)/32）；设备向量另开。
+  tests_ok: true
   evidence:
+  - type: code
+    path: library/shared/f204_rounding/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-rounding/
+    note: Host vs pqcrystals ML-DSA-87 vendor；python golden；run.sh ALL PASS 2026-09-28
   - type: note
     path: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
-    note: 队首 Probe；对照 keygen-host/vendor/rounding.c
   kind: capability
   status: candidate
   gamma: false
@@ -2180,6 +2185,7 @@ nodes:
   - mldsa
   - rounding
   - sign-exp
+  - aiv-ntt
 - id: C-DSA-PACK-SIG
   wave: W1
   domain: math-primitive

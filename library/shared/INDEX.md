@@ -7,6 +7,7 @@
 | [`f204_mod_q/`](f204_mod_q/) | **ML-DSA** q=8380417 Host 标量（`mod_q_params.hpp`、`mod_q_host.hpp`；reduce32/Montgomery）；探针 [`probe-f204-mod-q-host`](../../ascendc-tests/probe-f204-mod-q-host/)；**≠** f203 |
 | [`f204_sample_keygen/`](f204_sample_keygen/) | **ML-DSA-87 ExpandS** Host（η=2；`params.hpp`、`expand_s_host.hpp`）；探针 [`probe-f204-aiv-ntt-sample-keygen`](../../ascendc-tests/probe-f204-aiv-ntt-sample-keygen/)（**aiv-ntt 路线**命名） |
 | [`f204_pack_key/`](f204_pack_key/) | **ML-DSA-87 pk/sk pack** Host；探针 [`probe-f204-aiv-ntt-pack-key`](../../ascendc-tests/probe-f204-aiv-ntt-pack-key/) |
+| [`f204_rounding/`](f204_rounding/) | **ML-DSA-87 rounding** Host（Decompose/HighBits/LowBits/MakeHint/UseHint/Power2Round；γ₂=(q−1)/32）；探针 [`probe-f204-aiv-ntt-rounding`](../../ascendc-tests/probe-f204-aiv-ntt-rounding/) |
 | [`f203_unified_round/`](f203_unified_round/) | FIPS 203 **统一整数** Compress/Decompress 设备头（`C=41285357`；Compress **int32 limb** 向量、Decompress int32 向量）；探针见 [`exp-fips203-compress-unified-int-vec-k4`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-compress-unified-int-vec-k4/) / [`exp-fips203-decompress-unified-int-vec-k4`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-decompress-unified-int-vec-k4/) |
 | [`f203_byte_codec/`](f203_byte_codec/) | ByteDecode₁₂ 等设备侧编解码辅助 |
 | [`shake_xof_kernel/`](shake_xof_kernel/) | SHAKE128/256 XOF：`KernelShakeGeneral`（**LocalTensor I/O only**） |

@@ -39,19 +39,17 @@ dep_star:
   - C-CG-SCHEMA-V1
   - X-NO-NTT-MATMUL
 
-# missing ≈ M_cert 中「本 T 新开且未入 Γ」的审计清单（不含可推论 KeyGen 积木）
-# 写 examples 仍看全量 M_cert=Dep*\Γ（含 KeyGen candidate）
+# missing ≈ 本 T 新开且未入 Γ 的审计清单（ROUNDING 已 tests_ok，仍 candidate）
 missing:
   - C-DSA-EXPAND-A
   - C-DSA-EXPAND-MASK
   - C-DSA-SAMPLE-IN-BALL
-  - C-DSA-ROUNDING
   - C-DSA-PACK-SIG
   - C-DSA87-SIGN-INTERNAL
+  # C-DSA-ROUNDING：tests_ok，待追溯升 Γ
 
 # M_probe = {id∈Dep*: ¬tests_ok} — retrospective 下 Probe 队首只看这里
 missing_probe:
-  - C-DSA-ROUNDING
   - C-DSA-PACK-SIG
   - C-DSA-EXPAND-MASK
   - C-DSA-SAMPLE-IN-BALL
@@ -70,7 +68,7 @@ warn:
   - Verify_internal 不在本 T
 permit: DENIED
 next_action: Probe
-minimal_fill_head: C-DSA-ROUNDING
+minimal_fill_head: C-DSA-PACK-SIG
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -103,16 +101,15 @@ cannbot:
   status: skipped_missing_thirdparty
 
 stage_review:
-  stage: Expand
+  stage: Probe
   verdict: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-ROUNDING-20260928.md
   reviewed_at: '2026-09-28'
   note: >-
-    边界拍板 Sign_internal；CG 入库 candidate；方案+CT 齐；
-    next=Probe(C-DSA-ROUNDING)
+    C-DSA-ROUNDING Host：r1 FAIL（台账）→整改→r2 PASS（Reviewer Task）。
+    下一刀 minimal_fill_head=C-DSA-PACK-SIG。
 
 updated: '2026-09-28'
 notes: >-
   retrospective。NPU=Alg.7；Host=Alg.2。禁止 examples/。
-  P1 Host 原语 → P2 Host Sign → P3 设备标量 → P4 aiv-ntt。
-  2026-09-28b：对齐 M_probe（去掉已 tests_ok 的 SIGN-BOUNDARY）；闭包分析汇报。
-  2026-09-28c：挂 autopilot 协议（实现↔验收 subagent）；启用 autopilot_enabled。
+  autopilot_enabled。C-DSA-ROUNDING Host tests_ok；下一刀 C-DSA-PACK-SIG。
