@@ -37,8 +37,9 @@ dep_star:
   - C-CG-SCHEMA-V1
   - X-NO-NTT-MATMUL
 
+# missing ≈ M_cert 中「本 T 新开且未入 Γ」的审计清单（不含可推论 KeyGen 积木）
+# 写 examples 仍看全量 M_cert=Dep*\Γ（含 KeyGen candidate）
 missing:
-  - C-DSA-SIGN-BOUNDARY
   - C-DSA-EXPAND-A
   - C-DSA-EXPAND-MASK
   - C-DSA-SAMPLE-IN-BALL
@@ -46,6 +47,7 @@ missing:
   - C-DSA-PACK-SIG
   - C-DSA87-SIGN-INTERNAL
 
+# M_probe = {id∈Dep*: ¬tests_ok} — retrospective 下 Probe 队首只看这里
 missing_probe:
   - C-DSA-ROUNDING
   - C-DSA-PACK-SIG
