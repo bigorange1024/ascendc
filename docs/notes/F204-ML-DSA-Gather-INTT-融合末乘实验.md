@@ -46,12 +46,14 @@ INTT 取 **逆序** `L7..L0`（GS `len=1→128`），相对 Gather 由布局差�
 - 复用 author `modular.hpp` / `MlDsaFold23`（拷入探针）。
 - 蝶形：GS；末层 `ButterflyFused`。
 - Golden：Dilithium `invntt_tomont` ∘ `caddq`。
+- A/B：`INTT_IMPL=scalar|gather`（同探针 · 同 golden）。
 
-| 模式 | 结果 |
-|------|------|
-| Host 表仿真 | PASS |
-| CPU | PASS |
-| SIM_DIRECT | PASS · Total tick **16261** |
+| `INTT_IMPL` | SIM Total tick | wall | 备注 |
+|-------------|----------------|------|------|
+| **scalar**（Dilithium + 末 N-pass） | **74373** | 11.9 s | 对照基线 |
+| **gather**（融末乘） | **16129** | 2.6 s | ≈**4.61×** vs scalar |
+| Host 表仿真 | — | — | PASS |
+| CPU gather | — | — | PASS |
 
 ---
 

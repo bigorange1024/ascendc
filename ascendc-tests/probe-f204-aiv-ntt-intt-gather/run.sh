@@ -11,6 +11,8 @@ BUILD_TYPE="Debug"
 INSTALL_PREFIX="${CURRENT_DIR}/out"
 SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
+# A/B：gather（默认，融末乘）| scalar（Dilithium 经典末 N-pass）
+INTT_IMPL="${INTT_IMPL:-gather}"
 
 SHORT=r:,v:,i:,b:,p:
 LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
@@ -69,27 +71,33 @@ if [ "${RUN_MODE}" = "sim" ]; then
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH} INTT_IMPL=${INTT_IMPL:-gather}"
 
 cd "${CURRENT_DIR}"
 set -e
-# Step A 门禁
+# Step A 门禁（融合公式，与核实现无关）
 python3 "${CURRENT_DIR}/scripts/prove_fuse_scale.py"
-# 禁核内 N-pass
-if grep -E 'for\s*\(.*j.*256|for\s*\(.*;\s*j\s*<\s*256' single_aiv_mldsa_intt.cpp | grep -v '^\s*//' | grep -qi .; then
-  echo "[ERROR] kernel appears to contain a j-in-0..255 loop (banned N-pass)" >&2
-  exit 3
-fi
-if grep -E '41978|kInvNttF' single_aiv_mldsa_intt.cpp | grep -v '^\s*//' | grep -qi .; then
-  echo "[ERROR] kernel must not hardcode f=41978 (scale only via LUT)" >&2
-  exit 3
+if [ "${INTT_IMPL}" = "gather" ]; then
+  # 禁核内 N-pass（仅约束 Gather 核）
+  if grep -E 'for\s*\(.*j.*256|for\s*\(.*;\s*j\s*<\s*256' single_aiv_mldsa_intt.cpp | grep -v '^\s*//' | grep -qi .; then
+    echo "[ERROR] kernel appears to contain a j-in-0..255 loop (banned N-pass)" >&2
+    exit 3
+  fi
+  if grep -E '41978|kInvNttF' single_aiv_mldsa_intt.cpp | grep -v '^\s*//' | grep -qi .; then
+    echo "[ERROR] kernel must not hardcode f=41978 (scale only via LUT)" >&2
+    exit 3
+  fi
+elif [ "${INTT_IMPL}" != "scalar" ]; then
+  echo "[ERROR] INTT_IMPL must be gather|scalar, got '${INTT_IMPL}'" >&2
+  exit 2
 fi
 
 rm -rf build out
 mkdir -p build
-cmake -B build -DRUN_MODE=${RUN_MODE} -DSOC_VERSION=${SOC_VERSION} \
-  -DCMAKE_BUILD_TYPE=${BUILD_TYPE} -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
-  -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
+cmake -B build -DRUN_MODE="${RUN_MODE}" -DSOC_VERSION="${SOC_VERSION}" \
+  -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" -DCMAKE_INSTALL_PREFIX="${INSTALL_PREFIX}" \
+  -DASCEND_CANN_PACKAGE_PATH="${_ASCEND_INSTALL_PATH}" \
+  -DINTT_IMPL="${INTT_IMPL}"
 cmake --build build -j
 cmake --install build
 rm -f ascendc_kernels_bbit
@@ -114,4 +122,4 @@ if [ "${RUN_MODE}" = "sim" ]; then
   camodel_sim_collect_stray "${CURRENT_DIR}"
 fi
 python3 "${CURRENT_DIR}/scripts/verify_result.py"
-echo "[SUCCESS] probe-f204-aiv-ntt-intt-gather (${RUN_MODE})"
+echo "[SUCCESS] probe-f204-aiv-ntt-intt-gather (${RUN_MODE} INTT_IMPL=${INTT_IMPL})"
