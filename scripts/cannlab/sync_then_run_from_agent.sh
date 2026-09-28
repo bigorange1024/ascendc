@@ -92,14 +92,16 @@ bash scripts/cannlab/dsa87_keygen_ub_gm_ab.sh
 rc1=$?
 echo "DSA_AB_DONE rc=${rc1}"
 
-echo "===== PHASE2 KEM fullchip multi-inst $(date -Iseconds) ====="
+echo "===== PHASE2 KEM fullchip 512+768+1024 $(date -Iseconds) ====="
 export ROUTES="${ROUTES:-aiv cube}"
 export NS_AIV="${NS_AIV:-1 2 40}"
 export NS_CUBE="${NS_CUBE:-1 2 20}"
-chmod +x scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh
-bash scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh
+export PARAMS="${PARAMS:-512 768 1024}"
+chmod +x scripts/cannlab/kem_fullchip_all_params_taskdur.sh \
+  scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
+bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 rc2=$?
-echo "FULLCHIP_DONE rc=${rc2}"
+echo "FULLCHIP_ALL_DONE rc=${rc2}"
 
 # 测完：杀独立 keepalive；禁止再挂
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
@@ -120,11 +122,13 @@ export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
 export ROUTES="${ROUTES:-aiv cube}"
 export NS_AIV="${NS_AIV:-1 2 40}"
 export NS_CUBE="${NS_CUBE:-1 2 20}"
-chmod +x scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh
-bash scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh
+export PARAMS="${PARAMS:-512 768 1024}"
+chmod +x scripts/cannlab/kem_fullchip_all_params_taskdur.sh \
+  scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
+bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 rc=$?
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
-echo "FULLCHIP_DONE rc=${rc}"
+echo "FULLCHIP_ALL_DONE rc=${rc}"
 echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
