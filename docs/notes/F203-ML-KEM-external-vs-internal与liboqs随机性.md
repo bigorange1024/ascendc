@@ -103,8 +103,58 @@ DSA 设备 e2e 应对齐 **`Sign_internal`**（与当前 KEM stable 同层）；
 
 ---
 
-## 6. 修订
+## 6. 「32 随机字节」liboqs 怎么来的？AI Core 上怎么做？
+
+### 6.1 liboqs：**不在**算法核 / GPU / NPU 上采熵
+
+调用链（CPU 用户态）：
+
+```text
+crypto_kem_enc / keypair
+  → mlk_randombytes(buf, 32|64)
+  → OQS_randombytes(...)
+  → 默认之一：
+       OQS_randombytes_openssl  → OpenSSL RAND_bytes
+       OQS_randombytes_system   → Linux: getentropy /dev/urandom
+                                 Apple: arc4random_buf
+                                 Windows: BCryptGenRandom
+  → 也可 OQS_randombytes_custom_algorithm(...) 换成自家 DRBG
+```
+
+源码：`thirdparty/liboqs/src/common/rand/rand.c`  
+嵌入式构建若无 system RNG，会直接报错，要求你挂 custom。
+
+**结论**：liboqs 的「随机」= **主机 OS/密码库熵源**，与 ML-KEM 格运算库完全解耦。它**没有**「在 AI Core 上生成 32B」的实现可抄。
+
+### 6.2 Ascend AI Core 上：本仓现状与可选路径
+
+本仓库 **没有** AscendC 内置 TRNG API 的交付用法。历史 Alg.19 探针做的是：
+
+```text
+Host 只给 seed_d（4B，可复现）
+  → 设备 UB：d ← SHA3(域分离‖seed_d)     // DerandFromSeedD
+  → 设备 UB：z ← SHA3(另一域分离‖seed_d) // DerandZFromSeedD
+  → 再跑 KeyGen_internal(d,z)
+```
+
+这是 **确定性派生（DRBG/KDF 形态）**，便于对拍；**不是**硬件真随机。
+
+若产品要「核上看到 32B 随机再进 internal」，工程上通常只有这几类（需产品/安全定策略）：
+
+| 方案 | 谁出熵 | 核上做什么 | 与 liboqs 对拍 |
+|------|--------|------------|----------------|
+| **A. Host 喂满 coins** | Host：`getrandom`/TRNG → H2D `d‖z` 或 `m` | 直接 internal（当前 stable） | `*_derand` 完美对拍 |
+| **B. Host 喂短 seed，核上展开** | Host：少量熵或定点 `seed_d` | SHA3/SHAKE 域分离 → 32/64B（Alg.19 历史路径） | 固定 seed 可对拍；真随机 seed 则只能对「同 seed 的 derand」 |
+| **C. 核上真 TRNG** | 片上/驱动 TRNG（若平台提供） | 读 TRNG 填 32B 再 internal | **无法**与 liboqs 字节对拍；只能测接口/统计 |
+| **D. 核上 DRBG，Host 只注入熵一次** | Host 熵 → 设备状态 | 设备 CTR-DRBG/SHAKE-DRBG 吐 32B | 同 B |
+
+**推荐默认（与 liboqs 同构）**：随机性留在 **Host（或安全元件）**，设备只跑 **internal/derand**；所谓「非 internal 算子」若必须做，优先 **A 或 B**，不要假设 AI Core 自带与 `getentropy` 等价的东西。
+
+---
+
+## 7. 修订
 
 | 日期 | 变更 |
 |------|------|
 | 2026-09-28 | 初稿：回答 external vs internal + liboqs RNG/derand；锚定当前 stable=Alg.16 |
+| 2026-09-28 | §6：liboqs 32B 来自 OS/OpenSSL；AI Core 无现成 TRNG，对照 Alg.19 derand 与可选路径 |
