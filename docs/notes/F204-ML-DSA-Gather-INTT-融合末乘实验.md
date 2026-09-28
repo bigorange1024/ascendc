@@ -51,7 +51,7 @@ INTT 取 **逆序** `L7..L0`（GS `len=1→128`），相对 Gather 由布局差�
 |------|------|
 | Host 表仿真 | PASS |
 | CPU | PASS |
-| SIM_DIRECT | PASS · Total tick **≈16123** |
+| SIM_DIRECT | PASS · Total tick **16261** |
 
 ---
 
