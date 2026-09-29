@@ -1,19 +1,26 @@
 #!/usr/bin/env bash
 # kem_param_fullchip_multi_inst_taskdur.sh — 单参数组满核多实例（aiv≤40 / cube≤20）
 #
-#   PARAM=512|768|1024 bash scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
+#   PARAM=512|768|1024 OP=keygen|encaps|decaps \
+#     bash scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
 #
-# 探针：
-#   1024: probe-f203-{aiv,cube}-multi-inst-kem-keygen
-#   512:  …-kem-keygen-k2   （η1=3）
-#   768:  …-kem-keygen-k3
+# 探针（缺则 MISSING_PROBE，不假绿）：
+#   keygen: probe-f203-{aiv,cube}-multi-inst-kem-keygen[-k2|-k3]
+#   encaps: probe-f203-aiv-multi-inst-kem-encaps[-k2|-k3]   （cube 尚未脚手架）
+#   decaps: probe-f203-aiv-multi-inst-kem-decaps[-k2|-k3]   （cube 尚未脚手架）
 set -u
 ROOT="${ROOT:-/mnt/workspace/ascendc}"
 PARAM="${PARAM:?PARAM=512|768|1024 required}"
-OUT="${OUT:-/mnt/workspace/kem${PARAM}_fullchip_$(date -u +%Y%m%dT%H%M%SZ)}"
+OP="${OP:-keygen}"
+OUT="${OUT:-/mnt/workspace/kem${PARAM}_${OP}_fullchip_$(date -u +%Y%m%dT%H%M%SZ)}"
 SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
-ROUTES="${ROUTES:-aiv cube}"
+# Encaps/Decaps 仅 aiv 探针齐；默认仍允许 ROUTES 覆盖，缺探针记 MISSING
+if [[ "$OP" == "keygen" ]]; then
+  ROUTES="${ROUTES:-aiv cube}"
+else
+  ROUTES="${ROUTES:-aiv}"
+fi
 NS_AIV="${NS_AIV:-1 2 40}"
 NS_CUBE="${NS_CUBE:-1 2 20}"
 BUDGET_CASE="${BUDGET_CASE:-1800}"
@@ -22,17 +29,23 @@ SKIP_CORRECTNESS="${SKIP_CORRECTNESS:-0}"
 mkdir -p "$OUT/lean"
 TSV="$OUT/results.tsv"
 SUMMARY="$OUT/SUMMARY.md"
-echo -e "route\tN\tstatus\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV"
+echo -e "op\troute\tN\tstatus\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV"
 
 probe_dir() {
   local route="$1"
-  case "${PARAM}:${route}" in
-    1024:aiv) echo "${ROOT}/ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen" ;;
-    1024:cube) echo "${ROOT}/ascendc-tests/probe-f203-cube-multi-inst-kem-keygen" ;;
-    512:aiv) echo "${ROOT}/ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen-k2" ;;
-    512:cube) echo "${ROOT}/ascendc-tests/probe-f203-cube-multi-inst-kem-keygen-k2" ;;
-    768:aiv) echo "${ROOT}/ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen-k3" ;;
-    768:cube) echo "${ROOT}/ascendc-tests/probe-f203-cube-multi-inst-kem-keygen-k3" ;;
+  local suffix=""
+  case "$PARAM" in
+    1024) suffix="" ;;
+    512) suffix="-k2" ;;
+    768) suffix="-k3" ;;
+    *) echo ""; return ;;
+  esac
+  case "${OP}:${route}" in
+    keygen:aiv) echo "${ROOT}/ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen${suffix}" ;;
+    keygen:cube) echo "${ROOT}/ascendc-tests/probe-f203-cube-multi-inst-kem-keygen${suffix}" ;;
+    encaps:aiv) echo "${ROOT}/ascendc-tests/probe-f203-aiv-multi-inst-kem-encaps${suffix}" ;;
+    decaps:aiv) echo "${ROOT}/ascendc-tests/probe-f203-aiv-multi-inst-kem-decaps${suffix}" ;;
+    encaps:cube|decaps:cube) echo "" ;;  # 尚未脚手架
     *) echo "" ;;
   esac
 }
@@ -50,8 +63,9 @@ export CANNLAB=1 NPU_SINGLE_CARD=1 ASCEND_DEVICE_ID ASCENDC_CASE_SUPPORTS_NPU=1
 export PATH="${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:/home/developer/Ascend/cann-9.0.0/tools/profiler/bin:/home/developer/Ascend/ascend-toolkit/latest/tools/profiler/bin:${PATH}"
 
 {
-  echo "# KEM-${PARAM} 满卡多实例 · Σ Task Duration"
+  echo "# KEM-${PARAM} ${OP} 满卡多实例 · Σ Task Duration"
   echo "- stamp: $(basename "$OUT")"
+  echo "- OP=${OP} PARAM=${PARAM}"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
   echo "- ROUTES=${ROUTES}"
   echo "- NS_AIV=${NS_AIV} · NS_CUBE=${NS_CUBE}"
@@ -144,8 +158,8 @@ run_route() {
   local case ns
   case="$(probe_dir "$route")"
   if [[ -z "$case" || ! -d "$case" ]]; then
-    echo "- ${route}: MISSING probe ${case:-?}" >>"$SUMMARY"
-    echo -e "${route}\tNA\tMISSING_PROBE\tNA\tNA\tNA\t" >>"$TSV"
+    echo "- ${OP} ${route}: MISSING probe ${case:-?}" >>"$SUMMARY"
+    echo -e "${OP}\t${route}\tNA\tMISSING_PROBE\tNA\tNA\tNA\t" >>"$TSV"
     return 1
   fi
   if [[ "$route" == "aiv" ]]; then ns="$NS_AIV"; else ns="$NS_CUBE"; fi
@@ -154,7 +168,7 @@ run_route() {
     local log="$OUT/${route}_N${N}.log"
     local lean="$OUT/lean/${route}_N${N}"
     mkdir -p "$lean"
-    echo "===== KEM-${PARAM} ${route} MULTI_INST=${N} =====" | tee -a "$SUMMARY"
+    echo "===== KEM-${PARAM} ${OP} ${route} MULTI_INST=${N} =====" | tee -a "$SUMMARY"
     if [[ "${SKIP_CORRECTNESS}" != "1" ]]; then
       set +e
       (
@@ -165,8 +179,8 @@ run_route() {
       local rc=$?
       set -e
       if [[ $rc -ne 0 ]]; then
-        echo -e "${route}\t${N}\tFAIL\tNA\tNA\tNA\t${log}" >>"$TSV"
-        echo "- ${route} N=${N}: FAIL rc=${rc}" >>"$SUMMARY"
+        echo -e "${OP}\t${route}\t${N}\tFAIL\tNA\tNA\tNA\t${log}" >>"$TSV"
+        echo "- ${OP} ${route} N=${N}: FAIL rc=${rc}" >>"$SUMMARY"
         fail=1
         continue
       fi
@@ -189,8 +203,8 @@ run_route() {
       fi
       ops="$(python3 -c 'import sys; print(f"{float(sys.argv[1])/(float(sys.argv[2])*1e-6):.1f}")' "$N" "$td")"
     fi
-    echo -e "${route}\t${N}\tPASS\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
-    echo "- ${route} N=${N}: PASS · ΣTD≈${td} µs · η≈${eta} · ops/s≈${ops}" >>"$SUMMARY"
+    echo -e "${OP}\t${route}\t${N}\tPASS\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
+    echo "- ${OP} ${route} N=${N}: PASS · ΣTD≈${td} µs · η≈${eta} · ops/s≈${ops}" >>"$SUMMARY"
   done
   return "$fail"
 }

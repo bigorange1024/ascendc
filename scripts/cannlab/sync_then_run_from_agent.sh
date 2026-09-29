@@ -94,17 +94,19 @@ bash scripts/cannlab/dsa87_wire_v2_npu_retest.sh
 rc1=$?
 echo "DSA_WIRE_V2_DONE rc=${rc1}"
 
-echo "===== PHASE2 KEM KeyGen fullchip 512+768+1024 $(date -Iseconds) ====="
-export ROUTES="${ROUTES:-aiv cube}"
+echo "===== PHASE2 KEM fullchip OPS=keygen encaps decaps × 512+768+1024 $(date -Iseconds) ====="
+export OPS="${OPS:-keygen encaps decaps}"
+export PARAMS="${PARAMS:-512 768 1024}"
+export ROUTES_KEYGEN="${ROUTES_KEYGEN:-aiv cube}"
+export ROUTES_AE="${ROUTES_AE:-aiv}"
 export NS_AIV="${NS_AIV:-1 2 40}"
 export NS_CUBE="${NS_CUBE:-1 2 20}"
-export PARAMS="${PARAMS:-512 768 1024}"
 chmod +x scripts/cannlab/kem_fullchip_all_params_taskdur.sh \
   scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
 bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 rc2=$?
-echo "FULLCHIP_ALL_DONE rc=${rc2}"
-echo "NOTE: fullchip scope = KEM.KeyGen only (no Encaps/Decaps multi-inst yet)"
+echo "FULLCHIP_ALL_DONE rc=${rc2} OPS=${OPS}"
+echo "NOTE: Encaps/Decaps cube multi-inst not scaffolded yet (aiv only)"
 
 # 测完：杀独立 keepalive；禁止再挂
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
@@ -133,22 +135,26 @@ exit "${rc}"
 PL
     ;;
   fullchip)
+    JOB_NAME="str_kem_fullchip"
     cat >"${PAYLOAD}" <<'PL'
 #!/usr/bin/env bash
+# KEM 全家桶：KeyGen(aiv+cube) + Encaps(aiv) + Decaps(aiv) × 512/768/1024
 set -uo pipefail
 cd /mnt/workspace/ascendc
 export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
-export ROUTES="${ROUTES:-aiv cube}"
+export OPS="${OPS:-keygen encaps decaps}"
+export PARAMS="${PARAMS:-512 768 1024}"
+export ROUTES_KEYGEN="${ROUTES_KEYGEN:-aiv cube}"
+export ROUTES_AE="${ROUTES_AE:-aiv}"
 export NS_AIV="${NS_AIV:-1 2 40}"
 export NS_CUBE="${NS_CUBE:-1 2 20}"
-export PARAMS="${PARAMS:-512 768 1024}"
 chmod +x scripts/cannlab/kem_fullchip_all_params_taskdur.sh \
   scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
 bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 rc=$?
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
-echo "FULLCHIP_ALL_DONE rc=${rc}"
-echo "NOTE: fullchip scope = KEM.KeyGen only"
+echo "FULLCHIP_ALL_DONE rc=${rc} OPS=${OPS} PARAMS=${PARAMS}"
+echo "NOTE: Encaps/Decaps cube multi-inst still MISSING if requested"
 echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
