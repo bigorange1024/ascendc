@@ -1,36 +1,42 @@
 # AGENT_HANDOFF
 
-**日期**：2026-09-28  
-**分支**：当前工作分支（勿擅自开分支 / 勿 push）
+**日期**：2026-09-29  
+**分支**：`main`（本轮已 push）
 
 ---
 
-## ★ 本轮交付：Gather-INTT 融合末乘
+## ★ 上机测序（你开 NPU 后）
 
-| 项 | 值 |
-|----|-----|
-| 探针 | `ascendc-tests/probe-f204-aiv-ntt-intt-gather/` |
-| 能力 | `C-DSA-AIV-INTT`（`tests_ok: true`） |
-| Step A | `prove_fuse_scale.py` PASS |
-| CPU / SIM | PASS / PASS · tick **≈16123** |
-| 末 N-pass | **核内不存在** |
-| 笔记 | [`docs/notes/F204-ML-DSA-Gather-INTT-融合末乘实验.md`](docs/notes/F204-ML-DSA-Gather-INTT-融合末乘实验.md) |
+```bash
+# Cursor 侧（CANNLab 已 bootstrap）：
+bash scripts/cannlab/sync_then_run_from_agent.sh
+# 默认 JOB=dsa-then-kem：
+#   ① DSA KeyGen+Sign Wire V2 NPU（ACVP + lean ΣTD）
+#   ② KEM KeyGen 满核 512+768+1024 × aiv/cube（时间+吞吐）
+# 测完禁 keepalive
+```
 
-**不**声称 Sign full S4 完成；Sign Device INTT 仍标量，原语可后续嵌。
+| Phase | 内容 | 脚本 |
+|-------|------|------|
+| 1 | ML-DSA-87 KeyGen + Sign Wire V2 上板 | `dsa87_wire_v2_npu_retest.sh` |
+| 2 | ML-KEM-**512/768/1024** KeyGen 满核 | `kem_fullchip_all_params_taskdur.sh` |
 
----
-
-## ★ 现行焦点：ML-DSA-87 Sign_internal（aiv-ntt）
-
-| 项 | 路径 / 状态 |
-|----|-------------|
-| CT | `T-MLDSA-87-SIGN` · `DENIED` · Certify-prep |
-| 正向 | S4 Gather aiv-ntt 已绿 |
-| INTT 原语 | **本轮已绿**（尚未嵌 Sign） |
-| 禁 | `examples/`；**勿 push**；不催升 Γ |
+**范围钉死**：满核 = **KEM.KeyGen** multi-inst。Encaps/Decaps 满核探针**未齐**，本批不做。
 
 ---
 
-## ★ 旁路：KEM 满核上机（可同批）
+## ★ Wire V2（SIM 已绿 · 待 NPU）
 
-见既有 `scripts/cannlab/kem_fullchip_all_params_taskdur.sh`。
+| 项 | SIM | NPU |
+|----|-----|-----|
+| Sign INTT-exit fuse | tick **6550017** ACVP PASS | **待本批复测** |
+| KeyGen | Wire V1 **4406339**；P2R fuse REJECT | **待本批复测** |
+| 点积向量 | REJECT | 保持标量 |
+
+---
+
+## ★ 纪律
+
+- CANNLab：**禁 `git pull`**，用 `sync_repo_via_bundle.sh`
+- 测完：**禁** `agent_link_keepalive`
+- 升 Γ：NPU 绿后再议

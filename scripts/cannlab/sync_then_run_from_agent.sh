@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # sync_then_run_from_agent.sh — 开机一键：探测 → bundle sync → 立刻提交 NPU 作业
 #
-# 用户钉死（2026-09-25）：
+# 用户钉死（2026-09-25 / 2026-09-29）：
 #   - CANNLab **无** GitHub 凭据 → **禁止** git pull / fetch
 #   - **禁止**启动后几十分钟反复纠结连接；ssh_try≤2，不通立刻退出
 #   - 通了就 sync_repo_via_bundle → 马上交测
-#   - **测试顺序**：① ML-DSA KeyGen 正确性+性能 → ② ML-KEM **512+768+1024** 满核（禁只测 1024）
+#   - **测试顺序**：① ML-DSA KeyGen+Sign Wire V2 NPU 复测 → ② ML-KEM **512+768+1024 KeyGen** 满核（禁只测 1024）
+#   - KEM 满核范围 = **KEM.KeyGen** multi-inst（Encaps/Decaps 满核探针尚未齐）
 #   - **测完禁止**挂 `agent_link_keepalive`（及同类空转心跳），省卡时；任务内心跳仅在 remote_job 包内、结束后即杀
 #
 # 用法（Cursor 侧，CANNLab 已 bootstrap）：
 #   bash scripts/cannlab/sync_then_run_from_agent.sh              # 默认 dsa-then-kem
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-then-kem
+#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-wire     # 仅 Wire V2 NPU
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-ab
 #   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip
 #   bash scripts/cannlab/sync_then_run_from_agent.sh probe-cube
@@ -38,7 +40,7 @@ JOB="${1:-${JOB:-dsa-then-kem}}"
 exec > >(tee -a "${LOG}") 2>&1
 
 echo "[sync-then-run] stamp=${STAMP} job=${JOB} skip_sync=${SKIP_SYNC}"
-echo "[sync-then-run] 铁律: 禁 pull · ssh≤2 · ①DSA KeyGen→②KEM满核 · 测完禁 keepalive"
+echo "[sync-then-run] 铁律: 禁 pull · ssh≤2 · ①DSA WireV2→②KEM KeyGen满核512+768+1024 · 测完禁 keepalive"
 
 kill_keepalive_remote() {
   # 测完 / 失败收尾：杀掉空转心跳；禁止再启 agent_link_keepalive
@@ -77,7 +79,7 @@ case "${JOB}" in
     JOB_NAME="str_dsa_then_kem"
     cat >"${PAYLOAD}" <<'PL'
 #!/usr/bin/env bash
-# ① ML-DSA-87 KeyGen 正确性+ΣTD → ② ML-KEM 满核时间/吞吐 → 禁挂 keepalive
+# ① ML-DSA-87 KeyGen+Sign Wire V2 NPU 复测 → ② ML-KEM KeyGen 满核 512+768+1024 → 禁挂 keepalive
 set -uo pipefail
 cd /mnt/workspace/ascendc
 export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
@@ -86,13 +88,13 @@ set +u
 source /home/developer/Ascend/ascend-toolkit/set_env.sh 2>/dev/null || true
 set -u
 
-echo "===== PHASE1 DSA KeyGen UB/GM A/B $(date -Iseconds) ====="
-chmod +x scripts/cannlab/dsa87_keygen_ub_gm_ab.sh
-bash scripts/cannlab/dsa87_keygen_ub_gm_ab.sh
+echo "===== PHASE1 DSA Wire V2 KeyGen+Sign NPU $(date -Iseconds) ====="
+chmod +x scripts/cannlab/dsa87_wire_v2_npu_retest.sh scripts/cannlab/dsa87_keygen_ub_gm_ab.sh
+bash scripts/cannlab/dsa87_wire_v2_npu_retest.sh
 rc1=$?
-echo "DSA_AB_DONE rc=${rc1}"
+echo "DSA_WIRE_V2_DONE rc=${rc1}"
 
-echo "===== PHASE2 KEM fullchip 512+768+1024 $(date -Iseconds) ====="
+echo "===== PHASE2 KEM KeyGen fullchip 512+768+1024 $(date -Iseconds) ====="
 export ROUTES="${ROUTES:-aiv cube}"
 export NS_AIV="${NS_AIV:-1 2 40}"
 export NS_CUBE="${NS_CUBE:-1 2 20}"
@@ -102,6 +104,7 @@ chmod +x scripts/cannlab/kem_fullchip_all_params_taskdur.sh \
 bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 rc2=$?
 echo "FULLCHIP_ALL_DONE rc=${rc2}"
+echo "NOTE: fullchip scope = KEM.KeyGen only (no Encaps/Decaps multi-inst yet)"
 
 # 测完：杀独立 keepalive；禁止再挂
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
@@ -111,6 +114,22 @@ if [[ ${rc1} -ne 0 || ${rc2} -ne 0 ]]; then
   exit 1
 fi
 exit 0
+PL
+    ;;
+  dsa-wire|dsa_wire|wire-v2)
+    JOB_NAME="str_dsa_wire"
+    cat >"${PAYLOAD}" <<'PL'
+#!/usr/bin/env bash
+set -uo pipefail
+cd /mnt/workspace/ascendc
+export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
+chmod +x scripts/cannlab/dsa87_wire_v2_npu_retest.sh
+bash scripts/cannlab/dsa87_wire_v2_npu_retest.sh
+rc=$?
+pkill -f 'agent_link_keepalive' 2>/dev/null || true
+echo "DSA_WIRE_V2_DONE rc=${rc}"
+echo "NO_KEEPALIVE"
+exit "${rc}"
 PL
     ;;
   fullchip)
@@ -129,6 +148,7 @@ bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 rc=$?
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
 echo "FULLCHIP_ALL_DONE rc=${rc}"
+echo "NOTE: fullchip scope = KEM.KeyGen only"
 echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
@@ -188,7 +208,7 @@ exit "${rc}"
 PL
     ;;
   *)
-    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-ab|fullchip|probe-cube|probe-aiv)" >&2
+    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-wire|dsa-ab|fullchip|probe-cube|probe-aiv)" >&2
     rm -f "${PAYLOAD}"
     exit 3
     ;;
