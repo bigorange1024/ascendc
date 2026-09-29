@@ -62,9 +62,12 @@ constexpr int kWsAivMap = kWsAivRoots + kAivRootWords;
 constexpr int kWsAivInttRoots = kWsAivMap + kAivMapWords;
 constexpr int kWsAivInttScale = kWsAivInttRoots + kAivRootWords;
 constexpr int kWsAivInttMap = kWsAivInttScale + kAivInttScaleWords;
-constexpr int kWsInt32Words = kWsAivInttMap + kAivMapWords;
-/** poly ~34KB + aiv 预留 ~42KB → 固定 96KiB。 */
-constexpr int kWorkspaceBytes = 96 * 1024;
+/** ExpandA 预计算槽（E7）；on-the-fly 路径不写。K×L×N int32 ≈ 56KiB。 */
+constexpr int kWsAhat = kWsAivInttMap + kAivMapWords;
+constexpr int kWsAhatWords = kK * kL * kN;
+constexpr int kWsInt32Words = kWsAhat + kWsAhatWords;
+/** poly+aiv≈74KiB + Â预留≈56KiB → 160KiB。 */
+constexpr int kWorkspaceBytes = 160 * 1024;
 
 /** ok.bin：uint32 LE；0=accept，1=reject（对齐任务 I/O 约定）。 */
 constexpr int kOkBytes = 4;

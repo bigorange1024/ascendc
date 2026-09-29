@@ -185,3 +185,16 @@ CPU `MULTI_INST=2`：上述 Encaps/Decaps 探针（aiv+cube × 三参数）本�
 - Encaps/Decaps cube vs aiv **不可**直接比满核 ops/s（核数不同）
 - DSA KeyGen 设备侧无标量 NTT 开关（仅 Gather）
 - PKE 满核、Sign 满核多实例：未测
+
+---
+
+## 7. Verify Device · 单核优化 SIM 全矩阵（V3c）
+
+| 项 | 结果 |
+|----|------|
+| 默认 | `VERIFY_NTT=aiv` `VERIFY_EXP=baseline` · tick **5061929** |
+| ADOPT | E1 Gather；E2 UseHint fuse（综合最优） |
+| REJECT（e2e SIM） | E3 pw_v2b 5527864；E4 pw_v2a 5937990；E5 pack_w1 5183805；E6 chknorm 5116388；E7 ExpandA pre 6109336 |
+| CT | `T-MLDSA-87-VERIFY` · Stop · V3c Reviewer PASS |
+| 未跑 | NPU（V4）；不升 Γ / incubating/stable |
+| 矩阵文 | `docs/notes/F204-ML-DSA-87-Verify_internal-单核优化SIM矩阵.md` |

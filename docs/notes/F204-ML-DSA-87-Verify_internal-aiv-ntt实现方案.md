@@ -56,7 +56,23 @@ Sign **不**复用：ExpandMask、rejection 环、skDecode、MakeHint 主路径�
 4. NTT(c)；t1≪d；NTT(t1)；ĉ◦t̂1；w←INTT(Âz−…)  
 5. UseHint；w1Encode；`c̃'←H(μ‖w1)`；比较  
 
-调优刀（正确性后）：Gather NTT/INTT 嵌；Â 按行 on-the-fly（省 56KiB 常驻）vs 预展开权衡；禁独立 Poly RoundTrip。
+调优刀（正确性后）：Gather NTT/INTT 嵌；Â 按行 on-the-fly（省 56KiB 常驻）vs 预展开权衡；
+INTT 出口融 Caddq+UseHint（Sign Wire V2 同构）；禁独立 Poly RoundTrip；点积不重开。
+
+### V3 / V3b / V3c 判决（SIM e2e）
+
+| 路径 | Total tick | 相对 E2 | 判决 |
+|------|------------|---------|------|
+| scalar（E0） | 5477495 | +8.21% | 基线 |
+| Gather only（E1） | 5156544 | +1.87% | ADOPT→被 E2 取代 |
+| +UseHint fuse（E2） | **5061929** | — | **综合最优默认** |
+| pw_v2b（E3） | 5527864 | +9.20% | REJECT |
+| pw_v2a（E4） | 5937990 | +17.31% | REJECT |
+| pack_w1 vec（E5） | 5183805 | +2.41% | REJECT |
+| chknorm vec（E6） | 5116388 | +1.08% | REJECT |
+| ExpandA pre（E7） | 6109336 | +20.69% | REJECT |
+
+详见 [`F204-ML-DSA-87-Verify_internal-单核优化SIM矩阵.md`](F204-ML-DSA-87-Verify_internal-单核优化SIM矩阵.md)。
 
 ---
 

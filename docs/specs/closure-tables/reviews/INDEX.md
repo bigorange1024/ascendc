@@ -24,5 +24,8 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 | [`T-MLDSA-87-SIGN-Probe-ARITH-WIRE-V2-20260929.md`](T-MLDSA-87-SIGN-Probe-ARITH-WIRE-V2-20260929.md) | Probe（Wire V2 Sign INTT-exit fuse · tick 6550017；KeyGen P2R REJECT） | **PASS_WITH_NITS** |
 | [`T-MLDSA-87-VERIFY-Probe-HOST-20260929.md`](T-MLDSA-87-VERIFY-Probe-HOST-20260929.md) | Probe（Verify Host ACVP tg12×15） | **PASS**（r1 FAIL→r2） |
 | [`T-MLDSA-87-VERIFY-Probe-DEVICE-20260929.md`](T-MLDSA-87-VERIFY-Probe-DEVICE-20260929.md) | Probe（Verify Device scalar · SIM tick 5477495） | **PASS** |
+| [`T-MLDSA-87-VERIFY-Probe-V3-20260929.md`](T-MLDSA-87-VERIFY-Probe-V3-20260929.md) | Probe（V3 Gather aiv · tick 5156544 · ExpandA REJECT） | **PASS** |
+| [`T-MLDSA-87-VERIFY-Probe-V3b-20260929.md`](T-MLDSA-87-VERIFY-Probe-V3b-20260929.md) | Probe（V3b INTT-exit UseHint fuse · tick 5061929 · SIM reject） | **PASS** |
+| [`T-MLDSA-87-VERIFY-Probe-V3c-20260929.md`](T-MLDSA-87-VERIFY-Probe-V3c-20260929.md) | Probe（V3c SIM 全矩阵 E3–E7 REJECT · 最优=E2） | **PASS** |
 
 命名：`<T-id>-<stage>-<YYYYMMDD>.md`（同日多轮加 `-r2`）。

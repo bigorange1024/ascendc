@@ -76,7 +76,7 @@ accept iff c̃ = c̃'
 
 1. **正确性锁死优先**：Host 字节级对拍 → Device CPU → SIM →（另门）NPU。  
 2. **一核一完整 Verify 实例**（`blockDim=1` bring-up；满核另 T）。  
-3. 优先复用 Sign Device 已 ADOPT 的 Gather fwd/INTT；**不**为 Verify 重开点积向量战役。  
+3. 优先复用 Sign Device 已 ADOPT 的 Gather fwd/INTT 与 **INTT 出口融合**（Verify：Caddq+UseHint）；**不**为 Verify 重开点积向量战役。  
 4. 禁止：假绿（忽略 hint 非法）、Host 冒充设备 SHAKE、SIM tick 冒充 NPU µs、升 incubating/stable。
 
 ---
@@ -88,7 +88,9 @@ accept iff c̃ = c̃'
 | V0 | 边界+Dep* 入库（本文 + CT + graph） | CT `Expand`→`Probe` |
 | V1 | Host `Verify_internal` vs ACVP/liboqs | `probe-f204-aiv-ntt-verify-host` PASS |
 | V2 | Device 标量/已有 NTT 嵌 1-launch | CPU+SIM PASS |
-| V3 | 单核调优（Gather 嵌、内存布局、去多余 RoundTrip） | tick/ΣTD 记录；不催 Γ |
-| V4 | （可选门禁）NPU 实机 | 用户另行授权上机 |
+| V3 | Gather NTT/INTT；ExpandA 评估 | tick **5156544** ADOPT |
+| V3b | INTT 出口 UseHint fuse | tick **5061929** ADOPT |
+| V3c | SIM 全因子矩阵 E3–E7 + combo | pw/pack/chknorm/ExpandA **全 REJECT**；最优=E2 |
+| V4 | （可选）NPU 实机 | 用户另行授权 |
 
-现行焦点：**V2 Device scalar 1-launch 已 PASS**（CPU+SIM）；可选下一刀 **V3 Gather/aiv**（须另授）；默认 CT `Stop`。
+现行焦点：**V3c 已收束 · CT `Stop`**（SIM 全矩阵齐；综合最优 = E2 fuse 5061929；E3–E7 REJECT）。NPU=V4 另授。

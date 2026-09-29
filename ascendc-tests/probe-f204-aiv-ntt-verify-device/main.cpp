@@ -2,7 +2,7 @@
  * @file main.cpp
  * @brief Host：读 pk/sig/msg/mlen，1-launch GM Verify_internal，写 ok.bin。
  *
- * `VERIFY_NTT_AIV=1` 时把 fwd/INTT 表预填进 workspace 尾部（须已拷 aiv_ntt_fwd）。
+ * `VERIFY_NTT_AIV=1` 时把 fwd/INTT 表预填进 workspace 尾部（offsets ≡ params.hpp kWsAiv*）。
  */
 #include "data_utils.h"
 #include "params.hpp"

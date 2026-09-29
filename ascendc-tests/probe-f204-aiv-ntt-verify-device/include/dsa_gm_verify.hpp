@@ -7,8 +7,9 @@
  * 进出 GM（SIM 禁 `__gm__` 原地 RMW）。
  *
  * NTT 后端（编译期 `VERIFY_NTT_AIV`）：
- * - 0/未定义：标量 Cooley–Tukey / GS（默认 bring-up，对齐 Sign S3）
- * - 1：嵌 Gather 正向 + Gather-INTT（须另拷 aiv_ntt_fwd.hpp；本波默认不启）
+ * - 0：标量 Cooley–Tukey / GS（`VERIFY_NTT=scalar` A/B）
+ * - 1：嵌 Gather 正向 + Gather-INTT；V3b 再融 INTT 出口 Caddq+UseHint
+ *   （`InttPreReduce32CaddqUseHint`；对齐 Sign Wire V2）
  *
  * 里程碑：prelen=0（ACVP internal · H(tr‖M')）；ok 写 0=accept / 1=reject。
  */
@@ -17,6 +18,7 @@
 #include "kernel_operator.h"
 #include "params.hpp"
 #include "shake_inc.hpp"
+#include "verify_exp_config.hpp"
 #include "zetas.hpp"
 
 #if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV
@@ -422,7 +424,11 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
     // 3) ‖z‖∞ < γ₁−β
     for (int i = 0; i < kL; ++i) {
         CopyGmToLocal(poly, zGm + i * kN);
+#if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV && VERIFY_EXP_CHKNORM
+        if (ops.fwd->PolyChkNormVec(poly, kGamma1 - kBeta)) {
+#else
         if (PolyChkNorm(poly, kGamma1 - kBeta)) {
+#endif
             WriteOk(ok, 1);
             return;
         }
@@ -458,7 +464,18 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         CopyLocalToGm(zGm + i * kN, poly);
     }
 
-    // w = A·ẑ（ExpandA on-the-fly，行优先）
+    // w = A·ẑ（ExpandA on-the-fly 或 E7 预计算）
+    __gm__ int32_t *ahatGm = ws + kWsAhat;
+#if VERIFY_EXP_EXPANDA_PRE
+    for (int row = 0; row < kK; ++row) {
+        for (int jj = 0; jj < kL; ++jj) {
+            int32_t aPoly[kN];
+            const uint16_t aNonce = static_cast<uint16_t>((row << 8) + jj);
+            PolyUniform(aPoly, rho, aNonce);
+            CopyLocalToGm(ahatGm + (row * kL + jj) * kN, aPoly);
+        }
+    }
+#endif
     for (int row = 0; row < kK; ++row) {
         int32_t aPoly[kN];
         int32_t acc[kN];
@@ -467,14 +484,36 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         }
         for (int jj = 0; jj < kL; ++jj) {
             int32_t zHat[kN];
+#if VERIFY_EXP_EXPANDA_PRE
+            CopyGmToLocal(aPoly, ahatGm + (row * kL + jj) * kN);
+#else
             const uint16_t aNonce = static_cast<uint16_t>((row << 8) + jj);
             PolyUniform(aPoly, rho, aNonce);
+#endif
             CopyGmToLocal(zHat, zGm + jj * kN);
+#if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV && VERIFY_EXP_PW_V2A
+            {
+                int32_t prod[kN];
+                ops.fwd->PointwiseMontV2A(prod, aPoly, zHat);
+                for (int c = 0; c < kN; ++c) {
+                    acc[c] = acc[c] + prod[c];
+                }
+            }
+#elif defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV && VERIFY_EXP_PW_V2B
+            {
+                int32_t prod[kN];
+                ops.fwd->PointwiseMontV2B(prod, aPoly, zHat);
+                for (int c = 0; c < kN; ++c) {
+                    acc[c] = acc[c] + prod[c];
+                }
+            }
+#else
             for (int c = 0; c < kN; ++c) {
                 int32_t prod =
                     MontgomeryReduce(static_cast<int64_t>(aPoly[c]) * static_cast<int64_t>(zHat[c]));
                 acc[c] = acc[c] + prod;
             }
+#endif
         }
         CopyLocalToGm(wGm + row * kN, acc);
     }
@@ -489,14 +528,27 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
             t1Local[c] = t1Local[c] << kD;
         }
         NttInPlace(ops, t1Local);
+#if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV && VERIFY_EXP_PW_V2A
+        ops.fwd->PointwiseMontV2A(ct, cp, t1Local);
+#elif defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV && VERIFY_EXP_PW_V2B
+        ops.fwd->PointwiseMontV2B(ct, cp, t1Local);
+#else
         PolyPointwiseMontgomery(ct, cp, t1Local);
+#endif
         CopyGmToLocal(wLocal, wGm + i * kN);
         for (int c = 0; c < kN; ++c) {
             wLocal[c] = wLocal[c] - ct[c];
         }
-        // reduce + INTT
+#if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV
+        // V3b：INTT 出口 UB 驻留融 Caddq+UseHint（禁独立 RoundTrip）
+        {
+            int32_t hLocal[kN];
+            CopyGmToLocal(hLocal, hGm + i * kN);
+            ops.fwd->InttPreReduce32CaddqUseHint(wLocal, wLocal, hLocal);
+        }
+#else
+        // scalar：Reduce32 ⊕ InvNTT 后栈上 Caddq+UseHint
         Reduce32ThenInvNtt(ops, wLocal);
-        // caddq + use_hint → w1 高位写回 wGm
         {
             int32_t hLocal[kN];
             CopyGmToLocal(hLocal, hGm + i * kN);
@@ -505,6 +557,7 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
                 wLocal[c] = UseHint(a, static_cast<unsigned>(hLocal[c]));
             }
         }
+#endif
         CopyLocalToGm(wGm + i * kN, wLocal);
     }
 
@@ -512,7 +565,11 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
     uint8_t w1packed[kK * kPolyW1PackedBytes];
     for (int i = 0; i < kK; ++i) {
         CopyGmToLocal(poly, wGm + i * kN);
+#if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV && VERIFY_EXP_PACK_W1
+        ops.fwd->PolyW1PackVec(w1packed + i * kPolyW1PackedBytes, poly);
+#else
         PolyW1PackLocal(w1packed + i * kPolyW1PackedBytes, poly);
+#endif
     }
     uint8_t c2[kCtildeBytes];
     {

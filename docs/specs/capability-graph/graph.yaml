@@ -18,7 +18,7 @@ meta:
   - Ops12 节点未逐一展开 STATUS.md 内命令（统一挂 metrics/目录）
   - history RG 仅挂代表文件，未逐节点搬运全部 F/J
   - ML-DSA Sign/KeyGen 积木多为 candidate（tests_ok 齐；Γ retrospective）
-  - ML-DSA Verify：边界已入库；`C-DSA87-VERIFY-INTERNAL` tests_ok=false（现行 CT=`T-MLDSA-87-VERIFY`）
+  - ML-DSA Verify：`C-DSA87-VERIFY-INTERNAL` tests_ok=true · 默认 E2 fuse tick **5061929**（SIM 矩阵 E3–E7 REJECT）；Γ retrospective；CT=`T-MLDSA-87-VERIFY` Stop
   - C-DSA-ARITH-VEC：W1–W5 微探针齐；Wire V1；Wire V2 Sign fuse；RoundTrip/P2R-fuse REJECT
   cert_policy: user_confirm
   layout: single-graph-yaml
@@ -28,7 +28,8 @@ meta:
     2026-09-28 登记 Sign_internal 边界 + Sign 积木 candidate（T-MLDSA-87-SIGN）。
     2026-09-29 登记 C-DSA-ARITH-VEC；W1 ADOPT；V2-B/V2-A REJECT；Wire V1 绿；
     cannbot-skills + reasoning-graph-skill 已就位；
-    开局 T-MLDSA-87-VERIFY（Verify_internal 探针；不升 incubating/stable）。
+    T-MLDSA-87-VERIFY：Host+Device + V3 Gather ADOPT + V3b INTT-exit UseHint fuse ADOPT（tick 5061929）；
+    ExpandA 单次预计算 REJECT；点积不重开；不升 incubating/stable。
   previous_tip: d78ea86b
   last_user_cert:
     date: '2026-09-23'
@@ -2390,8 +2391,10 @@ nodes:
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-verify-device/
     note: >-
-      Device scalar 1-launch；CPU accept tc169 + reject tc166 PASS；
-      SIM accept tc169 tick=5477495 PASS · 2026-09-29；VERIFY_NTT=aiv 未嵌（V3 可选）
+      Device 默认 E2：VERIFY_NTT=aiv VERIFY_EXP=baseline（Gather+UseHint fuse）；
+      SIM 矩阵 E3–E7 全 REJECT（pw_v2b 5527864 / pw_v2a 5937990 / pack_w1 5183805 /
+      chknorm 5116388 / expanda_pre 6109336）；最优 tick=5061929；
+      CPU+SIM accept/reject PASS · 2026-09-29；证据 /opt/cursor/artifacts/verify-e-*-sim.log
   kind: capability
   status: candidate
   gamma: false

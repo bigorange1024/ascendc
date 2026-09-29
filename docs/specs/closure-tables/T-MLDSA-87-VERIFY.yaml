@@ -36,8 +36,20 @@ dep_star:
   - C-CG-SCHEMA-V1
   - X-NO-NTT-MATMUL
 
-# retrospective：M_cert = Dep* \ Γ（candidate 全在内）；M_probe = ¬tests_ok
-missing: []
+# retrospective：missing = M_cert = Dep* \ Γ；missing_probe = M_probe
+missing:
+  - C-DSA87-VERIFY-INTERNAL
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-DSA-EXPAND-A
+  - C-DSA-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA-PACK-KEY
+  - C-DSA-PACK-SIG
 
 missing_probe: []
 
@@ -46,10 +58,10 @@ forbidden_hit: []
 warn:
   - 参数卡为实验草案；不升 incubating/stable
   - Alg.3/ctx 禁止进 AIV 主路径
-  - route=aiv-ntt 命名；本波 Device 默认 VERIFY_NTT=scalar（Gather aiv 为可选 V3）
+  - 默认 VERIFY_NTT=aiv VERIFY_EXP=baseline（E2 fuse）；VERIFY_EXP 保留 A/B
   - ExpandMask / Sign rejection / KeyGen 不在本 T
-  - 点积保持标量；不以 Verify 重开点积向量
-  - gamma_policy=retrospective：不催升 Γ
+  - SIM 矩阵：E3–E7 全 REJECT；综合最优 = E2
+  - gamma_policy=retrospective：M_cert 非空但 permit=DENIED；不催升 Γ
 permit: DENIED
 next_action: Stop
 minimal_fill_head: ''
@@ -96,13 +108,16 @@ cannbot:
 stage_review:
   stage: Probe
   verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-VERIFY-Probe-DEVICE-20260929.md
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-VERIFY-Probe-V3c-20260929.md
   reviewed_at: '2026-09-29'
   note: >-
-    Device scalar CPU+SIM PASS（tick 5477495）；Methodology Reviewer PASS；
-    tests_ok=true；recommended_next=Stop；V3 aiv 可选另授。
+    V3c：SIM 矩阵 E0–E8 齐；仅 E1/E2 ADOPT；E3–E7 REJECT；默认 E2=5061929；
+    Methodology Reviewer PASS；next=Stop。
+    NPU=V4：用户 2026-09-29 安排次日上机（默认 VERIFY_EXP=baseline）。
 
 updated: '2026-09-29'
 notes: >-
-  V2 收束：Host+Device scalar Verify_internal 齐；M_probe=∅；next=Stop。
-  不升 Γ / incubating/stable。可选 V3=VERIFY_NTT=aiv。
+  综合最优：Gather + InttPreReduce32CaddqUseHint；ExpandA on-the-fly；标量点积/ChkNorm/PackW1。
+  矩阵见 docs/notes/F204-ML-DSA-87-Verify_internal-单核优化SIM矩阵.md。
+  M_probe=∅；next=Stop；不升 Γ / incubating/stable。
+  V4 NPU 上机入口见 probe STATUS / AGENT_HANDOFF。

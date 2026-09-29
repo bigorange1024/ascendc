@@ -2,7 +2,9 @@
  * @file aiv_mldsa_verify_gm.cpp
  * @brief ML-DSA-87 Verify_internal GM 路径核入口（AIV_ONLY · blockIdx==0）。
  *
- * 默认 `VERIFY_NTT_AIV=0`：标量 NTT/INTT（对齐 Sign S3 bring-up）。
+ * 默认 `VERIFY_NTT_AIV=1`：同 launch Init Gather fwd+INTT（融 f）后跑 Verify_internal；
+ * V3b 主路径再走 InttPreReduce32CaddqUseHint。
+ * `VERIFY_NTT=scalar` 时走标量 NTT/INTT + 栈 UseHint（A/B）。
  * mlen 经 GM 4 字节小端缓冲区传入（与 host main 写入的 mlen.bin 一致）。
  */
 #include "dsa_gm_verify.hpp"

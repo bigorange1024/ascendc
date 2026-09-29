@@ -2,7 +2,7 @@
 
 | 日期 | 纪要 |
 |------|------|
-| 2026-09-29 | [DSA WireV2 + KEM 全算子满核 NPU 全量](2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)（DSA SV · KeyGen/Encaps/Decaps ×三参数 ×aiv+cube · 个位 ops/s） |
+| 2026-09-29 | [DSA WireV2 + KEM 全算子满核 NPU 全量](2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)（DSA SV · KEM 满核 · **Verify V3** aiv tick 5156544） |
 | 2026-09-29 | [T23 KEM 多实例 Encaps/Decaps](2026-09-29-T23-KEM多实例Encaps与Decaps.md)（aiv+cube 探针脚手架 · CPU N=2；NPU 见全量纪要） |
 | 2026-09-28 | [Gather-INTT 融合末乘](2026-09-28-Gather-INTT融合末乘.md)（`C-DSA-AIV-INTT` · CPU+SIM≈16123 · 禁 N-pass） |
 | 2026-09-25 | [DSA KeyGen + KEM 满核实机](2026-09-25-DSA-KeyGen与KEM满核实机.md)（DSA ub/gm ΣTD · KEM aiv40/cube20 吞吐 · 合 main） |

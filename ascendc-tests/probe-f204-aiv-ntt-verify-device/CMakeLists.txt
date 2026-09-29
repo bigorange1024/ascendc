@@ -9,8 +9,11 @@ set(RUN_MODE "cpu" CACHE STRING "cpu/sim/npu")
 set(SOC_VERSION "Ascend910B4" CACHE STRING "system on chip type")
 set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory")
-# VERIFY_NTT：scalar=默认 bring-up（对齐 Sign S3）；aiv=嵌 Gather（须另拷 aiv_ntt_fwd.hpp）
-set(VERIFY_NTT "scalar" CACHE STRING "NTT backend: scalar|aiv")
+# VERIFY_NTT：默认 aiv=嵌 Gather（V3 优化波）；scalar=A/B 对照
+set(VERIFY_NTT "aiv" CACHE STRING "NTT backend: aiv|scalar")
+# VERIFY_EXP：单核 SIM 优化矩阵（见 docs/notes/...单核优化SIM矩阵.md）
+set(VERIFY_EXP "baseline" CACHE STRING
+    "baseline|pw_v2b|pw_v2a|pack_w1|chknorm|expanda_pre|combo")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type" FORCE)
 endif()
@@ -20,15 +23,41 @@ endif()
 
 if(VERIFY_NTT STREQUAL "aiv")
     if(NOT EXISTS "${TEST_ROOT}/include/aiv_ntt_fwd.hpp")
-        message(FATAL_ERROR "VERIFY_NTT=aiv requires include/aiv_ntt_fwd.hpp (not copied in scalar bring-up)")
+        message(FATAL_ERROR "VERIFY_NTT=aiv requires include/aiv_ntt_fwd.hpp")
     endif()
     set(VERIFY_NTT_AIV_VAL 1)
 elseif(VERIFY_NTT STREQUAL "scalar")
     set(VERIFY_NTT_AIV_VAL 0)
 else()
-    message(FATAL_ERROR "VERIFY_NTT must be scalar|aiv, got: ${VERIFY_NTT}")
+    message(FATAL_ERROR "VERIFY_NTT must be aiv|scalar, got: ${VERIFY_NTT}")
 endif()
-message(STATUS "VERIFY_NTT=${VERIFY_NTT} (VERIFY_NTT_AIV=${VERIFY_NTT_AIV_VAL})")
+
+set(VERIFY_EXP_PW_V2B_VAL 0)
+set(VERIFY_EXP_PW_V2A_VAL 0)
+set(VERIFY_EXP_PACK_W1_VAL 0)
+set(VERIFY_EXP_CHKNORM_VAL 0)
+set(VERIFY_EXP_EXPANDA_PRE_VAL 0)
+if(VERIFY_EXP STREQUAL "baseline")
+elseif(VERIFY_EXP STREQUAL "pw_v2b")
+    set(VERIFY_EXP_PW_V2B_VAL 1)
+elseif(VERIFY_EXP STREQUAL "pw_v2a")
+    set(VERIFY_EXP_PW_V2A_VAL 1)
+elseif(VERIFY_EXP STREQUAL "pack_w1")
+    set(VERIFY_EXP_PACK_W1_VAL 1)
+elseif(VERIFY_EXP STREQUAL "chknorm")
+    set(VERIFY_EXP_CHKNORM_VAL 1)
+elseif(VERIFY_EXP STREQUAL "expanda_pre")
+    set(VERIFY_EXP_EXPANDA_PRE_VAL 1)
+elseif(VERIFY_EXP STREQUAL "combo")
+    # 结案后按 ADOPT 子集改此处；初值 = 仅已 ADOPT 的 E2（无新因子）
+    # 占位：实验回填后更新
+else()
+    message(FATAL_ERROR "VERIFY_EXP invalid: ${VERIFY_EXP}")
+endif()
+if(VERIFY_NTT STREQUAL "scalar" AND NOT VERIFY_EXP STREQUAL "baseline")
+    message(FATAL_ERROR "VERIFY_EXP≠baseline requires VERIFY_NTT=aiv")
+endif()
+message(STATUS "VERIFY_NTT=${VERIFY_NTT} VERIFY_EXP=${VERIFY_EXP} (pw_v2b=${VERIFY_EXP_PW_V2B_VAL} pw_v2a=${VERIFY_EXP_PW_V2A_VAL} pack_w1=${VERIFY_EXP_PACK_W1_VAL} chknorm=${VERIFY_EXP_CHKNORM_VAL} expanda_pre=${VERIFY_EXP_EXPANDA_PRE_VAL})")
 
 set(KERNEL_FILES
     ${TEST_ROOT}/aiv_mldsa_verify_gm.cpp
@@ -53,7 +82,12 @@ target_compile_definitions(ascendc_kernels_bbit PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
     $<$<STREQUAL:${RUN_MODE},cpu>:ASCENDC_CPU_DEBUG>
     SOC_VERSION="${SOC_VERSION}"
-    VERIFY_NTT_AIV=${VERIFY_NTT_AIV_VAL})
+    VERIFY_NTT_AIV=${VERIFY_NTT_AIV_VAL}
+    VERIFY_EXP_PW_V2B=${VERIFY_EXP_PW_V2B_VAL}
+    VERIFY_EXP_PW_V2A=${VERIFY_EXP_PW_V2A_VAL}
+    VERIFY_EXP_PACK_W1=${VERIFY_EXP_PACK_W1_VAL}
+    VERIFY_EXP_CHKNORM=${VERIFY_EXP_CHKNORM_VAL}
+    VERIFY_EXP_EXPANDA_PRE=${VERIFY_EXP_EXPANDA_PRE_VAL})
 target_link_libraries(ascendc_kernels_bbit PRIVATE
     $<BUILD_INTERFACE:$<$<OR:$<STREQUAL:${RUN_MODE},npu>,$<STREQUAL:${RUN_MODE},sim>>:host_intf_pub>>
     $<BUILD_INTERFACE:$<$<STREQUAL:${RUN_MODE},cpu>:ascendcl>>

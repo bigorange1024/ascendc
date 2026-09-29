@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ML-DSA-87 Verify_internal 设备探针（1-launch AIV_ONLY）· cpu / SIM_DIRECT sim
 #
-# Usage（默认 = VERIFY_NTT=scalar · ACVP accept 向量）:
+# Usage（默认 = VERIFY_NTT=aiv · ACVP accept 向量）:
 #   bash run.sh -r cpu -v Ascend910B4
 #   bash run.sh -r sim -v Ascend910B4
 #
 # 调试（非默认）:
 #   VERIFY_TC=reject bash run.sh -r cpu -v Ascend910B4   # 首个 reject 向量
-#   VERIFY_NTT=aiv bash run.sh ...                      # 须已拷 aiv_ntt_fwd.hpp
+#   VERIFY_NTT=scalar bash run.sh ...                    # A/B 标量对照
 #
 # 防挂死：KERNEL_COMPUTE_BUDGET_SEC 默认 cpu=600 / sim=1800（仅 kernel 段）
 set -euo pipefail
@@ -19,7 +19,8 @@ BUILD_TYPE="Debug"
 INSTALL_PREFIX="${CURRENT_DIR}/out"
 SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
-VERIFY_NTT="${VERIFY_NTT:-scalar}"
+VERIFY_NTT="${VERIFY_NTT:-aiv}"
+VERIFY_EXP="${VERIFY_EXP:-baseline}"
 
 SHORT=r:,v:,i:,b:,p:
 LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
@@ -79,7 +80,7 @@ elif [ "${RUN_MODE}" = "npu" ]; then
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} VERIFY_NTT=${VERIFY_NTT} VERIFY_TC=${VERIFY_TC:-accept} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} VERIFY_NTT=${VERIFY_NTT} VERIFY_EXP=${VERIFY_EXP} VERIFY_TC=${VERIFY_TC:-accept} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
 
 cd "${CURRENT_DIR}"
 set -e
@@ -88,7 +89,7 @@ mkdir -p build
 cmake -B build -DRUN_MODE=${RUN_MODE} -DSOC_VERSION=${SOC_VERSION} \
   -DCMAKE_BUILD_TYPE=${BUILD_TYPE} -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
   -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH} \
-  -DVERIFY_NTT=${VERIFY_NTT}
+  -DVERIFY_NTT=${VERIFY_NTT} -DVERIFY_EXP=${VERIFY_EXP}
 cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
 cmake --install build
 rm -f ascendc_kernels_bbit
@@ -115,4 +116,4 @@ if [ "${RUN_MODE}" = "sim" ]; then
   camodel_sim_collect_stray "${CURRENT_DIR}"
 fi
 python3 "${CURRENT_DIR}/scripts/verify_result.py"
-echo "[SUCCESS] probe-f204-aiv-ntt-verify-device (${RUN_MODE} VERIFY_NTT=${VERIFY_NTT} VERIFY_TC=${VERIFY_TC:-accept})"
+echo "[SUCCESS] probe-f204-aiv-ntt-verify-device (${RUN_MODE} VERIFY_NTT=${VERIFY_NTT} VERIFY_EXP=${VERIFY_EXP} VERIFY_TC=${VERIFY_TC:-accept})"
