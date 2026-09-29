@@ -75,8 +75,8 @@ nodes:
   kind: fact
   title: S4+ Gather fwd+INTT 已绿
   statement: >-
-    Sign Device ACVP CPU+SIM PASS；tick=6710050。
-    KeyGen Gather tick=4668183。NTT/INTT 本波冻结。
+    Sign Device ACVP CPU+SIM PASS；嵌前 tick=6710050。
+    KeyGen Gather 嵌前 tick=4668183。NTT/INTT 本波冻结。
   evidence: ascendc-tests/probe-f204-aiv-ntt-sign-device/STATUS.md
   deps: [D-PHASE-ORDER]
   status: verified
@@ -84,10 +84,10 @@ nodes:
 
 - id: F-POINTWISE-SCALAR
   kind: fact
-  title: 点积/Reduce32/Caddq 仍标量
+  title: 点积仍标量（Reduce32 已 Wire）
   statement: >-
-    KeyGen Â·ŝ 与 Sign Â·ẑ / ĉ⊙ŝ 仍标量 MontgomeryReduce+Reduce32；
-    属 bring-up 残留，非「已证向量更慢」。
+    Wire V1 后 Reduce32 进 INTT 入口向量路径；KeyGen Â·ŝ 与 Sign Â·ẑ / ĉ⊙ŝ
+    点积仍标量 MontgomeryReduce（V2-B/V2-A 均 REJECT）。
   evidence: ascendc-tests/probe-f204-aiv-ntt-sign-device/include/dsa_gm_sign.hpp
   deps: [F-S4-INTT-DONE]
   status: verified
@@ -110,7 +110,7 @@ nodes:
   statement: Reduce32 / 点积 / pack / SHAKE / Decompose 何者优先？如何避免假绿与假 Mul？
   deps: [F-POINTWISE-SCALAR, F-KEM-VEC-LESSONS]
   status: answered
-  answered_by: D-REJECT-V2B
+  answered_by: D-REJECT-V2A
 
 - id: J-CLASSIFY-ARITH
   kind: inference
@@ -138,9 +138,9 @@ nodes:
   kind: question
   title: 下一 Probe 是什么？
   statement: Missing / 优化队首（图谱定调）。
-  deps: [D-REJECT-V2B]
+  deps: [D-REJECT-V2A]
   status: answered
-  answered_by: D-REJECT-V2B
+  answered_by: D-REJECT-V2A
 
 - id: F-W1-CPU-PASS
   kind: fact
@@ -168,7 +168,7 @@ nodes:
   title: ADOPT 向量 Reduce32/Caddq
   statement: >-
     嵌 KeyGen/Sign 热路径（DSA_ARITH_VEC=1）；保留标量回退。
-    Pointwise 勿套 V2-B。
+    Pointwise 勿套 V2-B/V2-A。
   deps: [F-W1-SIM-AB]
   status: active
 
@@ -189,10 +189,54 @@ nodes:
   title: REJECT Pointwise V2-B；先嵌 V1
   statement: >-
     不嵌入 V2-B。W3 仅嵌 Reduce32/Caddq 向量。
-    3-limb V2-A 或保持标量点积 → 后续 MicroFill。
+    尝试 V2-A hybrid 或保持标量点积。
   deps: [F-W2-V2B-SLOWER]
+  status: inactive
+  targets: [Q-NEXT]
+
+- id: F-AND-INT32-BLOCKED
+  kind: fact
+  title: AscendC 按位 API 无 int32
+  statement: >-
+    And/Xor/Or/Not 在 DAV_C220 仅支持 int16/uint16（编译期 static_assert）。
+    用 int32 拼 unsigned carry 的纯向量 mont 不可行；须 hybrid 或宽积原语。
+  evidence: docs/notes/F204-ML-DSA-arith-vec-kb.md
+  deps: [D-REJECT-V2B]
+  status: verified
+  basis: experiment
+
+- id: F-W2-V2A-SLOWER
+  kind: fact
+  title: Pointwise V2-A hybrid 更慢
+  statement: >-
+    2-limb B=2^11 向量 Mul + lane int64 mont：CPU/SIM 0-diff；
+    SIM tick 642024 vs scalar 490279（≈慢 31%），亦慢于 V2-B 573324。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md
+  deps: [F-AND-INT32-BLOCKED]
+  status: verified
+  basis: experiment
+
+- id: D-REJECT-V2A
+  kind: decision
+  by: agent
+  title: REJECT V2-A；点积保持标量；Wire 仅 V1
+  statement: >-
+    不嵌入 V2-A。点积维持标量 MontgomeryReduce(int64)。
+    Wire V1=Reduce32/Caddq 入 KeyGen/Sign INTT 入口。下一可选 W4 Decompose。
+  deps: [F-W2-V2A-SLOWER]
   status: active
   targets: [Q-NEXT]
+
+- id: F-WIRE-V1-DONE
+  kind: fact
+  title: Wire V1 KeyGen+Sign 已绿
+  statement: >-
+    KeyGen SIM tick 4668183→4406339（≈−5.6%）；
+    Sign SIM tick 6710050→6637690（≈−1.1%）；ACVP 字节一致；点积仍标量。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-sign-device/STATUS.md
+  deps: [D-REJECT-V2A, D-ADOPT-V1]
+  status: verified
+  basis: experiment
 
 changelog:
   - date: '2026-09-28'
@@ -200,4 +244,5 @@ changelog:
   - date: '2026-09-29'
     change: >-
       W1 ADOPT Reduce32/Caddq；W2 V2-B REJECT（慢 17%）；
-      D-REJECT-V2B → 下一步 Wire V1 only。
+      V2-A hybrid REJECT（慢 31%；And int32 blocked）；
+      D-REJECT-V2A → Wire V1；F-WIRE-V1-DONE（KeyGen−5.6% / Sign−1.1%）。

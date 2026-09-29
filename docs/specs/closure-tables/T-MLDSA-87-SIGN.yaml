@@ -42,26 +42,24 @@ dep_star:
   - C-CG-SCHEMA-V1
   - X-NO-NTT-MATMUL
 
-# S4+ 主链 Missing 已空；优化 MicroFill 另挂 missing_probe
+# S4+ + arith-vec MicroFill：M_cert 仍非空（candidate∉Γ）；M_probe=∅（tests_ok 齐）
 missing: []
-
-missing_probe:
-  - C-DSA-ARITH-VEC
+missing_probe: []
 
 seams: []
 forbidden_hit: []
 warn:
-  - cannbot thirdparty 可能缺失
   - 参数卡为实验草案，生产锁参须你确认
   - C-SHAKE-XOF∈Γ 不等于 DSA Sign 域分离已实现
   - route=aiv-ntt；C-DSA-CUBE-NTT 旁路
   - Alg.2/ctx 禁止进 AIV 主路径（见 C-DSA-SIGN-BOUNDARY）
-  - KeyGen 相关 id 可推论依赖 tests_ok；Γ 仍 retrospective 不催升
+  - KeyGen/Sign/arith-vec tests_ok 可推论依赖；Γ 仍 retrospective 不催升
   - Verify_internal 不在本 T
-  - SIGN-INTERNAL Device S4+ 已绿；点积/Reduce32 标量 → 由 C-DSA-ARITH-VEC 闭环，不阻塞 Certify-prep 叙事但队首改 Probe
+  - 点积保持标量（V2-B/V2-A REJECT）；Caddq ADOPT 未嵌热路径（仅 Reduce32 Wire）
 permit: DENIED
-next_action: Probe
-minimal_fill_head: C-DSA-ARITH-VEC
+next_action: Stop
+# 可选后续 MicroFill（非 Missing）：W4 Decompose/Hint — 另开 Probe 时再填 head
+minimal_fill_head: ''
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -84,6 +82,7 @@ reuse_from_gamma:
 infer_from_tests_ok:
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
+  - C-DSA-ARITH-VEC
   - C-DSA-AIV-NTT
   - C-DSA-AIV-INTT
   - C-DSA-NTT
@@ -94,19 +93,25 @@ infer_from_tests_ok:
 cannbot:
   required_ops:
     - ascendc-sync-audit
-  status: skipped_missing_thirdparty
+    - ascendc-api-best-practices
+  status: skipped_no_handshake_change
+  note: >-
+    thirdparty/cannbot-skills 已 clone。本波未改 SoftSync/CrossCore → sync-audit 跳过。
+    已读 api-best-practices；And/Xor int32 dtype 以本波编译证伪为准。
 
 stage_review:
   stage: Probe
-  verdict: IN_PROGRESS
-  review_path: docs/notes/F204-ML-DSA-向量与标量改造实验计划.md
+  verdict: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-ARITH-WIRE-V1-20260929.md
   reviewed_at: '2026-09-29'
   note: >-
-    RG D-ARITH-W1：队首从 Certify-prep 切回 Probe（C-DSA-ARITH-VEC）。
-    S4+ 证据保留；不升 Γ；不 push。
+    r1 FAIL（INDEX/M_probe/cannbot）→整改→r2 PASS_WITH_NITS。
+    不升 Γ；next=Stop。
 
 updated: '2026-09-29'
 notes: >-
-  S1–S4+ 齐。arith-vec：W1 ADOPT；V2-B REJECT；Wire V1（Reduce32 融 INTT）。
-  图谱化硬门禁：reasoning-graph-skill + cannbot-skills；formal-method 不替代出图。
-  M_probe={C-DSA-ARITH-VEC}。next=Probe。
+  S1–S4+ 齐。arith-vec MicroFill：W1 ADOPT Reduce32；V2-B/V2-A REJECT；
+  Wire V1 绿（KeyGen 4406339 / Sign 6637690）；点积标量；Caddq 未嵌。
+  M_probe=∅；M_cert 仍非空（candidate∉Γ）。next=Stop（retrospective 不催 Certify）。
+  可选后置 W4 Decompose — 非本 T Missing。
+  图谱：reasoning-graph-skill + cannbot-skills；formal-method 不替代出图。

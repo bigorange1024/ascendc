@@ -977,15 +977,58 @@ nodes:
   basis: experiment
   evidence: ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md
 
+- id: F-DSA-AND-INT32-BLOCKED
+  domain: grow
+  kind: fact
+  provenance: measurement
+  title: AscendC And/Xor/Or/Not 无 int32
+  statement: >-
+    DAV_C220 编译期仅 int16/uint16；纯向量 int32 carry mont 不可行。
+    cannbot api-best-practices 列出 API，dtype 以本波实测为准。
+  deps: [F-DSA-POINTWISE-V2B-SLOWER]
+  status: verified
+  basis: experiment
+  evidence: docs/notes/F204-ML-DSA-arith-vec-kb.md
+
+- id: F-DSA-POINTWISE-V2A-SLOWER
+  domain: grow
+  kind: fact
+  provenance: measurement
+  title: Pointwise V2-A hybrid 更慢
+  statement: >-
+    2-limb 向量 Mul + lane int64 mont：SIM 642024 vs scalar 490279（≈慢 31%）。
+  deps: [F-DSA-AND-INT32-BLOCKED]
+  status: verified
+  basis: experiment
+  evidence: ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md
+
+- id: F-DSA-WIRE-V1-TICK
+  domain: grow
+  kind: fact
+  provenance: measurement
+  title: Wire V1 整包 tick 下降
+  statement: >-
+    KeyGen 4668183→4406339（≈−5.6%）；Sign 6710050→6637690（≈−1.1%）；ACVP 绿。
+  deps: [F-DSA-ARITH-W1-SIM]
+  status: verified
+  basis: experiment
+  evidence: ascendc-tests/probe-f204-aiv-ntt-sign-device/STATUS.md
+
 - id: J-DSA-ARITH-CLASSIFY
   domain: grow
   kind: inference
   derivation: defeasible
-  title: V1 可 ADOPT；V2-B 拒；SHA3/pack 冻结
+  title: V1 ADOPT；V2-B/V2-A 拒；点积标量；SHA3/pack 冻结
   statement: >-
-    Reduce32/Caddq 属类 A 且已微探针胜出；点积须另开 3-limb V2-A 或保持标量；
+    Reduce32 属类 A、微探针胜出并已 Wire 入 KeyGen/Sign INTT 入口；
+    Caddq 微探针 ADOPT 但热路径未嵌；点积两种向量方案均更慢 → 保持标量；
     SHAKE/SampleInBall/真 pack 本波不向量化。
-  deps: [F-DSA-ARITH-W1-SIM, F-DSA-POINTWISE-V2B-SLOWER, F-DSA-KEM-VEC-LESSONS]
+  deps:
+  - F-DSA-ARITH-W1-SIM
+  - F-DSA-POINTWISE-V2B-SLOWER
+  - F-DSA-POINTWISE-V2A-SLOWER
+  - F-DSA-WIRE-V1-TICK
+  - F-DSA-KEM-VEC-LESSONS
   status: verified
   basis: stated
 
@@ -995,9 +1038,9 @@ nodes:
   by: agent
   title: 嵌向量 Reduce32（融 INTT 入口）；点积保持标量
   statement: >-
-    InttPolyPreReduce32：UB 上 MlDsaReduce32 后 Gather-INTT。
+    InttPolyPreReduce32：UB 上 MlDsaReduce32 后 Gather-INTT（已绿）。
     禁止假 int32 Mul；禁止自造图谱；战役 RG=rg-mldsa87-sign-internal。
-    整包 ACVP CPU+SIM + tick 门禁后才可请升 Γ。
+    V2 REJECT；点积标量。整包证据齐后才可请升 Γ（retrospective）。
   deps: [J-DSA-ARITH-CLASSIFY, D-CAP-OFFICIAL-VIZ, D-DSA-NPU-SIGN-INTERNAL]
   status: active
   targets: [Q-DSA-ARITH-VEC, Q-CAP-MLDSA]

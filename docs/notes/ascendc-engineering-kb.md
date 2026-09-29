@@ -112,6 +112,7 @@ NTT 与 INTT（或两段深 GATE）共用 flag 1–3 且同 launch/无隔离 →
 | poly-batch | Stage2 后每个 AIV 握有完整 poly 的 hi+lo；**禁** limbsplit |
 | limb 低位 | `lo = v - (v>>6)*64`；**禁** `And(v,63)` |
 | Gather | **仅** Tag5T 三段式 NTT S1–S3 禁；其后 basemul/ByteEncode 另议 |
+| **按位 API dtype** | AscendC `And`/`Xor`/`Or`/`Not`：**仅 int16/uint16**（DAV_C220）；int32 拼 carry 不可行 → DSA mont 用 hybrid/标量（见 F204 arith-vec KB） |
 
 深文：`MLKEM-NTT-实现总结.md`、`MLKEM-NTT-向量与标量实现指南.md`。
 

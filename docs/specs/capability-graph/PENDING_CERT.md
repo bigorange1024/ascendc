@@ -43,10 +43,10 @@ CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`M_probe=∅
 收工成功时追溯话术（现在不用）：  
 `确认 certified: C-DSA87-PARAM-CARD,C-DSA-MOD-Q,…（本 T 相关 tests_ok 全集）`
 
-## 2026-09-28 · ML-DSA-87 Sign_internal（现行 CT）
+## 2026-09-28 · ML-DSA-87 Sign_internal（历史登记 · 已被 09-29 收束覆盖）
 
 **拍板**：NPU = FIPS 204 **Alg.7 `Sign_internal`**；Host = Alg.2（`ctx→M'` + `rnd`）。  
-**CT**：`T-MLDSA-87-SIGN.yaml`（`permit=DENIED`，`next=Certify-prep`；部分 S4 正向 aiv-ntt；INTT 标量缺口）。
+**CT（当时）**：`permit=DENIED`，曾 `next=Certify-prep`；后经 S4+/arith-vec → 见下节 **Stop**。
 **\(\Gamma\) 策略**：继续 `retrospective`（不催升）。  
 **方案**：[`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](../../notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md)
 
@@ -62,17 +62,17 @@ CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`M_probe=∅
 
 KeyGen 清单（上节）仍有效，可被 Sign CT `infer_from_tests_ok`。
 
-## 2026-09-29 · arith-vec MicroFill（现行队首）
+## 2026-09-29 · arith-vec MicroFill（Wire V1 已齐 · 收束）
 
-**图谱定调**：`docs/rg-mldsa87-sign-internal.yaml` → `D-ARITH-W1`（非急升 Γ）。  
-**CT**：`T-MLDSA-87-SIGN.yaml` 切 `next=Probe` / `minimal_fill_head=C-DSA-ARITH-VEC`。  
+**图谱定调**：`docs/rg-mldsa87-sign-internal.yaml` → `D-REJECT-V2A` / `F-WIRE-V1-DONE`。  
+**CT**：`T-MLDSA-87-SIGN.yaml` → `next=Stop` / `M_probe=[]`（tests_ok 齐；Γ retrospective **不催**）。  
 **KB**：[`docs/notes/F204-ML-DSA-arith-vec-kb.md`](../../notes/F204-ML-DSA-arith-vec-kb.md)
 
 | ID | tests_ok | 说明 |
 |----|----------|------|
-| `C-DSA-ARITH-VEC` | **true**（MicroFill；Γ 仍 candidate） | W1 ADOPT Reduce32/Caddq；V2-B REJECT；Wire V1 整包 tick/ACVP 齐后再请确认升 Γ |
+| `C-DSA-ARITH-VEC` | **true**（MicroFill；Γ 仍 candidate） | W1 ADOPT；V2-B/V2-A REJECT；Wire V1 KeyGen/Sign ACVP+tick 齐；retrospective **不催**升 Γ |
 
-S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。
+S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。可选后置 W4 ≠ Missing。
 
 ## 本轮已升 Γ 波次摘要（2026-09-23）
 

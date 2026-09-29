@@ -23,8 +23,9 @@
 | `F-S4-INTT-DONE` | Gather NTT/INTT 已嵌 KeyGen/Sign；本波 **冻结** |
 | `F-POINTWISE-SCALAR` | 点积/Reduce32/Caddq 仍标量 = bring-up 残留 |
 | `F-KEM-VEC-LESSONS` | 类 A 可向量；类 B/SHA3 勿默认；basemul 必须微探针 |
-| `D-ADOPT-V1` / `D-REJECT-V2B` | ADOPT Reduce32/Caddq；REJECT pointwise V2-B；Wire V1 |
+| `D-ADOPT-V1` / `D-REJECT-V2B` / `D-REJECT-V2A` | ADOPT Reduce32/Caddq；REJECT pointwise V2-B 与 V2-A hybrid；Wire V1 |
 | 底座 `D-DSA-ARITH-WIRE-V1` | 能力闭包图定调（经 skill 校验出图） |
+| `F-AND-INT32-BLOCKED` | AscendC `And`/`Xor`/`Or`/`Not` **仅 int16/uint16**（cannbot API + 本波编译证伪） |
 
 **不**把 Certify-prep / 升 Γ 当本波队首；优化闭环优先于催证。
 
@@ -45,8 +46,8 @@
 |------|------|------|------|
 | W0 | 计划 + INDEX + RG 定调 | **done** | — |
 | W1 | Reduce32 / Caddq A/B | **done** | **ADOPT vec**（≈27–28× SIM） |
-| W2 | PointwiseMont（先 V2-B 再 V2-A） | **V2-B done** | **REJECT V2-B**（慢 17%）；V2-A 另开 |
-| W3 | 胜者嵌 KeyGen/Sign | **in progress**（仅 V1） | ACVP 字节一致 |
+| W2 | PointwiseMont（先 V2-B 再 V2-A） | **done** | **REJECT V2-B**（慢 17%）；**REJECT V2-A hybrid**（慢 31%） |
+| W3 | 胜者嵌 KeyGen/Sign | **done**（仅 V1） | KeyGen −5.6%；Sign −1.1%；ACVP 绿；点积标量 |
 | W4–W5 | Decompose / pack 可选 | pending | — |
 
 证据表：`ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md`。
@@ -58,6 +59,7 @@
 | Reduce32 | 365761 | 13303 | ≈27.5× |
 | Caddq | 332908 | 11828 | ≈28.1× |
 | Pointwise V2-B | 490279 | 573324 | **0.85×（更慢）** |
+| Pointwise V2-A hybrid | 490279 | 642024 | **0.76×（更慢）** |
 
 ---
 
@@ -66,17 +68,26 @@
 - Golden = Dilithium 同款公式 × 同 `ARITH_REPEATS`。  
 - Reduce32 向量：`Adds(+2^22)` → `>>23` → `a - t*q`（`q=2^23-8191` 用 ShiftLeft/Muls/Sub）。  
 - Caddq 向量：复用 `single_ntt::AddModulusIfNegative`。  
-- Pointwise **V2-B**：标量 `MontgomeryReduce(int64)` + 向量 `Reduce32`（过渡）。  
-- Pointwise **V2-A**：3-limb schoolbook（对齐 `MlDsaFold23`）；未完成前勿嵌整包。
+- Pointwise **V2-B**：标量 `MontgomeryReduce(int64)` + 向量 `Reduce32`（过渡）→ REJECT。  
+- Pointwise **V2-A hybrid**：2-limb `B=2^11` 向量 `Mul` + lane int64 mont；**禁** int32 按位拼 carry（API 仅 int16）→ 正确但 REJECT。  
+- **禁止**：截断 `Mul(int32)` 冒充 64-bit 积；自造 viz 替代 `reasoning-graph-skill`。
+
+### cannbot 联用（诚实）
+
+| 时机 | op | 结论 |
+|------|-----|------|
+| V2-A 设计 | `ascendc-api-best-practices` | `And`/`Xor`/`Or`/`Not` 在 repeat 表中列出，但 **dtype 组合实测仅 int16/uint16**（CPU 编不过 int32） |
+| 本波 | `ascendc-sync-audit` | **未改 SoftSync/CrossCore** → 未跑；`cannbot.status=skipped_no_handshake_change` |
 
 ---
 
 ## 5. 下一步动作（Agent）
 
-1. CPU 四格：`reduce32|caddq` × `scalar|vector` 0-diff。  
-2. `SIM_DIRECT=1` 同输入填 STATUS tick 表 → adopt/reject。  
-3. 回写本 KB §3 + RG changelog + CT `notes`；`rg_viz` 出图。  
-4. 验收 subagent 按计划 §4 门禁打 Verdict。
+1. ~~W1/W2 A/B~~ done；点积 **保持标量**。  
+2. Wire V1：KeyGen 已绿；Sign Wire SIM tick 落 STATUS。  
+3. 回写本 KB + RG（`D-REJECT-V2A`）+ CT；`rg_validate`/`rg_viz`。  
+4. 验收 subagent（formal-method stage-gate）打 Verdict。  
+5. 可选后置：W4 Decompose；真 3-limb 全向量 mont（若有宽积原语）——**非**本波队首。
 
 ---
 

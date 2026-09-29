@@ -7,7 +7,7 @@ Skill：`.cursor/skills/formal-method/` · 说明：`docs/research/method-math-S
 
 | 文件 | 角色 | 处置 |
 |------|------|------|
-| [`T-MLDSA-87-SIGN.yaml`](T-MLDSA-87-SIGN.yaml) | **现行**：ML-DSA-87 `Sign_internal`（aiv-ntt） | **Certify-prep**（部分 S4 正向 Gather；INTT 标量缺口） |
+| [`T-MLDSA-87-SIGN.yaml`](T-MLDSA-87-SIGN.yaml) | **现行**：ML-DSA-87 `Sign_internal`（aiv-ntt） | **Stop**（S4+ + arith-vec Wire V1 齐；`M_probe=∅`；Γ retrospective 不催升；可选后置 W4） |
 | [`T-MLDSA-87-KEYGEN.yaml`](T-MLDSA-87-KEYGEN.yaml) | KeyGen Host 链收束 | 审计保留；`next=Stop`；勿与 SIGN 并行当焦点 |
 | [`T-MLDSA-V0.yaml`](T-MLDSA-V0.yaml) | **旧壳**（三算子 v0） | 保留审计；非现行；勿删 |
 
