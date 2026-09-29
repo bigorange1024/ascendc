@@ -116,7 +116,8 @@
 
 1. ~~W1–W5 / Wire V1 / Wire V2 Sign~~ done（**SIM+CPU**）。  
 2. ~~回写 KB + RG + CT；stage-gate~~ done。  
-3. ~~NPU 上板 KeyGen+Sign ACVP + lean Task Duration~~ done（2026-09-29 · KeyGen **2136.080 µs** / Sign **3119.080 µs**）。  
+3. ~~NPU 上板 KeyGen+Sign（向量 Wire V2）~~ done（2026-09-29 · KeyGen **2136.080 µs** / Sign_aiv **3119.080 µs**）。  
+   - **缺口（已认）**：同日脚本只跑了 `SIGN_NTT=aiv`，**未**跑 `SIGN_NTT=scalar`。标量+向量并表 → `scripts/cannlab/dsa87_scalar_vector_npu_ab.sh`（满核结束后补跑）。  
 4. 用户确认后：升 Γ / 产品交付 checklist（非本波自动升）。  
 5. 点积仍开题：需 int64 乘法向量路径或算法改写；当前无收益继续标量。  
 6. 非目标：假 Mul / 擅自用 SIM tick 冒充 NPU。

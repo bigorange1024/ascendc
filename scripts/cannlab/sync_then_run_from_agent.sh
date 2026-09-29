@@ -12,7 +12,8 @@
 # 用法（Cursor 侧，CANNLab 已 bootstrap）：
 #   bash scripts/cannlab/sync_then_run_from_agent.sh              # 默认 dsa-then-kem
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-then-kem
-#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-wire     # 仅 Wire V2 NPU
+#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-wire     # 仅向量 Wire V2（旧）
+#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-sv       # 标量+向量 Sign A/B + KeyGen
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-ab
 #   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip
 #   bash scripts/cannlab/sync_then_run_from_agent.sh probe-cube
@@ -134,6 +135,23 @@ echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
     ;;
+  dsa-sv|dsa_sv|dsa-scalar-vector|scalar-vector)
+    JOB_NAME="str_dsa_sv"
+    cat >"${PAYLOAD}" <<'PL'
+#!/usr/bin/env bash
+# ML-DSA KeyGen(vector) + Sign aiv + Sign scalar · NPU ACVP+msprof
+set -uo pipefail
+cd /mnt/workspace/ascendc
+export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
+chmod +x scripts/cannlab/dsa87_scalar_vector_npu_ab.sh
+bash scripts/cannlab/dsa87_scalar_vector_npu_ab.sh
+rc=$?
+pkill -f 'agent_link_keepalive' 2>/dev/null || true
+echo "DSA_SCALAR_VECTOR_DONE rc=${rc}"
+echo "NO_KEEPALIVE"
+exit "${rc}"
+PL
+    ;;
   fullchip)
     JOB_NAME="str_kem_fullchip"
     cat >"${PAYLOAD}" <<'PL'
@@ -214,7 +232,7 @@ exit "${rc}"
 PL
     ;;
   *)
-    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-wire|dsa-ab|fullchip|probe-cube|probe-aiv)" >&2
+    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-wire|dsa-sv|dsa-ab|fullchip|probe-cube|probe-aiv)" >&2
     rm -f "${PAYLOAD}"
     exit 3
     ;;
