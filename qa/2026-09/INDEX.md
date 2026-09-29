@@ -2,6 +2,7 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-29 | [T23 aiv Decaps 多实例脚手架](2026-09-29-T23-aiv-Decaps多实例脚手架.md)（1024/512/768 · CPU N=2 PASS） |
 | 2026-09-28 | [Gather-INTT 融合末乘](2026-09-28-Gather-INTT融合末乘.md)（`C-DSA-AIV-INTT` · CPU+SIM≈16123 · 禁 N-pass） |
 | 2026-09-25 | [DSA KeyGen + KEM 满核实机](2026-09-25-DSA-KeyGen与KEM满核实机.md)（DSA ub/gm ΣTD · KEM aiv40/cube20 吞吐 · 合 main） |
 | 2026-09-25 | [满卡多实例 T23 契约与探针](2026-09-25-满卡多实例T23契约与探针.md)（每 AIC/AIV 一实例；禁单核×N） |

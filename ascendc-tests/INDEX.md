@@ -54,6 +54,12 @@ ascendc-tests/
 | [**probe-f204-aiv-ntt-keygen-device/**](probe-f204-aiv-ntt-keygen-device/) | **aiv-ntt 路线** KeyGen_internal 设备（1-launch AIV 标量）；ACVP tc0 | ✓ | **4850517** |
 | [**probe-f204-aiv-ntt-sign-device/**](probe-f204-aiv-ntt-sign-device/) | **aiv-ntt 路线** Sign_internal 设备（`SIGN_NTT=aiv` Gather 正向 · S4）；ACVP tg12 | ✓ cpu | ✓ sim tick **7446383** |
 | [**probe-f203-aiv-multi-inst-kem-keygen/**](probe-f203-aiv-multi-inst-kem-keygen/) | **T23** · ML-KEM-1024 KeyGen · **每 AIV 一实例**（`MULTI_INST`/`blockDim=N`）；非单核×N | ✓ N=2 | **1361576** |
+| [**probe-f203-aiv-multi-inst-kem-encaps/**](probe-f203-aiv-multi-inst-kem-encaps/) | **T23** · ML-KEM-1024 Encaps · aiv-ntt · 每 AIV 一实例 | ✓ N=2 | — |
+| [**probe-f203-aiv-multi-inst-kem-encaps-k2/**](probe-f203-aiv-multi-inst-kem-encaps-k2/) | **T23** · ML-KEM-512 Encaps · aiv-ntt · 每 AIV 一实例 | 待测 | — |
+| [**probe-f203-aiv-multi-inst-kem-encaps-k3/**](probe-f203-aiv-multi-inst-kem-encaps-k3/) | **T23** · ML-KEM-768 Encaps · aiv-ntt · 每 AIV 一实例 | 待测 | — |
+| [**probe-f203-aiv-multi-inst-kem-decaps/**](probe-f203-aiv-multi-inst-kem-decaps/) | **T23** · ML-KEM-1024 Decaps · aiv-ntt · 每 AIV 一实例 | ✓ N=2 | — |
+| [**probe-f203-aiv-multi-inst-kem-decaps-k2/**](probe-f203-aiv-multi-inst-kem-decaps-k2/) | **T23** · ML-KEM-512 Decaps · aiv-ntt · 每 AIV 一实例 | 待测 | — |
+| [**probe-f203-aiv-multi-inst-kem-decaps-k3/**](probe-f203-aiv-multi-inst-kem-decaps-k3/) | **T23** · ML-KEM-768 Decaps · aiv-ntt · 每 AIV 一实例 | 待测 | — |
 | [**probe-f203-cube-multi-inst-kem-keygen/**](probe-f203-cube-multi-inst-kem-keygen/) | **T23** · 每 AIC 一实例（cube MIX；满卡≤20） | SIM N=1/2 ✓ | **1195898** |
 | [**probe-f204-cube-ntt-author/**](probe-f204-cube-ntt-author/) | cann-ntt **ML-DSA cube 抽离**（自包含）；`C-DSA-CUBE-NTT`；本 T **旁路** | ✓ | **36138** |
 | [**probe-f204-mod-q-host/**](probe-f204-mod-q-host/) | ML-DSA Z_q Host（`C-DSA-MOD-Q`）；无 CANN | ✓ host | — |

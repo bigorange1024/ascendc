@@ -10,6 +10,10 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-29 — [T23 aiv Decaps 多实例脚手架](2026-09/2026-09-29-T23-aiv-Decaps多实例脚手架.md)
+
+关键字：**T23** · Decaps aiv-ntt · `MULTI_INST` · 1024/512/768 探针 · CPU N=2 K max=0
+
 ### 2026-09-28 — [Gather-INTT 融合末乘](2026-09/2026-09-28-Gather-INTT融合末乘.md)
 
 关键字：**C-DSA-AIV-INTT** · 融 f 入末层 · 禁 N-pass · CPU+SIM≈16123 · 不声称 Sign S4 完成
