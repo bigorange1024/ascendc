@@ -14,6 +14,7 @@
 | 缺口 | **点积仍标量**（V2-B/V2-A REJECT）；独立 Poly* RoundTrip **REJECT**（e2e 曾 +6%） |
 | 升 Γ | 否 |
 | 对照 | KeyGen 维持 Wire V1 SIM **4406339**（出口 Power2Round 融 REJECT） |
+| **NPU** | **未复测**（本云环境无卡）。Wire V2 结论目前仅 CPU+SIM；上板须 `bash run.sh -r npu -v Ascend910B4` 再验 ACVP+计时 |
 
 ## S4+ / Wire 嵌法
 

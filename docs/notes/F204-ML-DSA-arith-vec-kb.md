@@ -3,7 +3,7 @@
 **配套**：[`rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) · [`F204-ML-DSA-向量与标量改造实验计划.md`](F204-ML-DSA-向量与标量改造实验计划.md)  
 **探针**：`ascendc-tests/probe-f204-aiv-ntt-arith-vec/`  
 **能力**：`C-DSA-ARITH-VEC`（`C-DSA-MOD-Q` 的 AscendC 向量 MicroFill）  
-**更新**：2026-09-29（Wire V2 Sign INTT-exit fuse）
+**更新**：2026-09-29（Wire V2 Sign INTT-exit fuse；**NPU 复测门禁**）
 
 ---
 
@@ -12,7 +12,8 @@
 - **积累/出图**：只许 `thirdparty/reasoning-graph-skill`（本机已解压）。  
 - **联用**：`thirdparty/cannbot-skills`（已 clone）。  
 - **禁止**：自造 Cytoscape/okf、拓扑 fallback「凑合绿」。  
-- 战役 RG：`docs/rg-mldsa87-sign-internal.yaml` · 底座：`docs/specs/capability-graph/rg-capability-base.yaml`（含 `D-DSA-ARITH-WIRE-V1`）。
+- 战役 RG：`docs/rg-mldsa87-sign-internal.yaml` · 底座：`docs/specs/capability-graph/rg-capability-base.yaml`（含 `D-DSA-ARITH-WIRE-V1`）。  
+- **SIM ≠ NPU 结案**：本波 ADOPT/REJECT 与整包 tick **以 SIM_DIRECT 为主**。历史上趋势常与实机同向，但 **上板前必须对 KeyGen/Sign（及改动的微探针）再跑 `-r npu` ACVP+计时**；未复测不得把 SIM tick 写成 NPU 性能结论，也不得借此催升 Γ。
 
 ---
 
@@ -104,10 +105,10 @@
 
 ## 5. 下一步动作（Agent）
 
-1. ~~W1–W5 / Wire V1 / Wire V2 Sign~~ done。  
-2. 回写 KB + RG（`D-ADOPT-WIRE-V2-SIGN` 等）+ CT；`rg_validate`/`rg_viz`。  
-3. 验收 subagent。  
-4. 非目标：升 Γ / SHA3 向量 / 假 Mul / 擅自 push。
+1. ~~W1–W5 / Wire V1 / Wire V2 Sign~~ done（**SIM+CPU**）。  
+2. ~~回写 KB + RG + CT；stage-gate~~ done。  
+3. **有 NPU 主机时**：对 `probe-f204-aiv-ntt-keygen-device` / `probe-f204-aiv-ntt-sign-device` 跑 `-r npu`，核对 ACVP 与 Task Duration / 墙钟；回写 STATUS「NPU」行后再谈升 Γ。  
+4. 非目标：升 Γ / SHA3 向量 / 假 Mul / 擅自 push / 用 SIM tick 冒充 NPU。
 
 ---
 

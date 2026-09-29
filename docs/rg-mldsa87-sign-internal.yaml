@@ -311,8 +311,9 @@ nodes:
   by: agent
   title: ADOPT Sign Wire V2；REJECT KeyGen P2R fuse
   statement: >-
-    Sign 维持 Wire V2 INTT-exit fuse。KeyGen 保持 Wire V1 + 标量 Power2Round。
+    Sign 维持 Wire V2 INTT-exit fuse（SIM tick 6550017）。KeyGen 保持 Wire V1 + 标量 Power2Round。
     点积仍标量；不催 Γ；不擅自 push。
+    **口径**：ADOPT 基于 CPU+SIM；上 NPU 前必须复测 ACVP+计时，不得用 SIM 冒充实机性能。
   deps: [F-WIRE-V2-SIGN, F-KEYGEN-P2R-FUSE-SLOWER]
   status: active
   targets: [Q-NEXT]
