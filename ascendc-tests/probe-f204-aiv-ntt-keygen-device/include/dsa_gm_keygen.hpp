@@ -281,12 +281,13 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
             int32_t s2Local[kN];
             int32_t t0Local[kN];
             CopyGmToLocal(s2Local, s2 + i * kN);
+            // Power2Round：整包融 INTT 出口 SIM 4478937 > Wire V1 4406339 → REJECT；保持标量
             for (int c = 0; c < kN; ++c) {
                 int32_t v = Caddq(acc[c] + s2Local[c]);
                 int32_t a0;
                 int32_t a1 = Power2Round(&a0, v);
                 t0Local[c] = a0;
-                acc[c] = a1; // reuse acc as t1
+                acc[c] = a1;
             }
             CopyLocalToGm(tGm + i * kN, acc);
             CopyLocalToGm(t0Gm + i * kN, t0Local);

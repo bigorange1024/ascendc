@@ -559,22 +559,23 @@ rej:
                 acc[c] = acc[c] + prod;
             }
         }
-        Reduce32ThenInvNtt(ops, acc);
-        CopyLocalToGm(w1Gm + row * kN, acc);
-    }
-
-    // Decompose w → w1 高位、w0 低位
-    for (int i = 0; i < kK; ++i) {
-        int32_t w0Local[kN];
-        CopyGmToLocal(poly, w1Gm + i * kN);
-        for (int c = 0; c < kN; ++c) {
-            int32_t a0;
-            int32_t a1 = Decompose(&a0, Caddq(poly[c]));
-            poly[c] = a1;
-            w0Local[c] = a0;
+        {
+            int32_t w0Local[kN];
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+            // Wire V2：INTT 出口融 Caddq+Decompose；省 GM 往返后再 RoundTrip
+            ops.fwd->InttPreReduce32CaddqDecompose(acc, w0Local, acc);
+#else
+            Reduce32ThenInvNtt(ops, acc);
+            for (int c = 0; c < kN; ++c) {
+                int32_t a0;
+                int32_t a1 = Decompose(&a0, Caddq(acc[c]));
+                acc[c] = a1;
+                w0Local[c] = a0;
+            }
+#endif
+            CopyLocalToGm(w1Gm + row * kN, acc);
+            CopyLocalToGm(w0Gm + row * kN, w0Local);
         }
-        CopyLocalToGm(w1Gm + i * kN, poly);
-        CopyLocalToGm(w0Gm + i * kN, w0Local);
     }
 
     // Pack w1 → sig（临时），H(mu‖w1packed) → c̃ 写回 sig 头
@@ -603,11 +604,15 @@ rej:
         int32_t yLocal[kN];
         CopyGmToLocal(s1Hat, s1Gm + i * kN);
         PolyPointwiseMontgomery(poly, cp, s1Hat);
-        InvNttToMont(ops, poly);
         CopyGmToLocal(yLocal, yGm + i * kN);
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+        ops.fwd->InttAddReduce32(poly, poly, yLocal);
+#else
+        InvNttToMont(ops, poly);
         for (int c = 0; c < kN; ++c) {
             poly[c] = Reduce32(poly[c] + yLocal[c]);
         }
+#endif
         if (PolyChkNorm(poly, kGamma1 - kBeta)) {
             goto rej;
         }
@@ -620,11 +625,15 @@ rej:
         int32_t w0Local[kN];
         CopyGmToLocal(s2Hat, s2Gm + i * kN);
         PolyPointwiseMontgomery(poly, cp, s2Hat);
-        InvNttToMont(ops, poly);
         CopyGmToLocal(w0Local, w0Gm + i * kN);
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+        ops.fwd->InttSubFromReduce32(w0Local, w0Local, poly);
+#else
+        InvNttToMont(ops, poly);
         for (int c = 0; c < kN; ++c) {
             w0Local[c] = Reduce32(w0Local[c] - poly[c]);
         }
+#endif
         if (PolyChkNorm(w0Local, kGamma2 - kBeta)) {
             goto rej;
         }
@@ -641,10 +650,14 @@ rej:
             int32_t hLocal[kN];
             CopyGmToLocal(t0Hat, t0Gm + i * kN);
             PolyPointwiseMontgomery(poly, cp, t0Hat);
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+            ops.fwd->InttPostReduce32(poly);
+#else
             InvNttToMont(ops, poly);
             for (int c = 0; c < kN; ++c) {
                 poly[c] = Reduce32(poly[c]);
             }
+#endif
             if (PolyChkNorm(poly, kGamma2)) {
                 goto rej;
             }

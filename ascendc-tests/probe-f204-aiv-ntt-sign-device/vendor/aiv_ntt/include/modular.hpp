@@ -87,5 +87,59 @@ __aicore__ inline void MlDsaReduce32(LocalTensor<int32_t> x, LocalTensor<int32_t
     AscendC::Sub(x, x, auxiliary, count);
 }
 
+/** Caddq ≡ AddModulusIfNegative(q)。 */
+__aicore__ inline void MlDsaCaddq(LocalTensor<int32_t> x, LocalTensor<int32_t> scratch,
+                                  LocalTensor<int32_t> auxiliary, uint32_t count) {
+    AddModulusIfNegative(x, scratch, auxiliary, kMlDsaModulus, count);
+}
+
+/**
+ * Power2Round（d=13）：a1=(a+2^{d-1}-1)>>d；a0=a-(a1<<d)。
+ * a1→a1Out，a0→a0Out；a 只读。
+ */
+__aicore__ inline void MlDsaPower2Round(LocalTensor<int32_t> a1Out, LocalTensor<int32_t> a0Out,
+                                        LocalTensor<int32_t> a, LocalTensor<int32_t> scratch,
+                                        int d, uint32_t count) {
+    const int32_t bias = (1 << (d - 1)) - 1;
+    AscendC::Adds(scratch, a, bias, count);
+    AscendC::ShiftRight(a1Out, scratch, d, count);
+    AscendC::ShiftLeft(scratch, a1Out, d, count);
+    AscendC::Sub(a0Out, a, scratch, count);
+}
+
+/**
+ * Decompose γ₂=(q−1)/32：a1∈[0,15]→a1Out，a0→a0Out。
+ * 禁 int32 And：low4 用 Shift/Sub；中心化用算术右移×q。
+ */
+__aicore__ inline void MlDsaDecompose(LocalTensor<int32_t> a1Out, LocalTensor<int32_t> a0Out,
+                                      LocalTensor<int32_t> a, LocalTensor<int32_t> scratch,
+                                      LocalTensor<int32_t> auxiliary, uint32_t count) {
+    constexpr int32_t kGamma2 = (kMlDsaModulus - 1) / 32;
+    constexpr int32_t kAlpha = 2 * kGamma2;
+    constexpr int32_t kMid = (kMlDsaModulus - 1) / 2;
+    AscendC::Adds(scratch, a, 127, count);
+    AscendC::ShiftRight(a1Out, scratch, 7, count);
+    AscendC::Muls(scratch, a1Out, 1025, count);
+    AscendC::Adds(scratch, scratch, 1 << 21, count);
+    AscendC::ShiftRight(a1Out, scratch, 22, count);
+    AscendC::ShiftRight(scratch, a1Out, 4, count);
+    AscendC::ShiftLeft(scratch, scratch, 4, count);
+    AscendC::Sub(a1Out, a1Out, scratch, count);
+    AscendC::Muls(scratch, a1Out, kAlpha, count);
+    AscendC::Sub(a0Out, a, scratch, count);
+    AscendC::Duplicate(auxiliary, kMid, count);
+    AscendC::Sub(scratch, auxiliary, a0Out, count);
+    AscendC::ShiftRight(scratch, scratch, 31, count);
+    AscendC::Muls(scratch, scratch, kMlDsaModulus, count);
+    AscendC::Add(a0Out, a0Out, scratch, count);
+}
+
+/** |x| = Max(x,-x)（Abs 无 int32）。 */
+__aicore__ inline void MlDsaAbs(LocalTensor<int32_t> out, LocalTensor<int32_t> x,
+                                LocalTensor<int32_t> scratch, uint32_t count) {
+    AscendC::Muls(scratch, x, -1, count);
+    AscendC::Max(out, x, scratch, count);
+}
+
 } // namespace single_ntt
 #endif

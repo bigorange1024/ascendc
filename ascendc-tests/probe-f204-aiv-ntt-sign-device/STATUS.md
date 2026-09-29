@@ -2,29 +2,37 @@
 
 | 项 | 值 |
 |----|-----|
-| capability | `C-DSA87-SIGN-INTERNAL` · S4+ Gather fwd **+ Gather-INTT 融 f** · **Wire V1 Reduce32** |
+| capability | `C-DSA87-SIGN-INTERNAL` · S4+ Gather fwd **+ Gather-INTT 融 f** · **Wire V2 INTT-exit fuse** |
 | Launch | **1** · `AIV_ONLY` · `blockDim=1` · GM path |
 | `SIGN_NTT` | 默认 **`aiv`**（Gather fwd + Gather-INTT）；`scalar`=S3 对照 |
-| 算术 | **V1**：INTT 入口 `InttPolyPreReduce32`（UB 向量 Reduce32）；点积仍标量 |
-| Host CPU | **PASS**（ACVP tg12 tcId=166 · sig 4627B · Wire 后 2026-09-29 复测） |
-| SIM | **PASS** · Total tick **6637690**（同向量 · wall ≈934s · 2026-09-29） |
-| vs S4+（嵌前） | tick 6710050 → **6637690**（≈**−1.1%**） |
-| vs S3 scalar | tick 7717167 → **6637690**（≈−14.0%） |
-| 缺口 | **点积仍标量**（V2-B/V2-A REJECT） |
+| 算术 | **V2**：INTT 入口 PreReduce32（矩阵累加）；INTT 出口 UB 驻留融 Decompose / Add·Sub·Reduce32；ChkNorm/PackW1/MakeHint **标量**（禁独立 RoundTrip） |
+| Host CPU | **PASS**（ACVP tg12 tcId=166 · sig 4627B · Wire V2 2026-09-29） |
+| SIM | **PASS** · Total tick **6550017**（同向量 · wall ≈1117s · 2026-09-29） |
+| vs Wire V1 | tick 6637690 → **6550017**（≈**−1.3%**） |
+| vs S4+（嵌前） | tick 6710050 → **6550017**（≈−2.4%） |
+| vs S3 scalar | tick 7717167 → **6550017**（≈−15.1%） |
+| 缺口 | **点积仍标量**（V2-B/V2-A REJECT）；独立 Poly* RoundTrip **REJECT**（e2e 曾 +6%） |
 | 升 Γ | 否 |
-| 对照 | KeyGen Wire V1 SIM **4406339** |
+| 对照 | KeyGen 维持 Wire V1 SIM **4406339**（出口 Power2Round 融 REJECT） |
 
-## S4+ 嵌法
+## S4+ / Wire 嵌法
 
 - 同探针 `SIGN_NTT=aiv|scalar` 编译开关（利于 A/B）
 - vendored：`vendor/aiv_ntt/` ← author fwd + `intt-gather` INTT 表（`intt_tables.hpp`）
 - `MlDsaAivNttFwd`：单 TPipe Init fwd+intt 表；`NttInPlace`→Gather；`InvNttToMont`→Gather-INTT（末层融 f=41978）
 - Wire V1：`InttPolyPreReduce32` → `MlDsaReduce32`×2（128）再 INTT
+- Wire V2（本波）：
+  - `InttPreReduce32CaddqDecompose`：Â·ẑ 累加后 INTT 出口融 Caddq+Decompose → w1/w0
+  - `InttAddReduce32`：z ← Reduce32(y+InvNTT(ĉ⊙ŝ1))
+  - `InttSubFromReduce32`：w0 ← Reduce32(w0−InvNTT(ĉ⊙ŝ2))
+  - `InttPostReduce32`：ct0 路径出口 Reduce32
+  - ChkNorm / PackW1 / MakeHint：栈标量（微探针 ADOPT ≠ e2e RoundTrip）
 
 ## SIM 笔记
 
 - 首版 GM scratch 每 poly DataCopy → **3600s 超时**（rc=124）
 - 改 UB `SetValue`/`GetValue` 后 PASS；INTT 同路径
+- 独立 Poly* RoundTrip 嵌法曾 tick **7057011**（+6.3% vs Wire V1）→ 回退；改为 INTT 出口融合
 - `run.sh`：sim 路径若环境残留 BUDGET&lt;1800 则抬到 1800
 
 更新：2026-09-29

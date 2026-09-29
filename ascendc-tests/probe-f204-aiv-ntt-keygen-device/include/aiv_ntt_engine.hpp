@@ -4,7 +4,8 @@
  *
  * 背景：设备 KeyGen 曾标量 NTT bring-up；route=aiv-ntt 主路径应收口 Gather。
  * 结论：单 TPipe 常驻 fwd+intt 表；热 poly 经 SetValue/GetValue。
- * 未采用：二次 launch；双 TPipe；事后 for-j mont(f*·)。
+ * Wire V1：INTT 入口 Reduce32。Wire V2 KeyGen 出口融 Power2Round = REJECT（整包回退）。
+ * 未采用：二次 launch；双 TPipe；独立算术 RoundTrip。
  *
  * 数学：fwd ≡ pqcrystals NTT（[0,q)）；intt ≡ invntt_tomont∘caddq（[0,q)）。
  */
@@ -138,7 +139,14 @@ public:
     __aicore__ inline bool Ready() const { return ready_; }
 
 private:
-    __aicore__ inline void InttPolyImpl(int32_t a[kN], bool preReduce32)
+    /**
+     * 栈 poly → UB；可选 PreReduce32；Gather-INTT。
+     * 返回后 data 持 256 系数，spare 为另一块 256 缓冲。
+     * 注：Intt 出口再融 Power2Round 整包 SIM 回退（REJECT）；仅 Wire V1 入口 Reduce32。
+     */
+    __aicore__ inline void InttRunFromStack(int32_t a[kN], bool preReduce32,
+                                           AscendC::LocalTensor<int32_t> &dataOut,
+                                           AscendC::LocalTensor<int32_t> &spareOut)
     {
         using namespace single_ntt;
         using AscendC::Gather;
@@ -157,7 +165,6 @@ private:
         }
         AscendC::PipeBarrier<PIPE_ALL>();
         if (preReduce32) {
-            // sBuf/termBuf 各 512B=128 int32；分两半 Reduce32
             MlDsaReduce32(data, s, term, 128);
             MlDsaReduce32(data[128], s, term, 128);
             AscendC::PipeBarrier<PIPE_ALL>();
@@ -175,7 +182,15 @@ private:
             }
         }
         AscendC::PipeBarrier<PIPE_ALL>();
+        dataOut = data;
+        spareOut = spare;
+    }
 
+    __aicore__ inline void InttPolyImpl(int32_t a[kN], bool preReduce32)
+    {
+        AscendC::LocalTensor<int32_t> data;
+        AscendC::LocalTensor<int32_t> spare;
+        InttRunFromStack(a, preReduce32, data, spare);
         for (int i = 0; i < kN; ++i) {
             a[i] = data.GetValue(i);
         }

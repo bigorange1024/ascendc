@@ -37,7 +37,7 @@
 - Decompose：low4/中心化用 Shift/Sub/Muls（禁 And）。  
 - ChkNorm：`Abs` **无 int32** → `Max(a,-a)`。  
 - PackW1：0..15 时 `Add`≡`Or`；even/odd 仍 lane 拆。  
-- W4/W5 **ADOPT = 微探针胜出**；整包嵌入另开（需 Sign ACVP+tick）。
+- W4/W5 **ADOPT = 微探针胜出**；整包：**独立 RoundTrip REJECT**；**Sign Wire V2 INTT-exit fuse ADOPT**（6550017）。
 
 ```bash
 ARITH_OP=decompose ARITH_IMPL=vector SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4

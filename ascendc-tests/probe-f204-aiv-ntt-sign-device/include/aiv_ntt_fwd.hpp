@@ -5,10 +5,10 @@
  * 背景：S4 仅嵌 C-DSA-AIV-NTT 正向；INTT 仍标量。C-DSA-AIV-INTT 探针已证明
  * 末层融 f=41978、无独立 N-pass，且 SIM tick ≈4.61× 优于标量。
  * 结论：单 TPipe 常驻 fwd+intt 表；热 poly 经 SetValue/GetValue（避 GM scratch）。
- * 未采用：二次 launch；双 TPipe；事后 for-j mont(f*·)。
+ * Wire V1：INTT 入口 Reduce32；Wire V2：INTT 出口 UB 驻留融 Add/Sub/Reduce32/Decompose。
+ * 未采用：二次 launch；双 TPipe；独立算术 RoundTrip（微探针 ADOPT≠e2e）。
  *
  * 数学：fwd ≡ pqcrystals NTT（[0,q)）；intt ≡ invntt_tomont∘caddq（[0,q)）。
- * 调用方在算术后走既有 Reduce32/Caddq（与 Host 混用契约一致）。
  */
 #pragma once
 
@@ -134,10 +134,126 @@ public:
         InttPolyImpl(a, true);
     }
 
+    /**
+     * Wire V2：PreReduce32 ⊕ INTT ⊕ Caddq ⊕ Decompose。
+     * a1/a0 ← Decompose(Caddq(InvNTT(Reduce32(wHat))))；UB 驻留禁 RoundTrip。
+     */
+    __aicore__ inline void InttPreReduce32CaddqDecompose(int32_t a1[kN], int32_t a0[kN], int32_t wHat[kN])
+    {
+        using namespace single_ntt;
+        using AscendC::LocalTensor;
+
+        LocalTensor<int32_t> data;
+        LocalTensor<int32_t> spare;
+        InttRunFromStack(wHat, true, data, spare);
+
+        auto s = sBuf.Get<int32_t>();
+        auto term = termBuf.Get<int32_t>();
+        auto ttmp = tBuf.Get<int32_t>();
+        auto dtmp = diffBuf.Get<int32_t>();
+        MlDsaCaddq(data, ttmp, dtmp, 128);
+        MlDsaCaddq(data[128], ttmp, dtmp, 128);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        AscendC::DataCopy(spare, data, 256);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        MlDsaDecompose(data, s, spare, ttmp, dtmp, 128);
+        MlDsaDecompose(data[128], term, spare[128], ttmp, dtmp, 128);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        for (int i = 0; i < 128; ++i) {
+            a1[i] = data.GetValue(i);
+            a0[i] = s.GetValue(i);
+            a1[i + 128] = data.GetValue(i + 128);
+            a0[i + 128] = term.GetValue(i);
+        }
+    }
+
+    /**
+     * Wire V2：INTT ⊕ Add(addend) ⊕ Reduce32。
+     * dst ← Reduce32(InvNTT(aHat)+addend)。
+     */
+    __aicore__ inline void InttAddReduce32(int32_t dst[kN], int32_t aHat[kN], const int32_t addend[kN])
+    {
+        using namespace single_ntt;
+        using AscendC::LocalTensor;
+
+        LocalTensor<int32_t> data;
+        LocalTensor<int32_t> spare;
+        InttRunFromStack(aHat, false, data, spare);
+
+        auto s = sBuf.Get<int32_t>();
+        auto term = termBuf.Get<int32_t>();
+        for (int i = 0; i < kN; ++i) {
+            spare.SetValue(i, addend[i]);
+        }
+        AscendC::PipeBarrier<PIPE_ALL>();
+        AscendC::Add(data, data, spare, 256);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        MlDsaReduce32(data, s, term, 128);
+        MlDsaReduce32(data[128], s, term, 128);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        for (int i = 0; i < kN; ++i) {
+            dst[i] = data.GetValue(i);
+        }
+    }
+
+    /**
+     * Wire V2：INTT(aHat) 后 dst ← Reduce32(base − intt)。
+     * 用于 w0 ← w0 − InvNTT(ĉ⊙ŝ2)。
+     */
+    __aicore__ inline void InttSubFromReduce32(int32_t dst[kN], const int32_t base[kN], int32_t aHat[kN])
+    {
+        using namespace single_ntt;
+        using AscendC::LocalTensor;
+
+        LocalTensor<int32_t> data;
+        LocalTensor<int32_t> spare;
+        InttRunFromStack(aHat, false, data, spare);
+
+        auto s = sBuf.Get<int32_t>();
+        auto term = termBuf.Get<int32_t>();
+        for (int i = 0; i < kN; ++i) {
+            spare.SetValue(i, base[i]);
+        }
+        AscendC::PipeBarrier<PIPE_ALL>();
+        AscendC::Sub(spare, spare, data, 256);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        MlDsaReduce32(spare, s, term, 128);
+        MlDsaReduce32(spare[128], s, term, 128);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        for (int i = 0; i < kN; ++i) {
+            dst[i] = spare.GetValue(i);
+        }
+    }
+
+    /**
+     * Wire V2：INTT ⊕ 出口 Reduce32（UB 驻留）。
+     * a ← Reduce32(InvNTT(a))。
+     */
+    __aicore__ inline void InttPostReduce32(int32_t a[kN])
+    {
+        using namespace single_ntt;
+        using AscendC::LocalTensor;
+
+        LocalTensor<int32_t> data;
+        LocalTensor<int32_t> spare;
+        InttRunFromStack(a, false, data, spare);
+
+        auto s = sBuf.Get<int32_t>();
+        auto term = termBuf.Get<int32_t>();
+        MlDsaReduce32(data, s, term, 128);
+        MlDsaReduce32(data[128], s, term, 128);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        for (int i = 0; i < kN; ++i) {
+            a[i] = data.GetValue(i);
+        }
+    }
+
     __aicore__ inline bool Ready() const { return ready_; }
 
 private:
-    __aicore__ inline void InttPolyImpl(int32_t a[kN], bool preReduce32)
+    __aicore__ inline void InttRunFromStack(int32_t a[kN], bool preReduce32,
+                                           AscendC::LocalTensor<int32_t> &dataOut,
+                                           AscendC::LocalTensor<int32_t> &spareOut)
     {
         using namespace single_ntt;
         using AscendC::Gather;
@@ -173,7 +289,15 @@ private:
             }
         }
         AscendC::PipeBarrier<PIPE_ALL>();
+        dataOut = data;
+        spareOut = spare;
+    }
 
+    __aicore__ inline void InttPolyImpl(int32_t a[kN], bool preReduce32)
+    {
+        AscendC::LocalTensor<int32_t> data;
+        AscendC::LocalTensor<int32_t> spare;
+        InttRunFromStack(a, preReduce32, data, spare);
         for (int i = 0; i < kN; ++i) {
             a[i] = data.GetValue(i);
         }
