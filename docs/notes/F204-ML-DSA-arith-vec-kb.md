@@ -80,14 +80,17 @@
 | 独立 Poly* RoundTrip | 4450949 | 7057011 | **REJECT** |
 | Wire V2 Sign fuse / KeyGen 标量 P2R | **4406339**（维持） | **6550017** | Sign **ADOPT**；KeyGen P2R fuse 4478937 **REJECT** |
 
-### NPU 上板（Ascend910B3 · lean Σ Task Duration · 2026-09-29）
+### NPU 上板（Ascend910B3 · lean Σ Task Duration）
 
-| 探针 | ACVP | Σ Task Duration (µs) | stamp |
-|------|------|----------------------|-------|
-| KeyGen GM（Wire V1 路径） | **PASS** tc0 | **2136.080** | `dsa87_wire_v2_npu_20260929T083344Z` |
-| Sign AIV（Wire V2） | **PASS** tg12 tc166 | **3119.080** | 同上 |
+| 探针 | 路径 | ACVP | ΣTD (µs) | stamp |
+|------|------|------|----------|-------|
+| KeyGen GM | Gather 向量（无设备标量 NTT 开关） | PASS tc0 | **2134.580** | `dsa87_scalar_vector_npu_20260929T092557Z` |
+| Sign | `SIGN_NTT=aiv` Wire V2 | PASS tg12 tc166 | **3113.700** | 同上 |
+| Sign | `SIGN_NTT=scalar` S3 | PASS tg12 tc166 | **3595.520** | 同上 |
 
-口径：`msprof` op_summary `Task Duration(us)`；禁 host wall。产物：`/opt/cursor/artifacts/dsa87_wire_v2_npu_20260929T083344Z/`。
+Sign **scalar/aiv ≈ 1.155×**（向量更快）。早先仅向量复测 `…083344Z`：KeyGen 2136.080 / Sign_aiv 3119.080（与本次 aiv 一致量级）。
+
+产物：`/opt/cursor/artifacts/dsa87_scalar_vector_npu_20260929T092557Z/` · KEM 满核：`/opt/cursor/artifacts/kem_fullchip_all_20260929T085540Z/`。
 
 ---
 

@@ -11,7 +11,7 @@
 | vs 嵌前 Gather | 4668183 → **4406339**（≈**−5.6%**） |
 | vs 历史标量 UB | 4850517 → **4406339**（≈−9.2%） |
 | 升 Γ | 否 |
-| **NPU** | **PASS** · ACVP tc0 · lean Σ Task Duration **2136.080 µs**（`aiv_mldsa_keygen_gm` · Ascend910B3 · 2026-09-29 · stamp `dsa87_wire_v2_npu_20260929T083344Z`） |
+| **NPU** | **PASS** · ACVP tc0 · lean ΣTD **2134.580 µs**（`dsa87_scalar_vector_npu_20260929T092557Z`；早先 `…083344Z` **2136.080 µs**） |
 
 ## 变更
 

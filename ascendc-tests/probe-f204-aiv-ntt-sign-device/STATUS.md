@@ -14,7 +14,7 @@
 | 缺口 | **点积仍标量**（V2-B/V2-A REJECT）；独立 Poly* RoundTrip **REJECT**（e2e 曾 +6%） |
 | 升 Γ | 否 |
 | 对照 | KeyGen 维持 Wire V1 SIM **4406339**（出口 Power2Round 融 REJECT） |
-| **NPU** | **PASS** · ACVP tg12 tcId=166 · lean Σ Task Duration **3119.080 µs**（`aiv_mldsa_sign_gm` · Ascend910B3 · Wire V2 · 2026-09-29 · stamp `dsa87_wire_v2_npu_20260929T083344Z`） |
+| **NPU** | **PASS** · ACVP tg12 tcId=166 · lean ΣTD：**aiv 3113.700 µs** / **scalar 3595.520 µs**（scalar/aiv≈**1.155×** · Ascend910B3 · stamp `dsa87_scalar_vector_npu_20260929T092557Z`；早先仅向量 stamp `…083344Z` Sign **3119.080 µs**） |
 
 ## S4+ / Wire 嵌法
 
