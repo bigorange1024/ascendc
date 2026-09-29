@@ -2,12 +2,8 @@
  * @file single_aiv_mldsa_arith.cpp
  * @brief 微探针：Reduce32 / Caddq / PointwiseMont · scalar|vector A/B。
  *
- * CMake 宏：
- *   ARITH_OP_REDUCE32 | ARITH_OP_CADDQ | ARITH_OP_POINTWISE
- *   ARITH_IMPL_SCALAR | ARITH_IMPL_VECTOR
- *   ARITH_REPEATS（默认 64，放大 compute/copy）
- *
- * GM：input[0..255]（pointwise 时 a）；inputB[0..255] 仅 pointwise；output[0..255]。
+ * 向量 pointwise 默认 **V2-A hybrid**（2-limb 向量 Mul + lane int64 mont）；
+ * 定义 ARITH_POINTWISE_V2B 可回退已 REJECT 的 GetValue mont（无 schoolbook）。
  */
 #include "kernel_operator.h"
 #include "arith_config.hpp"
@@ -28,6 +24,16 @@ public:
         pipe.InitBuffer(dataBBuf, kN * sizeof(int32_t));
         pipe.InitBuffer(scratchBuf, kN * sizeof(int32_t));
         pipe.InitBuffer(auxBuf, kN * sizeof(int32_t));
+#if defined(ARITH_IMPL_VECTOR) && defined(ARITH_OP_POINTWISE) && !defined(ARITH_POINTWISE_V2B)
+        pipe.InitBuffer(tAl, kN * 4);
+        pipe.InitBuffer(tAh, kN * 4);
+        pipe.InitBuffer(tBl, kN * 4);
+        pipe.InitBuffer(tBh, kN * 4);
+        pipe.InitBuffer(tLl, kN * 4);
+        pipe.InitBuffer(tCross, kN * 4);
+        pipe.InitBuffer(tHh, kN * 4);
+        pipe.InitBuffer(t0, kN * 4);
+#endif
 
         GlobalTensor<int32_t> gin, ginB, gout;
         gin.SetGlobalBuffer((__gm__ int32_t *)input, kN);
@@ -50,15 +56,21 @@ public:
 #elif defined(ARITH_OP_CADDQ)
             CaddqVec(x, s, aux, kN);
 #elif defined(ARITH_OP_POINTWISE)
-            // V2-B：mont 仍标量（int64），仅对结果走向量 Reduce32（公平测 Reduce 热尾）。
-            // 完整 3-limb 向量 mont 见后续 V2-A；禁止假 Mul(int32)。
+#if defined(ARITH_POINTWISE_V2B)
             for (int i = 0; i < kN; ++i) {
-                int32_t a = x.GetValue(i);
-                int32_t b = xb.GetValue(i);
-                x.SetValue(i, MontgomeryReduce(static_cast<int64_t>(a) * static_cast<int64_t>(b)));
+                int32_t aa = x.GetValue(i);
+                int32_t bb = xb.GetValue(i);
+                x.SetValue(i, MontgomeryReduce(static_cast<int64_t>(aa) * static_cast<int64_t>(bb)));
             }
             PipeBarrier<PIPE_ALL>();
             Reduce32Vec(x, s, aux, kN);
+#else
+            PointwiseMontVecV2A(x, x, xb, tAl.Get<int32_t>(), tAh.Get<int32_t>(), tBl.Get<int32_t>(),
+                                tBh.Get<int32_t>(), tLl.Get<int32_t>(), tCross.Get<int32_t>(),
+                                tHh.Get<int32_t>(), t0.Get<int32_t>(), kN);
+            PipeBarrier<PIPE_ALL>();
+            Reduce32Vec(x, s, aux, kN);
+#endif
 #else
 #error "ARITH_OP_* required"
 #endif
@@ -67,7 +79,6 @@ public:
         DataCopy(gout, x, kN);
         PipeBarrier<PIPE_ALL>();
 #else
-        // scalar：栈上 poly，与 KeyGen/Sign 热路径同构（GM 按指针逐字读写）
         const __gm__ int32_t *src = (__gm__ int32_t *)input;
         const __gm__ int32_t *srcB = (__gm__ int32_t *)inputB;
         __gm__ int32_t *dst = (__gm__ int32_t *)output;
@@ -111,6 +122,9 @@ public:
 private:
     TPipe pipe;
     TBuf<TPosition::VECCALC> dataBuf, dataBBuf, scratchBuf, auxBuf;
+#if defined(ARITH_IMPL_VECTOR) && defined(ARITH_OP_POINTWISE) && !defined(ARITH_POINTWISE_V2B)
+    TBuf<TPosition::VECCALC> tAl, tAh, tBl, tBh, tLl, tCross, tHh, t0;
+#endif
 };
 
 extern "C" __global__ __aicore__ void single_aiv_mldsa_arith(GM_ADDR input, GM_ADDR inputB,

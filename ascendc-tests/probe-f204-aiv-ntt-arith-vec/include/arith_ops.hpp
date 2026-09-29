@@ -1,9 +1,10 @@
 /**
  * @file arith_ops.hpp
- * @brief ML-DSA Z_q 算术：标量 Reduce32/Caddq/Montgomery；向量 Reduce32/Caddq。
+ * @brief ML-DSA Z_q 算术：标量 Reduce32/Caddq/Montgomery；向量 Reduce32/Caddq；
+ *        Pointwise V2-A = 2-limb schoolbook 向量 Mul + lane int64 mont。
  *
- * Reduce32 / Caddq 对齐 pqcrystals Dilithium / 设备 dsa_gm_*.hpp。
- * 向量版禁止 int64 Mul 冒充 montgomery 积（pointwise 另文件）。
+ * 硬约束：AscendC And/Xor/Or/Not 仅 int16/uint16 —— 禁止用 int32 按位拼 carry。
+ * 禁止截断 Mul(int32) 冒充 64-bit 积。
  */
 #pragma once
 
@@ -57,6 +58,43 @@ __aicore__ inline void CaddqVec(AscendC::LocalTensor<int32_t> x,
                                 AscendC::LocalTensor<int32_t> auxiliary, uint32_t count)
 {
     single_ntt::AddModulusIfNegative(x, scratch, auxiliary, kQ, count);
+}
+
+/**
+ * V2-A hybrid：2-limb base 2^11 schoolbook（向量 Mul）→ lane 拼 int64 → Dilithium mont。
+ * 不走 int32 And/Xor carry；不截断 Mul 冒充全积。
+ * 临时：al/ah/bl/bh/ll/cross/hh/t0 各 ≥count。
+ */
+__aicore__ inline void PointwiseMontVecV2A(
+    AscendC::LocalTensor<int32_t> out, AscendC::LocalTensor<int32_t> a,
+    AscendC::LocalTensor<int32_t> b, AscendC::LocalTensor<int32_t> al,
+    AscendC::LocalTensor<int32_t> ah, AscendC::LocalTensor<int32_t> bl,
+    AscendC::LocalTensor<int32_t> bh, AscendC::LocalTensor<int32_t> ll,
+    AscendC::LocalTensor<int32_t> cross, AscendC::LocalTensor<int32_t> hh,
+    AscendC::LocalTensor<int32_t> t0, uint32_t count)
+{
+    constexpr int kLimbBits = 11;
+    // al = a - (a>>11)<<11；ah = a>>11（禁 And 掩码）
+    AscendC::ShiftRight(ah, a, kLimbBits, count);
+    AscendC::ShiftLeft(t0, ah, kLimbBits, count);
+    AscendC::Sub(al, a, t0, count);
+    AscendC::ShiftRight(bh, b, kLimbBits, count);
+    AscendC::ShiftLeft(t0, bh, kLimbBits, count);
+    AscendC::Sub(bl, b, t0, count);
+
+    AscendC::Mul(ll, al, bl, count);
+    AscendC::Mul(t0, al, bh, count);
+    AscendC::Mul(al, ah, bl, count); // reuse al as ah*bl scratch
+    AscendC::Add(cross, t0, al, count);
+    AscendC::Mul(hh, ah, bh, count);
+    AscendC::PipeBarrier<PIPE_ALL>();
+
+    for (uint32_t i = 0; i < count; ++i) {
+        const int64_t p = static_cast<int64_t>(ll.GetValue(i)) +
+                          (static_cast<int64_t>(cross.GetValue(i)) << kLimbBits) +
+                          (static_cast<int64_t>(hh.GetValue(i)) << (2 * kLimbBits));
+        out.SetValue(i, MontgomeryReduce(p));
+    }
 }
 
 } // namespace mldsa_arith

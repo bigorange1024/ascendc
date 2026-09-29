@@ -17,6 +17,7 @@
 | caddq | vector | **PASS** |
 | pointwise | scalar | **PASS** |
 | pointwise | vector (V2-B) | **PASS** |
+| pointwise | vector (V2-A hybrid) | **PASS** |
 
 ## SIM A/B（Ascend910B4 · SIM_DIRECT · REPEATS=64 · seed=1）
 
@@ -28,18 +29,21 @@
 | caddq | vector | **11828** | PASS | **ADOPT**（≈28.1×） |
 | pointwise | scalar | **490279** | PASS | 基线 |
 | pointwise | vector (V2-B) | **573324** | PASS | **REJECT**（慢 ≈17%） |
+| pointwise | vector (V2-A hybrid) | **642024** | PASS | **REJECT**（慢 ≈31%） |
 
 **说明**：标量路径对齐 KeyGen/Sign（栈 poly + GM 逐字）；向量路径 DataCopy + VU。  
-V2-B = 标量 `MontgomeryReduce(int64)`（LocalTensor Get/Set）+ 向量 Reduce32 → **不嵌**。完整 3-limb V2-A 另开。
+V2-B = 标量 `MontgomeryReduce(int64)`（LocalTensor Get/Set）+ 向量 Reduce32 → **不嵌**。  
+V2-A hybrid = 2-limb `B=2^11` 向量 `Mul` schoolbook + lane `int64` mont（**禁** int32 `And`/`Xor`/`Or`/`Not`，DAV_C220 仅 int16）→ 正确但更慢，**不嵌**。
 
 ```bash
 ARITH_OP=reduce32 ARITH_IMPL=scalar SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ARITH_OP=reduce32 ARITH_IMPL=vector SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+ARITH_OP=pointwise ARITH_IMPL=vector SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```
 
 ## Acceptance 旁注（2026-09-29）
 
-- 报告：[`docs/notes/F204-ML-DSA-向量与标量改造-验收报告.md`](../../docs/notes/F204-ML-DSA-向量与标量改造-验收报告.md) → **PASS_WITH_NITS**（W1）；V2-B 后应追加 REJECT 段
-- W1 ADOPT；W2 V2-B REJECT；下一步 Wire V1 only
+- 报告：[`docs/notes/F204-ML-DSA-向量与标量改造-验收报告.md`](../../docs/notes/F204-ML-DSA-向量与标量改造-验收报告.md) → **PASS_WITH_NITS**（W1）；V2-B/V2-A 后追加 REJECT
+- W1 ADOPT；W2 V2-B/V2-A **REJECT**；Wire **仅 V1**；点积保持标量
 
 更新：2026-09-29
