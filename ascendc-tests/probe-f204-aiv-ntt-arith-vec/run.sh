@@ -43,8 +43,8 @@ if [ "${RUN_MODE}" = "npu" ]; then
 fi
 
 case "${ARITH_OP}" in
-  reduce32|caddq|pointwise) ;;
-  *) echo "[ERROR] ARITH_OP must be reduce32|caddq|pointwise" >&2; exit 2 ;;
+  reduce32|caddq|pointwise|decompose|makehint|chknorm|pack_w1) ;;
+  *) echo "[ERROR] ARITH_OP must be reduce32|caddq|pointwise|decompose|makehint|chknorm|pack_w1" >&2; exit 2 ;;
 esac
 case "${ARITH_IMPL}" in
   scalar|vector) ;;

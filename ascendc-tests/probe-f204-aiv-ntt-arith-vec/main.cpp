@@ -36,6 +36,7 @@ int32_t main()
     ICPU_RUN_KF(single_aiv_mldsa_arith, blockDim, inBuf, inBBuf, outBuf);
     if (!WriteFile("./output/dst.bin", outBuf, kPolyBytes))
         return 3;
+    (void)WriteFile("./output/dst_a0.bin", inBBuf, kPolyBytes);
     AscendC::GmFree((void *)inBuf);
     AscendC::GmFree((void *)inBBuf);
     AscendC::GmFree((void *)outBuf);
@@ -66,6 +67,9 @@ int32_t main()
     CHECK_ACL(aclrtMemcpy(outHost, kPolyBytes, outDevice, kPolyBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     if (!WriteFile("./output/dst.bin", outHost, kPolyBytes))
         return 3;
+    // Decompose：a0 写回 inputB device → 落盘 dst_a0.bin
+    CHECK_ACL(aclrtMemcpy(inBHost, kPolyBytes, inBDevice, kPolyBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    (void)WriteFile("./output/dst_a0.bin", inBHost, kPolyBytes);
     CHECK_ACL(aclrtFree(inDevice));
     CHECK_ACL(aclrtFree(inBDevice));
     CHECK_ACL(aclrtFree(outDevice));

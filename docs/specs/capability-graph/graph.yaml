@@ -18,7 +18,7 @@ meta:
   - Ops12 节点未逐一展开 STATUS.md 内命令（统一挂 metrics/目录）
   - history RG 仅挂代表文件，未逐节点搬运全部 F/J
   - ML-DSA Sign/KeyGen 积木多为 candidate（tests_ok 齐；Γ retrospective）
-  - C-DSA-ARITH-VEC：W1 ADOPT；V2-B/V2-A REJECT；Wire V1 KeyGen/Sign 已绿（点积标量）
+  - C-DSA-ARITH-VEC：W1–W5 微探针齐；Wire V1；V2 REJECT；W4/W5 ADOPT 未嵌 Sign
   cert_policy: user_confirm
   layout: single-graph-yaml
   note: >-
@@ -1905,11 +1905,11 @@ nodes:
 - id: C-DSA-ARITH-VEC
   wave: W1
   domain: math-primitive
-  title: ML-DSA Z_q 算术向量 MicroFill（Reduce32/Caddq/点积 A/B）
+  title: ML-DSA Z_q 算术向量 MicroFill（Reduce32/Caddq/点积/Decompose/Hint/ChkNorm/PackW1 A/B）
   statement: >-
-    AscendC 上 Dilithium Reduce32 / Caddq / PointwiseMont 的 scalar vs vector 微探针；
-    对照 F203 类 A/B 与 basemul 教训；SIM tick 胜出才嵌 KeyGen/Sign。
-    禁止假 int32 Mul 冒充 64-bit mont；SHA3/bit-pack 本波不纳入。
+    AscendC 上 Dilithium Reduce32 / Caddq / PointwiseMont / Decompose / MakeHint /
+    PolyChkNorm / PolyW1Pack 的 scalar vs vector 微探针；对照 F203 类 A/B 与 basemul 教训；
+    SIM tick 胜出才可嵌 KeyGen/Sign。禁止假 int32 Mul 冒充 64-bit mont；SHA3 本波不纳入。
   tests_ok: true
   evidence:
   - type: note
@@ -1919,12 +1919,11 @@ nodes:
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-arith-vec/
     note: >-
-      W1 ADOPT Reduce32/Caddq（SIM ≈27–28×）；W2 V2-B REJECT（慢 17%）；
-      V2-A hybrid REJECT（慢 31%；And/Xor int32 blocked）；
-      Wire V1：KeyGen 4406339 / Sign 6637690；点积标量 · 2026-09-29
+      W1 ADOPT Reduce32/Caddq；W2 V2-B/V2-A REJECT；Wire V1 KeyGen/Sign；
+      W4/W5 ADOPT decompose/makehint/chknorm/pack_w1（微探针；未嵌 Sign）· 2026-09-29
   - type: rg
     path: docs/rg-mldsa87-sign-internal.yaml
-    note: D-ADOPT-V1 / D-REJECT-V2B / D-REJECT-V2A / F-WIRE-V1-DONE
+    note: D-ADOPT-V1 / D-REJECT-V2A / D-ADOPT-W45 / F-WIRE-V1-DONE
   kind: capability
   status: candidate
   gamma: false

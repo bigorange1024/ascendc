@@ -2,48 +2,46 @@
 
 | 项 | 值 |
 |----|-----|
-| 计划 | [`F204-ML-DSA-向量与标量改造实验计划.md`](../../docs/notes/F204-ML-DSA-向量与标量改造实验计划.md) W1/W2 |
+| 计划 | [`F204-ML-DSA-向量与标量改造实验计划.md`](../../docs/notes/F204-ML-DSA-向量与标量改造实验计划.md) W1–W5 |
 | 能力 | `C-DSA-ARITH-VEC`（MicroFill） |
-| Golden | Dilithium `reduce32` / `caddq` / `montgomery_reduce`∘`reduce32` · 同 `ARITH_REPEATS=64` |
-| 图谱 | `D-ADOPT-V1` / `D-REJECT-V2B`；viz `docs/rg-mldsa87-sign-internal.viz.html` |
+| Golden | Dilithium 同款公式 · `ARITH_REPEATS=64` · seed=1 |
+| 图谱 | `docs/rg-mldsa87-sign-internal.yaml` · viz `docs/rg-mldsa87-sign-internal.viz.html` |
 
 ## CPU（Ascend910B4 · tikicpulib）
 
 | `ARITH_OP` | `ARITH_IMPL` | 正确性 |
 |------------|--------------|--------|
-| reduce32 | scalar | **PASS** |
-| reduce32 | vector | **PASS** |
-| caddq | scalar | **PASS** |
-| caddq | vector | **PASS** |
-| pointwise | scalar | **PASS** |
-| pointwise | vector (V2-B) | **PASS** |
-| pointwise | vector (V2-A hybrid) | **PASS** |
+| reduce32 | scalar\|vector | **PASS** |
+| caddq | scalar\|vector | **PASS** |
+| pointwise | scalar\|V2-B\|V2-A | **PASS** |
+| decompose | scalar\|vector | **PASS**（含 a0） |
+| makehint | scalar\|vector | **PASS** |
+| chknorm | scalar\|vector | **PASS** |
+| pack_w1 | scalar\|vector | **PASS** |
 
 ## SIM A/B（Ascend910B4 · SIM_DIRECT · REPEATS=64 · seed=1）
 
-| `ARITH_OP` | `ARITH_IMPL` | Total tick | 正确性 | 判决 |
-|------------|--------------|------------|--------|------|
-| reduce32 | scalar | **365761** | PASS | — |
-| reduce32 | vector | **13303** | PASS | **ADOPT**（≈27.5×） |
-| caddq | scalar | **332908** | PASS | — |
-| caddq | vector | **11828** | PASS | **ADOPT**（≈28.1×） |
-| pointwise | scalar | **490279** | PASS | 基线 |
-| pointwise | vector (V2-B) | **573324** | PASS | **REJECT**（慢 ≈17%） |
-| pointwise | vector (V2-A hybrid) | **642024** | PASS | **REJECT**（慢 ≈31%） |
+| `ARITH_OP` | scalar tick | vector tick | 比 | 判决 |
+|------------|-------------|-------------|-----|------|
+| reduce32 | 365761 | **13303** | ≈27.5× | **ADOPT**（已 Wire V1） |
+| caddq | 332908 | **11828** | ≈28.1× | **ADOPT**（微探针；热路径未嵌） |
+| pointwise V2-B | 490279 | 573324 | 0.85× | **REJECT** |
+| pointwise V2-A | 490279 | 642024 | 0.76× | **REJECT** |
+| **decompose** | 425898 | **30093** | ≈14.2× | **ADOPT**（未嵌 Sign） |
+| **makehint** | 616268 | **430716** | ≈1.43× | **ADOPT**（未嵌；lane hint） |
+| **chknorm** | 516368 | **37879** | ≈13.6× | **ADOPT**（Max\|a\|+lane；未嵌） |
+| **pack_w1** | 689736 | **366629** | ≈1.88× | **ADOPT**（nibble Add；未嵌） |
 
-**说明**：标量路径对齐 KeyGen/Sign（栈 poly + GM 逐字）；向量路径 DataCopy + VU。  
-V2-B = 标量 `MontgomeryReduce(int64)`（LocalTensor Get/Set）+ 向量 Reduce32 → **不嵌**。  
-V2-A hybrid = 2-limb `B=2^11` 向量 `Mul` schoolbook + lane `int64` mont（**禁** int32 `And`/`Xor`/`Or`/`Not`，DAV_C220 仅 int16）→ 正确但更慢，**不嵌**。
+**说明**
+- V2-A：2-limb Mul + lane mont；禁 int32 And/Xor。  
+- Decompose：low4/中心化用 Shift/Sub/Muls（禁 And）。  
+- ChkNorm：`Abs` **无 int32** → `Max(a,-a)`。  
+- PackW1：0..15 时 `Add`≡`Or`；even/odd 仍 lane 拆。  
+- W4/W5 **ADOPT = 微探针胜出**；整包嵌入另开（需 Sign ACVP+tick）。
 
 ```bash
-ARITH_OP=reduce32 ARITH_IMPL=scalar SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-ARITH_OP=reduce32 ARITH_IMPL=vector SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
-ARITH_OP=pointwise ARITH_IMPL=vector SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+ARITH_OP=decompose ARITH_IMPL=vector SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+ARITH_OP=pack_w1 ARITH_IMPL=scalar SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```
-
-## Acceptance 旁注（2026-09-29）
-
-- 报告：[`docs/notes/F204-ML-DSA-向量与标量改造-验收报告.md`](../../docs/notes/F204-ML-DSA-向量与标量改造-验收报告.md) → **PASS_WITH_NITS**（W1）；V2-B/V2-A 后追加 REJECT
-- W1 ADOPT；W2 V2-B/V2-A **REJECT**；Wire **仅 V1**；点积保持标量
 
 更新：2026-09-29

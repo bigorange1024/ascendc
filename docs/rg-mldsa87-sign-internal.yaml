@@ -138,9 +138,9 @@ nodes:
   kind: question
   title: 下一 Probe 是什么？
   statement: Missing / 优化队首（图谱定调）。
-  deps: [D-REJECT-V2A]
+  deps: [D-ADOPT-W45]
   status: answered
-  answered_by: D-REJECT-V2A
+  answered_by: D-ADOPT-W45
 
 - id: F-W1-CPU-PASS
   kind: fact
@@ -238,11 +238,33 @@ nodes:
   status: verified
   basis: experiment
 
+- id: F-W45-SIM-AB
+  kind: fact
+  title: W4/W5 微探针向量均更快
+  statement: >-
+    Decompose 425898→30093（≈14.2×）；MakeHint 616268→430716（≈1.43×）；
+    ChkNorm 516368→37879（≈13.6×）；PackW1 689736→366629（≈1.88×）；均 0-diff。
+    Abs(int32) 不可用→Max(a,-a)；Pack 用 nibble Add（非宽位 Gather）。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md
+  deps: [F-WIRE-V1-DONE]
+  status: verified
+  basis: experiment
+
+- id: D-ADOPT-W45
+  kind: decision
+  by: agent
+  title: ADOPT W4/W5 向量微探针；暂不嵌 Sign
+  statement: >-
+    Decompose/MakeHint/ChkNorm/PackW1 微探针 ADOPT。
+    整包嵌入另开（需 Sign ACVP+tick）；点积仍标量；不催 Γ。
+  deps: [F-W45-SIM-AB]
+  status: active
+  targets: [Q-NEXT]
+
 changelog:
   - date: '2026-09-28'
     change: 初稿；对齐边界拍板与实现方案 P0–P4。
   - date: '2026-09-29'
     change: >-
-      W1 ADOPT Reduce32/Caddq；W2 V2-B REJECT（慢 17%）；
-      V2-A hybrid REJECT（慢 31%；And int32 blocked）；
-      D-REJECT-V2A → Wire V1；F-WIRE-V1-DONE（KeyGen−5.6% / Sign−1.1%）。
+      W1 ADOPT Reduce32/Caddq；W2 V2-B/V2-A REJECT；Wire V1；
+      W4/W5 ADOPT（decompose/makehint/chknorm/pack_w1）微探针；暂不嵌 Sign。

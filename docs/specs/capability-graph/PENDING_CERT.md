@@ -70,9 +70,9 @@ KeyGen 清单（上节）仍有效，可被 Sign CT `infer_from_tests_ok`。
 
 | ID | tests_ok | 说明 |
 |----|----------|------|
-| `C-DSA-ARITH-VEC` | **true**（MicroFill；Γ 仍 candidate） | W1 ADOPT；V2-B/V2-A REJECT；Wire V1 KeyGen/Sign ACVP+tick 齐；retrospective **不催**升 Γ |
+| `C-DSA-ARITH-VEC` | **true**（MicroFill；Γ 仍 candidate） | W1–W5 微探针齐；Wire V1；V2 REJECT；W4/W5 ADOPT **未嵌** Sign；retrospective **不催**升 Γ |
 
-S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。可选后置 W4 ≠ Missing。
+S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sign ≠ Missing，须另开 Probe。
 
 ## 本轮已升 Γ 波次摘要（2026-09-23）
 

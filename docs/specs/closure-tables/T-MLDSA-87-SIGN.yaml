@@ -102,16 +102,15 @@ cannbot:
 stage_review:
   stage: Probe
   verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-ARITH-WIRE-V1-20260929.md
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-ARITH-W45-20260929.md
   reviewed_at: '2026-09-29'
   note: >-
-    r1 FAIL（INDEX/M_probe/cannbot）→整改→r2 PASS_WITH_NITS。
-    不升 Γ；next=Stop。
+    W4/W5 微探针 PASS_WITH_NITS；此前 Wire V1 评审仍保留审计。
+    不升 Γ；next=Stop；嵌 Sign 另开。
 
 updated: '2026-09-29'
 notes: >-
-  S1–S4+ 齐。arith-vec MicroFill：W1 ADOPT Reduce32；V2-B/V2-A REJECT；
-  Wire V1 绿（KeyGen 4406339 / Sign 6637690）；点积标量；Caddq 未嵌。
-  M_probe=∅；M_cert 仍非空（candidate∉Γ）。next=Stop（retrospective 不催 Certify）。
-  可选后置 W4 Decompose — 非本 T Missing。
-  图谱：reasoning-graph-skill + cannbot-skills；formal-method 不替代出图。
+  S1–S4+ 齐。arith-vec W1–W5：Wire V1 绿；V2 REJECT；W4/W5 微探针 ADOPT
+  （decompose≈14× / makehint≈1.43× / chknorm≈13.6× / pack_w1≈1.88×）暂不嵌 Sign。
+  M_probe=∅；next=Stop。可选下一 Probe=嵌 W4/W5 入 Sign（另开）。
+  cannbot：api-best-practices（And/Abs int32 限制）；sync-audit skipped_no_handshake。

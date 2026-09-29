@@ -74,8 +74,8 @@
 ## 3. 探针与开关约定
 
 - 新微探针目录：`ascendc-tests/probe-f204-aiv-ntt-arith-vec/`  
-- 环境/CMake：`ARITH_OP=reduce32|caddq|pointwise` · `ARITH_IMPL=scalar|vector`  
-- Golden：Host `f204_mod_q` / Dilithium 同款公式  
+- 环境/CMake：`ARITH_OP=reduce32|caddq|pointwise|decompose|makehint|chknorm|pack_w1` · `ARITH_IMPL=scalar|vector`  
+- Golden：Host Dilithium 同款公式  
 - SIM：`SIM_DIRECT=1`，记录 Total tick；**禁止**用 SIM wall 冒充 NPU  
 
 嵌入 KeyGen/Sign 时用编译宏（例 `DSA_ARITH_VEC=1`），保留 scalar 回退便于回归。

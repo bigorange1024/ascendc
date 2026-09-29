@@ -48,7 +48,7 @@
 | W1 | Reduce32 / Caddq A/B | **done** | **ADOPT vec**（≈27–28× SIM） |
 | W2 | PointwiseMont（先 V2-B 再 V2-A） | **done** | **REJECT V2-B**（慢 17%）；**REJECT V2-A hybrid**（慢 31%） |
 | W3 | 胜者嵌 KeyGen/Sign | **done**（仅 V1） | KeyGen −5.6%；Sign −1.1%；ACVP 绿；点积标量 |
-| W4–W5 | Decompose / pack 可选 | pending | — |
+| W4–W5 | Decompose / Hint / ChkNorm / pack_w1 | **done** | 均 **ADOPT vec**（未嵌 Sign）；见 STATUS |
 
 证据表：`ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md`。
 
@@ -60,6 +60,12 @@
 | Caddq | 332908 | 11828 | ≈28.1× |
 | Pointwise V2-B | 490279 | 573324 | **0.85×（更慢）** |
 | Pointwise V2-A hybrid | 490279 | 642024 | **0.76×（更慢）** |
+| Decompose | 425898 | 30093 | ≈14.2× **ADOPT** |
+| MakeHint | 616268 | 430716 | ≈1.43× **ADOPT** |
+| ChkNorm | 516368 | 37879 | ≈13.6× **ADOPT** |
+| PackW1 | 689736 | 366629 | ≈1.88× **ADOPT** |
+
+**W4/W5 注**：ADOPT 仅微探针；**未**自动嵌 Sign（需另波 ACVP）。PackW1 胜出与 F203 ByteEncode「类 B 常标量」不完全同构（本探针为 nibble Add，非宽位 Gather 拼字）。
 
 ---
 
@@ -70,6 +76,9 @@
 - Caddq 向量：复用 `single_ntt::AddModulusIfNegative`。  
 - Pointwise **V2-B**：标量 `MontgomeryReduce(int64)` + 向量 `Reduce32`（过渡）→ REJECT。  
 - Pointwise **V2-A hybrid**：2-limb `B=2^11` 向量 `Mul` + lane int64 mont；**禁** int32 按位拼 carry（API 仅 int16）→ 正确但 REJECT。  
+- **Decompose** 向量：`>>`/`Muls`/`Sub`；low4 与中心化禁 And。  
+- **ChkNorm**：`Abs(int32)` 不可用 → `Max(a,-a)` + lane 扫界。  
+- **PackW1**：nibble 用 `Add`（禁 Or）；拆偶奇仍 lane。  
 - **禁止**：截断 `Mul(int32)` 冒充 64-bit 积；自造 viz 替代 `reasoning-graph-skill`。
 
 ### cannbot 联用（诚实）
@@ -83,11 +92,11 @@
 
 ## 5. 下一步动作（Agent）
 
-1. ~~W1/W2 A/B~~ done；点积 **保持标量**。  
-2. Wire V1：KeyGen 已绿；Sign Wire SIM tick 落 STATUS。  
-3. 回写本 KB + RG（`D-REJECT-V2A`）+ CT；`rg_validate`/`rg_viz`。  
-4. 验收 subagent（formal-method stage-gate）打 Verdict。  
-5. 可选后置：W4 Decompose；真 3-limb 全向量 mont（若有宽积原语）——**非**本波队首。
+1. ~~W1/W2/W3/W4/W5 A/B~~ done。  
+2. Wire V1 已绿；W4/W5 ADOPT **可选嵌 Sign**（另开 Probe + ACVP）。  
+3. 回写 KB + RG（`D-ADOPT-W45`）+ CT；`rg_validate`/`rg_viz`。  
+4. 验收 subagent。  
+5. 非目标：升 Γ / SHA3 向量 / 假 Mul。
 
 ---
 
