@@ -55,10 +55,11 @@ warn:
   - Alg.2/ctx 禁止进 AIV 主路径（见 C-DSA-SIGN-BOUNDARY）
   - KeyGen/Sign/arith-vec tests_ok 可推论依赖；Γ 仍 retrospective 不催升
   - Verify_internal 不在本 T
-  - 点积保持标量（V2-B/V2-A REJECT）；Caddq ADOPT 未嵌热路径（仅 Reduce32 Wire）
+  - 点积保持标量（V2-B/V2-A REJECT）；独立 Poly* RoundTrip REJECT；Sign Wire V2 INTT-exit fuse ADOPT
+  - KeyGen 出口融 Power2Round REJECT（维持 Wire V1 + 标量 P2R）
 permit: DENIED
 next_action: Stop
-# 可选后续 MicroFill（非 Missing）：W4 Decompose/Hint — 另开 Probe 时再填 head
+# Wire V2 Sign 已收束；进一步向量化需新证据（点积仍拒）
 minimal_fill_head: ''
 
 fill_whitelist:
@@ -101,16 +102,16 @@ cannbot:
 
 stage_review:
   stage: Probe
-  verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-ARITH-W45-20260929.md
+  verdict: PASS_WITH_NITS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-ARITH-WIRE-V2-20260929.md
   reviewed_at: '2026-09-29'
   note: >-
-    W4/W5 微探针 PASS_WITH_NITS；此前 Wire V1 评审仍保留审计。
-    不升 Γ；next=Stop；嵌 Sign 另开。
+    Wire V2 Sign INTT-exit fuse ADOPT（6550017）；RoundTrip/KeyGen-P2R REJECT；
+    点积标量；不升 Γ；next=Stop。Nits 已改（SIGN-INTERNAL evidence；KeyGen STATUS 措辞）。
 
 updated: '2026-09-29'
 notes: >-
-  S1–S4+ 齐。arith-vec W1–W5：Wire V1 绿；V2 REJECT；W4/W5 微探针 ADOPT
-  （decompose≈14× / makehint≈1.43× / chknorm≈13.6× / pack_w1≈1.88×）暂不嵌 Sign。
-  M_probe=∅；next=Stop。可选下一 Probe=嵌 W4/W5 入 Sign（另开）。
-  cannbot：api-best-practices（And/Abs int32 限制）；sync-audit skipped_no_handshake。
+  S1–S4+ 齐。arith-vec：Wire V1 绿；V2 pointwise REJECT；W4/W5 微探针 ADOPT；
+  独立 RoundTrip REJECT；Wire V2 Sign fuse SIM 6550017（≈−1.3% vs V1）ACVP 绿；
+  KeyGen P2R fuse REJECT（维持 4406339）。M_probe=∅；next=Stop。
+  cannbot：api-best-practices；sync-audit skipped_no_handshake。

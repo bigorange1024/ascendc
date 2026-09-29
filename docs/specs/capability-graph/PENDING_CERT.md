@@ -70,7 +70,7 @@ KeyGen 清单（上节）仍有效，可被 Sign CT `infer_from_tests_ok`。
 
 | ID | tests_ok | 说明 |
 |----|----------|------|
-| `C-DSA-ARITH-VEC` | **true**（MicroFill；Γ 仍 candidate） | W1–W5 微探针齐；Wire V1；V2 REJECT；W4/W5 ADOPT **未嵌** Sign；retrospective **不催**升 Γ |
+| `C-DSA-ARITH-VEC` | **true**（MicroFill；Γ 仍 candidate） | W1–W5 微探针齐；Wire V1；Wire V2 Sign INTT-exit fuse（6550017）；RoundTrip/KeyGen-P2R-fuse REJECT；retrospective **不催**升 Γ |
 
 S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sign ≠ Missing，须另开 Probe。
 

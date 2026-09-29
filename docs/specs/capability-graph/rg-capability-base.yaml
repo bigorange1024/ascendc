@@ -1049,13 +1049,26 @@ nodes:
   domain: grow
   kind: decision
   by: agent
-  title: 嵌向量 Reduce32；W4/W5 微探针 ADOPT 暂不嵌；点积标量
+  title: Wire V1+V2 Sign fuse；点积标量；禁 RoundTrip
   statement: >-
-    InttPolyPreReduce32 已绿。W4/W5 胜出记录于战役 RG；嵌入 Sign 另开。
+    InttPolyPreReduce32 已绿。Sign Wire V2：INTT 出口 UB 驻留融 Decompose/Add/Sub/Reduce32
+    （tick 6550017）。独立 Poly* RoundTrip 与 KeyGen Power2Round 出口融 REJECT。
     禁止假 int32 Mul；禁止自造图谱。retrospective 不催 Γ。
-  deps: [J-DSA-ARITH-CLASSIFY, D-CAP-OFFICIAL-VIZ, D-DSA-NPU-SIGN-INTERNAL]
+  deps: [J-DSA-ARITH-CLASSIFY, D-CAP-OFFICIAL-VIZ, D-DSA-NPU-SIGN-INTERNAL, F-DSA-WIRE-V2-SIGN]
   status: active
   targets: [Q-DSA-ARITH-VEC, Q-CAP-MLDSA]
+
+- id: F-DSA-WIRE-V2-SIGN
+  domain: grow
+  kind: fact
+  provenance: measurement
+  title: Wire V2 Sign INTT-exit fuse tick 下降
+  statement: >-
+    Sign 6637690→6550017（≈−1.3%）；ACVP 绿。KeyGen P2R fuse 4478937 REJECT（维持 4406339）。
+  deps: [F-DSA-WIRE-V1-TICK, F-DSA-W45-SIM]
+  status: verified
+  basis: experiment
+  evidence: ascendc-tests/probe-f204-aiv-ntt-sign-device/STATUS.md
 
 # ══════════════════════════════════════════════════════════
 # 总括
@@ -1121,7 +1134,8 @@ changelog:
   - date: '2026-09-29'
     change: >-
       arith-vec MicroFill（Q/F/J/D-DSA-ARITH-*）：W1 ADOPT Reduce32/Caddq；
-      V2-B REJECT；Wire V1。校验/出图仅 reasoning-graph-skill。
+      V2-B REJECT；Wire V1；Wire V2 Sign fuse（F-DSA-WIRE-V2-SIGN）。
+      校验/出图仅 reasoning-graph-skill。
   - date: '2026-09-23'
     change: >-
       补齐 W5 Q/J 禁令链（零垫/Host-FO/L18）、W3 Pipe/Encrypt-UB、W4 MIX 拓扑挂靠；

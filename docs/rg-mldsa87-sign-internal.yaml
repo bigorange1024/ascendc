@@ -138,9 +138,9 @@ nodes:
   kind: question
   title: 下一 Probe 是什么？
   statement: Missing / 优化队首（图谱定调）。
-  deps: [D-ADOPT-W45]
+  deps: [D-ADOPT-WIRE-V2-SIGN]
   status: answered
-  answered_by: D-ADOPT-W45
+  answered_by: D-ADOPT-WIRE-V2-SIGN
 
 - id: F-W1-CPU-PASS
   kind: fact
@@ -253,11 +253,67 @@ nodes:
 - id: D-ADOPT-W45
   kind: decision
   by: agent
-  title: ADOPT W4/W5 向量微探针；暂不嵌 Sign
+  title: ADOPT W4/W5 向量微探针；嵌法须 UB 驻留
   statement: >-
     Decompose/MakeHint/ChkNorm/PackW1 微探针 ADOPT。
-    整包嵌入另开（需 Sign ACVP+tick）；点积仍标量；不催 Γ。
+    独立 RoundTrip 嵌 Sign 整包回退；须 INTT 出口融合（见 Wire V2）。
+    点积仍标量；不催 Γ。
   deps: [F-W45-SIM-AB]
+  status: active
+  targets: [Q-NEXT]
+
+- id: F-ROUNDTRIP-REGRESS
+  kind: fact
+  title: 独立 Poly* RoundTrip 整包回退
+  statement: >-
+    Sign 嵌独立 SetValue→vec→GetValue：tick 7057011（+6.3% vs Wire V1 6637690）；
+    KeyGen 同类 +1%。微探针 ADOPT ≠ e2e。
+  evidence: docs/notes/F204-ML-DSA-arith-vec-kb.md
+  deps: [D-ADOPT-W45]
+  status: verified
+  basis: experiment
+
+- id: D-REJECT-ROUNDTRIP
+  kind: decision
+  by: agent
+  title: REJECT 独立算术 RoundTrip 嵌法
+  statement: >-
+    禁止把微探针胜出的算子以「INTT 后再整包进 UB」方式嵌热路径。
+    胜出模型：与 INTT 同一次 UB 驻留融合后处理。
+  deps: [F-ROUNDTRIP-REGRESS]
+  status: active
+  targets: [Q-NEXT]
+
+- id: F-WIRE-V2-SIGN
+  kind: fact
+  title: Wire V2 Sign INTT-exit fuse 已绿
+  statement: >-
+    InttPreReduce32CaddqDecompose + InttAdd/Sub/PostReduce32；
+    SIM tick 6637690→6550017（≈−1.3%）；ACVP sig 4627B PASS；
+    ChkNorm/PackW1/MakeHint 保持栈标量。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-sign-device/STATUS.md
+  deps: [D-REJECT-ROUNDTRIP, F-WIRE-V1-DONE]
+  status: verified
+  basis: experiment
+
+- id: F-KEYGEN-P2R-FUSE-SLOWER
+  kind: fact
+  title: KeyGen 出口融 Power2Round 更慢
+  statement: >-
+    InttPreReduce32AddCaddqPower2Round SIM tick 4478937 vs Wire V1 4406339（≈+1.6%）。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-keygen-device/STATUS.md
+  deps: [F-WIRE-V2-SIGN]
+  status: verified
+  basis: experiment
+
+- id: D-ADOPT-WIRE-V2-SIGN
+  kind: decision
+  by: agent
+  title: ADOPT Sign Wire V2；REJECT KeyGen P2R fuse
+  statement: >-
+    Sign 维持 Wire V2 INTT-exit fuse。KeyGen 保持 Wire V1 + 标量 Power2Round。
+    点积仍标量；不催 Γ；不擅自 push。
+  deps: [F-WIRE-V2-SIGN, F-KEYGEN-P2R-FUSE-SLOWER]
   status: active
   targets: [Q-NEXT]
 
@@ -267,4 +323,6 @@ changelog:
   - date: '2026-09-29'
     change: >-
       W1 ADOPT Reduce32/Caddq；W2 V2-B/V2-A REJECT；Wire V1；
-      W4/W5 ADOPT（decompose/makehint/chknorm/pack_w1）微探针；暂不嵌 Sign。
+      W4/W5 ADOPT（decompose/makehint/chknorm/pack_w1）微探针；
+      Wire V2 Sign INTT-exit fuse ADOPT（6550017）；RoundTrip REJECT；
+      KeyGen Power2Round fuse REJECT。

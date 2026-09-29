@@ -3,7 +3,7 @@
 **配套**：[`rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) · [`F204-ML-DSA-向量与标量改造实验计划.md`](F204-ML-DSA-向量与标量改造实验计划.md)  
 **探针**：`ascendc-tests/probe-f204-aiv-ntt-arith-vec/`  
 **能力**：`C-DSA-ARITH-VEC`（`C-DSA-MOD-Q` 的 AscendC 向量 MicroFill）  
-**更新**：2026-09-29
+**更新**：2026-09-29（Wire V2 Sign INTT-exit fuse）
 
 ---
 
@@ -21,11 +21,14 @@
 | 节点 | 含义 |
 |------|------|
 | `F-S4-INTT-DONE` | Gather NTT/INTT 已嵌 KeyGen/Sign；本波 **冻结** |
-| `F-POINTWISE-SCALAR` | 点积/Reduce32/Caddq 仍标量 = bring-up 残留 |
+| `F-POINTWISE-SCALAR` | 点积仍标量 = bring-up 残留 / V2 REJECT |
 | `F-KEM-VEC-LESSONS` | 类 A 可向量；类 B/SHA3 勿默认；basemul 必须微探针 |
-| `D-ADOPT-V1` / `D-REJECT-V2B` / `D-REJECT-V2A` | ADOPT Reduce32/Caddq；REJECT pointwise V2-B 与 V2-A hybrid；Wire V1 |
+| `D-ADOPT-V1` / `D-REJECT-V2B` / `D-REJECT-V2A` | ADOPT Reduce32/Caddq；REJECT pointwise；Wire V1 |
+| `D-ADOPT-W45` | 微探针 ADOPT Decompose/Hint/ChkNorm/PackW1 |
+| `D-REJECT-ROUNDTRIP` / `D-ADOPT-WIRE-V2-SIGN` | 独立 Poly* RoundTrip REJECT；Sign INTT 出口融合 ADOPT |
+| `D-REJECT-KEYGEN-P2R-FUSE` | KeyGen 出口融 Power2Round 整包回退 |
 | 底座 `D-DSA-ARITH-WIRE-V1` | 能力闭包图定调（经 skill 校验出图） |
-| `F-AND-INT32-BLOCKED` | AscendC `And`/`Xor`/`Or`/`Not` **仅 int16/uint16**（cannbot API + 本波编译证伪） |
+| `F-AND-INT32-BLOCKED` | AscendC `And`/`Xor`/`Or`/`Not` **仅 int16/uint16** |
 
 **不**把 Certify-prep / 升 Γ 当本波队首；优化闭环优先于催证。
 
@@ -36,7 +39,8 @@
 1. **能跑 ≠ 该合并**：KEM basemul 向量正确但曾慢 40–60%。  
 2. **无 int64 矢量** ⇒ DSA `a*b`（~46 bit）禁止截断 `Mul(int32)` 冒充 mont。  
 3. **SHAKE/Keccak**：本波不向量化（对齐 KEM「勿过度向量化 SHA3」）。  
-4. **bit-pack**：η/t0/z/w1 先标量；可选 E4 对照，预期不采纳。
+4. **bit-pack**：η/t0/z/w1 先标量；可选 E4 对照，预期不采纳。  
+5. **微探针 ADOPT ≠ e2e**：独立 SetValue→vec→GetValue RoundTrip 可让整包变慢；胜出路径是 **INTT 出口 UB 驻留融合**。
 
 ---
 
@@ -46,13 +50,14 @@
 |------|------|------|------|
 | W0 | 计划 + INDEX + RG 定调 | **done** | — |
 | W1 | Reduce32 / Caddq A/B | **done** | **ADOPT vec**（≈27–28× SIM） |
-| W2 | PointwiseMont（先 V2-B 再 V2-A） | **done** | **REJECT V2-B**（慢 17%）；**REJECT V2-A hybrid**（慢 31%） |
-| W3 | 胜者嵌 KeyGen/Sign | **done**（仅 V1） | KeyGen −5.6%；Sign −1.1%；ACVP 绿；点积标量 |
-| W4–W5 | Decompose / Hint / ChkNorm / pack_w1 | **done** | 均 **ADOPT vec**（未嵌 Sign）；见 STATUS |
+| W2 | PointwiseMont（先 V2-B 再 V2-A） | **done** | **REJECT V2-B**；**REJECT V2-A** |
+| W3 | 胜者嵌 KeyGen/Sign | **done**（仅 V1） | KeyGen −5.6%；Sign −1.1% |
+| W4–W5 | Decompose / Hint / ChkNorm / pack_w1 | **done** | 微探针 **ADOPT** |
+| **Wire V2** | Sign INTT-exit fuse；禁 RoundTrip | **done** | Sign **6550017**（≈−1.3% vs V1）；KeyGen P2R fuse **REJECT** |
 
-证据表：`ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md`。
+证据表：`ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md` · Sign/KeyGen `STATUS.md`。
 
-### W1 数字（2026-09-29 · SIM_DIRECT · REPEATS=64）
+### W1 / W4–W5 数字（2026-09-29 · SIM_DIRECT · REPEATS=64）
 
 | OP | scalar tick | vector tick | 比 |
 |----|-------------|-------------|-----|
@@ -65,7 +70,14 @@
 | ChkNorm | 516368 | 37879 | ≈13.6× **ADOPT** |
 | PackW1 | 689736 | 366629 | ≈1.88× **ADOPT** |
 
-**W4/W5 注**：ADOPT 仅微探针；**未**自动嵌 Sign（需另波 ACVP）。PackW1 胜出与 F203 ByteEncode「类 B 常标量」不完全同构（本探针为 nibble Add，非宽位 Gather 拼字）。
+### Wire 整包（SIM_DIRECT）
+
+| 配置 | KeyGen tick | Sign tick | 注 |
+|------|-------------|-----------|-----|
+| Gather 嵌前 | 4668183 | 6710050 | |
+| Wire V1（入口 Reduce32） | **4406339** | 6637690 | |
+| 独立 Poly* RoundTrip | 4450949 | 7057011 | **REJECT** |
+| Wire V2 Sign fuse / KeyGen 标量 P2R | **4406339**（维持） | **6550017** | Sign **ADOPT**；KeyGen P2R fuse 4478937 **REJECT** |
 
 ---
 
@@ -74,29 +86,28 @@
 - Golden = Dilithium 同款公式 × 同 `ARITH_REPEATS`。  
 - Reduce32 向量：`Adds(+2^22)` → `>>23` → `a - t*q`（`q=2^23-8191` 用 ShiftLeft/Muls/Sub）。  
 - Caddq 向量：复用 `single_ntt::AddModulusIfNegative`。  
-- Pointwise **V2-B**：标量 `MontgomeryReduce(int64)` + 向量 `Reduce32`（过渡）→ REJECT。  
-- Pointwise **V2-A hybrid**：2-limb `B=2^11` 向量 `Mul` + lane int64 mont；**禁** int32 按位拼 carry（API 仅 int16）→ 正确但 REJECT。  
+- Pointwise **V2-B/V2-A** → REJECT。  
 - **Decompose** 向量：`>>`/`Muls`/`Sub`；low4 与中心化禁 And。  
 - **ChkNorm**：`Abs(int32)` 不可用 → `Max(a,-a)` + lane 扫界。  
 - **PackW1**：nibble 用 `Add`（禁 Or）；拆偶奇仍 lane。  
-- **禁止**：截断 `Mul(int32)` 冒充 64-bit 积；自造 viz 替代 `reasoning-graph-skill`。
+- **Wire V2 Sign**：`InttPreReduce32CaddqDecompose` / `InttAddReduce32` / `InttSubFromReduce32` / `InttPostReduce32`；ChkNorm/Pack/Hint 栈标量。  
+- **禁止**：截断 `Mul(int32)` 冒充 64-bit 积；自造 viz；INTT 后再独立算术 RoundTrip 当「向量化完成」。
 
 ### cannbot 联用（诚实）
 
 | 时机 | op | 结论 |
 |------|-----|------|
-| V2-A 设计 | `ascendc-api-best-practices` | `And`/`Xor`/`Or`/`Not` 在 repeat 表中列出，但 **dtype 组合实测仅 int16/uint16**（CPU 编不过 int32） |
+| V2-A 设计 | `ascendc-api-best-practices` | `And`/`Xor`/`Or`/`Not` dtype 实测仅 int16/uint16 |
 | 本波 | `ascendc-sync-audit` | **未改 SoftSync/CrossCore** → 未跑；`cannbot.status=skipped_no_handshake_change` |
 
 ---
 
 ## 5. 下一步动作（Agent）
 
-1. ~~W1/W2/W3/W4/W5 A/B~~ done。  
-2. Wire V1 已绿；W4/W5 ADOPT **可选嵌 Sign**（另开 Probe + ACVP）。  
-3. 回写 KB + RG（`D-ADOPT-W45`）+ CT；`rg_validate`/`rg_viz`。  
-4. 验收 subagent。  
-5. 非目标：升 Γ / SHA3 向量 / 假 Mul。
+1. ~~W1–W5 / Wire V1 / Wire V2 Sign~~ done。  
+2. 回写 KB + RG（`D-ADOPT-WIRE-V2-SIGN` 等）+ CT；`rg_validate`/`rg_viz`。  
+3. 验收 subagent。  
+4. 非目标：升 Γ / SHA3 向量 / 假 Mul / 擅自 push。
 
 ---
 
