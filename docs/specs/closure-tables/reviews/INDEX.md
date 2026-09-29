@@ -23,5 +23,6 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 | [`T-MLDSA-87-SIGN-Probe-ARITH-W45-20260929.md`](T-MLDSA-87-SIGN-Probe-ARITH-W45-20260929.md) | Probe（W4/W5 decompose/hint/chknorm/pack_w1 ADOPT 微探针） | **PASS_WITH_NITS** |
 | [`T-MLDSA-87-SIGN-Probe-ARITH-WIRE-V2-20260929.md`](T-MLDSA-87-SIGN-Probe-ARITH-WIRE-V2-20260929.md) | Probe（Wire V2 Sign INTT-exit fuse · tick 6550017；KeyGen P2R REJECT） | **PASS_WITH_NITS** |
 | [`T-MLDSA-87-VERIFY-Probe-HOST-20260929.md`](T-MLDSA-87-VERIFY-Probe-HOST-20260929.md) | Probe（Verify Host ACVP tg12×15） | **PASS**（r1 FAIL→r2） |
+| [`T-MLDSA-87-VERIFY-Probe-DEVICE-20260929.md`](T-MLDSA-87-VERIFY-Probe-DEVICE-20260929.md) | Probe（Verify Device scalar · SIM tick 5477495） | **PASS** |
 
 命名：`<T-id>-<stage>-<YYYYMMDD>.md`（同日多轮加 `-r2`）。

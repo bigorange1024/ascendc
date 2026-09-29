@@ -51,6 +51,7 @@ ascendc-tests/
 | [**probe-f204-aiv-ntt-expand-a/**](probe-f204-aiv-ntt-expand-a/) | **aiv-ntt 路线** ExpandA Host（`C-DSA-EXPAND-A`） | ✓ host | — |
 | [**probe-f204-aiv-ntt-sign-host/**](probe-f204-aiv-ntt-sign-host/) | **aiv-ntt 路线** Sign_internal Host（`C-DSA87-SIGN-INTERNAL`）；ACVP×30 | ✓ host | — |
 | [**probe-f204-aiv-ntt-verify-host/**](probe-f204-aiv-ntt-verify-host/) | **aiv-ntt 路线** Verify_internal Host（`C-DSA87-VERIFY-INTERNAL`）；ACVP tg12×15 | ✓ host | — |
+| [**probe-f204-aiv-ntt-verify-device/**](probe-f204-aiv-ntt-verify-device/) | **aiv-ntt 路线** Verify_internal 设备（1-launch · `VERIFY_NTT=scalar`）；ACVP tg12 | ✓ cpu | ✓ sim tick **5477495** |
 | [**probe-f204-aiv-ntt-keygen-host/**](probe-f204-aiv-ntt-keygen-host/) | **aiv-ntt 路线** KeyGen_internal Host（`C-DSA87-KEYGEN`）；ACVP×25 | ✓ host | — |
 | [**probe-f204-aiv-ntt-keygen-device/**](probe-f204-aiv-ntt-keygen-device/) | **aiv-ntt 路线** KeyGen_internal 设备（1-launch AIV 标量）；ACVP tc0 | ✓ | **4850517** |
 | [**probe-f204-aiv-ntt-sign-device/**](probe-f204-aiv-ntt-sign-device/) | **aiv-ntt 路线** Sign_internal 设备（`SIGN_NTT=aiv` Gather 正向 · S4）；ACVP tg12 | ✓ cpu | ✓ sim tick **7446383** |

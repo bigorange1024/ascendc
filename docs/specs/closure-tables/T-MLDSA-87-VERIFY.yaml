@@ -37,35 +37,22 @@ dep_star:
   - X-NO-NTT-MATMUL
 
 # retrospective：M_cert = Dep* \ Γ（candidate 全在内）；M_probe = ¬tests_ok
-missing:
-  - C-DSA-VERIFY-BOUNDARY
-  - C-DSA87-VERIFY-INTERNAL
-  - C-DSA87-PARAM-CARD
-  - C-DSA-MOD-Q
-  - C-DSA-NTT
-  - C-DSA-AIV-NTT
-  - C-DSA-AIV-INTT
-  - C-DSA-EXPAND-A
-  - C-DSA-SAMPLE-IN-BALL
-  - C-DSA-ROUNDING
-  - C-DSA-PACK-KEY
-  - C-DSA-PACK-SIG
+missing: []
 
-missing_probe:
-  - C-DSA87-VERIFY-INTERNAL
+missing_probe: []
 
 seams: []
 forbidden_hit: []
 warn:
   - 参数卡为实验草案；不升 incubating/stable
   - Alg.3/ctx 禁止进 AIV 主路径
-  - route=aiv-ntt；C-DSA-CUBE-NTT 旁路
+  - route=aiv-ntt 命名；本波 Device 默认 VERIFY_NTT=scalar（Gather aiv 为可选 V3）
   - ExpandMask / Sign rejection / KeyGen 不在本 T
-  - 点积保持标量（与 Sign V2-A/B REJECT 一致）；不以 Verify 重开点积向量
+  - 点积保持标量；不以 Verify 重开点积向量
   - gamma_policy=retrospective：不催升 Γ
 permit: DENIED
-next_action: Probe
-minimal_fill_head: C-DSA87-VERIFY-INTERNAL
+next_action: Stop
+minimal_fill_head: ''
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -87,6 +74,7 @@ reuse_from_gamma:
 
 infer_from_tests_ok:
   - C-DSA-VERIFY-BOUNDARY
+  - C-DSA87-VERIFY-INTERNAL
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
   - C-DSA-NTT
@@ -102,20 +90,19 @@ cannbot:
   required_ops:
     - ascendc-sync-audit
     - ascendc-api-best-practices
-  status: pending
-  note: Host/边界波未改 SoftSync → sync-audit 可跳过；Device 写核前再读 api-best-practices。
+  status: skipped_no_handshake_change
+  note: Device Verify 未改 SoftSync/CrossCore → sync-audit 跳过。
 
 stage_review:
   stage: Probe
   verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-VERIFY-Probe-HOST-20260929.md
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-VERIFY-Probe-DEVICE-20260929.md
   reviewed_at: '2026-09-29'
   note: >-
-    Host Verify_internal ACVP tg12×15 PASS（r1 FAIL 控制面→r2 PASS）。
-    recommended_next=Device 1-launch；顶层 tests_ok 仍 false。
+    Device scalar CPU+SIM PASS（tick 5477495）；Methodology Reviewer PASS；
+    tests_ok=true；recommended_next=Stop；V3 aiv 可选另授。
 
 updated: '2026-09-29'
 notes: >-
-  用户命题：Verify_internal + 单核调优 + 查缺；不到 incubating/stable。
-  Host 阶段 Methodology Reviewer PASS；下一刀 Device（仍须再过 Reviewer 才能收束）。
-  next=Probe(C-DSA87-VERIFY-INTERNAL · Device)。
+  V2 收束：Host+Device scalar Verify_internal 齐；M_probe=∅；next=Stop。
+  不升 Γ / incubating/stable。可选 V3=VERIFY_NTT=aiv。

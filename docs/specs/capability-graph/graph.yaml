@@ -2376,7 +2376,7 @@ nodes:
     FIPS 204 Alg.8：输入 pk、M'、σ；输出 accept/reject。
     探针级；单 AIV；复用 ExpandA/SampleInBall/Rounding(UseHint)/Pack*/NTT。
     不含 Alg.3；不含 incubating/stable。
-  tests_ok: false
+  tests_ok: true
   evidence:
   - type: note
     path: docs/notes/F204-ML-DSA-87-Verify_internal-aiv-ntt实现方案.md
@@ -2386,7 +2386,12 @@ nodes:
     path: library/shared/f204_verify_internal/
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-verify-host/
-    note: Host ACVP tg12 ×15 PASS（accept=3 reject=12）· 2026-09-29；Device pending
+    note: Host ACVP tg12 ×15 PASS（accept=3 reject=12）· 2026-09-29
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-verify-device/
+    note: >-
+      Device scalar 1-launch；CPU accept tc169 + reject tc166 PASS；
+      SIM accept tc169 tick=5477495 PASS · 2026-09-29；VERIFY_NTT=aiv 未嵌（V3 可选）
   kind: capability
   status: candidate
   gamma: false
@@ -2411,3 +2416,4 @@ nodes:
   - aiv-ntt
   - probe
   - host-twin
+  - device

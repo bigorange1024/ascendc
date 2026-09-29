@@ -91,4 +91,4 @@ accept iff c̃ = c̃'
 | V3 | 单核调优（Gather 嵌、内存布局、去多余 RoundTrip） | tick/ΣTD 记录；不催 Γ |
 | V4 | （可选门禁）NPU 实机 | 用户另行授权上机 |
 
-现行焦点：**V1 Host 已 PASS**；下一刀 **V2 Device 1-launch**（须 Methodology Reviewer PASS 后开）。
+现行焦点：**V2 Device scalar 1-launch 已 PASS**（CPU+SIM）；可选下一刀 **V3 Gather/aiv**（须另授）；默认 CT `Stop`。
