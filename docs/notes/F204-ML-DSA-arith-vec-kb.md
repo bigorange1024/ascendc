@@ -80,6 +80,15 @@
 | 独立 Poly* RoundTrip | 4450949 | 7057011 | **REJECT** |
 | Wire V2 Sign fuse / KeyGen 标量 P2R | **4406339**（维持） | **6550017** | Sign **ADOPT**；KeyGen P2R fuse 4478937 **REJECT** |
 
+### NPU 上板（Ascend910B3 · lean Σ Task Duration · 2026-09-29）
+
+| 探针 | ACVP | Σ Task Duration (µs) | stamp |
+|------|------|----------------------|-------|
+| KeyGen GM（Wire V1 路径） | **PASS** tc0 | **2136.080** | `dsa87_wire_v2_npu_20260929T083344Z` |
+| Sign AIV（Wire V2） | **PASS** tg12 tc166 | **3119.080** | 同上 |
+
+口径：`msprof` op_summary `Task Duration(us)`；禁 host wall。产物：`/opt/cursor/artifacts/dsa87_wire_v2_npu_20260929T083344Z/`。
+
 ---
 
 ## 4. 实现要点（避免假绿）
@@ -107,7 +116,9 @@
 
 1. ~~W1–W5 / Wire V1 / Wire V2 Sign~~ done（**SIM+CPU**）。  
 2. ~~回写 KB + RG + CT；stage-gate~~ done。  
-3. **有 NPU 主机时**：对 `probe-f204-aiv-ntt-keygen-device` / `probe-f204-aiv-ntt-sign-device` 跑 `-r npu`，核对 ACVP 与 Task Duration / 墙钟；回写 STATUS「NPU」行后再谈升 Γ。  
+3. ~~NPU 上板 KeyGen+Sign ACVP + lean Task Duration~~ done（2026-09-29 · KeyGen **2136.080 µs** / Sign **3119.080 µs**）。  
+4. 用户确认后：升 Γ / 产品交付 checklist（非本波自动升）。  
+5. 点积仍开题：需 int64 乘法向量路径或算法改写；当前无收益继续标量。  
 4. 非目标：升 Γ / SHA3 向量 / 假 Mul / 擅自 push / 用 SIM tick 冒充 NPU。
 
 ---

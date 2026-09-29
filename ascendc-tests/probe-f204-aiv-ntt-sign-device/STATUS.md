@@ -14,7 +14,7 @@
 | 缺口 | **点积仍标量**（V2-B/V2-A REJECT）；独立 Poly* RoundTrip **REJECT**（e2e 曾 +6%） |
 | 升 Γ | 否 |
 | 对照 | KeyGen 维持 Wire V1 SIM **4406339**（出口 Power2Round 融 REJECT） |
-| **NPU** | **未复测**（本云环境无卡）。Wire V2 结论目前仅 CPU+SIM；上板须 `bash run.sh -r npu -v Ascend910B4` 再验 ACVP+计时 |
+| **NPU** | **PASS** · ACVP tg12 tcId=166 · lean Σ Task Duration **3119.080 µs**（`aiv_mldsa_sign_gm` · Ascend910B3 · Wire V2 · 2026-09-29 · stamp `dsa87_wire_v2_npu_20260929T083344Z`） |
 
 ## S4+ / Wire 嵌法
 
@@ -35,5 +35,7 @@
 - 改 UB `SetValue`/`GetValue` 后 PASS；INTT 同路径
 - 独立 Poly* RoundTrip 嵌法曾 tick **7057011**（+6.3% vs Wire V1）→ 回退；改为 INTT 出口融合
 - `run.sh`：sim 路径若环境残留 BUDGET&lt;1800 则抬到 1800
+
+- 2026-09-29：**NPU 上板** Wire V2 ACVP+msprof PASS（3119.080 µs）
 
 更新：2026-09-29

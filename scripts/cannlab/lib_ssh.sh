@@ -34,26 +34,47 @@ EX
 cannlab_ssh_base() {
   local -n _out="$1"
   : "${SSH_HOST:?SSH_HOST unset — call cannlab_pick_host first}"
-  _out=(ssh
-    -o ServerAliveInterval=15
-    -o ServerAliveCountMax=4
-    -o ConnectTimeout="${CANNLAB_SSH_CONNECT_TIMEOUT:-8}"
-    -o ProxyCommand="nc -X 5 -x ${SOCKS} %h %p"
-    -o StrictHostKeyChecking=accept-new
-    -i "${SSH_KEY}"
-    -p "${SSH_PORT}"
-    "developer@${SSH_HOST}"
-  )
+  # CANNLAB_DIRECT=1：Tailscale 已通网时直连，跳过本机 SOCKS（1055 常未起）
+  if [ "${CANNLAB_DIRECT:-0}" = "1" ]; then
+    _out=(ssh
+      -o ServerAliveInterval=15
+      -o ServerAliveCountMax=4
+      -o ConnectTimeout="${CANNLAB_SSH_CONNECT_TIMEOUT:-8}"
+      -o StrictHostKeyChecking=accept-new
+      -i "${SSH_KEY}"
+      -p "${SSH_PORT}"
+      "developer@${SSH_HOST}"
+    )
+  else
+    _out=(ssh
+      -o ServerAliveInterval=15
+      -o ServerAliveCountMax=4
+      -o ConnectTimeout="${CANNLAB_SSH_CONNECT_TIMEOUT:-8}"
+      -o ProxyCommand="nc -X 5 -x ${SOCKS} %h %p"
+      -o StrictHostKeyChecking=accept-new
+      -i "${SSH_KEY}"
+      -p "${SSH_PORT}"
+      "developer@${SSH_HOST}"
+    )
+  fi
 }
 
 cannlab_scp_opts() {
   local -n _out="$1"
-  _out=(-o ProxyCommand="nc -X 5 -x ${SOCKS} %h %p"
-    -o StrictHostKeyChecking=accept-new
-    -o ConnectTimeout="${CANNLAB_SSH_CONNECT_TIMEOUT:-8}"
-    -i "${SSH_KEY}"
-    -P "${SSH_PORT}"
-  )
+  if [ "${CANNLAB_DIRECT:-0}" = "1" ]; then
+    _out=(-o StrictHostKeyChecking=accept-new
+      -o ConnectTimeout="${CANNLAB_SSH_CONNECT_TIMEOUT:-8}"
+      -i "${SSH_KEY}"
+      -P "${SSH_PORT}"
+    )
+  else
+    _out=(-o ProxyCommand="nc -X 5 -x ${SOCKS} %h %p"
+      -o StrictHostKeyChecking=accept-new
+      -o ConnectTimeout="${CANNLAB_SSH_CONNECT_TIMEOUT:-8}"
+      -i "${SSH_KEY}"
+      -P "${SSH_PORT}"
+    )
+  fi
 }
 
 cannlab_ensure_tailscale() {

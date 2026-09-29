@@ -11,12 +11,13 @@
 | vs 嵌前 Gather | 4668183 → **4406339**（≈**−5.6%**） |
 | vs 历史标量 UB | 4850517 → **4406339**（≈−9.2%） |
 | 升 Γ | 否 |
-| **NPU** | **未复测**（本云环境无卡）。Wire V1 基线与 P2R REJECT 目前仅 CPU+SIM；上板须 `-r npu` 复验 |
+| **NPU** | **PASS** · ACVP tc0 · lean Σ Task Duration **2136.080 µs**（`aiv_mldsa_keygen_gm` · Ascend910B3 · 2026-09-29 · stamp `dsa87_wire_v2_npu_20260929T083344Z`） |
 
 ## 变更
 
 - 2026-09-28：主路径 Gather NTT/INTT；去标量 zetas
 - 2026-09-29：arith-vec W1 ADOPT → 融 Reduce32 入 INTT 入口（点积仍标量）
 - 2026-09-29：试融 INTT 出口 Add+Caddq+Power2Round → SIM **4478937**（+1.6% vs Wire V1）→ **REJECT**；保持标量 Power2Round；回退后 CPU ACVP 复绿（本波未重跑 SIM）
+- 2026-09-29：**NPU 上板** Wire V1 路径 ACVP+msprof PASS（2136.080 µs）
 
 更新：2026-09-29
