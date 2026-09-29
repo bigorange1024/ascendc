@@ -1064,7 +1064,8 @@ nodes:
   provenance: measurement
   title: Wire V2 Sign INTT-exit fuse tick 下降
   statement: >-
-    Sign 6637690→6550017（≈−1.3%）；ACVP 绿。KeyGen P2R fuse 4478937 REJECT（维持 4406339）。
+    Sign 6637690→6550017（≈−1.3%）；ACVP 绿。NPU Sign_aiv 3113.700 / scalar 3595.520 µs（≈1.155×）。
+    KeyGen P2R fuse 4478937 REJECT（维持 4406339；NPU KeyGen 2134.580 µs）。
   deps: [F-DSA-WIRE-V1-TICK, F-DSA-W45-SIM]
   status: verified
   basis: experiment

@@ -1973,7 +1973,7 @@ nodes:
     note: CPU+SIM PASS；gather tick≈16129 vs scalar 74373（≈4.61×）；prove_fuse_scale PASS（2026-09-28）
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-sign-device/
-    note: S4+ 嵌 Gather-INTT；Sign Wire V2 tick=6550017（2026-09-29；S4+=6710050）
+    note: S4+ 嵌 Gather-INTT；Sign Wire V2 SIM tick=6550017；NPU aiv=3113.700µs / scalar=3595.520µs（2026-09-29）
   - type: note
     path: docs/notes/F204-ML-DSA-Gather-INTT-融合末乘实验.md
   kind: capability
@@ -2301,7 +2301,7 @@ nodes:
   statement: >-
     FIPS 204 Alg.7：输入 sk、M'、rnd(32)；输出 σ。
     Host 已证；Device S4+ Gather fwd+INTT + Wire V2 INTT-exit fuse 已证
-    （CPU+SIM tick=6550017）；点积仍标量。不含 Alg.2。
+    （CPU+SIM tick=6550017；NPU Sign_aiv 3113.700µs / scalar 3595.520µs）；点积仍标量。不含 Alg.2。
   tests_ok: true
   evidence:
   - type: code
@@ -2312,7 +2312,8 @@ nodes:
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-sign-device/
     note: >-
-      Wire V2 INTT-exit fuse；CPU+SIM PASS ACVP tg12 tc166；tick=6550017
+      Wire V2 INTT-exit fuse；CPU+SIM+NPU PASS；SIM tick=6550017；
+      NPU stamp dsa87_scalar_vector_npu_20260929T092557Z（aiv 3113.700 / scalar 3595.520 µs）
       （Wire V1=6637690；S4+=6710050；S3=7717167）；点积标量 · 2026-09-29
   - type: note
     path: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md

@@ -13,3 +13,5 @@
 | 升 Γ / 改 stable | **否** |
 
 更新：2026-09-29
+
+- 2026-09-29：CPU MULTI_INST=2 PASS（liboqs）

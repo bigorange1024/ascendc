@@ -10,9 +10,13 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-29 — [DSA WireV2 + KEM 全算子满核 NPU 全量](2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)
+
+关键字：**DSA** Sign aiv/scalar ΣTD 3114/3596 · KeyGen 2135 · **KEM满核** KeyGen/Encaps/Decaps ×512/768/1024 ×aiv+cube · 个位 ops/s · η≈0.85–0.99
+
 ### 2026-09-29 — [T23 KEM 多实例 Encaps/Decaps](2026-09/2026-09-29-T23-KEM多实例Encaps与Decaps.md)
 
-关键字：**T23** · Decaps aiv-ntt · `MULTI_INST` · 1024/512/768 探针 · CPU N=2 K max=0
+关键字：**T23** · aiv+cube Encaps/Decaps 探针 · CPU N=2 · NPU 满核见同日全量纪要
 
 ### 2026-09-28 — [Gather-INTT 融合末乘](2026-09/2026-09-28-Gather-INTT融合末乘.md)
 

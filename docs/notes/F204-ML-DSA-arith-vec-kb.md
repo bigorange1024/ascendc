@@ -90,7 +90,7 @@
 
 Sign **scalar/aiv ≈ 1.155×**（向量更快）。早先仅向量复测 `…083344Z`：KeyGen 2136.080 / Sign_aiv 3119.080（与本次 aiv 一致量级）。
 
-产物：`/opt/cursor/artifacts/dsa87_scalar_vector_npu_20260929T092557Z/` · KEM 满核：`/opt/cursor/artifacts/kem_fullchip_all_20260929T085540Z/`。
+产物：`/opt/cursor/artifacts/dsa87_scalar_vector_npu_20260929T092557Z/` · KEM 满核合表：`/opt/cursor/artifacts/qa-20260929-full-npu/` · 纪要：`qa/2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md`。
 
 ---
 
@@ -119,11 +119,11 @@ Sign **scalar/aiv ≈ 1.155×**（向量更快）。早先仅向量复测 `…08
 
 1. ~~W1–W5 / Wire V1 / Wire V2 Sign~~ done（**SIM+CPU**）。  
 2. ~~回写 KB + RG + CT；stage-gate~~ done。  
-3. ~~NPU 上板 KeyGen+Sign（向量 Wire V2）~~ done（2026-09-29 · KeyGen **2136.080 µs** / Sign_aiv **3119.080 µs**）。  
-   - **缺口（已认）**：同日脚本只跑了 `SIGN_NTT=aiv`，**未**跑 `SIGN_NTT=scalar`。标量+向量并表 → `scripts/cannlab/dsa87_scalar_vector_npu_ab.sh`（满核结束后补跑）。  
+3. ~~NPU 上板 KeyGen + Sign **标量+向量**~~ done（2026-09-29 · `dsa87_scalar_vector_npu_20260929T092557Z`：KeyGen **2134.580** / Sign_aiv **3113.700** / Sign_scalar **3595.520** µs · scalar/aiv≈1.155×）。  
 4. 用户确认后：升 Γ / 产品交付 checklist（非本波自动升）。  
 5. 点积仍开题：需 int64 乘法向量路径或算法改写；当前无收益继续标量。  
-6. 非目标：假 Mul / 擅自用 SIM tick 冒充 NPU。
+6. 非目标：假 Mul / 擅自用 SIM tick 冒充 NPU。  
+7. KEM Encaps/Decaps **cube** multi-inst 仍缺探针（本批满核 aiv-only for Encaps/Decaps）。
 
 ---
 

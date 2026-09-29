@@ -3,9 +3,9 @@
 | 项 | 内容 |
 |----|------|
 | **性质** | 测量与实现契约（给人读）；对齐打开项 **T23** |
-| **刷新** | 2026-09-25 |
-| **代表算子** | 默认 **ML-KEM-1024 KEM KeyGen**（Alg.16）；可扩到其它 Ops12 算子 |
-| **禁读** | 把「单核 Σus × 20/40」当成已测满卡吞吐；把 Host 串行循环 N 次当成多核并行 |
+| **刷新** | 2026-09-29（全算子 × 三参数 × aiv+cube 实机表） |
+| **代表算子** | **KEM KeyGen / Encaps / Decaps**（Alg.16–18）；512/768/1024 |
+| **禁读** | 把「单核 Σus × 20/40」当成已测满卡吞吐；把 Host 串行循环 N 次当成多核并行；**aiv N=40 与 cube N=20 ops/s 直接横比** |
 
 ---
 
@@ -86,13 +86,36 @@ Run_one_instance(...)        // 与现网单实例同构
 ## 4. 测量脚本意图（离线备好、有卡再跑）
 
 探针：
-- aiv：[`ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/`](../../ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/)（`MULTI_INST≤40`）
-- cube：[`ascendc-tests/probe-f203-cube-multi-inst-kem-keygen/`](../../ascendc-tests/probe-f203-cube-multi-inst-kem-keygen/)（`MULTI_INST≤20`）
+- KeyGen aiv/cube：`probe-f203-{aiv,cube}-multi-inst-kem-keygen[-k2|-k3]`
+- Encaps aiv/cube：`probe-f203-{aiv,cube}-multi-inst-kem-encaps[-k2|-k3]`
+- Decaps aiv/cube：`probe-f203-{aiv,cube}-multi-inst-kem-decaps[-k2|-k3]`
 
 | 脚本 | 角色 |
 |------|------|
-| [`scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh`](../../scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh) | aiv `N∈{1,2,40}` + cube `N∈{1,2,20}` lean ΣTD；打 \(\eta\) |
-| [`scripts/cannlab/dsa87_keygen_ub_gm_ab.sh`](../../scripts/cannlab/dsa87_keygen_ub_gm_ab.sh) | ML-DSA-87 KeyGen **UB vs GM** 实机 A/B |
+| [`kem_fullchip_all_params_taskdur.sh`](../../scripts/cannlab/kem_fullchip_all_params_taskdur.sh) | `OPS×PARAMS` 全家桶；默认 aiv+cube |
+| [`kem_param_fullchip_multi_inst_taskdur.sh`](../../scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh) | 单 OP×PARAM；ops/s **个位整数** |
+| [`sync_then_run_from_agent.sh fullchip` / `fullchip-ae-cube`](../../scripts/cannlab/sync_then_run_from_agent.sh) | 远端投递 |
+
+---
+
+## 4.1 实机满核点（2026-09-29 · Ascend910B3 · 个位 ops/s）
+
+权威表：[qa/2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md](../../qa/2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)  
+TSV：`/opt/cursor/artifacts/qa-20260929-full-npu/kem_fullchip_combined_ops_int.tsv`
+
+| 算子 | 参数 | aiv N=40 ops/s | cube N=20 ops/s |
+|------|------|----------------|-----------------|
+| KeyGen | 512 | **141995** | **69262** |
+| KeyGen | 768 | **77863** | **42832** |
+| KeyGen | 1024 | **47042** | **28306** |
+| Encaps | 512 | **78305** | **62566** |
+| Encaps | 768 | **47982** | **44103** |
+| Encaps | 1024 | **32235** | **30647** |
+| Decaps | 512 | **54810** | **33306** |
+| Decaps | 768 | **35777** | **23876** |
+| Decaps | 1024 | **24598** | **17801** |
+
+η：aiv 约 **0.97–0.99**；cube 约 **0.85–0.96**。
 
 ---
 
@@ -100,10 +123,10 @@ Run_one_instance(...)        // 与现网单实例同构
 
 | 文档 | 关系 |
 |------|------|
-| [`qa/TODO.md`](../../qa/TODO.md) §T23 | 打开项正文；本笔记锁「并行实例」读法 |
+| [`qa/TODO.md`](../../qa/TODO.md) §T23 | 打开项；本笔记 + 2026-09-29 全量纪要收实测 |
 | [`ML-KEM-优化技术与性能瓶颈概况.md`](ML-KEM-优化技术与性能瓶颈概况.md) | §2.6 / §4.2「多 AI Core 多实例」指向本契约 |
 | Ops12 单实例 Σus 表 | **基线**；满卡数字另列，禁止混表 |
 
 ---
 
-**维护**：实机测出 \(\eta\) / 满卡 ops/s 后，先写 `qa/` 纪要与 `active_metrics_summary`，再改概况文 §3。
+**维护**：满卡数字以 `qa/2026-09-29-…全量.md` 与 `results_all_ops_int.tsv` 为准；改概况文 §3 前先对表。

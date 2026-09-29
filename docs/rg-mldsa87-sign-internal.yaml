@@ -296,6 +296,18 @@ nodes:
   status: verified
   basis: experiment
 
+- id: F-NPU-SCALAR-VECTOR
+  kind: fact
+  title: NPU 标量 vs 向量 Sign 已复测
+  statement: >-
+    Ascend910B3 stamp dsa87_scalar_vector_npu_20260929T092557Z：
+    KeyGen GM ΣTD 2134.580 µs；Sign_aiv 3113.700 µs；Sign_scalar 3595.520 µs；
+    scalar/aiv≈1.155×。ACVP 全 PASS。KeyGen 设备侧无标量 NTT 开关。
+  evidence: qa/2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md
+  deps: [F-WIRE-V2-SIGN]
+  status: verified
+  basis: experiment
+
 - id: F-KEYGEN-P2R-FUSE-SLOWER
   kind: fact
   title: KeyGen 出口融 Power2Round 更慢
@@ -311,10 +323,10 @@ nodes:
   by: agent
   title: ADOPT Sign Wire V2；REJECT KeyGen P2R fuse
   statement: >-
-    Sign 维持 Wire V2 INTT-exit fuse（SIM tick 6550017）。KeyGen 保持 Wire V1 + 标量 Power2Round。
-    点积仍标量；不催 Γ；不擅自 push。
-    **口径**：ADOPT 基于 CPU+SIM；上 NPU 前必须复测 ACVP+计时，不得用 SIM 冒充实机性能。
-  deps: [F-WIRE-V2-SIGN, F-KEYGEN-P2R-FUSE-SLOWER]
+    Sign 维持 Wire V2 INTT-exit fuse（SIM 6550017；NPU aiv 3113.700 µs vs scalar 3595.520 µs）。
+    KeyGen 保持 Wire V1 + 标量 Power2Round。点积仍标量；不催 Γ。
+    **口径**：SIM 与 NPU 分列；不得用 SIM tick 冒充实机 µs。
+  deps: [F-WIRE-V2-SIGN, F-KEYGEN-P2R-FUSE-SLOWER, F-NPU-SCALAR-VECTOR]
   status: active
   targets: [Q-NEXT]
 
@@ -326,4 +338,5 @@ changelog:
       W1 ADOPT Reduce32/Caddq；W2 V2-B/V2-A REJECT；Wire V1；
       W4/W5 ADOPT（decompose/makehint/chknorm/pack_w1）微探针；
       Wire V2 Sign INTT-exit fuse ADOPT（6550017）；RoundTrip REJECT；
-      KeyGen Power2Round fuse REJECT。
+      KeyGen Power2Round fuse REJECT；
+      NPU 标量+向量复测（Sign_aiv 3113.700 / Sign_scalar 3595.520 µs）。

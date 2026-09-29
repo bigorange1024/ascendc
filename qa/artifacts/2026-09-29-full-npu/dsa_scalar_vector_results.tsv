@@ -1,0 +1,4 @@
+probe	path	status	task_dur_us	log
+keygen_gm	vector	PASS	2134.580	/mnt/workspace/dsa87_scalar_vector_npu_20260929T092557Z/keygen_gm.log
+sign_aiv	vector	PASS	3113.700	/mnt/workspace/dsa87_scalar_vector_npu_20260929T092557Z/sign_aiv.log
+sign_scalar	scalar	PASS	3595.520	/mnt/workspace/dsa87_scalar_vector_npu_20260929T092557Z/sign_scalar.log

@@ -57,10 +57,11 @@ warn:
   - Verify_internal 不在本 T
   - 点积保持标量（V2-B/V2-A REJECT）；独立 Poly* RoundTrip REJECT；Sign Wire V2 INTT-exit fuse ADOPT
   - KeyGen 出口融 Power2Round REJECT（维持 Wire V1 + 标量 P2R）
-  - Wire V2 ADOPT 证据为 CPU+SIM；**NPU 实机尚未复测**（上板前须 `-r npu`）
+  - Wire V2 ADOPT：CPU+SIM（tick 6550017）+ **NPU 实机**（`dsa87_scalar_vector_npu_20260929T092557Z`：Sign_aiv **3113.700 µs** / Sign_scalar **3595.520 µs** · scalar/aiv≈1.155×；KeyGen **2134.580 µs**）
+  - 升 Γ 仍 retrospective；不以 NPU 单次催升
 permit: DENIED
 next_action: Stop
-# Wire V2 Sign 已收束（SIM）；有卡时优先 NPU 复测再谈升 Γ
+# Wire V2 Sign：SIM+NPU 标量/向量已齐；升 Γ 仍 retrospective（用户确认）
 minimal_fill_head: ''
 
 fill_whitelist:

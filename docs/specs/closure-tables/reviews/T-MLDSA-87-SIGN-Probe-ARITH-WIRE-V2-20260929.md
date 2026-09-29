@@ -49,3 +49,9 @@
 ## Notes
 
 本阶段可验收（功能+台账）。**勿催升 Γ**；点积仍拒；不擅自 push。
+
+
+## Follow-up (2026-09-29 NPU)
+
+- NPU scalar+vector Sign A/B **PASS** (`dsa87_scalar_vector_npu_20260929T092557Z`): aiv **3113.700** / scalar **3595.520** µs.
+- Full matrix: `qa/2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md`.
