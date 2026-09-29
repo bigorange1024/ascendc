@@ -10,7 +10,7 @@
 
 ## 按时间（新→旧）
 
-### 2026-09-29 — [T23 aiv Decaps 多实例脚手架](2026-09/2026-09-29-T23-aiv-Decaps多实例脚手架.md)
+### 2026-09-29 — [T23 KEM 多实例 Encaps/Decaps](2026-09/2026-09-29-T23-KEM多实例Encaps与Decaps.md)
 
 关键字：**T23** · Decaps aiv-ntt · `MULTI_INST` · 1024/512/768 探针 · CPU N=2 K max=0
 

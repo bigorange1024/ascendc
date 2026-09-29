@@ -1,0 +1,135 @@
+/**
+ * 【stable 交付副本 · 2026-09-17】
+ * 路径：examples/stable/ml-kem/ml-kem-1024/cube-ntt/…/dec_phase.hpp
+ * 角色：ML-KEM-1024 kem-decaps · 路线 cube-ntt；自 incubating 同名算子复制晋级。
+ * 自包含：编译/运行仅依赖本目录 + library/shared + 仓库 scripts/ CANN 壳；
+ *         禁止再引用 incubating / graph-tests / thirdparty / 其它 exp。
+ * 注释约定：下文函数头与体内分段须保持可读的中文说明（I/O、形状、同步点）。
+ */
+/**
+ * @file dec_phase.hpp
+ * @brief DP07 · Alg.15 Decrypt 段（DN16 反卡死拓扑）：Prep → SyncAll → NTT+dot → INTT→m'。
+ *
+ * 硬锁：flag∈{1,3}；禁 SoftSync；本段结束后由调用方 SyncAll，再进入 ReEnc CrossCore。
+ * 输入 dk_pke=dk_kem[0:1536)、c；输出 m'[32]（UB+DataCopy）。
+ */
+#pragma once
+
+#include "kernel_operator.h"
+#include "dec_inc/dec_tiling.h"
+#include "dec_inc/light_cube.hpp"
+#include "dec_inc/ntt_device_math.hpp"
+#include "dec_inc/intt_device_math.hpp"
+#include "dec_inc/prep_device_math.hpp"
+
+namespace dp07_dec {
+
+__aicore__ inline void TraceMark(GM_ADDR traceGm, uint32_t slot, uint32_t magic)
+{
+    AscendC::PipeBarrier<PIPE_ALL>();
+    __gm__ uint32_t *p = reinterpret_cast<__gm__ uint32_t *>(traceGm);
+    *(p + slot) = magic;
+    AscendC::PipeBarrier<PIPE_ALL>();
+}
+
+__aicore__ inline void CrossWait(uint16_t flagId)
+{
+    AscendC::PipeBarrier<PIPE_ALL>();
+    AscendC::CrossCoreWaitFlag<0x2, PIPE_MTE2>(flagId);
+    AscendC::PipeBarrier<PIPE_ALL>();
+}
+
+__aicore__ inline void CrossSet(uint16_t flagId)
+{
+    AscendC::PipeBarrier<PIPE_ALL>();
+    AscendC::CrossCoreSetFlag<0x2, PIPE_MTE2>(flagId);
+    AscendC::PipeBarrier<PIPE_ALL>();
+}
+
+/**
+ * Decrypt MIX 段（须 AIC + 双 AIV 同时进入）。
+ * @param mPrimeOut [out] m'[32]
+ * @param dkPke     [in]  dk_pke[1536]（通常 = dk_kem 头）
+ * @param cIn       [in]  c[1568]
+ * @param decWs     [in/out] d09 workspace（Host 预喂 ζ/γ/mat）
+ */
+__aicore__ inline void DecPhaseBody(GM_ADDR mPrimeOut, GM_ADDR dkPke, GM_ADDR cIn, GM_ADDR decWs, bool active)
+{
+    using namespace d09;
+    GM_ADDR traceGm = decWs + OFF_TRACE;
+    GM_ADDR matA = decWs + OFF_MAT_A;
+    GM_ADDR matB = decWs + OFF_MAT_B;
+    GM_ADDR matCNtt = decWs + OFF_MAT_C_NTT;
+    GM_ADDR matCIntt = decWs + OFF_MAT_C_INTT;
+
+    const bool isAic = (AscendC::GetSubBlockNum() == 1);
+    const int32_t subIdx = static_cast<int32_t>(AscendC::GetSubBlockIdx());
+
+    // Segment0: AIV0 prep（仅 active）；SyncAll 全体到达（含 inactive）
+    if (active && !isAic && subIdx == 0) {
+        rb_d09::PrepUnpackDecrypt(dkPke, cIn, decWs);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        TraceMark(traceGm, SLOT_PREP_DONE, MAGIC_PREP_DONE);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        __gm__ uint32_t *pm = reinterpret_cast<__gm__ uint32_t *>(decWs + OFF_PREP_MARK);
+        *pm = MAGIC_PREP_MARK;
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+    AscendC::SyncAll();
+
+    // CrossCore NTT/INTT：仅 active AIC 组执行；inactive 跳过但仍已过 SyncAll
+    if (active) {
+        if (isAic) {
+            rb_d09::LightCube cube;
+            cube.Init();
+
+            CrossWait(kFlagAivReady);
+            TraceMark(traceGm, SLOT_AIC_POST_WAIT1_NTT, MAGIC_AIC_POST_WAIT1_NTT);
+            cube.Process(matCNtt, matA, matB);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            TraceMark(traceGm, SLOT_AIC_PRE_SET3_NTT, MAGIC_AIC_PRE_SET3_NTT);
+            CrossSet(kFlagAicDone);
+
+            CrossWait(kFlagAivReady);
+            TraceMark(traceGm, SLOT_AIC_POST_WAIT1_INTT, MAGIC_AIC_POST_WAIT1_INTT);
+            cube.Process(matCIntt, matA, matB);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            TraceMark(traceGm, SLOT_AIC_PRE_SET3_INTT, MAGIC_AIC_PRE_SET3_INTT);
+            CrossSet(kFlagAicDone);
+        } else {
+            if (subIdx == 0) {
+                TraceMark(traceGm, SLOT_AIV0_PRE_SET1_NTT, MAGIC_AIV0_PRE_SET1_NTT);
+            } else {
+                TraceMark(traceGm, SLOT_AIV1_PRE_SET1_NTT, MAGIC_AIV1_PRE_SET1_NTT);
+            }
+            CrossSet(kFlagAivReady);
+
+            CrossWait(kFlagAicDone);
+            if (subIdx == 0) {
+                TraceMark(traceGm, SLOT_AIV0_POST_WAIT3_NTT, MAGIC_AIV0_POST_WAIT3_NTT);
+                rb_d09::ComputeNttAndSuDot(decWs);
+                TraceMark(traceGm, SLOT_AIV0_NTT_DOT_DONE, MAGIC_AIV0_NTT_DOT_DONE);
+            } else {
+                TraceMark(traceGm, SLOT_AIV1_POST_WAIT3_NTT, MAGIC_AIV1_POST_WAIT3_NTT);
+            }
+
+            if (subIdx == 0) {
+                TraceMark(traceGm, SLOT_AIV0_PRE_SET1_INTT, MAGIC_AIV0_PRE_SET1_INTT);
+            } else {
+                TraceMark(traceGm, SLOT_AIV1_PRE_SET1_INTT, MAGIC_AIV1_PRE_SET1_INTT);
+            }
+            CrossSet(kFlagAivReady);
+
+            CrossWait(kFlagAicDone);
+            if (subIdx == 0) {
+                TraceMark(traceGm, SLOT_AIV0_POST_WAIT3_INTT, MAGIC_AIV0_POST_WAIT3_INTT);
+                rb_d09::ComputeInttAndExtract(decWs, mPrimeOut);
+                TraceMark(traceGm, SLOT_AIV0_EXTRACT_DONE, MAGIC_AIV0_EXTRACT_DONE);
+            } else {
+                TraceMark(traceGm, SLOT_AIV1_POST_WAIT3_INTT, MAGIC_AIV1_POST_WAIT3_INTT);
+            }
+        }
+    }
+}
+
+} // namespace dp07_dec

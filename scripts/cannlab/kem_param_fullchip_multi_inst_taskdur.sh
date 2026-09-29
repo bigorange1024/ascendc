@@ -15,11 +15,11 @@ OP="${OP:-keygen}"
 OUT="${OUT:-/mnt/workspace/kem${PARAM}_${OP}_fullchip_$(date -u +%Y%m%dT%H%M%SZ)}"
 SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
-# Encaps/Decaps 仅 aiv 探针齐；默认仍允许 ROUTES 覆盖，缺探针记 MISSING
+# Encaps/Decaps：aiv+cube 探针均已齐（2026-09-29）
 if [[ "$OP" == "keygen" ]]; then
   ROUTES="${ROUTES:-aiv cube}"
 else
-  ROUTES="${ROUTES:-aiv}"
+  ROUTES="${ROUTES:-aiv cube}"
 fi
 NS_AIV="${NS_AIV:-1 2 40}"
 NS_CUBE="${NS_CUBE:-1 2 20}"
@@ -44,8 +44,9 @@ probe_dir() {
     keygen:aiv) echo "${ROOT}/ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen${suffix}" ;;
     keygen:cube) echo "${ROOT}/ascendc-tests/probe-f203-cube-multi-inst-kem-keygen${suffix}" ;;
     encaps:aiv) echo "${ROOT}/ascendc-tests/probe-f203-aiv-multi-inst-kem-encaps${suffix}" ;;
+    encaps:cube) echo "${ROOT}/ascendc-tests/probe-f203-cube-multi-inst-kem-encaps${suffix}" ;;
     decaps:aiv) echo "${ROOT}/ascendc-tests/probe-f203-aiv-multi-inst-kem-decaps${suffix}" ;;
-    encaps:cube|decaps:cube) echo "" ;;  # 尚未脚手架
+    decaps:cube) echo "${ROOT}/ascendc-tests/probe-f203-cube-multi-inst-kem-decaps${suffix}" ;;
     *) echo "" ;;
   esac
 }

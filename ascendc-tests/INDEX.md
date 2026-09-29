@@ -61,6 +61,12 @@ ascendc-tests/
 | [**probe-f203-aiv-multi-inst-kem-decaps-k2/**](probe-f203-aiv-multi-inst-kem-decaps-k2/) | **T23** · ML-KEM-512 Decaps · aiv-ntt · 每 AIV 一实例 | 待测 | — |
 | [**probe-f203-aiv-multi-inst-kem-decaps-k3/**](probe-f203-aiv-multi-inst-kem-decaps-k3/) | **T23** · ML-KEM-768 Decaps · aiv-ntt · 每 AIV 一实例 | 待测 | — |
 | [**probe-f203-cube-multi-inst-kem-keygen/**](probe-f203-cube-multi-inst-kem-keygen/) | **T23** · 每 AIC 一实例（cube MIX；满卡≤20） | SIM N=1/2 ✓ | **1195898** |
+| [**probe-f203-cube-multi-inst-kem-decaps/**](probe-f203-cube-multi-inst-kem-decaps/) | **T23** · ML-KEM-1024 Decaps · cube-ntt · 每 AIC 一实例（满卡≤20） | ✓ CPU N=2 | — |
+| [**probe-f203-cube-multi-inst-kem-decaps-k2/**](probe-f203-cube-multi-inst-kem-decaps-k2/) | **T23** · ML-KEM-512 Decaps · cube-ntt · 每 AIC 一实例 | ✓ CPU N=2 | — |
+| [**probe-f203-cube-multi-inst-kem-decaps-k3/**](probe-f203-cube-multi-inst-kem-decaps-k3/) | **T23** · ML-KEM-768 Decaps · cube-ntt · 每 AIC 一实例 | ✓ CPU N=2 | — |
+| [**probe-f203-cube-multi-inst-kem-encaps/**](probe-f203-cube-multi-inst-kem-encaps/) | **T23** · ML-KEM-1024 Encaps · cube-ntt · 每 AIC 一实例（满卡≤20） | ✓ CPU N=2 | — |
+| [**probe-f203-cube-multi-inst-kem-encaps-k2/**](probe-f203-cube-multi-inst-kem-encaps-k2/) | **T23** · ML-KEM-512 Encaps · cube-ntt · 每 AIC 一实例 | ✓ CPU N=2 | — |
+| [**probe-f203-cube-multi-inst-kem-encaps-k3/**](probe-f203-cube-multi-inst-kem-encaps-k3/) | **T23** · ML-KEM-768 Encaps · cube-ntt · 每 AIC 一实例 | ✓ CPU N=2 | — |
 | [**probe-f204-cube-ntt-author/**](probe-f204-cube-ntt-author/) | cann-ntt **ML-DSA cube 抽离**（自包含）；`C-DSA-CUBE-NTT`；本 T **旁路** | ✓ | **36138** |
 | [**probe-f204-mod-q-host/**](probe-f204-mod-q-host/) | ML-DSA Z_q Host（`C-DSA-MOD-Q`）；无 CANN | ✓ host | — |
 | [add_custom/](add_custom/) | 向量加法冒烟 | — | — |

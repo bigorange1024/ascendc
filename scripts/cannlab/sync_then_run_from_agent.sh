@@ -163,7 +163,7 @@ export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
 export OPS="${OPS:-keygen encaps decaps}"
 export PARAMS="${PARAMS:-512 768 1024}"
 export ROUTES_KEYGEN="${ROUTES_KEYGEN:-aiv cube}"
-export ROUTES_AE="${ROUTES_AE:-aiv}"
+export ROUTES_AE="${ROUTES_AE:-aiv cube}"
 export NS_AIV="${NS_AIV:-1 2 40}"
 export NS_CUBE="${NS_CUBE:-1 2 20}"
 chmod +x scripts/cannlab/kem_fullchip_all_params_taskdur.sh \
@@ -172,7 +172,31 @@ bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 rc=$?
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
 echo "FULLCHIP_ALL_DONE rc=${rc} OPS=${OPS} PARAMS=${PARAMS}"
-echo "NOTE: Encaps/Decaps cube multi-inst still MISSING if requested"
+echo "NOTE: Encaps/Decaps cube multi-inst probes included when present"
+echo "NO_KEEPALIVE"
+exit "${rc}"
+PL
+    ;;
+  fullchip-ae-cube|ae-cube)
+    JOB_NAME="str_kem_ae_cube"
+    cat >"${PAYLOAD}" <<'PL'
+#!/usr/bin/env bash
+# 仅 Encaps+Decaps · cube 满核（aiv 已测过时可省卡时）
+set -uo pipefail
+cd /mnt/workspace/ascendc
+export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
+export OPS="${OPS:-encaps decaps}"
+export PARAMS="${PARAMS:-512 768 1024}"
+export ROUTES_KEYGEN="${ROUTES_KEYGEN:-cube}"
+export ROUTES_AE="${ROUTES_AE:-cube}"
+export NS_AIV="${NS_AIV:-1 2 40}"
+export NS_CUBE="${NS_CUBE:-1 2 20}"
+chmod +x scripts/cannlab/kem_fullchip_all_params_taskdur.sh \
+  scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
+bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
+rc=$?
+pkill -f 'agent_link_keepalive' 2>/dev/null || true
+echo "FULLCHIP_AE_CUBE_DONE rc=${rc}"
 echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
@@ -232,7 +256,7 @@ exit "${rc}"
 PL
     ;;
   *)
-    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-wire|dsa-sv|dsa-ab|fullchip|probe-cube|probe-aiv)" >&2
+    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-wire|dsa-sv|dsa-ab|fullchip|fullchip-ae-cube|probe-cube|probe-aiv)" >&2
     rm -f "${PAYLOAD}"
     exit 3
     ;;

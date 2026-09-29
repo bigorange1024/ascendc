@@ -12,7 +12,7 @@ PARAMS="${PARAMS:-512 768 1024}"
 OPS="${OPS:-keygen encaps decaps}"
 # 默认：KeyGen 跑 aiv+cube；Encaps/Decaps 由子脚本默认 aiv
 ROUTES_KEYGEN="${ROUTES_KEYGEN:-aiv cube}"
-ROUTES_AE="${ROUTES_AE:-aiv}"
+ROUTES_AE="${ROUTES_AE:-aiv cube}"
 NS_AIV="${NS_AIV:-1 2 40}"
 NS_CUBE="${NS_CUBE:-1 2 20}"
 SKIP_CORRECTNESS="${SKIP_CORRECTNESS:-0}"
