@@ -1,19 +1,22 @@
-# ML-DSA-87 Sign_internal · aiv-ntt 战役推理图（薄）
+# ML-DSA-87 Sign_internal · aiv-ntt 战役推理图
 # 可视化：python3 scripts/rg_viz.py --yaml docs/rg-mldsa87-sign-internal.yaml --out docs/rg-mldsa87-sign-internal.viz.html
-# 台账能力 id 见 docs/specs/capability-graph/graph.yaml；机制底座见 rg-capability-base.yaml
+# 台账：docs/specs/capability-graph/graph.yaml；机制底座：rg-capability-base.yaml
 version: 1
 kind: reasoning-graph
 meta:
   title: ML-DSA-87 Sign_internal · aiv-ntt
-  updated: '2026-09-28'
+  updated: '2026-09-29'
   ct: docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml
   plan: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
+  arith_plan: docs/notes/F204-ML-DSA-向量与标量改造实验计划.md
+  kb: docs/notes/F204-ML-DSA-arith-vec-kb.md
 
 nodes:
 - id: Q-SIGN-WHERE
   kind: question
   title: 签名算力切在哪一层？
   statement: Alg.2 / Sign_internal / external-μ 何者进 NPU？
+  deps: []
   status: answered
   answered_by: D-SIGN-INTERNAL
 
@@ -22,14 +25,18 @@ nodes:
   title: FIPS 分层已定义
   statement: Alg.2 外壳；Alg.7 rejection 主体；NIST 允 external μ。
   evidence: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
+  deps: []
   status: verified
+  basis: stated
 
 - id: F-KEYGEN-READY
   kind: fact
   title: KeyGen aiv-ntt 积木可挂靠
-  statement: MOD-Q / AIV-NTT / PACK-KEY / SHAKE / Host+设备 KeyGen tests_ok（Γ 追溯中）。
+  statement: MOD-Q / AIV-NTT / INTT / PACK-KEY / SHAKE / Host+设备 KeyGen tests_ok（Γ 追溯中）。
   evidence: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
+  deps: []
   status: verified
+  basis: experiment
 
 - id: F-SIGN-GAPS
   kind: fact
@@ -37,6 +44,7 @@ nodes:
   statement: KeyGen 未覆盖 rejection 侧积木；须单独 Probe 波次。
   deps: [F-KEYGEN-READY]
   status: verified
+  basis: stated
 
 - id: J-CUT-INTERNAL
   kind: inference
@@ -44,6 +52,7 @@ nodes:
   statement: 与 KEM internal 同层；Alg.2 无算力；AI Core 避变长 ctx。
   deps: [F-FIPS-LAYERS, F-SIGN-GAPS]
   status: verified
+  basis: stated
 
 - id: D-SIGN-INTERNAL
   kind: decision
@@ -58,17 +67,137 @@ nodes:
   kind: decision
   by: agent
   title: Host 原语→Host Sign→设备标量→aiv-ntt
-  statement: 对标 KeyGen 路径；DENIED 禁 examples/。
+  statement: 对标 KeyGen 路径；DENIED 禁 examples/。已完成；现由 D-ARITH-W1 接棒。
   deps: [D-SIGN-INTERNAL, F-SIGN-GAPS]
-  status: active
+  status: inactive
+
+- id: F-S4-INTT-DONE
+  kind: fact
+  title: S4+ Gather fwd+INTT 已绿
+  statement: >-
+    Sign Device ACVP CPU+SIM PASS；tick=6710050。
+    KeyGen Gather tick=4668183。NTT/INTT 本波冻结。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-sign-device/STATUS.md
+  deps: [D-PHASE-ORDER]
+  status: verified
+  basis: experiment
+
+- id: F-POINTWISE-SCALAR
+  kind: fact
+  title: 点积/Reduce32/Caddq 仍标量
+  statement: >-
+    KeyGen Â·ŝ 与 Sign Â·ẑ / ĉ⊙ŝ 仍标量 MontgomeryReduce+Reduce32；
+    属 bring-up 残留，非「已证向量更慢」。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-sign-device/include/dsa_gm_sign.hpp
+  deps: [F-S4-INTT-DONE]
+  status: verified
+  basis: experiment
+
+- id: F-KEM-VEC-LESSONS
+  kind: fact
+  title: F203 向量选型教训可迁移
+  statement: >-
+    类 A per-lane→默认可向量；类 B bit-pack→常标量胜（ByteEncode VEC=2 不采纳）；
+    SHA3 勿硬向量；basemul 全链曾向量更慢 40–60%⇒必须微探针 A/B。
+  evidence: docs/notes/F203-ByteEncode-ByteDecode-d-向量与标量选型.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: Q-ARITH-VEC
+  kind: question
+  title: 哪些 DSA 算子该向量化？
+  statement: Reduce32 / 点积 / pack / SHAKE / Decompose 何者优先？如何避免假绿与假 Mul？
+  deps: [F-POINTWISE-SCALAR, F-KEM-VEC-LESSONS]
+  status: answered
+  answered_by: D-REJECT-V2B
+
+- id: J-CLASSIFY-ARITH
+  kind: inference
+  title: 分类：V1/V2 主攻；SHA3/pack 冻结
+  statement: >-
+    V1=Reduce32/Caddq（类 A）；V2=点积须独立 A/B（禁假 int32 Mul）；
+    V3=Power2Round；E2 Decompose 后置；X1 SHAKE / X2 Ball / X4 NTT 本波不动。
+  deps: [F-POINTWISE-SCALAR, F-KEM-VEC-LESSONS]
+  status: verified
+  basis: stated
+  evidence: docs/notes/F204-ML-DSA-向量与标量改造实验计划.md
+
+- id: D-ARITH-W1
+  kind: decision
+  by: agent
+  title: 下一步=arith-vec 微探针 W1
+  statement: >-
+    开 probe-f204-aiv-ntt-arith-vec；先 Reduce32/Caddq scalar|vector SIM A/B。
+    已完成 → 见 D-ADOPT-V1。
+  deps: [J-CLASSIFY-ARITH]
+  status: inactive
+  targets: [Q-ARITH-VEC]
 
 - id: Q-NEXT
   kind: question
   title: 下一 Probe 是什么？
-  statement: Missing 队首。
+  statement: Missing / 优化队首（图谱定调）。
+  deps: [D-REJECT-V2B]
   status: answered
-  answered_by: D-PHASE-ORDER
+  answered_by: D-REJECT-V2B
+
+- id: F-W1-CPU-PASS
+  kind: fact
+  title: W1 CPU 四格已 0-diff
+  statement: >-
+    reduce32|caddq × scalar|vector 在 Ascend910B4 CPU debug 均 verify PASS（REPEATS=64）。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md
+  deps: [D-ARITH-W1]
+  status: verified
+  basis: experiment
+
+- id: F-W1-SIM-AB
+  kind: fact
+  title: W1 SIM 向量大胜
+  statement: >-
+    Reduce32 tick 365761→13303（≈27.5×）；Caddq 332908→11828（≈28.1×）；均 0-diff。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md
+  deps: [F-W1-CPU-PASS]
+  status: verified
+  basis: experiment
+
+- id: D-ADOPT-V1
+  kind: decision
+  by: agent
+  title: ADOPT 向量 Reduce32/Caddq
+  statement: >-
+    嵌 KeyGen/Sign 热路径（DSA_ARITH_VEC=1）；保留标量回退。
+    Pointwise 勿套 V2-B。
+  deps: [F-W1-SIM-AB]
+  status: active
+
+- id: F-W2-V2B-SLOWER
+  kind: fact
+  title: Pointwise V2-B 向量更慢
+  statement: >-
+    SIM tick scalar 490279 vs V2-B 573324（≈慢 17%）。
+    GetValue/SetValue 标量 mont + 向量 Reduce32 不划算（对齐 KEM basemul 教训）。
+  evidence: ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md
+  deps: [D-ADOPT-V1]
+  status: verified
+  basis: experiment
+
+- id: D-REJECT-V2B
+  kind: decision
+  by: agent
+  title: REJECT Pointwise V2-B；先嵌 V1
+  statement: >-
+    不嵌入 V2-B。W3 仅嵌 Reduce32/Caddq 向量。
+    3-limb V2-A 或保持标量点积 → 后续 MicroFill。
+  deps: [F-W2-V2B-SLOWER]
+  status: active
+  targets: [Q-NEXT]
 
 changelog:
   - date: '2026-09-28'
     change: 初稿；对齐边界拍板与实现方案 P0–P4。
+  - date: '2026-09-29'
+    change: >-
+      W1 ADOPT Reduce32/Caddq；W2 V2-B REJECT（慢 17%）；
+      D-REJECT-V2B → 下一步 Wire V1 only。

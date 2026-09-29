@@ -18,6 +18,8 @@ implementation_plan: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案
 boundary_note: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
 autopilot: docs/notes/F204-ML-DSA-87-Sign-自动驾驶协议.md
 autopilot_enabled: true   # 用户可 /pause-sign-auto 关闭
+arith_plan: docs/notes/F204-ML-DSA-向量与标量改造实验计划.md
+arith_kb: docs/notes/F204-ML-DSA-arith-vec-kb.md
 
 dep_star:
   - C-DSA87-SIGN-INTERNAL
@@ -29,6 +31,7 @@ dep_star:
   - C-DSA-PACK-SIG
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
+  - C-DSA-ARITH-VEC
   - C-DSA-NTT
   - C-DSA-AIV-NTT
   - C-DSA-PACK-KEY
@@ -39,10 +42,11 @@ dep_star:
   - C-CG-SCHEMA-V1
   - X-NO-NTT-MATMUL
 
-# missing ≈ 本 T 新开且未入 Γ 的审计清单（ROUNDING 已 tests_ok，仍 candidate）
+# S4+ 主链 Missing 已空；优化 MicroFill 另挂 missing_probe
 missing: []
 
-missing_probe: []
+missing_probe:
+  - C-DSA-ARITH-VEC
 
 seams: []
 forbidden_hit: []
@@ -54,16 +58,17 @@ warn:
   - Alg.2/ctx 禁止进 AIV 主路径（见 C-DSA-SIGN-BOUNDARY）
   - KeyGen 相关 id 可推论依赖 tests_ok；Γ 仍 retrospective 不催升
   - Verify_internal 不在本 T
-  - SIGN-INTERNAL Device S4+ Gather fwd+INTT 已绿（CPU+SIM tick=6710050）；点积仍标量
+  - SIGN-INTERNAL Device S4+ 已绿；点积/Reduce32 标量 → 由 C-DSA-ARITH-VEC 闭环，不阻塞 Certify-prep 叙事但队首改 Probe
 permit: DENIED
-next_action: Certify-prep
-minimal_fill_head: C-DSA87-SIGN-INTERNAL
+next_action: Probe
+minimal_fill_head: C-DSA-ARITH-VEC
 
 fill_whitelist:
   - docs/specs/closure-tables/
   - docs/specs/capability-graph/
   - docs/specs/
   - docs/notes/
+  - docs/rg-mldsa87-sign-internal.yaml
   - library/shared/
   - ascendc-tests/
 
@@ -84,6 +89,7 @@ infer_from_tests_ok:
   - C-DSA-NTT
   - C-DSA-PACK-KEY
   - C-DSA87-KEYGEN
+  - C-DSA87-SIGN-INTERNAL
 
 cannbot:
   required_ops:
@@ -92,13 +98,15 @@ cannbot:
 
 stage_review:
   stage: Probe
-  verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-SIGN-Probe-SIGN-INTERNAL-DEVICE-S4-INTT-20260928.md
-  reviewed_at: '2026-09-28'
+  verdict: IN_PROGRESS
+  review_path: docs/notes/F204-ML-DSA-向量与标量改造实验计划.md
+  reviewed_at: '2026-09-29'
   note: >-
-    S4+（Gather fwd + Gather-INTT 融 f）ACVP CPU+SIM PASS → Certify-prep。
-    点积仍标量挂 warn；不升 Γ；不 push。
+    RG D-ARITH-W1：队首从 Certify-prep 切回 Probe（C-DSA-ARITH-VEC）。
+    S4+ 证据保留；不升 Γ；不 push。
 
-updated: '2026-09-28'
+updated: '2026-09-29'
 notes: >-
-  S1–S4+（fwd+INTT aiv-ntt）齐。M_probe=∅。next=Certify-prep（等人升 Γ）。
+  S1–S4+ 齐。arith-vec：W1 ADOPT；V2-B REJECT；Wire V1（Reduce32 融 INTT）。
+  图谱化硬门禁：reasoning-graph-skill + cannbot-skills；formal-method 不替代出图。
+  M_probe={C-DSA-ARITH-VEC}。next=Probe。

@@ -133,6 +133,19 @@ __aicore__ inline void InvNttToMont(SignNttOps &ops, int32_t a[kN])
 #endif
 }
 
+/** 矩阵累加后：向量 Reduce32 ⊕ Gather-INTT。 */
+__aicore__ inline void Reduce32ThenInvNtt(SignNttOps &ops, int32_t a[kN])
+{
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+    ops.fwd->InttPolyPreReduce32(a, ops.scratch);
+#else
+    for (int c = 0; c < kN; ++c) {
+        a[c] = Reduce32(a[c]);
+    }
+    InvNttToMont(ops, a);
+#endif
+}
+
 __aicore__ inline unsigned RejUniform(int32_t *a, unsigned len, const uint8_t *buf, unsigned buflen)
 {
     unsigned ctr = 0, pos = 0;
@@ -546,10 +559,7 @@ rej:
                 acc[c] = acc[c] + prod;
             }
         }
-        for (int c = 0; c < kN; ++c) {
-            acc[c] = Reduce32(acc[c]);
-        }
-        InvNttToMont(ops, acc);
+        Reduce32ThenInvNtt(ops, acc);
         CopyLocalToGm(w1Gm + row * kN, acc);
     }
 

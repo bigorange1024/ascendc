@@ -76,5 +76,16 @@ __aicore__ inline void MlDsaFold23(LocalTensor<int32_t> x, LocalTensor<int32_t> 
     AscendC::Sub(x, x, auxiliary, count);
 }
 
+/** Dilithium reduce32：t=(a+2^22)>>23；a-t*q；q=2^23-8191。 */
+__aicore__ inline void MlDsaReduce32(LocalTensor<int32_t> x, LocalTensor<int32_t> scratch,
+                                     LocalTensor<int32_t> auxiliary, uint32_t count) {
+    AscendC::Adds(scratch, x, 1 << 22, count);
+    AscendC::ShiftRight(scratch, scratch, 23, count);
+    AscendC::ShiftLeft(auxiliary, scratch, 23, count);
+    AscendC::Muls(scratch, scratch, 8191, count);
+    AscendC::Sub(auxiliary, auxiliary, scratch, count);
+    AscendC::Sub(x, x, auxiliary, count);
+}
+
 } // namespace single_ntt
 #endif

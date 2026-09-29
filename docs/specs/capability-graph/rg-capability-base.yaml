@@ -185,6 +185,7 @@ nodes:
   statement: 清单答「有哪些资产」；本图答「凭什么算证书、如何生长」；必须分文件。
   deps: [F-ENG-RG-HYGIENE, F-FLAT-DUMP-FAILED, D-CAP-ADMIT-MECHANISM]
   status: verified
+  basis: stated
 
 - id: D-CAP-SPLIT-FILES
   domain: rg-hygiene
@@ -262,6 +263,7 @@ nodes:
   statement: 自造 vis-network/Cytoscape 不能作交接依据。
   deps: [F-RG-SKILL-PATH, F-FLAT-DUMP-FAILED]
   status: verified
+  basis: stated
 
 - id: J-W7-TOOL-STACK
   domain: tools
@@ -273,6 +275,7 @@ nodes:
     缺一会回到散文提醒或盲目写码。
   deps: [F-RG-SKILL-PATH, F-CURSOR-SKILL-CAP, F-CBOT-NOT-VENDOR, F-API-INDEX, F-PRE-RESEARCH-GATE]
   status: verified
+  basis: stated
 
 - id: D-CAP-OFFICIAL-VIZ
   domain: tools
@@ -397,6 +400,7 @@ nodes:
     缺编解码压缩则无法对拍密文/消息。此六类构成 W1 可引用下界。
   deps: [F-SHARED-SHAKE, F-SAMPLE-CBD, F-NTT-CONTRACT, F-INNER-BASEMUL, F-SHARED-MOD-Q, F-CODEC-COMPRESS]
   status: verified
+  basis: stated
 
 - id: D-W1-CITE-SHARED
   domain: math-primitive
@@ -419,7 +423,7 @@ nodes:
   statement: 512/768/1024 × cube/aiv × 六算子；Σus 与 SIM tick 入 active_metrics。
   deps: []
   status: verified
-  basis: measured
+  basis: experiment
   evidence: qa/active_metrics_summary.md；qa/2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md
   repro: bash scripts/cannlab/stable_ops12_npu10_taskdur.sh
 
@@ -453,7 +457,7 @@ nodes:
   statement: Decaps≈Decrypt+重加密+FO；1024 cube Σus≈1.09ms 量级（以 metrics 为准）。
   deps: [F-TESTS-EXIST-OPS12]
   status: verified
-  basis: measured
+  basis: experiment
   evidence: qa/active_metrics_summary.md
 
 - id: J-W2-DUAL-ROUTE-LAYER
@@ -466,6 +470,7 @@ nodes:
     具体算子路径进台账，推理图只固定路线正交与选型原则。
   deps: [F-TESTS-EXIST-OPS12, F-OPS12-DUAL-ROUTE, F-OPS12-PARAM-TRUE-K, J-W1-MIN-STACK]
   status: verified
+  basis: stated
 
 - id: D-W2-ROUTE-PICK
   domain: kem-deliver
@@ -485,6 +490,7 @@ nodes:
   statement: tests_ok 只证明证据可指；入 Γ 须用户确认 certified。本底座首批 Γ 已落地（见 F-USER-CERT-PENDING-ALL）。
   deps: [F-LEDGER-CANDIDATE-DEFAULT, F-TESTS-EXIST-OPS12, F-LEDGER-W0W7, F-USER-CERT-PENDING-ALL]
   status: verified
+  basis: stated
 
 - id: D-CAP-USER-CERT
   domain: cap-ledger
@@ -582,6 +588,7 @@ nodes:
   - F-OPT-ENCRYPT-UB-RESIDE
   - D-CAP-ADMIT-MECHANISM
   status: verified
+  basis: stated
 
 - id: D-W3-OPT-BEFORE-TOPOLOGY
   domain: eng-opt
@@ -650,6 +657,7 @@ nodes:
   statement: 换参数组或 ML-DSA 不得默认作废这些约束；应挂靠复用而非复制战役日记。
   deps: [F-HANG-MECH-ANSWERED, F-HANG-DECISIONS-ACTIVE, F-HANG-MIX-TOPOLOGY, F-FALSE-GREEN-LADDER]
   status: verified
+  basis: stated
 
 - id: D-W4-DEFER-TO-ENG-RG
   domain: eng-hang
@@ -748,6 +756,7 @@ nodes:
   - F-FAIL-L18-BLIND
   - F-FALSE-GREEN-LADDER
   status: verified
+  basis: stated
 
 - id: D-CAP-FORBID-TEMPLATES
   domain: fail-lessons
@@ -770,7 +779,7 @@ nodes:
   statement: ops/s≈1e6/Σus；禁 host_wall。
   deps: []
   status: verified
-  basis: measured
+  basis: experiment
   evidence: qa/active_metrics_summary.md
 
 - id: F-PERF-SCALAR-WAIT
@@ -781,7 +790,7 @@ nodes:
   statement: round_003：vector0 scalar≈97%。
   deps: []
   status: verified
-  basis: measured
+  basis: experiment
   evidence: docs/history/perf/round_003_pke_decrypt_1launch/README.md
 
 - id: F-PERF-R4-FLAT
@@ -792,7 +801,7 @@ nodes:
   statement: 36 档 Δ% 中位约 +0.22%；哈希微优化≠整算子吞吐跃迁。
   deps: [F-PERF-SIGMA-US]
   status: verified
-  basis: measured
+  basis: experiment
   evidence: qa/active_metrics_summary.md
 
 - id: J-W6-PERF-GUIDES-BUDGET
@@ -805,6 +814,7 @@ nodes:
     不期望 Keccak 标量微优化显著降 Ops12 墙钟。
   deps: [F-DECAPS-HEAVIEST, F-PERF-SCALAR-WAIT, F-PERF-R4-FLAT, F-PERF-SIGMA-US]
   status: verified
+  basis: stated
 
 - id: D-W6-PERF-CALIBER
   domain: verify-perf
@@ -838,6 +848,7 @@ nodes:
   statement: Missing 非空⇒只许补缺/入库；禁 examples 顶层冒充闭包已满。
   deps: [F-FORMAL-DEP-MISSING, J-GAMMA-TESTS-PLUS-USER, J-LEDGER-NOT-REASONING]
   status: verified
+  basis: stated
 
 - id: J-MLDSA-REUSE-LAYERS
   domain: grow
@@ -848,7 +859,8 @@ nodes:
     防卡死、假绿、Σus 口径、图谱工具、Cursor/cannbot 门禁可复用；
     ML-DSA 多项式/采样/编码等须新台账波次与新 Missing，不能假装 Ops12 已覆盖。
   deps: [J-ENG-LAYER-REUSE, J-W7-TOOL-STACK, J-W1-MIN-STACK, J-GROW-MISSING-THEN-CODE]
-  status: unverified
+  status: verified
+  basis: stated
 
 - id: D-CAP-GROW-GATE
   domain: grow
@@ -899,6 +911,7 @@ nodes:
     与 KEM stable=*_internal 同层对齐更干净。
   deps: [F-DSA-SIGN-LAYERS, F-DSA-INDUSTRY-BOUNDARY, J-MLDSA-REUSE-LAYERS]
   status: verified
+  basis: stated
 
 - id: D-DSA-NPU-SIGN-INTERNAL
   domain: grow
@@ -911,6 +924,83 @@ nodes:
   deps: [J-DSA-AICORE-NO-ALG2, D-CAP-GROW-GATE]
   status: active
   targets: [Q-CAP-MLDSA]
+
+# ══════════════════════════════════════════════════════════
+# ML-DSA arith-vec MicroFill（2026-09-29 · 必须经 reasoning-graph-skill）
+# 战役细节真理源：docs/rg-mldsa87-sign-internal.yaml
+# ══════════════════════════════════════════════════════════
+- id: Q-DSA-ARITH-VEC
+  domain: grow
+  kind: question
+  title: DSA 点积/Reduce32 该向量还是标量？
+  statement: >-
+    KeyGen/Sign 热路径仍标量 mont+Reduce32；对照 F203，哪些算子可向量、
+    哪些必须微探针 A/B，如何禁止假 Mul 与自造出图？
+  deps: [D-DSA-NPU-SIGN-INTERNAL]
+  status: answered
+  answered_by: D-DSA-ARITH-WIRE-V1
+
+- id: F-DSA-KEM-VEC-LESSONS
+  domain: grow
+  kind: fact
+  provenance: doc
+  title: F203 向量选型教训可挂靠
+  statement: >-
+    类 A per-lane 默认可向量；类 B bit-pack 常标量胜；SHA3 勿硬向量；
+    basemul 曾向量正确但更慢 ⇒ 必须隔离微探针。
+  deps: []
+  status: verified
+  basis: stated
+  evidence: docs/notes/F203-ByteEncode-ByteDecode-d-向量与标量选型.md
+
+- id: F-DSA-ARITH-W1-SIM
+  domain: grow
+  kind: fact
+  provenance: measurement
+  title: Reduce32/Caddq 向量 SIM 大胜
+  statement: >-
+    probe-f204-aiv-ntt-arith-vec：Reduce32 365761→13303；Caddq 332908→11828；
+    CPU 0-diff。能力台账 id=C-DSA-ARITH-VEC。
+  deps: [F-DSA-KEM-VEC-LESSONS]
+  status: verified
+  basis: experiment
+  evidence: ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md
+
+- id: F-DSA-POINTWISE-V2B-SLOWER
+  domain: grow
+  kind: fact
+  provenance: measurement
+  title: Pointwise V2-B 向量更慢
+  statement: SIM scalar 490279 vs V2-B 573324（≈慢 17%）；GetValue mont 拖累。
+  deps: [F-DSA-ARITH-W1-SIM]
+  status: verified
+  basis: experiment
+  evidence: ascendc-tests/probe-f204-aiv-ntt-arith-vec/STATUS.md
+
+- id: J-DSA-ARITH-CLASSIFY
+  domain: grow
+  kind: inference
+  derivation: defeasible
+  title: V1 可 ADOPT；V2-B 拒；SHA3/pack 冻结
+  statement: >-
+    Reduce32/Caddq 属类 A 且已微探针胜出；点积须另开 3-limb V2-A 或保持标量；
+    SHAKE/SampleInBall/真 pack 本波不向量化。
+  deps: [F-DSA-ARITH-W1-SIM, F-DSA-POINTWISE-V2B-SLOWER, F-DSA-KEM-VEC-LESSONS]
+  status: verified
+  basis: stated
+
+- id: D-DSA-ARITH-WIRE-V1
+  domain: grow
+  kind: decision
+  by: agent
+  title: 嵌向量 Reduce32（融 INTT 入口）；点积保持标量
+  statement: >-
+    InttPolyPreReduce32：UB 上 MlDsaReduce32 后 Gather-INTT。
+    禁止假 int32 Mul；禁止自造图谱；战役 RG=rg-mldsa87-sign-internal。
+    整包 ACVP CPU+SIM + tick 门禁后才可请升 Γ。
+  deps: [J-DSA-ARITH-CLASSIFY, D-CAP-OFFICIAL-VIZ, D-DSA-NPU-SIGN-INTERNAL]
+  status: active
+  targets: [Q-DSA-ARITH-VEC, Q-CAP-MLDSA]
 
 # ══════════════════════════════════════════════════════════
 # 总括
@@ -935,7 +1025,9 @@ nodes:
   - J-GAMMA-TESTS-PLUS-USER
   - J-GROW-MISSING-THEN-CODE
   - J-VIZ-MUST-OFFICIAL
+  - J-DSA-ARITH-CLASSIFY
   status: verified
+  basis: stated
 
 - id: D-CAP-BASELINE
   domain: goals
@@ -958,6 +1050,7 @@ nodes:
   - D-CAP-FORBID-TEMPLATES
   - D-W6-PERF-CALIBER
   - F-USER-CERT-PENDING-ALL
+  - D-DSA-ARITH-WIRE-V1
   status: active
   targets: [Q-CAP-ULT]
 
@@ -968,6 +1061,12 @@ changelog:
     change: >-
       续写完整版：按 W0–W7 补齐问题与机制链（积木下界、Ops12 交付层、优化不变量、
       防卡死挂靠、Forbidden、性能预算、工具栈、ML-DSA 复用边界）；仍禁止台账平铺。
+  - date: '2026-09-28'
+    change: Sign_internal 边界节点（F/J/D-DSA-*）。
+  - date: '2026-09-29'
+    change: >-
+      arith-vec MicroFill（Q/F/J/D-DSA-ARITH-*）：W1 ADOPT Reduce32/Caddq；
+      V2-B REJECT；Wire V1。校验/出图仅 reasoning-graph-skill。
   - date: '2026-09-23'
     change: >-
       补齐 W5 Q/J 禁令链（零垫/Host-FO/L18）、W3 Pipe/Encrypt-UB、W4 MIX 拓扑挂靠；

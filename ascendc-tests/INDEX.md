@@ -41,6 +41,7 @@ ascendc-tests/
 |------|------|-----|-----|
 | [**probe-f204-aiv-ntt-author/**](probe-f204-aiv-ntt-author/) | 原作者 aiv-ntt **ML-DSA 抽离**（自包含）；`C-DSA-AIV-NTT`；**KeyGen 实验路线** | ✓ | **≈14607** |
 | [**probe-f204-aiv-ntt-intt-gather/**](probe-f204-aiv-ntt-intt-gather/) | Gather-INTT + **融合末乘 f**（无 N-pass）；`C-DSA-AIV-INTT` | ✓ | **≈16123** |
+| [**probe-f204-aiv-ntt-arith-vec/**](probe-f204-aiv-ntt-arith-vec/) | **arith-vec**；W1 ADOPT Reduce32/Caddq（≈27–28×）；V2-B REJECT；`C-DSA-ARITH-VEC` | ✓ | r32 **13303** / caddq **11828** |
 | [**probe-f204-aiv-ntt-sample-keygen/**](probe-f204-aiv-ntt-sample-keygen/) | **aiv-ntt 路线** KeyGen ExpandS Host（`C-DSA-SAMPLE-KEYGEN`）；η=2 | ✓ host | — |
 | [**probe-f204-aiv-ntt-pack-key/**](probe-f204-aiv-ntt-pack-key/) | **aiv-ntt 路线** pk/sk pack Host（`C-DSA-PACK-KEY`） | ✓ host | — |
 | [**probe-f204-aiv-ntt-rounding/**](probe-f204-aiv-ntt-rounding/) | **aiv-ntt 路线** rounding Host（`C-DSA-ROUNDING`）；vs vendor | ✓ host | — |

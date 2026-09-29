@@ -13,7 +13,7 @@
 | 普通【预研】小改（同域） | `ascendc-impl-spec`（若需方案）→ `pre-research` + **强制** `ascendc-engineering-notes` | `formal-method`、vendor |
 | `#交付#` / 晋级 | `ascendc-delivery` + engineering-notes + customspec | `formal-method`（除非用户同时要方法论验收） |
 | `$写方案$` | `ascendc-impl-spec` | 写码 Skill |
-| **跨域 / ML-DSA /【方法论】/【能力图谱】/ 闭包缺项** | **仅 `formal-method` 一扇门**（内含图谱+CT）→ 再 engineering-notes → customspec → pre-research | 勿再找已删除的 `capability-graph` / `formal-method` |
+| **跨域 / ML-DSA /【方法论】/【能力图谱】/ 闭包缺项** | **`formal-method`（门禁+台账）必须配合 `thirdparty/reasoning-graph-skill` + `thirdparty/cannbot-skills`** → engineering-notes → customspec → pre-research | 禁止自造出图；勿再找已删除的 `capability-graph` |
 | CANN 环境 / npu-smi / profiling | 对应 `vendor/*` | 写码主链 |
 
 **原则**：一轮任务优先 **1 个场景 Skill + engineering-notes**；方法论场景用 **`formal-method` 替代两个旧目录**。
@@ -27,6 +27,8 @@
 | **formal-method** | [formal-method/SKILL.md](formal-method/SKILL.md) | `【能力图谱】` `【能力入库】` `【闭包底座】` `【方法论】` `【闭包】` `【缺项】` `【补缺】` `【PermitCode】`；ML-DSA / 跨域开局 |
 
 数据面：`docs/specs/capability-graph/` · 控制面 CT：`docs/specs/closure-tables/`  
+**图谱化/能力积累（硬）**：`thirdparty/reasoning-graph-skill/`（`rg_validate`/`rg_render`）；缺则停工。  
+**联用**：`thirdparty/cannbot-skills/`（同步/崩溃审计）。formal-method **不得**替代二者。  
 人读说明：`docs/research/method-math-Skill写法与使用说明.md`  
 Agent 理解：[formal-method/references/agent-mental-model.md](formal-method/references/agent-mental-model.md)
 

@@ -3,7 +3,7 @@ kind: capability-graph
 meta:
   schema_version: '1'
   title: AscendC · ML-KEM / ML-DSA 工程能力图谱（全量底座）
-  updated: '2026-09-28'
+  updated: '2026-09-29'
   coverage:
   - W0
   - W1
@@ -17,13 +17,15 @@ meta:
   - 本机未装 thirdparty/cannbot-skills：tool-cannbot 节点 tests_ok=false（reasoning-graph-skill 已软链可用）
   - Ops12 节点未逐一展开 STATUS.md 内命令（统一挂 metrics/目录）
   - history RG 仅挂代表文件，未逐节点搬运全部 F/J
-  - ML-DSA Sign 积木均为 candidate（tests_ok 待 Probe）
+  - ML-DSA Sign/KeyGen 积木多为 candidate（tests_ok 齐；Γ retrospective）
+  - C-DSA-ARITH-VEC：W1 ADOPT Reduce32/Caddq；V2-B REJECT；Wire V1 入 KeyGen/Sign 进行中
   cert_policy: user_confirm
   layout: single-graph-yaml
   note: >-
     用户确认 PENDING_CERT 全量升 Γ（2026-09-23）；forbidden 与 tests_ok=false 的 cannbot 节点未改。
     2026-09-25 登记 ML-DSA-87 KeyGen 实验 candidate。
     2026-09-28 登记 Sign_internal 边界 + Sign 积木 candidate（T-MLDSA-87-SIGN）。
+    2026-09-29 登记 C-DSA-ARITH-VEC；W1 ADOPT；V2-B REJECT；RG D-ADOPT-V1 / D-REJECT-V2B。
   previous_tip: d78ea86b
   last_user_cert:
     date: '2026-09-23'
@@ -1883,7 +1885,7 @@ nodes:
   wave: W1
   domain: math-primitive
   title: ML-DSA Z_q 算术 q=8380417
-  statement: Dilithium/ML-DSA 模 q=8380417 的可引用实现（Host 标量已证；AscendC 向量约简另开 MicroFill；≠ ML-KEM Barrett-3329）。
+  statement: Dilithium/ML-DSA 模 q=8380417 的可引用实现（Host 标量已证；AscendC 向量约简见 C-DSA-ARITH-VEC MicroFill；≠ ML-KEM Barrett-3329）。
   tests_ok: true
   evidence:
   - type: note
@@ -1892,13 +1894,47 @@ nodes:
     path: library/shared/f204_mod_q/mod_q_host.hpp
   - type: code
     path: ascendc-tests/probe-f204-mod-q-host/
-    note: host golden+C++ PASS 2026-09-25；设备向量 Barrett 另开 MicroFill
+    note: host golden+C++ PASS 2026-09-25；设备向量 MicroFill→C-DSA-ARITH-VEC
   kind: capability
   status: candidate
   gamma: false
   deps:
   - C-DSA87-PARAM-CARD
   user_certified: false
+- id: C-DSA-ARITH-VEC
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA Z_q 算术向量 MicroFill（Reduce32/Caddq/点积 A/B）
+  statement: >-
+    AscendC 上 Dilithium Reduce32 / Caddq / PointwiseMont 的 scalar vs vector 微探针；
+    对照 F203 类 A/B 与 basemul 教训；SIM tick 胜出才嵌 KeyGen/Sign。
+    禁止假 int32 Mul 冒充 64-bit mont；SHA3/bit-pack 本波不纳入。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-向量与标量改造实验计划.md
+  - type: note
+    path: docs/notes/F204-ML-DSA-arith-vec-kb.md
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-arith-vec/
+    note: >-
+      W1 ADOPT Reduce32/Caddq（SIM ≈27–28×）；W2 V2-B REJECT（慢 17%）；
+      pointwise 仍标量；待 Wire V1 入 KeyGen/Sign · 2026-09-29
+  - type: rg
+    path: docs/rg-mldsa87-sign-internal.yaml
+    note: D-ADOPT-V1 / D-REJECT-V2B
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-MOD-Q
+  - C-DSA87-PARAM-CARD
+  user_certified: false
+  tags:
+  - mldsa
+  - arith-vec
+  - microfill
+  - aiv-ntt
 - id: C-DSA-AIV-NTT
   wave: W1
   domain: math-primitive

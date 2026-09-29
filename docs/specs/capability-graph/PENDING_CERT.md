@@ -62,6 +62,18 @@ CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`M_probe=∅
 
 KeyGen 清单（上节）仍有效，可被 Sign CT `infer_from_tests_ok`。
 
+## 2026-09-29 · arith-vec MicroFill（现行队首）
+
+**图谱定调**：`docs/rg-mldsa87-sign-internal.yaml` → `D-ARITH-W1`（非急升 Γ）。  
+**CT**：`T-MLDSA-87-SIGN.yaml` 切 `next=Probe` / `minimal_fill_head=C-DSA-ARITH-VEC`。  
+**KB**：[`docs/notes/F204-ML-DSA-arith-vec-kb.md`](../../notes/F204-ML-DSA-arith-vec-kb.md)
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-DSA-ARITH-VEC` | **true**（MicroFill；Γ 仍 candidate） | W1 ADOPT Reduce32/Caddq；V2-B REJECT；Wire V1 整包 tick/ACVP 齐后再请确认升 Γ |
+
+S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。
+
 ## 本轮已升 Γ 波次摘要（2026-09-23）
 
 | 波次 | 数量 |

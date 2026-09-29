@@ -1,0 +1,12 @@
+include/arith_config.hpp
+ascendc_kernels_bbit
+build/
+out/
+input/
+output/
+sim_log/
+*.dump
+profile_*
+stub_reg.log
+cceprint/
+npuchk/

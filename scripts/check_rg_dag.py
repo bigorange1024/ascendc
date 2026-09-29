@@ -1,58 +1,17 @@
 #!/usr/bin/env python3
-"""校验工程推理图谱：委托 thirdparty/reasoning-graph-skill 的 rg_validate。
+"""校验工程推理图谱：仅委托 thirdparty/reasoning-graph-skill 的 rg_validate。
 
-若 skill 未解压，回退到本文件内嵌的最小 DAG 检查（仅拓扑）。
+禁止自研/拓扑 fallback：skill 缺失则硬失败（exit 2），不得「凑合绿」。
 """
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import sys
-from collections import defaultdict
 from pathlib import Path
-
-import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 SKILL_VALIDATE = REPO / "thirdparty/reasoning-graph-skill/scripts/rg_validate.py"
-
-
-def _fallback_dag(yaml_path: Path) -> int:
-    g = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
-    nodes = g.get("nodes") or []
-    ids = {n["id"] for n in nodes}
-    bad = []
-    for n in nodes:
-        for d in n.get("deps") or []:
-            if d not in ids:
-                bad.append(f"{n['id']} deps missing {d}")
-    if bad:
-        print("FAIL deps:\n  " + "\n  ".join(bad))
-        return 1
-    indeg: dict[str, int] = defaultdict(int)
-    adj: dict[str, list[str]] = defaultdict(list)
-    for n in nodes:
-        indeg.setdefault(n["id"], 0)
-        for d in n.get("deps") or []:
-            adj[d].append(n["id"])
-            indeg[n["id"]] += 1
-    q = [i for i in ids if indeg[i] == 0]
-    seen = 0
-    while q:
-        u = q.pop()
-        seen += 1
-        for v in adj[u]:
-            indeg[v] -= 1
-            if indeg[v] == 0:
-                q.append(v)
-    if seen != len(ids):
-        print(f"FAIL cycle: seen={seen} n={len(ids)}")
-        return 1
-    print(
-        f"WARN: {SKILL_VALIDATE} 缺失，仅做拓扑检查 OK nodes={len(ids)}\n"
-        f"      请解压 thirdparty/reasoning-graph-skill-master.zip → thirdparty/reasoning-graph-skill/"
-    )
-    return 0
 
 
 def main() -> int:
@@ -65,13 +24,21 @@ def main() -> int:
     args = ap.parse_args()
     yaml_path = Path(args.yaml)
     if not SKILL_VALIDATE.is_file():
-        return _fallback_dag(yaml_path)
+        print(
+            "ERROR: 禁止自研图谱校验。未找到 reasoning-graph-skill。\n"
+            f"  期望: {SKILL_VALIDATE}\n"
+            "  安装: 见 docs/engineering/thirdparty-本地依赖.md（unzip Drive zip）\n"
+            "  或: curl Drive id 16TwSu0JPFqL7eVUAAa9CURpmBq8kj0Cp → "
+            "thirdparty/reasoning-graph-skill-master.zip 后解压。\n"
+            "  能力积累/出图必须走该 skill；formal-method 仅配合，不得替代。",
+            file=sys.stderr,
+        )
+        return 2
 
     spec = importlib.util.spec_from_file_location("rg_validate", SKILL_VALIDATE)
     mod = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(mod)
-    # 复用 skill CLI 入口语义
     sys.argv = ["rg_validate.py", "--yaml", str(yaml_path)]
     return int(mod.main())
 

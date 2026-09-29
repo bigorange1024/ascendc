@@ -66,6 +66,12 @@ __aicore__ inline void InvNttToMont(KeygenNttOps &ops, int32_t a[kN])
     ops.ntt->InttPoly(a, ops.scratch);
 }
 
+/** 矩阵累加后：向量 Reduce32 ⊕ Gather-INTT（融 f）。 */
+__aicore__ inline void Reduce32ThenInvNtt(KeygenNttOps &ops, int32_t a[kN])
+{
+    ops.ntt->InttPolyPreReduce32(a, ops.scratch);
+}
+
 __aicore__ inline unsigned RejUniform(int32_t *a, unsigned len, const uint8_t *buf, unsigned buflen)
 {
     unsigned ctr = 0, pos = 0;
@@ -270,10 +276,7 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
                 acc[c] = acc[c] + prod;
             }
         }
-        for (int c = 0; c < kN; ++c) {
-            acc[c] = Reduce32(acc[c]);
-        }
-        InvNttToMont(ops, acc);
+        Reduce32ThenInvNtt(ops, acc);
         {
             int32_t s2Local[kN];
             int32_t t0Local[kN];

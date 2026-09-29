@@ -123,6 +123,23 @@ public:
      */
     __aicore__ inline void InttPoly(int32_t a[kN], __gm__ int32_t * /*scratchGm*/)
     {
+        InttPolyImpl(a, false);
+    }
+
+    /**
+     * 先向量 Reduce32（UB）再 Gather-INTT。
+     * 等价于栈上 for-i Reduce32 后 InttPoly；省掉标量 Reduce 循环。
+     */
+    __aicore__ inline void InttPolyPreReduce32(int32_t a[kN], __gm__ int32_t * /*scratchGm*/)
+    {
+        InttPolyImpl(a, true);
+    }
+
+    __aicore__ inline bool Ready() const { return ready_; }
+
+private:
+    __aicore__ inline void InttPolyImpl(int32_t a[kN], bool preReduce32)
+    {
         using namespace single_ntt;
         using AscendC::Gather;
         using AscendC::LocalTensor;
@@ -132,11 +149,19 @@ public:
         auto rt = inttRootBuf.Get<int32_t>();
         auto sf = scaleBuf.Get<int32_t>();
         auto map = inttMapBuf.Get<uint32_t>();
+        auto s = sBuf.Get<int32_t>();
+        auto term = termBuf.Get<int32_t>();
 
         for (int i = 0; i < kN; ++i) {
             data.SetValue(i, a[i]);
         }
         AscendC::PipeBarrier<PIPE_ALL>();
+        if (preReduce32) {
+            // sBuf/termBuf 各 512B=128 int32；分两半 Reduce32
+            MlDsaReduce32(data, s, term, 128);
+            MlDsaReduce32(data[128], s, term, 128);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        }
 
         for (int stage = 0; stage < 8; ++stage) {
             Gather(spare, data, map[stage * 256], 0U, 256);
@@ -156,9 +181,6 @@ public:
         }
     }
 
-    __aicore__ inline bool Ready() const { return ready_; }
-
-private:
     __aicore__ inline void ButterflyFwd(AscendC::LocalTensor<int32_t> a, AscendC::LocalTensor<int32_t> b,
                                         AscendC::LocalTensor<int32_t> rt, int stage)
     {

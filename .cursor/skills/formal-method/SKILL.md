@@ -135,25 +135,37 @@ DENIED 时仅 `fill_whitelist` 内补缺。
 MinimalFill 序：Forbidden/参数 → 数学积木 → golden 最低档 → 接缝 → 顶层算子。  
 ML-DSA：[worked-ml-dsa-v0.md](references/worked-ml-dsa-v0.md)
 
+## 必须搭配（硬门禁 · 禁止自研图谱）
+
+| 组件 | 角色 | 缺则 |
+|------|------|------|
+| **`thirdparty/reasoning-graph-skill/`** | **唯一**合法 RG 校验/可视化/能力闭包推理积累（`rg_validate`/`rg_render`/`rg-viewer`） | **停工**：禁止自造 Cytoscape/okf/拓扑 fallback 出图或「凑合绿」 |
+| **`thirdparty/cannbot-skills/`** | 同步/API/崩溃审计；与 formal-method 联用 | CT `Warn`；握手/排障不得假装已审计 |
+| ascendc-engineering-notes | 写码前平台通则 | 禁写内核 |
+| ascendc-impl-spec / pre-research / delivery | customspec 与目录门禁 | 禁 examples 写码 |
+
+**自研 Cursor Skill（含本 formal-method）只做门禁与台账镜像，不得替代 reasoning-graph-skill 做图谱化。**  
+能力结论须先落入 `rg-capability-base.yaml` / 战役 `docs/rg-*.yaml`，经：
+
+```bash
+python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml <rg.yaml>
+python3 scripts/rg_viz.py --yaml <rg.yaml> --out <rg.viz.html>   # 内部只调 skill rg_render
+```
+
+`graph.yaml` 仅为 \(\Gamma\) 证书表；**积累主线在 RG**。`scripts/check_rg_dag.py` **无 skill 则 exit 2**（已废除拓扑 fallback）。
+
 ## 校验
 
 ```bash
+# 台账（若 scripts/cg_validate.py 存在）
 python3 scripts/cg_validate.py --yaml docs/specs/capability-graph/graph.yaml
+# 能力闭包推理图 —— 必须走 thirdparty skill
 python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py \
   --yaml docs/specs/capability-graph/rg-capability-base.yaml
 python3 scripts/rg_viz.py \
   --yaml docs/specs/capability-graph/rg-capability-base.yaml \
   --out docs/specs/capability-graph/rg-capability-base.viz.html
 ```
-
-## 必须搭配
-
-| 组件 | 角色 |
-|------|------|
-| cannbot-skills（thirdparty） | 同步/API/崩溃审计；缺则 CT Warn |
-| ascendc-engineering-notes | 写码前平台通则 |
-| ascendc-impl-spec / pre-research / delivery | customspec 与目录门禁 |
-| docs/specs/reasoning-graphs/ | 战役推理；提炼进台账，不替代本 Skill |
 
 ## 拒写模板
 

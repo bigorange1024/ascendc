@@ -14,14 +14,16 @@
 1. 全量覆盖 **W0–W7**。  
 2. 单文件 `graph.yaml` 台账。  
 3. `certified` = 测试认可 **且须用户确认**。  
-4. 可视化必须走官方 `rg_viz`。  
-5. **2026-09-25** 目录迁入 `docs/specs/capability-graph/`（不再使用顶层 `docs/capability/`）。
+4. 可视化必须走官方 `rg_viz`（**仅** `thirdparty/reasoning-graph-skill`；禁止自造出图）。  
+5. **2026-09-25** 目录迁入 `docs/specs/capability-graph/`（不再使用顶层 `docs/capability/`）。  
+6. **2026-09-29**：formal-method / 自研 Skill **必须配合** `reasoning-graph-skill` + `cannbot-skills`；`check_rg_dag` 废除拓扑 fallback。
 
 ## 统计
 
 以 `python3` 加载 `graph.yaml` 做 deps 闭合检查为准（本机可无 `scripts/cg_validate.py`）。  
 RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需 `thirdparty/reasoning-graph-skill`）。  
-**2026-09-28**：节点约 111；Sign 积木 7 条 candidate；现行 CT=`T-MLDSA-87-SIGN`。
+**2026-09-28**：节点约 111；Sign 积木 7 条 candidate；现行 CT=`T-MLDSA-87-SIGN`。  
+**2026-09-29**：+`C-DSA-ARITH-VEC`；CT `next=Probe`；RG 经 **reasoning-graph-skill** 校验出图（战役 + `rg-capability-base`）；`cannbot-skills` 已 clone。
 
 ## 与其它图谱
 
@@ -29,5 +31,5 @@ RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需
 |------|------|
 | 本目录 | 能力台账 + 能力闭包推理视图 |
 | [`../../rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml) | 全工程工程推理 DAG |
-| [`../../rg-mldsa87-sign-internal.yaml`](../../rg-mldsa87-sign-internal.yaml) | Sign_internal 战役 RG |
+| [`../../rg-mldsa87-sign-internal.yaml`](../../rg-mldsa87-sign-internal.yaml) | Sign_internal 战役 RG（**2026-09-29** `D-ARITH-W1` 定调 arith-vec） |
 | [`../closure-tables/`](../closure-tables/) | 任务闭包表 CT |
