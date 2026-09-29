@@ -1,26 +1,26 @@
 # FIPS 204 ML-DSA-87 参数卡（实验开局 · 未锁生产）
 
-**状态**：**实验草案**（2026-09-25；**2026-09-28** 增补 Sign_internal）— 用于 `formal-method` 检验；**未**经用户锁生产决议  
-**现行 CT**：`T-MLDSA-87-SIGN`（Sign_internal · aiv-ntt）；KeyGen CT 已收束 Host 链（`next=Stop`）  
+**状态**：**实验草案**（2026-09-25；**2026-09-29** 增补 Verify_internal 探针）— 用于 `formal-method` 检验；**未**经用户锁生产决议  
+**现行 CT**：`T-MLDSA-87-VERIFY`（Verify_internal · aiv-ntt · 探针）；Sign/KeyGen CT 已收束（`next=Stop`）  
 **标准**：FIPS 204（ML-DSA）；参数组 **ML-DSA-87**（历史称 Dilithium5）  
-**禁令**：禁零垫凑 \((k,\ell)\)；禁把 ML-KEM \(q=3329\) / Ops12 当本参数组算术；禁 Host 冒充设备 FO/SHAKE 主路径；**禁 Alg.2/`ctx` 拼接入 AIV 主路径**
+**禁令**：禁零垫凑 \((k,\ell)\)；禁把 ML-KEM \(q=3329\) / Ops12 当本参数组算术；禁 Host 冒充设备 FO/SHAKE 主路径；**禁 Alg.2/`ctx` 与 Alg.3 拼接入 AIV 主路径**
 
-**闭包表**：[`docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml`](closure-tables/T-MLDSA-87-SIGN.yaml)（现行）· [`T-MLDSA-87-KEYGEN.yaml`](closure-tables/T-MLDSA-87-KEYGEN.yaml)（KeyGen 审计）  
-**边界/方案**：[`docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md`](../notes/F204-ML-DSA-Sign_internal-边界与业界实践.md) · [`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](../notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md)  
+**闭包表**：[`docs/specs/closure-tables/T-MLDSA-87-VERIFY.yaml`](closure-tables/T-MLDSA-87-VERIFY.yaml)（**现行**）· [`T-MLDSA-87-SIGN.yaml`](closure-tables/T-MLDSA-87-SIGN.yaml)（Sign 审计）· [`T-MLDSA-87-KEYGEN.yaml`](closure-tables/T-MLDSA-87-KEYGEN.yaml)（KeyGen 审计）  
+**边界/方案**：Verify [`docs/notes/F204-ML-DSA-87-Verify_internal-边界与查缺.md`](../notes/F204-ML-DSA-87-Verify_internal-边界与查缺.md) · Sign [`docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md`](../notes/F204-ML-DSA-Sign_internal-边界与业界实践.md)  
 **Skill**：`.cursor/skills/formal-method/`
 
 ---
 
 ## 0. 实验范围
 
-| 项 | KeyGen 波（已收束 Host） | Sign 波（现行） |
-|----|--------------------------|-----------------|
-| 参数组 | **仅 ML-DSA-87** | 同左 |
-| 算子 | KeyGen_internal | **`Sign_internal`（Alg.7）**；Verify 另开 |
-| 外层 Alg.2 | — | **Host only**（拼 `M'` + 供 `rnd`） |
-| 验收 | probe CPU+SIM | 同左；未达前 `PermitCode=DENIED` |
-| AI Core | **aiv-ntt** | **aiv-ntt**（单 AIV bring-up） |
-| golden | ACVP KeyGen / liboqs | ACVP SigGen / liboqs internal |
+| 项 | KeyGen（已收束） | Sign（已收束） | Verify（**现行探针**） |
+|----|------------------|----------------|------------------------|
+| 参数组 | **仅 ML-DSA-87** | 同左 | 同左 |
+| 算子 | KeyGen_internal | Sign_internal（Alg.7） | Verify_internal（Alg.8） |
+| 外层 | — | Alg.2 @ Host | Alg.3 @ Host |
+| 验收 | probe CPU+SIM+NPU | 同左 | Host 齐；**Device 待开**；未达前 `PermitCode=DENIED` |
+| AI Core | **aiv-ntt** | **aiv-ntt** | **aiv-ntt**（单 AIV） |
+| golden | ACVP KeyGen | ACVP SigGen | ACVP SigVer internal |
 
 停问点：参数表数字若与你持有的 FIPS 204 文本不一致，**先改本卡**再继续 Probe。
 ---

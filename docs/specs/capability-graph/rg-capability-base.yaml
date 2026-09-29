@@ -920,8 +920,20 @@ nodes:
   title: NPU 契约 = Sign_internal；Host = Alg.2
   statement: >-
     设备实现 FIPS Alg.7(sk,M',rnd)→σ；Host 负责 ctx→M' 与 rnd。
-    Verify 同构另开 CT。现行 CT=T-MLDSA-87-SIGN；route=aiv-ntt。
+    Verify 同构另开 CT。现行 CT=T-MLDSA-87-VERIFY；route=aiv-ntt。
   deps: [J-DSA-AICORE-NO-ALG2, D-CAP-GROW-GATE]
+  status: active
+  targets: [Q-CAP-MLDSA]
+
+- id: D-DSA-NPU-VERIFY-INTERNAL
+  domain: grow
+  kind: decision
+  by: human
+  title: NPU 契约 = Verify_internal；Host = Alg.3；探针级不升 incubating/stable
+  statement: >-
+    设备实现 FIPS Alg.8(pk,M',σ)→accept/reject；Host 负责 ctx→M'。
+    单核调优；不含满核/examples。现行 CT=T-MLDSA-87-VERIFY。
+  deps: [D-DSA-NPU-SIGN-INTERNAL, D-CAP-GROW-GATE]
   status: active
   targets: [Q-CAP-MLDSA]
 

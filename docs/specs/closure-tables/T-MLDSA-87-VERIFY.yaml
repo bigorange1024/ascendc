@@ -1,0 +1,121 @@
+# 闭包表 CT — T-MLDSA-87-VERIFY
+# formal-method：gamma_policy=retrospective；探针级；不升 incubating/stable / Γ
+version: 1
+goal:
+  id: T-MLDSA-87-VERIFY
+  title: ML-DSA-87 Verify_internal（aiv-ntt · formal-method）
+  level: probe
+  io: >-
+    FIPS 204 Alg.8 Verify_internal(pk, M', σ)→accept/reject；
+    Host=Alg.3 拼 M'（本 T 不实现外层进核）；设备 1-launch AIV；
+    Host/设备与 ACVP·liboqs 对拍。单核尽量调优；不含满核 / examples。
+  route: aiv-ntt
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_card: docs/specs/fips204-mldsa87-parameter-card.md
+gamma_policy: retrospective
+implementation_plan: docs/notes/F204-ML-DSA-87-Verify_internal-aiv-ntt实现方案.md
+boundary_note: docs/notes/F204-ML-DSA-87-Verify_internal-边界与查缺.md
+
+dep_star:
+  - C-DSA87-VERIFY-INTERNAL
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-DSA-EXPAND-A
+  - C-DSA-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA-PACK-KEY
+  - C-DSA-PACK-SIG
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-CG-SCHEMA-V1
+  - X-NO-NTT-MATMUL
+
+# retrospective：M_cert = Dep* \ Γ（candidate 全在内）；M_probe = ¬tests_ok
+missing:
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA87-VERIFY-INTERNAL
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-DSA-EXPAND-A
+  - C-DSA-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA-PACK-KEY
+  - C-DSA-PACK-SIG
+
+missing_probe:
+  - C-DSA87-VERIFY-INTERNAL
+
+seams: []
+forbidden_hit: []
+warn:
+  - 参数卡为实验草案；不升 incubating/stable
+  - Alg.3/ctx 禁止进 AIV 主路径
+  - route=aiv-ntt；C-DSA-CUBE-NTT 旁路
+  - ExpandMask / Sign rejection / KeyGen 不在本 T
+  - 点积保持标量（与 Sign V2-A/B REJECT 一致）；不以 Verify 重开点积向量
+  - gamma_policy=retrospective：不催升 Γ
+permit: DENIED
+next_action: Probe
+minimal_fill_head: C-DSA87-VERIFY-INTERNAL
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - docs/rg-mldsa87-verify-internal.yaml
+  - library/shared/
+  - ascendc-tests/
+
+reuse_from_gamma:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-ACL-SESSION
+  - C-HANG-ENG-RG
+  - C-FAIL-FALSE-GREEN
+  - C-PERF-CALIBER-SIGMA-US
+
+infer_from_tests_ok:
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-DSA-EXPAND-A
+  - C-DSA-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA-PACK-KEY
+  - C-DSA-PACK-SIG
+
+cannbot:
+  required_ops:
+    - ascendc-sync-audit
+    - ascendc-api-best-practices
+  status: pending
+  note: Host/边界波未改 SoftSync → sync-audit 可跳过；Device 写核前再读 api-best-practices。
+
+stage_review:
+  stage: Probe
+  verdict: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-87-VERIFY-Probe-HOST-20260929.md
+  reviewed_at: '2026-09-29'
+  note: >-
+    Host Verify_internal ACVP tg12×15 PASS（r1 FAIL 控制面→r2 PASS）。
+    recommended_next=Device 1-launch；顶层 tests_ok 仍 false。
+
+updated: '2026-09-29'
+notes: >-
+  用户命题：Verify_internal + 单核调优 + 查缺；不到 incubating/stable。
+  Host 阶段 Methodology Reviewer PASS；下一刀 Device（仍须再过 Reviewer 才能收束）。
+  next=Probe(C-DSA87-VERIFY-INTERNAL · Device)。

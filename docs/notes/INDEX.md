@@ -29,6 +29,8 @@
 | [F204-ML-DSA-Sign_internal-边界与业界实践.md](F204-ML-DSA-Sign_internal-边界与业界实践.md) | **C-DSA-SIGN-BOUNDARY**：Alg.2 vs Alg.7；业界 GPU/HSM/OpenSSL；拍板 NPU=`Sign_internal` |
 | [F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md](F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md) | **T-MLDSA-87-SIGN** aiv-ntt 分阶方案；Dep*/Missing；P0–P4 |
 | [F204-ML-DSA-87-Sign-自动驾驶协议.md](F204-ML-DSA-87-Sign-自动驾驶协议.md) | **实现↔验收 subagent** 闭环；队首推进表；G1–G8 |
+| [F204-ML-DSA-87-Verify_internal-边界与查缺.md](F204-ML-DSA-87-Verify_internal-边界与查缺.md) | **C-DSA-VERIFY-BOUNDARY** · 能力查缺 · 现行 CT=`T-MLDSA-87-VERIFY` |
+| [F204-ML-DSA-87-Verify_internal-aiv-ntt实现方案.md](F204-ML-DSA-87-Verify_internal-aiv-ntt实现方案.md) | Verify Host→Device 分阶；单核调优；禁 incubating/stable |
 | [F204-ML-DSA-向量与标量改造实验计划.md](F204-ML-DSA-向量与标量改造实验计划.md) | F204 对照 F203：V1–V3 / E1–E4 / X1–X5；W0–W5；微探针 A/B 门禁 |
 | [F204-ML-DSA-向量与标量改造-验收报告.md](F204-ML-DSA-向量与标量改造-验收报告.md) | **Acceptance**：W1 ADOPT 证据充分；Verdict `PASS_WITH_NITS`（RG/台账文案 nit） |
 
