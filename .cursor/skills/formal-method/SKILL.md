@@ -99,16 +99,16 @@ DENIED 时仅 `fill_whitelist` 内补缺。
 
 自动机：`Init→Expand→Probe*→Certify→Write`（+ Dirty）。retrospective 下 Certify **收束到实验成功前一批量**。详表：[automaton.md](references/automaton.md)
 
-## 阶段门禁评估（强制）
+## 阶段门禁评估（强制 · Methodology Reviewer）
 
-主 Agent **声称某阶段完成、请用户验收之前**，必须另起独立 subagent 按  
-[references/stage-gate-review.md](references/stage-gate-review.md) 评估：
+凡本 Skill 管辖的**实验 / 编码 / 闭包补缺**工作流：
 
-1. `Task`（推荐 `generalPurpose`）只读审 G1–G6；  
-2. **FAIL** → 按 findings 修改 → 再评（≤3 轮）；  
-3. **PASS** → 落盘 `docs/specs/closure-tables/reviews/` + 回写 CT.`stage_review` → **才可**说「本阶段可验收」。  
+1. **结束本阶段之前**（声称完成、推进下一 `minimal_fill_head`、请用户验收、或收工）必须另起 **独立 subagent**，身份为 **Methodology Reviewer**（方法论验收员）。  
+2. 按 [references/stage-gate-review.md](references/stage-gate-review.md) 用 `Task` 只读审 **G1–G8**（含数学/方法论工具：`rg_validate` 等）。  
+3. **FAIL** → 只改 findings → 再评（≤3 轮）；**未 PASS 禁止结束工作流、禁止开下一刀**。  
+4. **PASS** → 落盘 `docs/specs/closure-tables/reviews/` + 回写 CT.`stage_review` → **才可**说「本阶段可验收」或推进队首。  
 
-评估 PASS ≠ 用户确认 \(\Gamma\)；未 PASS 禁止请用户点验收/certified。  
+主 Agent **不得**自评 PASS。评估 PASS ≠ 用户确认 \(\Gamma\)。  
 跳过仅当用户显式 `/no-stage-gate`。
 
 ## 工作流 A — 能力入库 / 重建图谱
@@ -200,7 +200,7 @@ cannbot：<已跑|缺失 Warn>
 未授权不提交。
 ```
 
-**未 stage_review=PASS（或用户显式跳过）时，禁止写「本阶段可验收」。**  
+**未 stage_review=PASS（或用户显式跳过）时，禁止写「本阶段可验收」，也禁止宣称本刀工作流已结束 / 擅自开下一队首。**  
 **retrospective 下禁止每刀催升 \(\Gamma\)**；收工成功再追溯，失败不升 cert。
 
 入库后另报：节点数 candidate/certified/forbidden；retrospective 只更新 PENDING 清单不催确认。

@@ -76,6 +76,10 @@ a\in\mathsf{Next}(\mathrm{CT})
 
 第二种里的每一步都是 **非法转移** 或 **无证书的边**。
 
+## 4b. 结束工作流前（硬）
+
+实验/编码刀收束前必须：`Task` 起 **Methodology Reviewer** → `stage-gate-review.md` G1–G8 → **PASS** 后才能对用户说做完或开下一刀。自评不算数。
+
 ## 5. 读教材时读哪里（避免淹没）
 
 | 优先读 | 用途 |
