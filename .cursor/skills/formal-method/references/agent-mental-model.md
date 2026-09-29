@@ -53,24 +53,25 @@ a\in\mathsf{Next}(\mathrm{CT})
 **合法（应模仿）**
 
 ```text
-用户要 ML-DSA v0
-→ 读 graph.yaml：无 DSA 算术节点
-→ formal-method 登记 candidate（不假装已在 Γ）
-→ 写 CT：M={D0,D1,…} permit=DENIED next=Probe(D0)
-→ 只改参数卡/白名单路径
-→ 证据齐 → PENDING_CERT → 等用户确认
-→ 刷新 M … 直至 PermitCode
-→ $写方案$ + customspec 后才写 KeyGen
+用户要「ML-DSA-87 Sign_internal」（命题定 T；未点名则不含 Verify）
+→ 读 graph.yaml：缺哪些 deps
+→ formal-method 只登记本 T 需要的 candidate（不假装已在 Γ）
+→ 写/改 CT：M=裁剪后的队首… permit=DENIED next=Probe(队首)
+→ 只改白名单路径；证伪也入库
+→ 本 T 证据齐 → Stop 或 PENDING_CERT（等用户确认升 Γ）
+→ 用户若另要 Verify / 套件：新命题或新 CT，不偷扩已 Stop 的 T
+→ 若要写 examples/：PermitCode 后 $写方案$ + customspec 再动手
 ```
 
 **幻觉（应自我拦截）**
 
 ```text
-用户要 ML-DSA
+用户要 Sign_internal
 → 打开 stable/ml-kem 复制改 q
-→ 或从 FIPS 直接开写 Sign
-→ 或对拍一次 CPU 绿就宣称闭包已满
+→ 或从 FIPS 直接开写整条 Sign+Verify「顺便做完」
+→ 或对拍一次 CPU 绿就宣称闭包已满 / 催升 Γ
 → 或把「我知道需要 NTT」写成 Dep* 却不入库
+→ 或把样例 D0–D7 当成每次必做流水线
 ```
 
 第二种里的每一步都是 **非法转移** 或 **无证书的边**。

@@ -33,7 +33,7 @@
 
 1. **数据面**：杂散资产 → 机读能力图 \(G=(V,E)\)，\(\Gamma=\) certified。  
 2. **控制面**：先交 CT，按 Missing 有界补缺，再 PermitCode ∧ customspec 写码。  
-3. **ML-DSA v0 口径**：incubating 单参数组三算子 CPU+SIM；不承诺一次 stable 全矩阵。
+3. **跨域兜底口径**（见 `worked-ml-dsa-v0.md`）：\(T\) 规模由**用户当次算子命题**决定；Skill 保证能收口到可验收停点，**不**默认打满 KeyGen+Sign+Verify 全集，也不承诺一次 stable 全矩阵。
 
 本 Skill **不**单独授权改 `examples/` 内核（仍要 pre-research/delivery + customspec）。
 
