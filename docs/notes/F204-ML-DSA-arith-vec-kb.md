@@ -119,7 +119,7 @@
 3. ~~NPU 上板 KeyGen+Sign ACVP + lean Task Duration~~ done（2026-09-29 · KeyGen **2136.080 µs** / Sign **3119.080 µs**）。  
 4. 用户确认后：升 Γ / 产品交付 checklist（非本波自动升）。  
 5. 点积仍开题：需 int64 乘法向量路径或算法改写；当前无收益继续标量。  
-4. 非目标：升 Γ / SHA3 向量 / 假 Mul / 擅自 push / 用 SIM tick 冒充 NPU。
+6. 非目标：假 Mul / 擅自用 SIM tick 冒充 NPU。
 
 ---
 
