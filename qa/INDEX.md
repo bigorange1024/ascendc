@@ -12,7 +12,7 @@
 
 ### 2026-09-29 — [DSA WireV2 + KEM 全算子满核 NPU 全量](2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)
 
-关键字：**DSA** Sign aiv/scalar ΣTD 3114/3596 · KeyGen 2135 · **KEM满核** KeyGen/Encaps/Decaps ×512/768/1024 ×aiv+cube · 个位 ops/s · η≈0.85–0.99
+关键字：**DSA** Sign aiv/scalar ΣTD 3114/3596 · KeyGen 2135 · **KEM满核** KeyGen/Encaps/Decaps ×512/768/1024 ×aiv+cube · 个位 ops/s · η≈0.85–0.99 · 性能登记 [`active_metrics_summary.md`](active_metrics_summary.md) **B3/B4**
 
 ### 2026-09-29 — [T23 KEM 多实例 Encaps/Decaps](2026-09/2026-09-29-T23-KEM多实例Encaps与Decaps.md)
 

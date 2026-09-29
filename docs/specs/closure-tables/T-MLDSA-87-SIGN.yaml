@@ -115,5 +115,7 @@ updated: '2026-09-29'
 notes: >-
   S1–S4+ 齐。arith-vec：Wire V1 绿；V2 pointwise REJECT；W4/W5 微探针 ADOPT；
   独立 RoundTrip REJECT；Wire V2 Sign fuse SIM 6550017（≈−1.3% vs V1）ACVP 绿；
+  NPU 标量+向量 PASS（aiv 3113.700 / scalar 3595.520 µs · KeyGen 2134.580）；
   KeyGen P2R fuse REJECT（维持 4406339）。M_probe=∅；next=Stop。
   cannbot：api-best-practices；sync-audit skipped_no_handshake。
+  KEM 满核全量见 qa/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md。

@@ -2,8 +2,8 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-21**（SHA3 R4 后全量 NPU 重测：1024/512/768 ×36 Σus；新旧 hash 对照表见 **B2r**） |
-| **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具 |
+| **刷新** | **2026-09-29**（**B3** DSA-87 SV NPU · **B4** KEM KeyGen/Encaps/Decaps 满核 aiv+cube；单实例 Ops12 仍见 **B2/B2s** · 2026-09-21） |
+| **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具（含 DSA-87 · KEM T23 多实例探针） |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
 
@@ -150,12 +150,135 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-21**（SHA3 R4 后全量重测刷新 B2/B2s；对照表 **B2r**） |
+| **刷新** | **2026-09-29**（**B3** DSA SV · **B4** KEM 满核全量；单实例 **B2/B2s** 仍为 2026-09-21 SHA3 R4） |
 | **平台** | Ascend910B3 真机；lean msprof `op_summary`（Σ Task Duration） |
-| **口径** | 各 kernel **Task Duration** 求和（µs）= 算子端到端设备计算；**禁止**用 host `[wall_sec]` |
-| **现行交付** | **B2** stable-1024 · **B2s** stable-512/768 |
-| **对照** | **B2i** incubating-1024 · **B1** graph-tests（09-14） |
+| **口径** | 各 kernel **Task Duration** 求和（µs）= 算子端到端设备计算；吞吐 `ops/s = round(N/(ΣTD×10⁻⁶))`（**个位整数**）；**禁止**用 host `[wall_sec]` |
+| **现行交付** | **B3** DSA-87 · **B4** KEM 满核（KeyGen/Encaps/Decaps）· **B2** stable-1024 · **B2s** stable-512/768 |
+| **对照** | **B2r** SHA3 R4 新旧 · **B2i** incubating-1024 · **B1** graph-tests（09-14） |
 | **不含** | 旧 launch-reduce RB-*（已迁 `graph-tests/{history,frozen}/`） |
+
+## B3. ML-DSA-87 · KeyGen + Sign（标量 vs 向量 · ★现行 · 2026-09-29 NPU）
+
+> 机：CANNLab Ascend910B3 · `ASCEND_DEVICE_ID=0` · 脚本 `scripts/cannlab/dsa87_scalar_vector_npu_ab.sh`  
+> stamp：`dsa87_scalar_vector_npu_20260929T092557Z` · 纪要：[`2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md`](2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md) · TSV：[`artifacts/2026-09-29-full-npu/dsa_scalar_vector_results.tsv`](artifacts/2026-09-29-full-npu/dsa_scalar_vector_results.tsv)  
+> 正确性：ACVP PASS（KeyGen tc0；Sign tg12 tc166）
+
+| 探针 | 路径 | Σ Task Duration (µs) | ops/s（N=1） |
+|------|------|---------------------:|------------:|
+| KeyGen GM | Gather 向量（设备无标量 NTT 开关） | **2134.580** | **468** |
+| Sign | `SIGN_NTT=aiv` Wire V2 | **3113.700** | **321** |
+| Sign | `SIGN_NTT=scalar` S3 | **3595.520** | **278** |
+
+- Sign **scalar/aiv ≈ 1.155×**（向量更快）
+- 对照（09-25 KeyGen ub/gm）：ub **2926.600** / gm **2287.200**（本表 KeyGen 为 Wire 路径 GM）
+
+## B4. ML-KEM 满核多实例 · KeyGen/Encaps/Decaps ×512/768/1024 ×aiv+cube（★现行 · 2026-09-29 NPU）
+
+> 契约：每 AI Core / AIV **1 完整算子实例**（`blockDim=N` + stride）；aiv 满核 **N=40**；cube 满核 **N=20**。η = T(1)/T(N)。  
+> 脚本：`scripts/cannlab/kem_fullchip_all_params_taskdur.sh` · `OPS=keygen encaps decaps` · `ROUTES_AE=aiv cube`  
+> stamp：KeyGen+AE aiv `kem_fullchip_all_20260929T085540Z` · AE cube `kem_fullchip_all_20260929T094826Z`  
+> 纪要：[`2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md`](2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md) · 合并 TSV：[`artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv`](artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv)  
+> **禁止** aiv/cube 满核 ops/s 直接横比（核数 40 vs 20）
+
+### B4.1 满核点总表（个位 ops/s）
+
+#### KeyGen
+
+| 参数 | 路线 | N | ΣTD (µs) | η | **ops/s** |
+|------|------|--:|--------:|------:|----------:|
+| 512 | aiv | 40 | 281.700 | 0.9673 | **141995** |
+| 512 | cube | 20 | 288.760 | 0.8915 | **69262** |
+| 768 | aiv | 40 | 513.720 | 0.9765 | **77863** |
+| 768 | cube | 20 | 466.940 | 0.9260 | **42832** |
+| 1024 | aiv | 40 | 850.300 | 0.9882 | **47042** |
+| 1024 | cube | 20 | 706.560 | 0.9593 | **28306** |
+
+#### Encaps
+
+| 参数 | 路线 | N | ΣTD (µs) | η | **ops/s** |
+|------|------|--:|--------:|------:|----------:|
+| 512 | aiv | 40 | 510.820 | 0.9798 | **78305** |
+| 512 | cube | 20 | 319.660 | 0.8532 | **62566** |
+| 768 | aiv | 40 | 833.640 | 0.9845 | **47982** |
+| 768 | cube | 20 | 453.480 | 0.9174 | **44103** |
+| 1024 | aiv | 40 | 1240.880 | 0.9906 | **32235** |
+| 1024 | cube | 20 | 652.600 | 0.9430 | **30647** |
+
+#### Decaps
+
+| 参数 | 路线 | N | ΣTD (µs) | η | **ops/s** |
+|------|------|--:|--------:|------:|----------:|
+| 512 | aiv | 40 | 729.800 | 0.9878 | **54810** |
+| 512 | cube | 20 | 600.500 | 0.9010 | **33306** |
+| 768 | aiv | 40 | 1118.040 | 0.9927 | **35777** |
+| 768 | cube | 20 | 837.660 | 0.9161 | **23876** |
+| 1024 | aiv | 40 | 1626.180 | 0.9933 | **24598** |
+| 1024 | cube | 20 | 1123.540 | 0.9461 | **17801** |
+
+### B4.2 全量明细（N=1 / 2 / 满核 · 个位 ops/s）
+
+| 参数 | 算子 | 路线 | N | ΣTD (µs) | η | ops/s |
+|------|------|------|--:|--------:|------:|------:|
+| 512 | KeyGen | aiv | 1 | 272.500 | 1.0000 | 3670 |
+| 512 | KeyGen | aiv | 2 | 273.340 | 0.9969 | 7317 |
+| 512 | KeyGen | aiv | 40 | 281.700 | 0.9673 | 141995 |
+| 512 | KeyGen | cube | 1 | 257.440 | 1.0000 | 3884 |
+| 512 | KeyGen | cube | 2 | 260.340 | 0.9889 | 7682 |
+| 512 | KeyGen | cube | 20 | 288.760 | 0.8915 | 69262 |
+| 768 | KeyGen | aiv | 1 | 501.640 | 1.0000 | 1993 |
+| 768 | KeyGen | aiv | 2 | 503.100 | 0.9971 | 3975 |
+| 768 | KeyGen | aiv | 40 | 513.720 | 0.9765 | 77863 |
+| 768 | KeyGen | cube | 1 | 432.400 | 1.0000 | 2313 |
+| 768 | KeyGen | cube | 2 | 435.460 | 0.9930 | 4593 |
+| 768 | KeyGen | cube | 20 | 466.940 | 0.9260 | 42832 |
+| 1024 | KeyGen | aiv | 1 | 840.260 | 1.0000 | 1190 |
+| 1024 | KeyGen | aiv | 2 | 841.660 | 0.9983 | 2376 |
+| 1024 | KeyGen | aiv | 40 | 850.300 | 0.9882 | 47042 |
+| 1024 | KeyGen | cube | 1 | 677.780 | 1.0000 | 1475 |
+| 1024 | KeyGen | cube | 2 | 679.460 | 0.9975 | 2944 |
+| 1024 | KeyGen | cube | 20 | 706.560 | 0.9593 | 28306 |
+| 512 | Encaps | aiv | 1 | 500.480 | 1.0000 | 1998 |
+| 512 | Encaps | aiv | 2 | 498.820 | 1.0033 | 4009 |
+| 512 | Encaps | aiv | 40 | 510.820 | 0.9798 | 78305 |
+| 512 | Encaps | cube | 1 | 272.740 | 1.0000 | 3666 |
+| 512 | Encaps | cube | 2 | 276.020 | 0.9881 | 7246 |
+| 512 | Encaps | cube | 20 | 319.660 | 0.8532 | 62566 |
+| 768 | Encaps | aiv | 1 | 820.680 | 1.0000 | 1219 |
+| 768 | Encaps | aiv | 2 | 820.500 | 1.0002 | 2438 |
+| 768 | Encaps | aiv | 40 | 833.640 | 0.9845 | 47982 |
+| 768 | Encaps | cube | 1 | 416.000 | 1.0000 | 2404 |
+| 768 | Encaps | cube | 2 | 418.500 | 0.9940 | 4779 |
+| 768 | Encaps | cube | 20 | 453.480 | 0.9174 | 44103 |
+| 1024 | Encaps | aiv | 1 | 1229.200 | 1.0000 | 814 |
+| 1024 | Encaps | aiv | 2 | 1229.820 | 0.9995 | 1626 |
+| 1024 | Encaps | aiv | 40 | 1240.880 | 0.9906 | 32235 |
+| 1024 | Encaps | cube | 1 | 615.400 | 1.0000 | 1625 |
+| 1024 | Encaps | cube | 2 | 618.040 | 0.9957 | 3236 |
+| 1024 | Encaps | cube | 20 | 652.600 | 0.9430 | 30647 |
+| 512 | Decaps | aiv | 1 | 720.900 | 1.0000 | 1387 |
+| 512 | Decaps | aiv | 2 | 720.180 | 1.0010 | 2777 |
+| 512 | Decaps | aiv | 40 | 729.800 | 0.9878 | 54810 |
+| 512 | Decaps | cube | 1 | 541.080 | 1.0000 | 1848 |
+| 512 | Decaps | cube | 2 | 544.920 | 0.9930 | 3670 |
+| 512 | Decaps | cube | 20 | 600.500 | 0.9010 | 33306 |
+| 768 | Decaps | aiv | 1 | 1109.900 | 1.0000 | 901 |
+| 768 | Decaps | aiv | 2 | 1108.920 | 1.0009 | 1804 |
+| 768 | Decaps | aiv | 40 | 1118.040 | 0.9927 | 35777 |
+| 768 | Decaps | cube | 1 | 767.380 | 1.0000 | 1303 |
+| 768 | Decaps | cube | 2 | 773.680 | 0.9919 | 2585 |
+| 768 | Decaps | cube | 20 | 837.660 | 0.9161 | 23876 |
+| 1024 | Decaps | aiv | 1 | 1615.300 | 1.0000 | 619 |
+| 1024 | Decaps | aiv | 2 | 1619.200 | 0.9976 | 1235 |
+| 1024 | Decaps | aiv | 40 | 1626.180 | 0.9933 | 24598 |
+| 1024 | Decaps | cube | 1 | 1062.940 | 1.0000 | 941 |
+| 1024 | Decaps | cube | 2 | 1071.980 | 0.9916 | 1866 |
+| 1024 | Decaps | cube | 20 | 1123.540 | 0.9461 | 17801 |
+
+### 读图要点
+
+- η 普遍 **0.85–0.99** → 满核多实例模型成立（非串行×N）
+- 单实例 N=1 ΣTD 与 **B2/B2s** Ops12 同量级（偏差通常 <3%）
+- 09-25 仅测过 1024 KeyGen 满核；本表扩至 **三算子 × 三参数 × 双路线**
 
 ## B2. stable Ops12 · ML-KEM-1024（★现行 · 2026-09-21 NPU · SHA3 R4）
 
