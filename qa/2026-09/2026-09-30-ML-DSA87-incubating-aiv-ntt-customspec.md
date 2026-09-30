@@ -1,0 +1,28 @@
+# 2026-09-30 — ML-DSA-87 incubating aiv-ntt 初版（规格 + 原型 + MULTI_INST）
+
+关键字：**ML-DSA-87** · **aiv-ntt** · **customspec** · **MULTI_INST** · incubating · CPU PASS
+
+## 结论
+
+1. 三份详细 customspec（~450–507 行 + PDF）对齐 history KEM 深度，落在  
+   `examples/incubating/ml-dsa/ml-dsa-87/aiv-ntt/exp-fips204-mldsa-{keygen,sign,verify}-aiv-ntt-87/`。
+2. 自探针 vendor 落地初版实现；**day-1** 注入 `MULTI_INST`（entry `GetBlockIdx` 步进 + Host env）；业务核不因 N 改写。
+3. CPU 验收：KeyGen mi=1/2；Sign mi=1；Verify accept+reject 与 mi=2 accept。
+
+## 命令（N 核仅改 env）
+
+```bash
+MULTI_INST=N bash run.sh -r cpu -v Ascend910B4   # 在各 exp 目录
+```
+
+## 产物
+
+- customspec `.tex`/`.pdf` ×3
+- 日志：`/opt/cursor/artifacts/mldsa87-*-cpu-*.log` · KeyGen SIM `mldsa87-keygen-sim-mi1.log`
+- 未 commit/push（等用户指令）
+
+## 用户拍板（同日续）
+
+- SIM：examples ml-dsa-87 **三算子各单次**；可分三次串行，禁一次并行跑完。
+- SIM 齐 → **下午写 stable**；实机 **incubating+stable 一并测**。
+- KeyGen SIM 已 PASS；下刀串行 Sign SIM → Verify SIM。

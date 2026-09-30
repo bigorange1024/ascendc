@@ -10,7 +10,7 @@
 
 ---
 
-## 目录结构（2026-09-17）
+## 目录结构（2026-09-30）
 
 ```text
 examples/incubating/
@@ -18,6 +18,9 @@ examples/incubating/
 │   ├── ml-kem-1024/   # Ops12 已绿
 │   ├── ml-kem-512/    # Ops12 派生中（cube-ntt + aiv-ntt）
 │   └── ml-kem-768/    # Ops12 派生中（cube-ntt + aiv-ntt）
+├── ml-dsa/
+│   └── ml-dsa-87/
+│       └── aiv-ntt/   # KeyGen/Sign/Verify 初版 + MULTI_INST
 └── INDEX.md
 ```
 
@@ -27,6 +30,8 @@ examples/incubating/
 | [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | Ops12 已交付预研 |
 | [ml-kem/ml-kem-512/](ml-kem/ml-kem-512/INDEX.md) | Ops12 派生中（k=2） |
 | [ml-kem/ml-kem-768/](ml-kem/ml-kem-768/INDEX.md) | Ops12 派生中（k=3） |
+| [ml-dsa/](ml-dsa/INDEX.md) | ML-DSA 预研按参数组 |
+| [ml-dsa/ml-dsa-87/aiv-ntt/](ml-dsa/ml-dsa-87/aiv-ntt/INDEX.md) | ML-DSA-87 aiv-ntt 初版 · CPU 绿 · MULTI_INST |
 | 旧单路线 | 仍冻结于 [`../frozen/frozen-exp-mlkem-512-incubating/`](../frozen/frozen-exp-mlkem-512-incubating/) · [`../frozen/frozen-exp-mlkem-768-incubating/`](../frozen/frozen-exp-mlkem-768-incubating/) |
 
 派生手册：[`docs/engineering/ops12-derive-512-768-playbook.md`](../../docs/engineering/ops12-derive-512-768-playbook.md)。
