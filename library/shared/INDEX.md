@@ -13,6 +13,7 @@
 | [`f204_pack_key_65/`](f204_pack_key_65/) | **ML-DSA-65 pk/sk pack** Host（η=4；pk=1952 sk=4032）；分立；探针 [`probe-f204-aiv-ntt-pack-key-65`](../../ascendc-tests/probe-f204-aiv-ntt-pack-key-65/) |
 | [`f204_rounding/`](f204_rounding/) | **ML-DSA-87 rounding** Host（Decompose/HighBits/LowBits/MakeHint/UseHint/Power2Round；γ₂=(q−1)/32）；探针 [`probe-f204-aiv-ntt-rounding`](../../ascendc-tests/probe-f204-aiv-ntt-rounding/) |
 | [`f204_pack_sig/`](f204_pack_sig/) | **ML-DSA-87 sig/w1/hint pack** Host；探针 [`probe-f204-aiv-ntt-pack-sig`](../../ascendc-tests/probe-f204-aiv-ntt-pack-sig/) |
+| [`f204_pack_sig_65/`](f204_pack_sig_65/) | **ML-DSA-65 PackSig** Host（σ=3309）；与 87 分立；探针 [`probe-f204-aiv-ntt-pack-sig-65`](../../ascendc-tests/probe-f204-aiv-ntt-pack-sig-65/) |
 | [`f204_expand_mask/`](f204_expand_mask/) | **ML-DSA-87 ExpandMask** Host（γ₁=2¹⁹）；探针 [`probe-f204-aiv-ntt-expand-mask`](../../ascendc-tests/probe-f204-aiv-ntt-expand-mask/) |
 | [`f204_sample_in_ball/`](f204_sample_in_ball/) | **ML-DSA-87 SampleInBall** Host（τ=60）；探针 [`probe-f204-aiv-ntt-sample-in-ball`](../../ascendc-tests/probe-f204-aiv-ntt-sample-in-ball/) |
 | [`f204_expand_a/`](f204_expand_a/) | **ML-DSA-87 ExpandA** Host（SHAKE128+rej_uniform）；探针 [`probe-f204-aiv-ntt-expand-a`](../../ascendc-tests/probe-f204-aiv-ntt-expand-a/) |

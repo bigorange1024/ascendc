@@ -1,0 +1,4 @@
+build_objs/
+test_sign_host_65
+vectors_sign_internal_65.txt
+*.o

@@ -50,10 +50,15 @@ ascendc-tests/
 | [**probe-f204-aiv-ntt-pack-key-65/**](probe-f204-aiv-ntt-pack-key-65/) | **aiv-ntt** pk/sk pack Host（`C-DSA65-PACK-KEY`）；η=4；pk=1952 sk=4032 | ✓ host | — |
 | [**probe-f204-aiv-ntt-rounding/**](probe-f204-aiv-ntt-rounding/) | **aiv-ntt 路线** rounding Host（`C-DSA-ROUNDING`）；vs vendor | ✓ host | — |
 | [**probe-f204-aiv-ntt-pack-sig/**](probe-f204-aiv-ntt-pack-sig/) | **aiv-ntt 路线** sig/w1/hint pack Host（`C-DSA-PACK-SIG`） | ✓ host | — |
+| [**probe-f204-aiv-ntt-pack-sig-65/**](probe-f204-aiv-ntt-pack-sig-65/) | **aiv-ntt** PackSig Host（`C-DSA65-PACK-SIG`）；σ=3309 | ✓ host | — |
 | [**probe-f204-aiv-ntt-expand-mask/**](probe-f204-aiv-ntt-expand-mask/) | **aiv-ntt 路线** ExpandMask Host（`C-DSA-EXPAND-MASK`） | ✓ host | — |
+| [**probe-f204-aiv-ntt-expand-mask-65/**](probe-f204-aiv-ntt-expand-mask-65/) | **aiv-ntt** ExpandMask Host（`C-DSA65-EXPAND-MASK`）；ℓ=5 | ✓ host | — |
 | [**probe-f204-aiv-ntt-sample-in-ball/**](probe-f204-aiv-ntt-sample-in-ball/) | **aiv-ntt 路线** SampleInBall Host（`C-DSA-SAMPLE-IN-BALL`） | ✓ host | — |
+| [**probe-f204-aiv-ntt-sample-in-ball-65/**](probe-f204-aiv-ntt-sample-in-ball-65/) | **aiv-ntt** SampleInBall Host（`C-DSA65-SAMPLE-IN-BALL`）；τ=49 | ✓ host | — |
 | [**probe-f204-aiv-ntt-expand-a/**](probe-f204-aiv-ntt-expand-a/) | **aiv-ntt 路线** ExpandA Host（`C-DSA-EXPAND-A`） | ✓ host | — |
+| [**probe-f204-aiv-ntt-expand-a-65/**](probe-f204-aiv-ntt-expand-a-65/) | **aiv-ntt** ExpandA Host（`C-DSA65-EXPAND-A`）；(6,5) | ✓ host | — |
 | [**probe-f204-aiv-ntt-sign-host/**](probe-f204-aiv-ntt-sign-host/) | **aiv-ntt 路线** Sign_internal Host（`C-DSA87-SIGN-INTERNAL`）；ACVP×30 | ✓ host | — |
+| [**probe-f204-aiv-ntt-sign-host-65/**](probe-f204-aiv-ntt-sign-host-65/) | **aiv-ntt** Sign Host（`C-DSA65-SIGN-INTERNAL` Host）；ACVP×30 | ✓ host | — |
 | [**probe-f204-aiv-ntt-verify-host/**](probe-f204-aiv-ntt-verify-host/) | **aiv-ntt 路线** Verify_internal Host（`C-DSA87-VERIFY-INTERNAL`）；ACVP tg12×15 | ✓ host | — |
 | [**probe-f204-aiv-ntt-verify-device/**](probe-f204-aiv-ntt-verify-device/) | **aiv-ntt** Verify 设备（默认 E2 fuse；`VERIFY_EXP` SIM 矩阵）；ACVP tg12 | ✓ cpu | ✓ sim **5061929**；E3–E7 REJECT |
 | [**probe-f204-aiv-ntt-keygen-host/**](probe-f204-aiv-ntt-keygen-host/) | **aiv-ntt 路线** KeyGen_internal Host（`C-DSA87-KEYGEN`）；ACVP×25 · **87** | ✓ host | — |
@@ -63,6 +68,7 @@ ascendc-tests/
 | [**probe-f204-aiv-ntt-keygen-device-65/**](probe-f204-aiv-ntt-keygen-device-65/) | **aiv-ntt** KeyGen Device（`C-DSA65-KEYGEN`）；η=4 Gather；SIM tick **2761251** | ✓ | ✓ |
 | [**probe-f204-aiv-ntt-keygen-device/**](probe-f204-aiv-ntt-keygen-device/) | **aiv-ntt 路线** KeyGen_internal 设备（1-launch AIV 标量）；ACVP tc0 | ✓ | **4850517** |
 | [**probe-f204-aiv-ntt-sign-device/**](probe-f204-aiv-ntt-sign-device/) | **aiv-ntt 路线** Sign_internal 设备（`SIGN_NTT=aiv` Gather 正向 · S4）；ACVP tg12 | ✓ cpu | ✓ sim tick **7446383** |
+| [**probe-f204-aiv-ntt-sign-device-65/**](probe-f204-aiv-ntt-sign-device-65/) | **aiv-ntt** Sign Device（`C-DSA65-SIGN-INTERNAL`）；SIM tick **4465110** | ✓ | ✓ |
 | [**probe-f203-aiv-multi-inst-kem-keygen/**](probe-f203-aiv-multi-inst-kem-keygen/) | **T23** · ML-KEM-1024 KeyGen · **每 AIV 一实例**（`MULTI_INST`/`blockDim=N`）；非单核×N | ✓ N=2 | **1361576** |
 | [**probe-f203-aiv-multi-inst-kem-encaps/**](probe-f203-aiv-multi-inst-kem-encaps/) | **T23** · ML-KEM-1024 Encaps · aiv-ntt · 每 AIV 一实例 | ✓ N=2 | — |
 | [**probe-f203-aiv-multi-inst-kem-encaps-k2/**](probe-f203-aiv-multi-inst-kem-encaps-k2/) | **T23** · ML-KEM-512 Encaps · aiv-ntt · 每 AIV 一实例 | 待测 | — |
