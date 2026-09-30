@@ -37,4 +37,7 @@ MULTI_INST=N bash run.sh -r cpu -v Ascend910B4   # 在各 exp 目录
 3. **单核/满核接口锁定**：`MULTI_INST=1` / `--aiv 1`；满核 `MULTI_INST≤40` / `--aiv N`；`blockDim=N`，每 AIV 一份完整用例。
 4. stable CPU：**PASS** ×3 · `MULTI_INST=1` 与 `MULTI_INST=2`（Ascend910B4）。
 5. 上机待测：单核 + 满核各跑单用例（incubating+stable）。
+6. **不补** stable SIM（用户：中午未明说、现无时间补测）；云侧以 CPU 冒烟 + incubating SIM 为据，直接上 NPU。
+7. NPU 配方就绪：`scripts/cannlab/dsa87_stable_incubating_multi_inst_npu.sh`；一键 `sync_then_run_from_agent.sh dsa-mi`。  
+   探测时 CANNLab **DISCONNECTED**（等用户开机+bootstrap）。
 

@@ -21,8 +21,10 @@
 ```bash
 # 用户说「机开了」之后 Agent 唯一正确顺序（分钟级）：
 bash scripts/cannlab/which_npu.sh                         # 可选
-bash scripts/cannlab/sync_then_run_from_agent.sh           # 默认 ①DSA→②KEM满核；测完 NO_KEEPALIVE
-# 单段：
+# 2026-09-30：ML-DSA incubating+stable 单核/满核（推荐，不带 KEM）
+bash scripts/cannlab/sync_then_run_from_agent.sh dsa-mi
+# 默认全家桶仍可用：
+# bash scripts/cannlab/sync_then_run_from_agent.sh           # ①DSA WireV2→②KEM满核
 # bash scripts/cannlab/sync_then_run_from_agent.sh dsa-ab
 # bash scripts/cannlab/sync_then_run_from_agent.sh fullchip
 ```

@@ -12,6 +12,7 @@
 # 用法（Cursor 侧，CANNLab 已 bootstrap）：
 #   bash scripts/cannlab/sync_then_run_from_agent.sh              # 默认 dsa-then-kem
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-then-kem
+#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-mi       # incubating+stable 单核/满核（推荐上机）
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-wire     # 仅向量 Wire V2（旧）
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-sv       # 标量+向量 Sign A/B + KeyGen
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-ab
@@ -117,6 +118,25 @@ if [[ ${rc1} -ne 0 || ${rc2} -ne 0 ]]; then
   exit 1
 fi
 exit 0
+PL
+    ;;
+  dsa-mi|dsa_mi|dsa-stable|mldsa-mi)
+    JOB_NAME="str_dsa_mi"
+    cat >"${PAYLOAD}" <<'PL'
+#!/usr/bin/env bash
+# ML-DSA-87 incubating+stable · MULTI_INST=1 与满核(≤40) · 禁挂 keepalive
+set -uo pipefail
+cd /mnt/workspace/ascendc
+export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
+export FULLCHIP_N="${FULLCHIP_N:-40}"
+export NS="${NS:-1 ${FULLCHIP_N}}"
+chmod +x scripts/cannlab/dsa87_stable_incubating_multi_inst_npu.sh
+bash scripts/cannlab/dsa87_stable_incubating_multi_inst_npu.sh
+rc=$?
+pkill -f 'agent_link_keepalive' 2>/dev/null || true
+echo "DSA87_MI_NPU_DONE rc=${rc} NS=${NS}"
+echo "NO_KEEPALIVE"
+exit "${rc}"
 PL
     ;;
   dsa-wire|dsa_wire|wire-v2)
@@ -256,7 +276,7 @@ exit "${rc}"
 PL
     ;;
   *)
-    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-wire|dsa-sv|dsa-ab|fullchip|fullchip-ae-cube|probe-cube|probe-aiv)" >&2
+    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-mi|dsa-wire|dsa-sv|dsa-ab|fullchip|fullchip-ae-cube|probe-cube|probe-aiv)" >&2
     rm -f "${PAYLOAD}"
     exit 3
     ;;
