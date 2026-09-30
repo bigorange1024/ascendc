@@ -313,39 +313,35 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         }
     }
 
-    // tr=H(pk)：多 AIV 下禁止写 GM 后再读回 pk（易与他核 GM 通路打架，
-    // 曾现 sk 对 / pk 错）。本地拼 pk 字节流吸收，再落 GM，末尾刷屏障。
+    // tr=H(pk) + 落盘 pk：
+    // NPU 多 AIV 实测：边 absorb 边 `pk[i]=` 标量写会丢整段 32B（奇数核丢 rho 头，
+    // 个别核丢尾）；sk 用同一套本地字节却全对。故整包先落本地，吸收完再 uint32 刷 GM。
+    uint8_t pkLocal[kPublicKeyBytes];
+    for (int i = 0; i < kSeedBytes; ++i) {
+        pkLocal[i] = rho[i];
+    }
+    for (int i = 0; i < kK; ++i) {
+        CopyGmToLocal(poly, tGm + i * kN);
+        PolyT1PackLocal(pkLocal + kSeedBytes + i * kPolyT1PackedBytes, poly);
+    }
+
     ShakeState st;
     ShakeClear(st);
     st.rate = kShake256Rate;
     uint8_t block[kShake256Rate];
     uint32_t blkPos = 0;
-
-    for (int i = 0; i < kSeedBytes; ++i) {
-        pk[i] = rho[i];
-        ShakeAbsorbByte(st, block, blkPos, rho[i]);
+    for (int i = 0; i < kPublicKeyBytes; ++i) {
+        ShakeAbsorbByte(st, block, blkPos, pkLocal[i]);
     }
-    for (int i = 0; i < kK; ++i) {
-        CopyGmToLocal(poly, tGm + i * kN);
-        uint8_t t1packed[kPolyT1PackedBytes];
-        PolyT1PackLocal(t1packed, poly);
-        __gm__ uint8_t *dst = pk + kSeedBytes + i * kPolyT1PackedBytes;
-        for (int j = 0; j < kPolyT1PackedBytes; ++j) {
-            dst[j] = t1packed[j];
-            ShakeAbsorbByte(st, block, blkPos, t1packed[j]);
-        }
+    if (blkPos > 0U) {
+        XorBytes(st.a, block, blkPos);
     }
-    AscendC::PipeBarrier<PIPE_ALL>();
+    st.pos = blkPos;
+    ShakeFinalize(st);
+    uint8_t tr[64];
+    ShakeSqueeze(st, tr, 64);
 
     {
-        if (blkPos > 0U) {
-            XorBytes(st.a, block, blkPos);
-        }
-        st.pos = blkPos;
-        ShakeFinalize(st);
-        uint8_t tr[64];
-        ShakeSqueeze(st, tr, 64);
-
         __gm__ uint8_t *p = sk;
         for (int i = 0; i < kSeedBytes; ++i) {
             p[i] = rho[i];
@@ -372,6 +368,16 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         for (int i = 0; i < kK; ++i) {
             CopyGmToLocal(poly, t0Gm + i * kN);
             PolyT0Pack(p + i * kPolyT0PackedBytes, poly);
+        }
+    }
+
+    // pk：按字写满 2592=648*4，避免多 AIV 下字节标量写丢 32B 行。
+    {
+        const int nWords = kPublicKeyBytes / 4;
+        const uint32_t *src = reinterpret_cast<const uint32_t *>(pkLocal);
+        __gm__ uint32_t *dst = reinterpret_cast<__gm__ uint32_t *>(pk);
+        for (int w = 0; w < nWords; ++w) {
+            dst[w] = src[w];
         }
     }
     AscendC::PipeBarrier<PIPE_ALL>();

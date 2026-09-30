@@ -313,29 +313,36 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         }
     }
 
-    // tr=H(pk)：多 AIV 下禁止写 GM 后再读回 pk（易与他核 GM 通路打架，
-    // 曾现 sk 对 / pk 错）。本地拼 pk 字节流吸收，再落 GM，末尾刷屏障。
+    // tr=H(pk)：本地拼完整 pk，吸收后经 UB→GM DataCopy 落盘。
+    // 背景：NPU MULTI_INST≥2 曾现 sk 对 / pk 错——失败核恰好丢 1×32B（多为 ρ 全 0）；
+    // 标量 `__gm__ uint8` 写 pk 不可靠。禁止写 GM 后再读回 pk 做 H(·)。
     ShakeState st;
     ShakeClear(st);
     st.rate = kShake256Rate;
     uint8_t block[kShake256Rate];
     uint32_t blkPos = 0;
+    uint8_t pkLocal[kPublicKeyBytes];
 
     for (int i = 0; i < kSeedBytes; ++i) {
-        pk[i] = rho[i];
+        pkLocal[i] = rho[i];
         ShakeAbsorbByte(st, block, blkPos, rho[i]);
     }
     for (int i = 0; i < kK; ++i) {
         CopyGmToLocal(poly, tGm + i * kN);
         uint8_t t1packed[kPolyT1PackedBytes];
         PolyT1PackLocal(t1packed, poly);
-        __gm__ uint8_t *dst = pk + kSeedBytes + i * kPolyT1PackedBytes;
+        uint8_t *dst = pkLocal + kSeedBytes + i * kPolyT1PackedBytes;
         for (int j = 0; j < kPolyT1PackedBytes; ++j) {
             dst[j] = t1packed[j];
             ShakeAbsorbByte(st, block, blkPos, t1packed[j]);
         }
     }
-    AscendC::PipeBarrier<PIPE_ALL>();
+    // 整包 pk → GM（MTE3；kPublicKeyBytes=2592≡0 mod 32）
+    {
+        const int32_t *words = reinterpret_cast<const int32_t *>(pkLocal);
+        constexpr int kPkWords = kPublicKeyBytes / 4;
+        ops.ntt->CopyWordsToGm(pkGm, words, kPkWords);
+    }
 
     {
         if (blkPos > 0U) {
