@@ -9,7 +9,7 @@
 > **HiDevLab 真机（WebIDE 主路径）**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（**独立维护**；开机 `bash scripts/hidevlab/webide_boot.sh`；配方 `scripts/hidevlab/webide_recipe.sh`；勿把 SSH直连当 Agent 长连接）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-09-28（Sign_internal 边界拍板 + CT/方案入库；下一刀 Probe `C-DSA-ROUNDING`；KEM 满核探针齐待上机）
+**最后刷新**：2026-09-30（CANNLab 机时二元答复钉死；DSA-87 aiv-ntt KeyGen 多 AIV 修复 + B3a 性能表；Sign/Verify N=40 lean 待开机补）
 
 
 ---
@@ -31,6 +31,22 @@
 DSA Sign：**已拍板 NPU=`Sign_internal`**；现行 CT `T-MLDSA-87-SIGN`（Expand 完成，下一刀 Host Probe `C-DSA-ROUNDING`）；Verify 另开。方案见 [`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md)。
 
 一键：[`scripts/cannlab/sync_then_run_from_agent.sh`](scripts/cannlab/sync_then_run_from_agent.sh)（默认 `dsa-then-kem` → `kem_fullchip_all_params_taskdur.sh`）。详文 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) 文首。
+
+机时「要用 / 不用了」答复纪律见下方 **Cursor Cloud specific instructions**。
+
+---
+
+## Cursor Cloud specific instructions
+
+### CANNLab 机时二元答复（2026-09-30 用户钉死）
+
+用户问「还要不要用机 / 是否可以关机 / 服务器是否不用了」时：
+
+1. **第一句就必须答**：只能是 **「要用」** 或 **「不用了」**。禁止「空闲」「先关着」「暂时没事」等中间态。
+2. **先答后干**：不得先跑 SSH/作业/长工具再拖几分钟才开口；用户等不及会直接关机。
+3. **要用** = 正确性或 lean/ΣTD/吞吐等**约定交付尚未采齐或尚未写回**（含 `qa/active_metrics_summary.md` 等性能表缺口为 NA）。
+4. **不用了** = 该采的都采完、该写回的都落盘、无残留远端作业；且**禁止**再挂 `agent_link_keepalive`。
+5. 未采齐却说「不用了」= 违规（2026-09-30 已踩坑：Sign/Verify N=40 lean 未采就暗示可关）。
 
 ---
 
