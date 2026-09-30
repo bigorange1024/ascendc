@@ -17,7 +17,6 @@ if(CMAKE_INSTALL_PREFIX STREQUAL /usr/local)
 endif()
 
 set(KERNEL_FILES
-    ${TEST_ROOT}/aiv_mldsa_keygen_ub.cpp
     ${TEST_ROOT}/aiv_mldsa_keygen_gm.cpp
 )
 set(CUSTOM_ASCEND310P_LIST "Ascend310P1" "Ascend310P3")

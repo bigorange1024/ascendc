@@ -17,9 +17,9 @@ if(CMAKE_INSTALL_PREFIX STREQUAL /usr/local)
 endif()
 
 set(KERNEL_FILES
-    ${TEST_ROOT}/aiv_mldsa_keygen_ub.cpp
     ${TEST_ROOT}/aiv_mldsa_keygen_gm.cpp
 )
+# aiv_mldsa_keygen_ub.cpp：历史兼容入口；多 AIV 排查期间先不链入同镜像，避免双核目标抢资源
 set(CUSTOM_ASCEND310P_LIST "Ascend310P1" "Ascend310P3")
 
 if("${RUN_MODE}" STREQUAL "cpu")

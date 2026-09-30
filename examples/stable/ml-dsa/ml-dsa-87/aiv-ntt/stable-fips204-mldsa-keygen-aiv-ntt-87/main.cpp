@@ -3,7 +3,7 @@
  * @brief Host：KeyGen Gather aiv-ntt + MULTI_INST。
  *
  * `MULTI_INST=N`（默认 1）→ blockDim=N；每 AIV 一份完整 KeyGen。
- * `KEYGEN_MEM=gm|ub`（默认 gm）。业务核不因 N 改写。
+ * 主路径仅 `aiv_mldsa_keygen_gm`（ub 入口暂不链入同镜像，排查多 AIV）。
  * customspec：本目录 *-实现方案-customspec.tex §MULTI_INST。
  */
 #include "data_utils.h"
@@ -19,15 +19,12 @@
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
-#include "aclrtlaunch_aiv_mldsa_keygen_ub.h"
 #include "aclrtlaunch_aiv_mldsa_keygen_gm.h"
 #else
 #include "tikicpulib.h"
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif
-extern "C" void aiv_mldsa_keygen_ub(GM_ADDR seed, GM_ADDR pk, GM_ADDR sk, GM_ADDR workspace,
-                                   uint32_t nInst);
 extern "C" void aiv_mldsa_keygen_gm(GM_ADDR seed, GM_ADDR pk, GM_ADDR sk, GM_ADDR workspace,
                                    uint32_t nInst);
 #endif
@@ -37,17 +34,6 @@ constexpr size_t kSeedBytes = mldsa87_device::kSeedBytes;
 constexpr size_t kPkBytes = mldsa87_device::kPublicKeyBytes;
 constexpr size_t kSkBytes = mldsa87_device::kSecretKeyBytes;
 constexpr size_t kWsBytes = mldsa87_device::kWorkspaceBytes;
-
-enum class MemPath { Ub, Gm };
-
-MemPath ParseMemPath()
-{
-    const char *e = std::getenv("KEYGEN_MEM");
-    if (e != nullptr && (std::strcmp(e, "ub") == 0 || std::strcmp(e, "UB") == 0)) {
-        return MemPath::Ub;
-    }
-    return MemPath::Gm;
-}
 
 /** 解析 MULTI_INST∈[1,64]；非法则 FATAL。 */
 uint32_t ParseMultiInst()
@@ -83,10 +69,14 @@ void FillAivNttTables(uint8_t *wsBytes)
 
 int32_t main()
 {
-    const MemPath path = ParseMemPath();
+    const char *mem = std::getenv("KEYGEN_MEM");
+    if (mem != nullptr && (std::strcmp(mem, "ub") == 0 || std::strcmp(mem, "UB") == 0)) {
+        std::printf("[FATAL] KEYGEN_MEM=ub 暂禁用（多 AIV 排查：仅 gm 入口）\n");
+        return 2;
+    }
     const uint32_t nInst = ParseMultiInst();
     const uint32_t blockDim = nInst;
-    std::printf("[KEYGEN_MEM] %s (Gather aiv-ntt)\n", path == MemPath::Ub ? "ub" : "gm");
+    std::printf("[KEYGEN_MEM] gm (Gather aiv-ntt; ub entry unlinked)\n");
     std::printf("[MULTI_INST] N=%u blockDim=%u (1 KeyGen instance per AIV)\n", nInst,
                 blockDim);
 
@@ -105,11 +95,7 @@ int32_t main()
     for (uint32_t i = 0; i < nInst; ++i) {
         FillAivNttTables(wsBuf + i * kWsBytes);
     }
-    if (path == MemPath::Ub) {
-        ICPU_RUN_KF(aiv_mldsa_keygen_ub, blockDim, seedBuf, pkBuf, skBuf, wsBuf, nInst);
-    } else {
-        ICPU_RUN_KF(aiv_mldsa_keygen_gm, blockDim, seedBuf, pkBuf, skBuf, wsBuf, nInst);
-    }
+    ICPU_RUN_KF(aiv_mldsa_keygen_gm, blockDim, seedBuf, pkBuf, skBuf, wsBuf, nInst);
     if (!WriteFile("./output/pk.bin", pkBuf, kPkBytes * nInst)) {
         return 2;
     }
@@ -139,8 +125,14 @@ int32_t main()
         return 1;
     }
     std::memset(wsHost, 0, kWsBytes * nInst);
+    const char *dbg = std::getenv("KEYGEN_DEBUG_BID");
+    const bool debugBid = (dbg != nullptr && dbg[0] == '1');
     for (uint32_t i = 0; i < nInst; ++i) {
-        FillAivNttTables(wsHost + i * kWsBytes);
+        if (debugBid) {
+            *reinterpret_cast<uint32_t *>(wsHost + i * kWsBytes) = 0xC0FFEEu;
+        } else {
+            FillAivNttTables(wsHost + i * kWsBytes);
+        }
     }
     CHECK_ACL(aclrtMalloc((void **)&seedDev, kSeedBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&pkDev, kPkBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -150,16 +142,10 @@ int32_t main()
                           ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsDev, kWsBytes * nInst, wsHost, kWsBytes * nInst,
                           ACL_MEMCPY_HOST_TO_DEVICE));
-    // 多实例时先清输出，避免未写核的残留干扰核对
     CHECK_ACL(aclrtMemset(pkDev, kPkBytes * nInst, 0, kPkBytes * nInst));
     CHECK_ACL(aclrtMemset(skDev, kSkBytes * nInst, 0, kSkBytes * nInst));
-    if (path == MemPath::Ub) {
-        ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_ub)
-        (blockDim, stream, seedDev, pkDev, skDev, wsDev, nInst);
-    } else {
-        ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_gm)
-        (blockDim, stream, seedDev, pkDev, skDev, wsDev, nInst);
-    }
+    ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_gm)
+    (blockDim, stream, seedDev, pkDev, skDev, wsDev, nInst);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(pkHost, kPkBytes * nInst, pkDev, kPkBytes * nInst,
                           ACL_MEMCPY_DEVICE_TO_HOST));

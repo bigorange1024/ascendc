@@ -92,6 +92,7 @@ int32_t main()
 
 #ifdef ASCENDC_CPU_DEBUG
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
+    // ...
     uint8_t *seedBuf = (uint8_t *)AscendC::GmAlloc(kSeedBytes * nInst);
     uint8_t *pkBuf = (uint8_t *)AscendC::GmAlloc(kPkBytes * nInst);
     uint8_t *skBuf = (uint8_t *)AscendC::GmAlloc(kSkBytes * nInst);
@@ -139,8 +140,16 @@ int32_t main()
         return 1;
     }
     std::memset(wsHost, 0, kWsBytes * nInst);
+    const char *dbg = std::getenv("KEYGEN_DEBUG_BID");
+    const bool debugBid = (dbg != nullptr && dbg[0] == '1');
     for (uint32_t i = 0; i < nInst; ++i) {
-        FillAivNttTables(wsHost + i * kWsBytes);
+        if (debugBid) {
+            // 哨兵：核入口见 0xC0FFEE 则只写 bid 到 pk 后返回
+            std::memset(wsHost + i * kWsBytes, 0, kWsBytes);
+            *reinterpret_cast<uint32_t *>(wsHost + i * kWsBytes) = 0xC0FFEEu;
+        } else {
+            FillAivNttTables(wsHost + i * kWsBytes);
+        }
     }
     CHECK_ACL(aclrtMalloc((void **)&seedDev, kSeedBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&pkDev, kPkBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
@@ -150,6 +159,7 @@ int32_t main()
                           ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsDev, kWsBytes * nInst, wsHost, kWsBytes * nInst,
                           ACL_MEMCPY_HOST_TO_DEVICE));
+    // 多实例时先清输出，避免未写核的残留干扰核对
     CHECK_ACL(aclrtMemset(pkDev, kPkBytes * nInst, 0, kPkBytes * nInst));
     CHECK_ACL(aclrtMemset(skDev, kSkBytes * nInst, 0, kSkBytes * nInst));
     if (path == MemPath::Ub) {
