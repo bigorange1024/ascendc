@@ -38,6 +38,13 @@ MULTI_INST=N bash run.sh -r cpu -v Ascend910B4   # 在各 exp 目录
 4. stable CPU：**PASS** ×3 · `MULTI_INST=1` 与 `MULTI_INST=2`（Ascend910B4）。
 5. 上机待测：单核 + 满核各跑单用例（incubating+stable）。
 6. **不补** stable SIM（用户：中午未明说、现无时间补测）；云侧以 CPU 冒烟 + incubating SIM 为据，直接上 NPU。
-7. NPU 配方就绪：`scripts/cannlab/dsa87_stable_incubating_multi_inst_npu.sh`；一键 `sync_then_run_from_agent.sh dsa-mi`。  
-   探测时 CANNLab **DISCONNECTED**（等用户开机+bootstrap）。
+7. NPU 配方就绪：`scripts/cannlab/dsa87_stable_incubating_multi_inst_npu.sh`；一键 `sync_then_run_from_agent.sh dsa-mi`。
+
+## NPU 实跑（同日 · 开机后）
+
+- tip `3edc1dad` bundle 齐；`dsa-mi` 交测完成（OUT=`dsa87_mi_npu_20260930T064002Z`）。
+- **单核 mi=1**：incubating+stable ×3 **6/6 PASS**；lean ΣTD KeyGen≈2150µs Sign≈3120µs Verify≈2418µs。
+- **满核 mi=40**：Sign+Verify **4/4 PASS**；**KeyGen 双树 FAIL**（核 rc=0，pk 多实例错）。
+- 二分：KeyGen `MULTI_INST≥2` 即挂（N=2 仅 `inst1`）；CPU 孪生 mi=2 曾绿 → NPU 多 AIV KeyGen 缺陷，非「满核容量」 alone。
+- 未挂 keepalive。
 
