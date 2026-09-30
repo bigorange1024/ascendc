@@ -90,6 +90,16 @@
 | `MULTI_INST=1 bash run.sh -r npu -v Ascend910B3` | 单核实机 |
 | `MULTI_INST=40 bash run.sh -r npu -v Ascend910B3` | 满核每核一例 |
 
+### 5.1 NPU MULTI_INST 实机（2026-09-30）
+
+| 树 | op | N=1 | N=2 | N=40 | 备注 |
+|----|-----|-----|-----|------|------|
+| incubating / stable | Sign / Verify | PASS | — | PASS | 早先 `dsa-mi` |
+| incubating / stable | KeyGen（旧字节写 pk） | PASS | FAIL pk | FAIL pk | 失败核丢恰好 1×32B（多为 ρ）；sk 常对 |
+| incubating / stable | KeyGen（`CopyWordsToGm` MTE3） | PASS | PASS | PASS | tip `902e3908`；`dsa87_keygen_datacopy_*` |
+
+根因：多 AIV 下对 pk 的标量 `__gm__ uint8` 写不可靠；改本地拼 pk + UB→GM `DataCopy`。
+
 ---
 
 ## 维护
