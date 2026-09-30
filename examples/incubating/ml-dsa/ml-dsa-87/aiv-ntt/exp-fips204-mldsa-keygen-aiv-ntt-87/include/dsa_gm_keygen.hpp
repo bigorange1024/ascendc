@@ -229,7 +229,6 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
                                        KeygenNttOps &ops)
 {
     __gm__ uint8_t *seedIn = reinterpret_cast<__gm__ uint8_t *>(seedGm);
-    __gm__ uint8_t *pk = reinterpret_cast<__gm__ uint8_t *>(pkGm);
     __gm__ uint8_t *sk = reinterpret_cast<__gm__ uint8_t *>(skGm);
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
 

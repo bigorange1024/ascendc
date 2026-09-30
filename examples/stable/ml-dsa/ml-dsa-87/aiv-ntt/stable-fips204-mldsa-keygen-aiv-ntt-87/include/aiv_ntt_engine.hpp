@@ -138,6 +138,34 @@ public:
 
     __aicore__ inline bool Ready() const { return ready_; }
 
+    /**
+     * 将本地 int32 字块经 UB→GM DataCopy 刷出（长度须 32B 对齐）。
+     * 背景：NPU 多 AIV 下对 pk 的标量 `__gm__ uint8` 逐字节写会丢整颗 32B
+     *（常见为首 32B=ρ 全 0，而同核 sk 仍对）；sk 字节写碰巧稳定。
+     * 结论：业务输出改 MTE3 DataCopy；未采用继续标量 uint8 写 pk。
+     */
+    __aicore__ inline void CopyWordsToGm(GM_ADDR dstGm, const int32_t *src, int nWords)
+    {
+        AscendC::GlobalTensor<int32_t> gt;
+        AscendC::LocalTensor<int32_t> ub = dataBuf.Get<int32_t>();
+        constexpr int kCap = 256; // dataBuf=1024B
+        int off = 0;
+        while (off < nWords) {
+            int n = nWords - off;
+            if (n > kCap) {
+                n = kCap;
+            }
+            for (int i = 0; i < n; ++i) {
+                ub.SetValue(i, src[off + i]);
+            }
+            gt.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(dstGm) + off, n);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            AscendC::DataCopy(gt, ub, n);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            off += n;
+        }
+    }
+
 private:
     /**
      * 栈 poly → UB；可选 PreReduce32；Gather-INTT。

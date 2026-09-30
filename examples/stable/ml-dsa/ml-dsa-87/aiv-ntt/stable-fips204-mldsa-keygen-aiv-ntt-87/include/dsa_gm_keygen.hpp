@@ -229,7 +229,6 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
                                        KeygenNttOps &ops)
 {
     __gm__ uint8_t *seedIn = reinterpret_cast<__gm__ uint8_t *>(seedGm);
-    __gm__ uint8_t *pk = reinterpret_cast<__gm__ uint8_t *>(pkGm);
     __gm__ uint8_t *sk = reinterpret_cast<__gm__ uint8_t *>(skGm);
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
 
@@ -314,8 +313,9 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
     }
 
     // tr=H(pk) + 落盘 pk：
-    // NPU 多 AIV 实测：边 absorb 边 `pk[i]=` 标量写会丢整段 32B（奇数核丢 rho 头，
-    // 个别核丢尾）；sk 用同一套本地字节却全对。故整包先落本地，吸收完再 uint32 刷 GM。
+    // NPU 多 AIV 实测：标量 `__gm__ uint8` 写 pk 会丢整段 32B（奇数核常丢 ρ 头，
+    // 个别核丢尾）；sk 同套本地字节却全对。整包先落本地并吸收，再 MTE3 DataCopy 刷 GM
+    //（uint32 标量刷仍属标量通路，不采用）。
     uint8_t pkLocal[kPublicKeyBytes];
     for (int i = 0; i < kSeedBytes; ++i) {
         pkLocal[i] = rho[i];
@@ -371,14 +371,11 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         }
     }
 
-    // pk：按字写满 2592=648*4，避免多 AIV 下字节标量写丢 32B 行。
+    // pk：UB→GM DataCopy（2592≡0 mod 32）；复用 NTT 引擎 dataBuf。
     {
-        const int nWords = kPublicKeyBytes / 4;
-        const uint32_t *src = reinterpret_cast<const uint32_t *>(pkLocal);
-        __gm__ uint32_t *dst = reinterpret_cast<__gm__ uint32_t *>(pk);
-        for (int w = 0; w < nWords; ++w) {
-            dst[w] = src[w];
-        }
+        const int32_t *words = reinterpret_cast<const int32_t *>(pkLocal);
+        constexpr int kPkWords = kPublicKeyBytes / 4;
+        ops.ntt->CopyWordsToGm(pkGm, words, kPkWords);
     }
     AscendC::PipeBarrier<PIPE_ALL>();
 }
