@@ -164,7 +164,7 @@ __aicore__ inline void PolyEtaPack(__gm__ uint8_t *r, const int32_t a[kN])
     }
 }
 
-__aicore__ inline void PolyT1Pack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyT1PackLocal(uint8_t *r, const int32_t a[kN])
 {
     for (int i = 0; i < kN / 4; ++i) {
         r[5 * i + 0] = static_cast<uint8_t>(a[4 * i + 0] >> 0);
@@ -172,6 +172,15 @@ __aicore__ inline void PolyT1Pack(__gm__ uint8_t *r, const int32_t a[kN])
         r[5 * i + 2] = static_cast<uint8_t>((a[4 * i + 1] >> 6) | (a[4 * i + 2] << 4));
         r[5 * i + 3] = static_cast<uint8_t>((a[4 * i + 2] >> 4) | (a[4 * i + 3] << 6));
         r[5 * i + 4] = static_cast<uint8_t>(a[4 * i + 3] >> 2);
+    }
+}
+
+__aicore__ inline void PolyT1Pack(__gm__ uint8_t *r, const int32_t a[kN])
+{
+    uint8_t tmp[kPolyT1PackedBytes];
+    PolyT1PackLocal(tmp, a);
+    for (int i = 0; i < kPolyT1PackedBytes; ++i) {
+        r[i] = tmp[i];
     }
 }
 
@@ -203,6 +212,16 @@ __aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
         r[13 * i + 11] = static_cast<uint8_t>(t[6] >> 10);
         r[13 * i + 11] |= static_cast<uint8_t>(t[7] << 3);
         r[13 * i + 12] = static_cast<uint8_t>(t[7] >> 5);
+    }
+}
+
+__aicore__ inline void ShakeAbsorbByte(ShakeState &st, uint8_t *block, uint32_t &blkPos, uint8_t b)
+{
+    block[blkPos++] = b;
+    if (blkPos == kShake256Rate) {
+        XorBytes(st.a, block, kShake256Rate);
+        KeccakF1600Kernel::PermuteChain(st.a);
+        blkPos = 0;
     }
 }
 
@@ -294,35 +313,35 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         }
     }
 
+    // tr=H(pk)：多 AIV 下禁止写 GM 后再读回 pk（易与他核 GM 通路打架，
+    // 曾现 sk 对 / pk 错）。本地拼 pk 字节流吸收，再落 GM，末尾刷屏障。
+    ShakeState st;
+    ShakeClear(st);
+    st.rate = kShake256Rate;
+    uint8_t block[kShake256Rate];
+    uint32_t blkPos = 0;
+
     for (int i = 0; i < kSeedBytes; ++i) {
         pk[i] = rho[i];
+        ShakeAbsorbByte(st, block, blkPos, rho[i]);
     }
     for (int i = 0; i < kK; ++i) {
         CopyGmToLocal(poly, tGm + i * kN);
-        PolyT1Pack(pk + kSeedBytes + i * kPolyT1PackedBytes, poly);
+        uint8_t t1packed[kPolyT1PackedBytes];
+        PolyT1PackLocal(t1packed, poly);
+        __gm__ uint8_t *dst = pk + kSeedBytes + i * kPolyT1PackedBytes;
+        for (int j = 0; j < kPolyT1PackedBytes; ++j) {
+            dst[j] = t1packed[j];
+            ShakeAbsorbByte(st, block, blkPos, t1packed[j]);
+        }
     }
+    AscendC::PipeBarrier<PIPE_ALL>();
 
     {
-        ShakeState st;
-        ShakeClear(st);
-        st.rate = kShake256Rate;
-        uint32_t off = 0;
-        const uint32_t pkLen = static_cast<uint32_t>(kPublicKeyBytes);
-        uint8_t block[kShake256Rate];
-        while (off + kShake256Rate <= pkLen) {
-            for (uint32_t bi = 0; bi < kShake256Rate; ++bi) {
-                block[bi] = pk[off + bi];
-            }
-            XorBytes(st.a, block, kShake256Rate);
-            KeccakF1600Kernel::PermuteChain(st.a);
-            off += kShake256Rate;
+        if (blkPos > 0U) {
+            XorBytes(st.a, block, blkPos);
         }
-        const uint32_t rem = pkLen - off;
-        for (uint32_t bi = 0; bi < rem; ++bi) {
-            block[bi] = pk[off + bi];
-        }
-        XorBytes(st.a, block, rem);
-        st.pos = rem;
+        st.pos = blkPos;
         ShakeFinalize(st);
         uint8_t tr[64];
         ShakeSqueeze(st, tr, 64);
@@ -355,6 +374,7 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
             PolyT0Pack(p + i * kPolyT0PackedBytes, poly);
         }
     }
+    AscendC::PipeBarrier<PIPE_ALL>();
 }
 
 } // namespace mldsa87_device

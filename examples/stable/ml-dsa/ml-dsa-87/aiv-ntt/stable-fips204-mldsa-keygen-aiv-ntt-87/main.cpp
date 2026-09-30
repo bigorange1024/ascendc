@@ -150,6 +150,9 @@ int32_t main()
                           ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsDev, kWsBytes * nInst, wsHost, kWsBytes * nInst,
                           ACL_MEMCPY_HOST_TO_DEVICE));
+    // 多实例时先清输出，避免未写核的残留干扰核对
+    CHECK_ACL(aclrtMemset(pkDev, kPkBytes * nInst, 0, kPkBytes * nInst));
+    CHECK_ACL(aclrtMemset(skDev, kSkBytes * nInst, 0, kSkBytes * nInst));
     if (path == MemPath::Ub) {
         ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_ub)
         (blockDim, stream, seedDev, pkDev, skDev, wsDev, nInst);
