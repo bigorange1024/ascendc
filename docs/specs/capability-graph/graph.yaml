@@ -2100,6 +2100,7 @@ nodes:
   statement: >-
     ML-DSA-87 KeyGen_internal(ξ) Host 孪生；ACVP ML-DSA-87 对拍；route=aiv-ntt。
     设备 Gather NTT/INTT 整包 KeyGen/SIM 见 probe-f204-aiv-ntt-keygen-device（Total tick=4668183）。
+    stable/incubating MULTI_INST NPU：pk 经 CopyWordsToGm；mi=1/40 PASS（2026-09-30）。
   tests_ok: true
   evidence:
   - type: code
@@ -2108,8 +2109,13 @@ nodes:
   - type: code
     path: ascendc-tests/probe-f204-aiv-ntt-keygen-device/
     note: 1-launch AIV Gather KeyGen；CPU+SIM PASS；SIM tick 4668183（2026-09-28；历史标量 4850517）
+  - type: code
+    path: examples/stable/ml-dsa/ml-dsa-87/aiv-ntt/stable-fips204-mldsa-keygen-aiv-ntt-87/
+    note: NPU MULTI_INST=1/40 PASS；ΣTD 2138.7/2151.9µs；pkLocal+CopyWordsToGm（2026-09-30）
   - type: note
     path: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
+  - type: review
+    path: docs/specs/closure-tables/reviews/T-MLDSA-87-KEYGEN-Probe-STABLE-MULTI-INST-NPU-20260930.md
   kind: capability
   status: candidate
   gamma: false

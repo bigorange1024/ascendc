@@ -23,12 +23,19 @@
 - 历史对照：标量 bring-up SIM tick **4850517**（2026-09-25）；Gather 重测见 STATUS  
 - cannbot：`npu-arch` + `api-buffer` / `api-datacopy`  
 
+## KEYGEN stable/incubating · MULTI_INST NPU（2026-09-30）
+
+- 交付树：`examples/{stable,incubating}/…/mldsa-*-keygen-aiv-ntt-87/`（`MULTI_INST`→`blockDim`）  
+- **坑**：多 AIV 下标量写 pk 丢 32B（`sk` 仍对）→ `pkLocal` + `CopyWordsToGm`（MTE3）  
+- **绿**：mi=1/2/40 ×双树；stable ΣTD **2138.7 / 2151.9 µs** → **468 / 18588** ops/s  
+- 台账：`qa/active_metrics_summary.md` **B3a** · 评审：`T-MLDSA-87-KEYGEN-Probe-STABLE-MULTI-INST-NPU-20260930.md`
+
 ## 诚实边界
 
 | 已证 | 未做 |
 |------|------|
-| Host ExpandS / PACK / KeyGen_internal | NPU 真机 KeyGen Σus |
-| 设备 Gather NTT/INTT 整包 KeyGen | 真 UB 零 GM + Gather 合并 pipe |
-| `C-DSA-AIV-NTT` / `C-DSA-AIV-INTT` 嵌 KeyGen | 点积向量化 |
+| Host ExpandS / PACK / KeyGen_internal | 真 UB 零 GM + Gather 合并 pipe |
+| 设备 Gather NTT/INTT 整包 KeyGen | 点积向量化（Sign 战役） |
+| NPU KeyGen Σus + 满核 MULTI_INST（DataCopy pk） | 升 Γ（仍 retrospective） |
 
-本 T Host 探针链 `M_probe=∅`；设备证据不催升 Γ。
+本 T Host 探针链 `M_probe=∅`；设备/NPU 证据不催升 Γ。

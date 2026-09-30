@@ -34,7 +34,7 @@
 | `C-DSA-NTT` | **true** | 契约层；deps=`C-DSA-AIV-NTT` only |
 | `C-DSA-SAMPLE-KEYGEN` | **true** | Host ExpandS η=2；探针 `probe-f204-aiv-ntt-sample-keygen`；延后追溯 |
 | `C-DSA-PACK-KEY` | **true** | Host pk/sk pack；`probe-f204-aiv-ntt-pack-key`；延后追溯 |
-| `C-DSA87-KEYGEN` | **true** | Host ACVP×25 + 设备 Gather SIM tick=4668183；`probe-f204-aiv-ntt-keygen-{host,device}` |
+| `C-DSA87-KEYGEN` | **true** | Host ACVP×25 + 设备 Gather SIM + **stable MULTI_INST NPU mi=1/40**（pk DataCopy · 2026-09-30） |
 
 仍 candidate（旧）：3 个 cannbot。  
 CT：`T-MLDSA-87-KEYGEN.yaml`（`permit=DENIED`，`route=aiv-ntt`，`M_probe=∅`，`next=Stop`）。  

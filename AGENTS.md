@@ -9,7 +9,7 @@
 > **HiDevLab 真机（WebIDE 主路径）**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（**独立维护**；开机 `bash scripts/hidevlab/webide_boot.sh`；配方 `scripts/hidevlab/webide_recipe.sh`；勿把 SSH直连当 Agent 长连接）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-09-30（CANNLab 机时二元答复钉死；DSA-87 aiv-ntt KeyGen 多 AIV 修复 + B3a 性能表；Sign/Verify N=40 lean 待开机补）
+**最后刷新**：2026-09-30（CANNLab 机时二元答复；DSA-87 aiv-ntt KeyGen 多 AIV 修复 + **B3a 全量 lean 齐** · 机 **不用了**）
 
 
 ---
@@ -99,7 +99,7 @@ bash scripts/clone-thirdparty.sh
 | thirdparty | **先** `clone-thirdparty.sh`（含 liboqs **build**）；缺库时 golden/KAT 会挂 |
 | **CANNLab 同步** | **禁止** CANNLab 上 `git pull`/`git fetch`（无凭据）。只用 Cursor 侧 `sync_repo_via_bundle.sh`；开机优先 `sync_then_run_from_agent.sh` |
 | **CANNLab 连通** | **禁止傻等/空等** SSH；**禁止**长退避无限重连却不汇报。短超时探测（≤12s），`cannlab_ssh_try`≤2 次；失败立刻说「连不上」+ 证据。详 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) §5.1 |
-| **CANNLab 卡时** | **禁止**启动 `agent_link_keepalive.sh`（及同类空转心跳）拖住实例。长任务只用 `remote_job.sh`（**仅任务中**心跳，结束后杀掉）；**测完勿再挂心跳**。空闲交给 idle 看门狗或控制台关机。2026-09-25 再钉 |
+| **CANNLab 卡时** | **禁止**启动 `agent_link_keepalive.sh`（及同类空转心跳）拖住实例。长任务只用 `remote_job.sh`（**仅任务中**心跳，结束后杀掉）；**测完勿再挂心跳**。空闲关机前须已说 **「不用了」**（见 **Cursor Cloud specific instructions**）。2026-09-30 钉：问机状态须**首句**二元答复 |
 
 Skill 符号冲突（同句 `【】` 与 `#…#`）→ **告警、禁止仓库操作**。
 

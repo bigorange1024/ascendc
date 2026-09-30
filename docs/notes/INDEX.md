@@ -25,7 +25,7 @@
 | [F204-ML-DSA-向量与标量改造实验计划.md](F204-ML-DSA-向量与标量改造实验计划.md) | 对照 F203：V1 Reduce32 / V2 点积 A/B；SHA3/pack 本波冻结 |
 | [F204-ML-DSA-arith-vec-kb.md](F204-ML-DSA-arith-vec-kb.md) | **arith-vec 知识库**；配套 [`rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) `D-ARITH-W1` |
 | [F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md](F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md) | **C-DSA-SAMPLE-KEYGEN** Host ExpandS η=2；**route=aiv-ntt** 命名 |
-| [F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md](F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md) | **C-DSA-PACK-KEY** + **C-DSA87-KEYGEN** Host/设备标量；ACVP；SIM≈4.80M |
+| [F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md](F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md) | **C-DSA-PACK-KEY** + **C-DSA87-KEYGEN**；ACVP；SIM；**+2026-09-30 NPU MULTI_INST / pk DataCopy** |
 | [F204-ML-DSA-Sign_internal-边界与业界实践.md](F204-ML-DSA-Sign_internal-边界与业界实践.md) | **C-DSA-SIGN-BOUNDARY**：Alg.2 vs Alg.7；业界 GPU/HSM/OpenSSL；拍板 NPU=`Sign_internal` |
 | [F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md](F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md) | **T-MLDSA-87-SIGN** aiv-ntt 分阶方案；Dep*/Missing；P0–P4 |
 | [F204-ML-DSA-87-Sign-自动驾驶协议.md](F204-ML-DSA-87-Sign-自动驾驶协议.md) | **实现↔验收 subagent** 闭环；队首推进表；G1–G8 |

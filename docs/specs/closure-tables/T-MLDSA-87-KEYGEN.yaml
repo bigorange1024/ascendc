@@ -46,6 +46,7 @@ warn:
   - C-SHAKE-XOF∈Γ 不等于 DSA 域分离已实现
   - 本 T route=aiv-ntt；C-DSA-CUBE-NTT 旁路
   - C-DSA87-KEYGEN Host ACVP 齐；设备 Gather KeyGen SIM tick=4668183（vs 标量 4850517）
+  - stable/incubating MULTI_INST NPU mi=1/40 PASS（2026-09-30 · pk CopyWordsToGm）；不催升 Γ
   - gamma_policy=retrospective：不催升 Γ；M_probe 已空
 permit: DENIED
 next_action: Stop

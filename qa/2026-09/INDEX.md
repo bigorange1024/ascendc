@@ -2,7 +2,7 @@
 
 | 日期 | 纪要 |
 |------|------|
-| 2026-09-30 | [ML-DSA-87 incubating→stable aiv-ntt](2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)（incubating 推送 · stable 晋级 · MULTI_INST 单核/满核 · CPU mi=1/2 绿） |
+| 2026-09-30 | [ML-DSA-87 incubating→stable aiv-ntt](2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)（NPU mi=1/40 全绿 · KeyGen DataCopy · B3a lean） |
 | 2026-09-29 | [DSA WireV2 + KEM 全算子满核 NPU 全量](2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)（DSA SV · KEM 满核 · **Verify V3** aiv tick 5156544） |
 | 2026-09-29 | [T23 KEM 多实例 Encaps/Decaps](2026-09-29-T23-KEM多实例Encaps与Decaps.md)（aiv+cube 探针脚手架 · CPU N=2；NPU 见全量纪要） |
 | 2026-09-28 | [Gather-INTT 融合末乘](2026-09-28-Gather-INTT融合末乘.md)（`C-DSA-AIV-INTT` · CPU+SIM≈16123 · 禁 N-pass） |

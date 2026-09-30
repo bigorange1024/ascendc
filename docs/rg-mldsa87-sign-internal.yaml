@@ -5,11 +5,13 @@ version: 1
 kind: reasoning-graph
 meta:
   title: ML-DSA-87 Sign_internal · aiv-ntt
-  updated: '2026-09-29'
+  updated: '2026-09-30'
   ct: docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml
   plan: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
   arith_plan: docs/notes/F204-ML-DSA-向量与标量改造实验计划.md
   kb: docs/notes/F204-ML-DSA-arith-vec-kb.md
+  keygen_kb: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
+  metrics: qa/active_metrics_summary.md#b3a-ml-dsa-87-aiv-ntt--keygensignverify--multi_inst现行--2026-09-30-npu
 
 nodes:
 - id: Q-SIGN-WHERE
@@ -32,7 +34,9 @@ nodes:
 - id: F-KEYGEN-READY
   kind: fact
   title: KeyGen aiv-ntt 积木可挂靠
-  statement: MOD-Q / AIV-NTT / INTT / PACK-KEY / SHAKE / Host+设备 KeyGen tests_ok（Γ 追溯中）。
+  statement: >-
+    MOD-Q / AIV-NTT / INTT / PACK-KEY / SHAKE / Host+设备 KeyGen tests_ok（Γ 追溯中）。
+    2026-09-30：stable/incubating MULTI_INST NPU 绿；pk 经 CopyWordsToGm（禁多 AIV 标量写 pk）。
   evidence: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
   deps: []
   status: verified
