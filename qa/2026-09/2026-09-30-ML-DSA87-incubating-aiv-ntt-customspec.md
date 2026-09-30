@@ -52,6 +52,6 @@ MULTI_INST=N bash run.sh -r cpu -v Ascend910B4   # 在各 exp 目录
 
 1. 根因：失败核 `pk` 恰好丢 **1×32B**（多为 ρ 全 0），`sk` 仍对 → 标量 `__gm__ uint8` 写 pk 不可靠。
 2. 修复 tip `902e3908`：`pkLocal` + `CopyWordsToGm`（UB→GM MTE3）。KeyGen mi=1/2/40 ×双树 **PASS**。
-3. lean（设备 ΣTD → ops/s）：已写入 [`active_metrics_summary.md`](../active_metrics_summary.md) **B3a**。
-4. **未完（机须再开）**：Sign/Verify **N=40 lean** 未采 → B3a 对应格为 **NA**。采齐前 **不能**说「不用机」。
+3. lean 全量（KeyGen + Sign/Verify · mi=1/40 ×双树）已写入 [`active_metrics_summary.md`](../active_metrics_summary.md) **B3a**；Sign/Verify lean stamp `dsa87_sv_lean_20260930T082745Z`。
+4. 机时：采齐后说 **不用了**（无 keepalive）。
 

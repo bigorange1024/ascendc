@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-30**（**B3a** DSA-87 aiv-ntt MULTI_INST 全算子 · KeyGen 满核 lean 齐；Sign/Verify N=40 lean **待补机**）· 此前 **2026-09-29** **B3/B4** · Ops12 **B2/B2s** 仍 2026-09-21） |
+| **刷新** | **2026-09-30**（**B3a** DSA-87 aiv-ntt MULTI_INST 全算子 lean 齐 · KeyGen/Sign/Verify × mi=1/40）· 此前 **2026-09-29** **B3/B4** · Ops12 **B2/B2s** 仍 2026-09-21 |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具（含 DSA-87 · KEM T23 多实例探针） |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
@@ -160,11 +160,9 @@
 ## B3a. ML-DSA-87 aiv-ntt · KeyGen/Sign/Verify · MULTI_INST（★现行 · 2026-09-30 NPU）
 
 > 契约：`blockDim=N` · 每 AIV 1 份完整算子；满核 **N≤40**。路径：`examples/{stable,incubating}/ml-dsa/ml-dsa-87/aiv-ntt/*-aiv-ntt-87/`。  
-> KeyGen tip `902e3908`（`CopyWordsToGm` MTE3 刷 pk；多 AIV 标量写 pk 曾丢 32B）。  
-> 正确性：KeyGen/Sign/Verify × incubating+stable · **mi=1/40 均 PASS**（KeyGen 修复后 `dsa87_keygen_datacopy_*`）。  
-> lean：KeyGen `dsa87_keygen_lean_20260930T080123Z`；Sign/Verify mi=1 来自 `dsa87_mi_npu_20260930T064002Z`。  
-> 纪要：[`2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md`](2026-09/2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)  
-> **缺口（机已关）**：Sign/Verify **N=40 lean ΣTD 未采** → 表中标 **NA**；开机后补 `LEAN` 再刷本表。
+> KeyGen tip `902e3908`（`CopyWordsToGm` MTE3 刷 pk）。正确性：三算子 ×双树 · **mi=1/40 PASS**。  
+> lean：KeyGen `dsa87_keygen_lean_20260930T080123Z`；Sign/Verify `dsa87_sv_lean_20260930T082745Z`（tip `b2e83cad`）。  
+> 纪要：[`2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md`](2026-09/2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)
 
 ### B3a.1 全量明细（个位 ops/s）
 
@@ -172,22 +170,22 @@
 |----|------|--:|:------:|--------:|------:|----------:|
 | stable | KeyGen | 1 | PASS | **2138.700** | 1.0000 | **468** |
 | stable | KeyGen | 40 | PASS | **2151.940** | 0.9938 | **18588** |
-| stable | Sign | 1 | PASS | **3120.680** | 1.0000 | **320** |
-| stable | Sign | 40 | PASS | **NA** | — | **NA** |
-| stable | Verify | 1 | PASS | **2419.460** | 1.0000 | **413** |
-| stable | Verify | 40 | PASS | **NA** | — | **NA** |
+| stable | Sign | 1 | PASS | **3124.680** | 1.0000 | **320** |
+| stable | Sign | 40 | PASS | **3134.820** | 0.9968 | **12760** |
+| stable | Verify | 1 | PASS | **2417.200** | 1.0000 | **414** |
+| stable | Verify | 40 | PASS | **2427.220** | 0.9959 | **16480** |
 | incubating | KeyGen | 1 | PASS | **2169.540** | 1.0000 | **461** |
 | incubating | KeyGen | 40 | PASS | **2186.920** | 0.9921 | **18291** |
-| incubating | Sign | 1 | PASS | **3119.620** | 1.0000 | **321** |
-| incubating | Sign | 40 | PASS | **NA** | — | **NA** |
-| incubating | Verify | 1 | PASS | **2417.240** | 1.0000 | **414** |
-| incubating | Verify | 40 | PASS | **NA** | — | **NA** |
+| incubating | Sign | 1 | PASS | **3118.600** | 1.0000 | **321** |
+| incubating | Sign | 40 | PASS | **3140.360** | 0.9931 | **12737** |
+| incubating | Verify | 1 | PASS | **2416.780** | 1.0000 | **414** |
+| incubating | Verify | 40 | PASS | **2429.120** | 0.9949 | **16467** |
 
 ### B3a.2 读图
 
-- KeyGen 满核 η≈**0.99** → 近似理想并行（非串行×40）；stable 满核吞吐 **~1.86×10⁴ KeyGen/s**。
-- KeyGen 修复前后 mi=1 ΣTD 持平（修前 stable≈2151µs → 修后 2139µs）。
-- Sign/Verify **N=40 正确性已绿**；吞吐栏 **NA** = lean 未采，**禁止**用 host wall 填。
+- 满核 η 均 **≥0.99** → 近似理想并行（非串行×40）。
+- stable 满核吞吐：KeyGen **~1.86×10⁴**/s · Sign **~1.28×10⁴**/s · Verify **~1.65×10⁴**/s。
+- KeyGen 修复前后 mi=1 ΣTD 持平；Sign/Verify mi=1 与 09-30 早先 `dsa-mi` 同量级。
 
 ## B3. ML-DSA-87 · KeyGen + Sign（标量 vs 向量 · 对照 · 2026-09-29 NPU）
 
