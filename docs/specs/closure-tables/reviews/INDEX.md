@@ -6,6 +6,8 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 |------|------|------|
 | [`T-MLDSA-65-KEYGEN-Expand-20260930.md`](T-MLDSA-65-KEYGEN-Expand-20260930.md) | Expand（65-KeyGen · η=4） | **PASS** |
 | [`T-MLDSA-65-KEYGEN-Archive-20260930.md`](T-MLDSA-65-KEYGEN-Archive-20260930.md) | Archive（65-KeyGen Host+Device） | **PASS**（r1 FAIL→r2） |
+| [`T-MLDSA-65-SIGN-Archive-20260930.md`](T-MLDSA-65-SIGN-Archive-20260930.md) | Archive（65-Sign Host+Device） | **PASS** |
+| [`T-MLDSA-65-SIGN-Expand-20260930.md`](T-MLDSA-65-SIGN-Expand-20260930.md) | Expand（65-Sign） | **PASS** |
 | [`T-MLDSA-44-KEYGEN-Expand-20260930.md`](T-MLDSA-44-KEYGEN-Expand-20260930.md) | Expand（多参数组规矩 · 44-KeyGen） | **PASS**（r1 FAIL→r2；1 minor） |
 | [`T-MLDSA-44-KEYGEN-Probe-SAMPLE-20260930.md`](T-MLDSA-44-KEYGEN-Probe-SAMPLE-20260930.md) | Probe（C-DSA44-SAMPLE-KEYGEN Host） | **PASS**（r1 FAIL→r2） |
 | [`T-MLDSA-44-KEYGEN-Probe-PACK-20260930.md`](T-MLDSA-44-KEYGEN-Probe-PACK-20260930.md) | Probe（C-DSA44-PACK-KEY Host） | **PASS** |

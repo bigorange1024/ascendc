@@ -47,3 +47,5 @@
 | 2026-09-02 | [实机 l18 粘性 · TRACE 107002 · Encaps/Decaps 安全拆分](2026-09-02-实机l18粘性与TRACE-107002.md) |
 | 2026-09-01 | [有界演示 · 合稿删 · 方法论两阶段收口](2026-09-01-有界演示路径拓扑与合稿衔接片删除.md) |
 | [2026-09-30-ML-DSA-44与65-KeyGen-aiv-ntt收束.md](2026-09-30-ML-DSA-44与65-KeyGen-aiv-ntt收束.md) | 44+65 KeyGen aiv-ntt Stop |
+| [2026-09-30-ML-DSA-65-Sign-Expand.md](2026-09-30-ML-DSA-65-Sign-Expand.md) | 65-Sign Expand |
+| [2026-09-30-ML-DSA-65-Sign-aiv-ntt收束.md](2026-09-30-ML-DSA-65-Sign-aiv-ntt收束.md) | 65-Sign Stop |

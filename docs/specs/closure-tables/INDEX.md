@@ -7,6 +7,7 @@ Skill：`.cursor/skills/formal-method/` · 说明：`docs/research/method-math-S
 
 | 文件 | 角色 | 处置 |
 |------|------|------|
+| [`T-MLDSA-65-SIGN.yaml`](T-MLDSA-65-SIGN.yaml) | ML-DSA-65 Sign 探针收束 | **Stop**（Host×30 + Device SIM tick 4465110） |
 | [`T-MLDSA-65-KEYGEN.yaml`](T-MLDSA-65-KEYGEN.yaml) | ML-DSA-65 KeyGen 探针收束（η=4） | **Stop**（Host×25 + Device SIM tick 2761251） |
 | [`T-MLDSA-44-KEYGEN.yaml`](T-MLDSA-44-KEYGEN.yaml) | ML-DSA-44 KeyGen 探针收束 | **Stop**（Host+Device SIM tick 1577075） |
 | [`T-MLDSA-87-VERIFY.yaml`](T-MLDSA-87-VERIFY.yaml) | ML-DSA-87 Verify 收束 | **Stop**（审计） |

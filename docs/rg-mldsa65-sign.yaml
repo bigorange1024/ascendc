@@ -1,0 +1,84 @@
+# ML-DSA-65 Sign_internal · aiv-ntt 战役推理图
+version: 1
+kind: reasoning-graph
+meta:
+  title: ML-DSA-65 Sign_internal · aiv-ntt
+  updated: '2026-09-30'
+  ct: docs/specs/closure-tables/T-MLDSA-65-SIGN.yaml
+  parameter_card: docs/specs/fips204-mldsa65-parameter-card.md
+  impact: docs/notes/F204-ML-DSA-65-Sign-参数影响与缺项.md
+  work_mode: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
+
+nodes:
+- id: Q-SCOPE
+  kind: question
+  title: 本刀边界？
+  statement: 是否含 Verify 或 44-Sign？
+  deps: []
+  status: answered
+  answered_by: D-ONE-OP
+
+- id: F-G12-SAME
+  kind: fact
+  title: γ₁/γ₂ 与 87 同构
+  statement: γ₁=2¹⁹、γ₂=(q−1)/32 同 87；ROUNDING 可挂靠。τ/ω/ĉ/(k,ℓ) 仍变。
+  evidence: docs/notes/F204-ML-DSA-65-Sign-参数影响与缺项.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-87-PINNED
+  kind: fact
+  title: 87 Sign 积木钉死维数
+  statement: f204_sample_in_ball τ=60；f204_pack_sig σ=4627；expand_a/mask 钉 (8,7)/(ℓ=7)。
+  evidence: library/shared/f204_pack_sig/params.hpp
+  deps: []
+  status: verified
+  basis: experiment
+
+- id: F-65KG-DONE
+  kind: fact
+  title: 65-KeyGen 已 Stop
+  statement: C-DSA65-PACK-KEY/KEYGEN tests_ok；sk=4032 可用。
+  evidence: docs/specs/closure-tables/T-MLDSA-65-KEYGEN.yaml
+  deps: []
+  status: verified
+  basis: experiment
+
+- id: J-NEED-65
+  kind: inference
+  title: 须 C-DSA65-* Sign 积木
+  statement: PACK-SIG / SAMPLE-IN-BALL / EXPAND-MASK / EXPAND-A / SIGN-INTERNAL 新开；ROUNDING+BOUNDARY 挂靠。
+  deps: [F-G12-SAME, F-87-PINNED, F-65KG-DONE]
+  status: verified
+  basis: stated
+
+- id: D-ONE-OP
+  kind: decision
+  by: human
+  title: 现行 T=仅 ML-DSA-65 Sign_internal
+  statement: CT=T-MLDSA-65-SIGN；禁 Verify/44 并行焦点。
+  deps: [J-NEED-65]
+  status: active
+  targets: [Q-SCOPE]
+
+- id: D-FILL
+  kind: decision
+  by: agent
+  title: MinimalFill 序
+  statement: PACK-SIG→SAMPLE-IN-BALL→EXPAND-MASK→EXPAND-A→SIGN Host→Device。
+  deps: [D-ONE-OP]
+  status: active
+
+- id: F-EXPAND
+  kind: fact
+  title: Expand 产物落盘
+  statement: 参数卡扩 Sign + 影响分析 + CT + 本 RG + C-DSA65-* candidate。
+  evidence: docs/specs/closure-tables/T-MLDSA-65-SIGN.yaml
+  deps: [D-ONE-OP, D-FILL]
+  status: verified
+  basis: experiment
+
+changelog:
+  - date: '2026-09-30'
+    change: Expand 初稿；队首 C-DSA65-PACK-SIG。

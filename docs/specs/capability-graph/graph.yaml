@@ -2369,6 +2369,156 @@ nodes:
   - mldsa-65
   - keygen
   - aiv-ntt
+- id: C-DSA65-EXPAND-A
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-65 ExpandA（(6,5)）
+  statement: >-
+    ExpandA ρ→Â，矩阵 (k,ℓ)=(6,5)。禁止改 f204_expand_a 的 (8,7) 冒充 65。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-expand-a-65/
+    note: Host (6,5) vs vendor PASS（2026-09-30）
+  - type: code
+    path: library/shared/f204_expand_a_65/
+  - type: note
+    path: docs/notes/F204-ML-DSA-65-Sign-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - expand-a
+- id: C-DSA65-EXPAND-MASK
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-65 ExpandMask（ℓ=5 · γ₁=2¹⁹）
+  statement: >-
+    ExpandMask γ₁=2¹⁹ 与 87 同构，但 ℓ=5。禁止改 f204_expand_mask 的 ℓ=7 冒充。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-expand-mask-65/
+    note: Host vs Dilithium3 vendor PASS（2026-09-30）
+  - type: code
+    path: library/shared/f204_expand_mask_65/
+  - type: note
+    path: docs/notes/F204-ML-DSA-65-Sign-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - expand-mask
+- id: C-DSA65-SAMPLE-IN-BALL
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-65 SampleInBall（τ=49 · ĉ=48）
+  statement: >-
+    SampleInBall τ=49、CTILDEBYTES=48。禁止 reuse C-DSA-SAMPLE-IN-BALL（τ=60）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sample-in-ball-65/
+    note: Host τ=49 · 20 vectors PASS（2026-09-30）
+  - type: code
+    path: library/shared/f204_sample_in_ball_65/
+  - type: note
+    path: docs/notes/F204-ML-DSA-65-Sign-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - sample-in-ball
+- id: C-DSA65-PACK-SIG
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-65 签名打包（σ=3309）
+  statement: >-
+    sigEncode/Decode：ĉ=48 · ℓ=5 · ω=55 · σ=3309。禁止 reuse C-DSA-PACK-SIG（4627）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-pack-sig-65/
+    note: Host pack/unpack PASS；σ=3309（2026-09-30）
+  - type: code
+    path: library/shared/f204_pack_sig_65/
+  - type: note
+    path: docs/notes/F204-ML-DSA-65-Sign-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-DSA-MOD-Q
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - pack-sig
+- id: C-DSA65-SIGN-INTERNAL
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-65 Sign_internal（probe · aiv-ntt）
+  statement: >-
+    Sign_internal(sk,M',rnd)→σ；ACVP ML-DSA-65；Host×30 + Device Gather CPU/SIM（tick≈4465110）；禁 examples/ 直至 GRANTED。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sign-host-65/
+    note: ACVP tg10+tg22 ×30 PASS；σ=3309（2026-09-30）
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sign-device-65/
+    note: Device Gather CPU+SIM PASS；tick=4465110（2026-09-30）
+  - type: code
+    path: library/shared/f204_sign_internal_65/
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-65-SIGN.yaml
+  - type: note
+    path: docs/rg-mldsa65-sign.yaml
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA65-EXPAND-A
+  - C-DSA65-EXPAND-MASK
+  - C-DSA65-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA65-PACK-SIG
+  - C-DSA65-PACK-KEY
+  - C-DSA65-KEYGEN
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - sign
+  - aiv-ntt
 - id: C-DSA-SIGN-BOUNDARY
   wave: W0
   domain: meta

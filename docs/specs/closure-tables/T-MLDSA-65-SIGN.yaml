@@ -1,0 +1,138 @@
+# 闭包表 CT — T-MLDSA-65-SIGN
+# formal-method：一算子一刀；gamma_policy=retrospective
+version: 1
+goal:
+  id: T-MLDSA-65-SIGN
+  title: ML-DSA-65 Sign_internal · aiv-ntt（多参数组队列第 3 刀）
+  level: probe
+  io: >-
+    FIPS 204 Alg.7 Sign_internal(sk,M',rnd)→σ(3309B)；
+    Host ACVP SigGen·ML-DSA-65；设备 1-launch AIV Gather aiv-ntt。
+  route: aiv-ntt
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_card: docs/specs/fips204-mldsa65-parameter-card.md
+impact_analysis: docs/notes/F204-ML-DSA-65-Sign-参数影响与缺项.md
+work_mode: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
+boundary_note: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
+campaign_rg: docs/rg-mldsa65-sign.yaml
+gamma_policy: retrospective
+
+dep_star:
+  - C-DSA65-SIGN-INTERNAL
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA65-EXPAND-A
+  - C-DSA65-EXPAND-MASK
+  - C-DSA65-EXPAND-A
+  - C-DSA65-SAMPLE-IN-BALL
+  - C-DSA65-EXPAND-MASK
+  - C-DSA65-EXPAND-A
+  - C-DSA-ROUNDING
+  - C-DSA65-PACK-SIG
+  - C-DSA65-SAMPLE-IN-BALL
+  - C-DSA65-EXPAND-MASK
+  - C-DSA65-EXPAND-A
+  - C-DSA65-PARAM-CARD
+  - C-DSA65-PACK-KEY
+  - C-DSA65-KEYGEN
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - C-CG-SCHEMA-V1
+  - X-NO-NTT-MATMUL
+
+missing:
+  - C-DSA65-SIGN-INTERNAL
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA65-EXPAND-A
+  - C-DSA65-EXPAND-MASK
+  - C-DSA65-EXPAND-A
+  - C-DSA65-SAMPLE-IN-BALL
+  - C-DSA65-EXPAND-MASK
+  - C-DSA65-EXPAND-A
+  - C-DSA65-PACK-SIG
+  - C-DSA65-SAMPLE-IN-BALL
+  - C-DSA65-EXPAND-MASK
+  - C-DSA65-EXPAND-A
+  - C-DSA-ROUNDING
+  - C-DSA65-PARAM-CARD
+  - C-DSA65-PACK-KEY
+  - C-DSA65-KEYGEN
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+
+missing_probe: []
+
+seams: []
+forbidden_hit: []
+warn:
+  - 禁止改 f204_pack_sig / sample_in_ball / expand_* 的 87 常量冒充 65
+  - 禁止把 C-DSA-SAMPLE-IN-BALL(τ=60) / C-DSA-PACK-SIG(4627) reuse 为 65 已覆盖
+  - γ₁/γ₂ 同 87 → ROUNDING 可挂靠；维数积木仍须独立证据
+  - Verify / 44-Sign 不进本 Dep*
+  - T-MLDSA-65-KEYGEN / T-MLDSA-44-KEYGEN 均为 Stop；本 CT 为现行焦点
+  - cannbot：设备写码刀须 sync-audit
+permit: DENIED
+next_action: Stop
+minimal_fill_head: null
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - docs/rg-mldsa65-sign.yaml
+  - docs/rg-mldsa65-sign.viz.html
+  - library/shared/
+  - ascendc-tests/
+  - qa/
+
+reuse_from_gamma:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-ACL-SESSION
+  - C-HANG-ENG-RG
+  - C-FAIL-FALSE-GREEN
+  - C-PERF-CALIBER-SIGMA-US
+
+infer_from_tests_ok:
+  - C-DSA65-SIGN-INTERNAL
+  - C-DSA65-PARAM-CARD
+  - C-DSA65-PACK-SIG
+  - C-DSA65-SAMPLE-IN-BALL
+  - C-DSA65-EXPAND-MASK
+  - C-DSA65-EXPAND-A
+  - C-DSA65-PACK-KEY
+  - C-DSA65-KEYGEN
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA-ROUNDING
+  - C-DSA-MOD-Q
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-DSA-NTT
+
+cannbot:
+  required_ops:
+    - ascendc-sync-audit
+    - ascendc-api-best-practices
+  status: available
+
+stage_review:
+  stage: Archive
+  verdict: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-65-SIGN-Archive-20260930.md
+  reviewed_at: '2026-09-30'
+  note: >-
+    Archive PASS；SIM tick=4465110；M_probe=∅；next=Stop；permit=DENIED。
+
+updated: '2026-09-30'
+notes: >-
+
+  PACK-SIG + SAMPLE-IN-BALL Host PASS；队首 EXPAND-MASK；permit=DENIED。
+  T-MLDSA-65-SIGN 探针链收束（原语+Host+Device）。下一 CT：T-MLDSA-65-VERIFY Expand。

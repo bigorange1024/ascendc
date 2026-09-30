@@ -1,0 +1,4 @@
+# 2026-09-30 · T-MLDSA-65-SIGN 收束
+- 原语：PACK-SIG / SIB(τ=49) / EXPAND-MASK / EXPAND-A
+- Host ACVP×30；Device SIM tick **4465110**
+- 下一刀：T-MLDSA-65-VERIFY Expand
