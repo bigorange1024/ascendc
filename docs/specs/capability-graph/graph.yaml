@@ -3,7 +3,7 @@ kind: capability-graph
 meta:
   schema_version: '1'
   title: AscendC · ML-KEM / ML-DSA 工程能力图谱（全量底座）
-  updated: '2026-09-29'
+  updated: '2026-09-30'
   coverage:
   - W0
   - W1
@@ -17,7 +17,7 @@ meta:
   - tool-cannbot：thirdparty/cannbot-skills 已 clone（2026-09-29）；节点 tests_ok 仍可按审计证据刷新
   - Ops12 节点未逐一展开 STATUS.md 内命令（统一挂 metrics/目录）
   - history RG 仅挂代表文件，未逐节点搬运全部 F/J
-  - ML-DSA Sign/KeyGen 积木多为 candidate（tests_ok 齐；Γ retrospective）
+  - ML-DSA Sign/KeyGen 积木多为 candidate（tests_ok 齐；Γ retrospective）；KeyGen stable MULTI_INST NPU 已挂 evidence（2026-09-30）
   - ML-DSA Verify：`C-DSA87-VERIFY-INTERNAL` tests_ok=true · 默认 E2 fuse tick **5061929**（SIM 矩阵 E3–E7 REJECT）；Γ retrospective；CT=`T-MLDSA-87-VERIFY` Stop
   - C-DSA-ARITH-VEC：W1–W5 微探针齐；Wire V1；Wire V2 Sign fuse；RoundTrip/P2R-fuse REJECT
   cert_policy: user_confirm
