@@ -6,7 +6,11 @@
 | [`f203_mod_q/`](f203_mod_q/) | Kyber q=3329 向量 Barrett mod 与模加（`mod_q_vec.hpp`、`mod_q_add.hpp`） |
 | [`f204_mod_q/`](f204_mod_q/) | **ML-DSA** q=8380417 Host 标量（`mod_q_params.hpp`、`mod_q_host.hpp`；reduce32/Montgomery）；探针 [`probe-f204-mod-q-host`](../../ascendc-tests/probe-f204-mod-q-host/)；**≠** f203 |
 | [`f204_sample_keygen/`](f204_sample_keygen/) | **ML-DSA-87 ExpandS** Host（η=2；`params.hpp`、`expand_s_host.hpp`）；探针 [`probe-f204-aiv-ntt-sample-keygen`](../../ascendc-tests/probe-f204-aiv-ntt-sample-keygen/)（**aiv-ntt 路线**命名） |
+| [`f204_sample_keygen_44/`](f204_sample_keygen_44/) | **ML-DSA-44 ExpandS** Host（η=2 · `(k,ℓ)=(4,4)`）；与 87 目录**分立**；探针 [`probe-f204-aiv-ntt-sample-keygen-44`](../../ascendc-tests/probe-f204-aiv-ntt-sample-keygen-44/) |
+| [`f204_sample_keygen_65/`](f204_sample_keygen_65/) | **ML-DSA-65 ExpandS** Host（**η=4** · `(6,5)`）；分立；探针 [`probe-f204-aiv-ntt-sample-keygen-65`](../../ascendc-tests/probe-f204-aiv-ntt-sample-keygen-65/) |
 | [`f204_pack_key/`](f204_pack_key/) | **ML-DSA-87 pk/sk pack** Host；探针 [`probe-f204-aiv-ntt-pack-key`](../../ascendc-tests/probe-f204-aiv-ntt-pack-key/) |
+| [`f204_pack_key_44/`](f204_pack_key_44/) | **ML-DSA-44 pk/sk pack** Host（pk=1312 sk=2560）；与 87 **分立**；探针 [`probe-f204-aiv-ntt-pack-key-44`](../../ascendc-tests/probe-f204-aiv-ntt-pack-key-44/) |
+| [`f204_pack_key_65/`](f204_pack_key_65/) | **ML-DSA-65 pk/sk pack** Host（η=4；pk=1952 sk=4032）；分立；探针 [`probe-f204-aiv-ntt-pack-key-65`](../../ascendc-tests/probe-f204-aiv-ntt-pack-key-65/) |
 | [`f204_rounding/`](f204_rounding/) | **ML-DSA-87 rounding** Host（Decompose/HighBits/LowBits/MakeHint/UseHint/Power2Round；γ₂=(q−1)/32）；探针 [`probe-f204-aiv-ntt-rounding`](../../ascendc-tests/probe-f204-aiv-ntt-rounding/) |
 | [`f204_pack_sig/`](f204_pack_sig/) | **ML-DSA-87 sig/w1/hint pack** Host；探针 [`probe-f204-aiv-ntt-pack-sig`](../../ascendc-tests/probe-f204-aiv-ntt-pack-sig/) |
 | [`f204_expand_mask/`](f204_expand_mask/) | **ML-DSA-87 ExpandMask** Host（γ₁=2¹⁹）；探针 [`probe-f204-aiv-ntt-expand-mask`](../../ascendc-tests/probe-f204-aiv-ntt-expand-mask/) |
