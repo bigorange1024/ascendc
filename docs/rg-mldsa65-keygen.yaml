@@ -1,0 +1,75 @@
+# ML-DSA-65 KeyGen_internal · aiv-ntt 战役推理图
+version: 1
+kind: reasoning-graph
+meta:
+  title: ML-DSA-65 KeyGen_internal · aiv-ntt
+  updated: '2026-09-30'
+  ct: docs/specs/closure-tables/T-MLDSA-65-KEYGEN.yaml
+  parameter_card: docs/specs/fips204-mldsa65-parameter-card.md
+  impact: docs/notes/F204-ML-DSA-65-KeyGen-参数影响与缺项.md
+  work_mode: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
+
+nodes:
+- id: Q-SCOPE
+  kind: question
+  title: 本刀边界？
+  statement: 是否与 44 并行或含 Sign？
+  deps: []
+  status: answered
+  answered_by: D-ONE-OP
+
+- id: F-ETA4
+  kind: fact
+  title: η=4 与 η=2 算法分叉
+  statement: ExpandS rej 与 POLYETA=128 异于 44/87；不可硬套。
+  evidence: docs/notes/F204-ML-DSA-65-KeyGen-参数影响与缺项.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-44-DONE
+  kind: fact
+  title: 44-KeyGen 探针已 Stop
+  statement: T-MLDSA-44-KEYGEN M_probe 空；可挂靠 NTT/mod_q 经验，不可抄 η=2 pack。
+  evidence: docs/specs/closure-tables/T-MLDSA-44-KEYGEN.yaml
+  deps: []
+  status: verified
+  basis: experiment
+
+- id: J-NEED-65
+  kind: inference
+  title: 须 C-DSA65-* 独立积木
+  statement: PARAM/SAMPLE/PACK/KEYGEN 新 id；NTT 可挂靠。
+  deps: [F-ETA4, F-44-DONE]
+  status: verified
+  basis: stated
+
+- id: D-ONE-OP
+  kind: decision
+  by: human
+  title: 现行 T=仅 ML-DSA-65 KeyGen
+  statement: CT=T-MLDSA-65-KEYGEN；禁 Sign/44 并行焦点。
+  deps: [J-NEED-65]
+  status: active
+  targets: [Q-SCOPE]
+
+- id: D-FILL
+  kind: decision
+  by: agent
+  title: MinimalFill 序
+  statement: PARAM→SAMPLE η=4→PACK→Host→Device。
+  deps: [D-ONE-OP]
+  status: active
+
+- id: F-EXPAND
+  kind: fact
+  title: Expand 产物落盘
+  statement: 参数卡+影响分析+CT+本 RG+C-DSA65-* candidate。
+  evidence: docs/specs/closure-tables/T-MLDSA-65-KEYGEN.yaml
+  deps: [D-ONE-OP, D-FILL]
+  status: verified
+  basis: experiment
+
+changelog:
+  - date: '2026-09-30'
+    change: Expand 初稿；η=4 硬点；队首 SAMPLE。

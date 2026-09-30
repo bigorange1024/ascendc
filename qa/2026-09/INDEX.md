@@ -2,6 +2,7 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-30 | [ML-DSA 多参数组规矩 · 44-KeyGen Expand](2026-09-30-ML-DSA多参数组规矩与44-KeyGen-Expand.md)（一算子一刀 · Skill 三联 · 现行 CT=`T-MLDSA-44-KEYGEN`） |
 | 2026-09-30 | [ML-DSA-87 incubating→stable aiv-ntt](2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)（NPU mi=1/40 全绿 · KeyGen DataCopy · B3a lean） |
 | 2026-09-29 | [DSA WireV2 + KEM 全算子满核 NPU 全量](2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)（DSA SV · KEM 满核 · **Verify V3** aiv tick 5156544） |
 | 2026-09-29 | [T23 KEM 多实例 Encaps/Decaps](2026-09-29-T23-KEM多实例Encaps与Decaps.md)（aiv+cube 探针脚手架 · CPU N=2；NPU 见全量纪要） |
@@ -45,3 +46,4 @@
 | 2026-09-03 | [Encrypt 卡死 · 推理图谱 · toy 近目标](2026-09-03-Encrypt卡死图谱与toy近目标.md) · 同日追加 Decrypt 独立图谱 |
 | 2026-09-02 | [实机 l18 粘性 · TRACE 107002 · Encaps/Decaps 安全拆分](2026-09-02-实机l18粘性与TRACE-107002.md) |
 | 2026-09-01 | [有界演示 · 合稿删 · 方法论两阶段收口](2026-09-01-有界演示路径拓扑与合稿衔接片删除.md) |
+| [2026-09-30-ML-DSA-44与65-KeyGen-aiv-ntt收束.md](2026-09-30-ML-DSA-44与65-KeyGen-aiv-ntt收束.md) | 44+65 KeyGen aiv-ntt Stop |

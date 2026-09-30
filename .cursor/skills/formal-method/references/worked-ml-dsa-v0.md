@@ -13,6 +13,8 @@
 
 历史 id `T-MLDSA-V0` 是早期「大壳」示意；实战已收成更小的现行 CT（如 `T-MLDSA-87-KEYGEN`、`T-MLDSA-87-SIGN`）。**以用户当次命题 + 现行 CT 为准**，勿把本页三算子表当成每次必做清单。
 
+**多参数组（44/65）**：另见 [`docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md`](../../../docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md)。队列第 1 刀现行 CT=`T-MLDSA-44-KEYGEN`；**必须**先参数影响分析再 Probe；禁 87 硬套。
+
 ---
 
 ## 目标 \(T\)（由用户命题填，下表仅示例）

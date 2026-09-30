@@ -4,6 +4,13 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 
 | 记录 | 阶段 | 结论 |
 |------|------|------|
+| [`T-MLDSA-65-KEYGEN-Expand-20260930.md`](T-MLDSA-65-KEYGEN-Expand-20260930.md) | Expand（65-KeyGen · η=4） | **PASS** |
+| [`T-MLDSA-65-KEYGEN-Archive-20260930.md`](T-MLDSA-65-KEYGEN-Archive-20260930.md) | Archive（65-KeyGen Host+Device） | **PASS**（r1 FAIL→r2） |
+| [`T-MLDSA-44-KEYGEN-Expand-20260930.md`](T-MLDSA-44-KEYGEN-Expand-20260930.md) | Expand（多参数组规矩 · 44-KeyGen） | **PASS**（r1 FAIL→r2；1 minor） |
+| [`T-MLDSA-44-KEYGEN-Probe-SAMPLE-20260930.md`](T-MLDSA-44-KEYGEN-Probe-SAMPLE-20260930.md) | Probe（C-DSA44-SAMPLE-KEYGEN Host） | **PASS**（r1 FAIL→r2） |
+| [`T-MLDSA-44-KEYGEN-Probe-PACK-20260930.md`](T-MLDSA-44-KEYGEN-Probe-PACK-20260930.md) | Probe（C-DSA44-PACK-KEY Host） | **PASS** |
+| [`T-MLDSA-44-KEYGEN-Probe-KEYGEN-HOST-20260930.md`](T-MLDSA-44-KEYGEN-Probe-KEYGEN-HOST-20260930.md) | Probe（C-DSA44-KEYGEN Host ACVP×25） | **PASS**（r1 FAIL→r2） |
+| [`T-MLDSA-44-KEYGEN-Probe-DEVICE-20260930.md`](T-MLDSA-44-KEYGEN-Probe-DEVICE-20260930.md) | Probe（C-DSA44-KEYGEN Device · SIM tick 1577075） | **PASS** |
 | [`T-MLDSA-87-KEYGEN-Probe-20260925.md`](T-MLDSA-87-KEYGEN-Probe-20260925.md) | Probe（C-DSA-MOD-Q Host） | PASS |
 | [`T-MLDSA-87-KEYGEN-Probe-SAMPLE-20260925.md`](T-MLDSA-87-KEYGEN-Probe-SAMPLE-20260925.md) | Probe（C-DSA-SAMPLE-KEYGEN Host ExpandS · aiv-ntt） | PASS |
 | [`T-MLDSA-87-KEYGEN-Probe-PACK-KEYGEN-20260925.md`](T-MLDSA-87-KEYGEN-Probe-PACK-KEYGEN-20260925.md) | Probe（PACK + Host KEYGEN ACVP · aiv-ntt） | PASS |

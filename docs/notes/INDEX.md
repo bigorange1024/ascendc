@@ -19,6 +19,9 @@
 
 | 文件 | 说明 |
 |------|------|
+| [F204-ML-DSA-多参数组-aiv-ntt-工作模式.md](F204-ML-DSA-多参数组-aiv-ntt-工作模式.md) | **规矩**：一算子一刀；formal-method+RG+cannbot；参数影响分析；Reviewer |
+| [F204-ML-DSA-44-KeyGen-参数影响与缺项.md](F204-ML-DSA-44-KeyGen-参数影响与缺项.md) | **T-MLDSA-44-KEYGEN** Expand：44 vs 87 影响 · Missing · 禁硬套 |
+| [F204-ML-DSA-65-KeyGen-参数影响与缺项.md](F204-ML-DSA-65-KeyGen-参数影响与缺项.md) | **T-MLDSA-65-KEYGEN** Expand：η=4 · (6,5) |
 | [F204-ML-DSA-Zq-算术探针设计.md](F204-ML-DSA-Zq-算术探针设计.md) | **C-DSA-MOD-Q** Host 标量（q=8380417）；≠ f203 Barrett-3329 |
 | [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-AIV-NTT** / **C-DSA-AIV-INTT** / **C-DSA-CUBE-NTT** 自包含抽离 |
 | [F204-ML-DSA-Gather-INTT-融合末乘实验.md](F204-ML-DSA-Gather-INTT-融合末乘实验.md) | Gather-INTT 融 f 入末层；消 N-pass；`C-DSA-AIV-INTT` |

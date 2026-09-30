@@ -183,9 +183,11 @@ python3 scripts/rg_viz.py \
 
 - 无 CT 宣称闭包已满；用 customspec/STATUS/单次对拍绿替代 CT。  
 - 脑补未入库能力进 \(\mathrm{Dep}^*\)；把 ML-KEM Ops12 假装覆盖 ML-DSA。  
+- **参数组硬套**：未交「参数影响分析」就把另一组 \((k,\ell)/\eta/\gamma\) 改进已有 87（或任意已交付组）源码/共享库冒充新 \(T\)；同构算法也须独立 `tests_ok`（见多参数组工作模式）。  
 - frozen/correctness 当模板；零垫；Host 冒充 FO；盲改 FSM。  
 - 无用户确认改 certified；跳过检查单写 examples；擅自 commit/push。  
-- 自造 viz 冒充官方 `rg_viz`。
+- 自造 viz 冒充官方 `rg_viz`。  
+- **贪大**：一张 CT 塞多参数组或多顶层算子；无 Reviewer PASS 开下一队首。
 
 ## 汇报模板
 

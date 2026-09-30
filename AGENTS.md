@@ -9,7 +9,7 @@
 > **HiDevLab 真机（WebIDE 主路径）**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（**独立维护**；开机 `bash scripts/hidevlab/webide_boot.sh`；配方 `scripts/hidevlab/webide_recipe.sh`；勿把 SSH直连当 Agent 长连接）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-09-30（CANNLab 机时二元答复；DSA-87 aiv-ntt KeyGen 多 AIV 修复 + **B3a 全量 lean 齐** · 机 **不用了**）
+**最后刷新**：2026-09-30（多参数组 DSA 规矩钉死；现行 CT=`T-MLDSA-44-KEYGEN` Expand；机时 **不用了**）
 
 
 ---
@@ -33,6 +33,23 @@ DSA Sign：**已拍板 NPU=`Sign_internal`**；现行 CT `T-MLDSA-87-SIGN`（Exp
 一键：[`scripts/cannlab/sync_then_run_from_agent.sh`](scripts/cannlab/sync_then_run_from_agent.sh)（默认 `dsa-then-kem` → `kem_fullchip_all_params_taskdur.sh`）。详文 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) 文首。
 
 机时「要用 / 不用了」答复纪律见下方 **Cursor Cloud specific instructions**。
+
+---
+
+## 0.1 ML-DSA 多参数组（44/65）强制规矩（2026-09-30 用户钉死）
+
+> 详文：[`docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md`](docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md)
+
+| 硬规则 | 含义 |
+|--------|------|
+| **一算子一刀** | 同时只推进一张现行 CT；禁一次开 44+65 或 KeyGen+Sign+Verify |
+| **Skill 三联** | `formal-method` + `thirdparty/reasoning-graph-skill` + `thirdparty/cannbot-skills`；缺 RG skill **停工** |
+| **先参数影响分析** | 编码/改共享库前必须交对照表：可复用 / 须重证 / 须新开；**禁**把 87 代码改常量硬套 |
+| **图谱有界推理** | Missing 只来自 `graph.yaml` 已登记 id；战役 RG `rg_validate`；KB 回写 `docs/notes/` |
+| **自动机** | `Init→Expand→Probe*→Certify→Write→Stop`；越界 REJECT |
+| **Methodology Reviewer** | 每阶段结束前独立 Task 审 G1–G8；未 PASS 禁宣称完成/开下一队首 |
+
+**现行 \(T\)**：`T-MLDSA-44-KEYGEN`（队首 Probe=`C-DSA44-SAMPLE-KEYGEN`）。队列：44-KeyGen → 65-KeyGen → 65-Sign → 65-Verify → 44-Sign → 44-Verify。
 
 ---
 

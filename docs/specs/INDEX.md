@@ -5,10 +5,12 @@
 | 子目录 / 文件 | 何时阅读 |
 |---------------|----------|
 | **[capability-graph/](capability-graph/INDEX.md)** | **能力图谱**台账 \(G,\Gamma\) + 能力闭包推理图 |
-| **[closure-tables/](closure-tables/INDEX.md)** | **闭包表 CT**（method-math；先交表再写码）；现行 **`T-MLDSA-87-SIGN`** |
+| **[closure-tables/](closure-tables/INDEX.md)** | **闭包表 CT**（method-math；先交表再写码）；现行 **`T-MLDSA-44-KEYGEN`** |
 | [`../rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程**工程推理 DAG |
-| [`../rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) | ML-DSA-87 Sign_internal 战役 RG |
-| [fips204-mldsa87-parameter-card.md](fips204-mldsa87-parameter-card.md) | **ML-DSA-87 参数卡（实验草案）**：KeyGen Host 收束；现行 Sign_internal · aiv-ntt |
+| [`../rg-mldsa44-keygen.yaml`](../rg-mldsa44-keygen.yaml) | **ML-DSA-44 KeyGen** 战役 RG（现行） |
+| [`../rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) | ML-DSA-87 Sign_internal 战役 RG（审计） |
+| [fips204-mldsa44-parameter-card.md](fips204-mldsa44-parameter-card.md) | **ML-DSA-44 参数卡（实验草案）**：现行 KeyGen_internal · aiv-ntt |
+| [fips204-mldsa87-parameter-card.md](fips204-mldsa87-parameter-card.md) | **ML-DSA-87 参数卡**：三算子收束审计 |
 | [fips204-mldsa87-aiv-ntt-baseline-registry.md](fips204-mldsa87-aiv-ntt-baseline-registry.md) | ML-DSA-87 aiv-ntt KeyGen/Sign/Verify 交付 golden 登记（2026-09-30 stable 晋级） |
 | [ascendc/INDEX.md](ascendc/INDEX.md) | AscendC 多核 tiling、融合算子 Host 配参规范 |
 | [fips203-mlkem1024-pke-keygen-baseline-registry.md](fips203-mlkem1024-pke-keygen-baseline-registry.md) | Alg.13 PKE KeyGen 交付 golden / KAT 计算块登记（2026-07-20 补登记） |

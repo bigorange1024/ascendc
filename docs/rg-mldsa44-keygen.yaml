@@ -1,0 +1,139 @@
+# ML-DSA-44 KeyGen_internal · aiv-ntt 战役推理图
+# 校验：python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/rg-mldsa44-keygen.yaml
+# 可视化：python3 scripts/rg_viz.py --yaml docs/rg-mldsa44-keygen.yaml --out docs/rg-mldsa44-keygen.viz.html
+version: 1
+kind: reasoning-graph
+meta:
+  title: ML-DSA-44 KeyGen_internal · aiv-ntt
+  updated: '2026-09-30'
+  ct: docs/specs/closure-tables/T-MLDSA-44-KEYGEN.yaml
+  parameter_card: docs/specs/fips204-mldsa44-parameter-card.md
+  impact: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
+  work_mode: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
+
+nodes:
+- id: Q-SCOPE
+  kind: question
+  title: 本刀 \(T\) 边界是什么？
+  statement: 44/65 六算子是否一次做完？
+  deps: []
+  status: answered
+  answered_by: D-ONE-OP
+
+- id: F-USER-RULES
+  kind: fact
+  title: 用户钉死工作规矩
+  statement: >-
+    一算子一刀；formal-method + reasoning-graph-skill + cannbot-skills；
+    能力图谱积累与有界推理；先参数影响分析禁硬套；阶段门禁 Methodology Reviewer。
+  evidence: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-PARAM-DIFF
+  kind: fact
+  title: 44 vs 87 KeyGen 参数差
+  statement: >-
+    (k,ℓ)=(4,4)≠(8,7)；η=2 同；q,n,d 同；γ₁/γ₂/τ/ω 不进 KeyGen。
+    pk/sk=1312/2560。
+  evidence: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-NO-HARD-FIT
+  kind: fact
+  title: 87 共享库钉死维数
+  statement: >-
+    f204_sample_keygen / f204_pack_key 写死 kK=8,kL=7 与 87 尺寸；
+    C-DSA-SAMPLE-KEYGEN / C-DSA-PACK-KEY statement 钉 87，不可直接当 44 已覆盖。
+  evidence: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
+  deps: [F-PARAM-DIFF]
+  status: verified
+  basis: stated
+
+- id: F-REUSE-NTT
+  kind: fact
+  title: NTT/mod_q 可挂靠
+  statement: C-DSA-MOD-Q / C-DSA-AIV-NTT / C-DSA-AIV-INTT 同 (q,n)；可 infer_from_tests_ok。
+  evidence: docs/specs/capability-graph/graph.yaml
+  deps: [F-PARAM-DIFF]
+  status: verified
+  basis: stated
+
+- id: J-NEED-44-IDS
+  kind: inference
+  title: 须新开 C-DSA44-* 积木
+  statement: >-
+    PARAM-CARD / SAMPLE-KEYGEN / PACK-KEY / KEYGEN 顶层须 44 独立 id 与证据；
+    禁止改 87 目录常量冒充。
+  deps: [F-NO-HARD-FIT, F-REUSE-NTT, F-USER-RULES]
+  status: verified
+  basis: stated
+
+- id: D-ONE-OP
+  kind: decision
+  by: human
+  title: 现行 T=仅 ML-DSA-44 KeyGen_internal
+  statement: >-
+    CT=T-MLDSA-44-KEYGEN；队列其余五刀另开 CT。
+    禁 Sign/Verify/65 塞进本 Dep*。
+  deps: [F-USER-RULES, J-NEED-44-IDS]
+  status: active
+  targets: [Q-SCOPE]
+
+- id: D-FILL-ORDER
+  kind: decision
+  by: agent
+  title: MinimalFill 序
+  statement: >-
+    PARAM-CARD → SAMPLE(4,4)·η=2 → PACK 1312/2560 → Host KEYGEN ACVP-44 → Device。
+    设备刀前 cannbot sync-audit。
+  deps: [D-ONE-OP, J-NEED-44-IDS]
+  status: active
+
+- id: F-EXPAND-ARTIFACTS
+  kind: fact
+  title: Expand 产物已落盘
+  statement: >-
+    参数卡 + 影响分析 + CT + 本 RG + C-DSA44-* candidate；
+    PARAM-CARD tests_ok=true；队首转 SAMPLE。
+  evidence: docs/specs/closure-tables/T-MLDSA-44-KEYGEN.yaml
+  deps: [D-ONE-OP, D-FILL-ORDER]
+  status: verified
+  basis: experiment
+
+- id: Q-EXPAND-DONE
+  kind: question
+  title: Expand 阶段能否收束？
+  statement: Reviewer G1–G8 是否 PASS？
+  deps: [F-EXPAND-ARTIFACTS]
+  status: answered
+  answered_by: D-EXPAND-PASS
+
+- id: D-EXPAND-PASS
+  kind: decision
+  by: agent
+  title: Expand Reviewer PASS
+  statement: >-
+    reviews/T-MLDSA-44-KEYGEN-Expand-20260930.md；下一刀 Probe SAMPLE。
+  deps: [F-EXPAND-ARTIFACTS]
+  status: active
+  targets: [Q-EXPAND-DONE]
+
+- id: D-NEXT-PROBE
+  kind: decision
+  by: agent
+  title: 队首 SAMPLE
+  statement: minimal_fill_head=C-DSA44-SAMPLE-KEYGEN；新建 44 路径，不改 87 共享库常量。
+  deps: [D-EXPAND-PASS, D-FILL-ORDER]
+  status: active
+
+changelog:
+  - date: '2026-09-30'
+    change: >-
+      初稿：一算子一刀 Expand；44 vs 87 KeyGen 参数差；禁硬套；
+      C-DSA44-* Missing；队首 SAMPLE；挂 CT/参数卡/影响分析。
+  - date: '2026-09-30'
+    change: Expand Methodology Reviewer 复验 PASS；D-EXPAND-PASS；下一刀 SAMPLE。

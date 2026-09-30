@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-30 — [ML-DSA 多参数组规矩 · 44-KeyGen Expand](2026-09/2026-09-30-ML-DSA多参数组规矩与44-KeyGen-Expand.md)
+关键字：**一算子一刀** · formal-method+RG+cannbot · 参数影响分析 · Reviewer · 现行 `T-MLDSA-44-KEYGEN` · 队首 SAMPLE
+
 ### 2026-09-30 — [ML-DSA-87 incubating→stable aiv-ntt](2026-09/2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)
 关键字：**ML-DSA-87** · stable 晋级 ×3 · **MULTI_INST** NPU mi=1/40 **全绿** · KeyGen pk DataCopy · **B3a** ΣTD/吞吐 · 机不用了
 

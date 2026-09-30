@@ -20,6 +20,7 @@ meta:
   - ML-DSA Sign/KeyGen 积木多为 candidate（tests_ok 齐；Γ retrospective）；KeyGen stable MULTI_INST NPU 已挂 evidence（2026-09-30）
   - ML-DSA Verify：`C-DSA87-VERIFY-INTERNAL` tests_ok=true · 默认 E2 fuse tick **5061929**（SIM 矩阵 E3–E7 REJECT）；Γ retrospective；CT=`T-MLDSA-87-VERIFY` Stop
   - C-DSA-ARITH-VEC：W1–W5 微探针齐；Wire V1；Wire V2 Sign fuse；RoundTrip/P2R-fuse REJECT
+  - ML-DSA-44 KeyGen：C-DSA44-* Expand candidate；tests_ok 未齐；现行 CT=`T-MLDSA-44-KEYGEN`
   cert_policy: user_confirm
   layout: single-graph-yaml
   note: >-
@@ -30,6 +31,7 @@ meta:
     cannbot-skills + reasoning-graph-skill 已就位；
     T-MLDSA-87-VERIFY：Host+Device + V3 Gather ADOPT + V3b INTT-exit UseHint fuse ADOPT（tick 5061929）；
     ExpandA 单次预计算 REJECT；点积不重开；不升 incubating/stable。
+    2026-09-30：多参数组规矩钉死；开 T-MLDSA-44-KEYGEN Expand（C-DSA44-* candidate）。
   previous_tip: d78ea86b
   last_user_cert:
     date: '2026-09-23'
@@ -2136,6 +2138,237 @@ nodes:
   - probe
   - aiv-ntt
   - host
+- id: C-DSA44-PARAM-CARD
+  wave: W0
+  domain: meta
+  title: FIPS 204 ML-DSA-44 参数卡（实验草案）
+  statement: >-
+    ML-DSA-44 真参数 (k,ℓ)=(4,4)、η=2、q=8380417；pk=1312、sk=2560；
+    KeyGen 不消费 γ₁/γ₂/τ/ω；禁零垫；禁用 87 卡冒充。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/specs/fips204-mldsa44-parameter-card.md
+    note: Expand 落盘 2026-09-30；生产锁参待用户
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-CG-SCHEMA-V1
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - param-card
+  - keygen-exp-route
+- id: C-DSA44-SAMPLE-KEYGEN
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-44 KeyGen 采样（ExpandS · η=2 · (4,4)）
+  statement: >-
+    ExpandS η=2 在 (k,ℓ)=(4,4) 上的独立证据。禁止把钉死 87 维数的
+    C-DSA-SAMPLE-KEYGEN / f204_sample_keygen 直接 reuse 为已覆盖。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sample-keygen-44/
+    note: Host ExpandS η=2 (4,4)；Python hashlib ↔ tiny_sha3 逐系数 PASS（2026-09-30）
+  - type: code
+    path: library/shared/f204_sample_keygen_44/
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - expand-s
+  - aiv-ntt
+- id: C-DSA44-PACK-KEY
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-44 pk/sk 打包（1312/2560）
+  statement: >-
+    η=2 / t0/t1 比特宽同 87，但 (k,ℓ) 与总字节布局不同；须独立 Host 证据。
+    禁止改 f204_pack_key 的 87 常量冒充 44。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-pack-key-44/
+    note: Host pack/unpack PASS；pk=1312 sk=2560（2026-09-30）
+  - type: code
+    path: library/shared/f204_pack_key_44/
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-DSA-MOD-Q
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - pack-key
+  - aiv-ntt
+- id: C-DSA44-KEYGEN
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-44 KeyGen_internal（probe · aiv-ntt）
+  statement: >-
+    KeyGen_internal(ξ)→pk/sk；ACVP ML-DSA-44；route=aiv-ntt。
+    Host ACVP×25 + Device Gather CPU/SIM 齐（SIM tick≈1577075）；禁 examples/ 直至 PermitCode=GRANTED。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-keygen-host-44/
+    note: ACVP ML-DSA-44×25 PASS + PACK-44 交叉；Host（2026-09-30）
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-keygen-device-44/
+    note: Device Gather aiv-ntt；CPU+SIM PASS；SIM Total tick=1577075；ACVP tc0 pk/sk（2026-09-30）
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-44-KEYGEN.yaml
+  - type: note
+    path: docs/rg-mldsa44-keygen.yaml
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-DSA44-SAMPLE-KEYGEN
+  - C-DSA44-PACK-KEY
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - keygen
+  - aiv-ntt
+  - probe
+- id: C-DSA65-PARAM-CARD
+  wave: W0
+  domain: meta
+  title: FIPS 204 ML-DSA-65 参数卡（实验草案）
+  statement: >-
+    ML-DSA-65 真参数 (k,ℓ)=(6,5)、η=4、q=8380417；pk=1952、sk=4032；
+    KeyGen 不消费 γ₁/γ₂；禁零垫；禁用 87/44 卡冒充。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/specs/fips204-mldsa65-parameter-card.md
+  - type: note
+    path: docs/notes/F204-ML-DSA-65-KeyGen-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-CG-SCHEMA-V1
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - param-card
+- id: C-DSA65-SAMPLE-KEYGEN
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-65 KeyGen 采样（ExpandS · η=4 · (6,5)）
+  statement: >-
+    ExpandS η=4 独立证据。禁止 reuse η=2 的 C-DSA-SAMPLE-KEYGEN / C-DSA44-SAMPLE-KEYGEN。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sample-keygen-65/
+    note: Host η=4 (6,5)；Python↔tiny_sha3 PASS（2026-09-30）
+  - type: code
+    path: library/shared/f204_sample_keygen_65/
+  - type: note
+    path: docs/notes/F204-ML-DSA-65-KeyGen-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - expand-s
+  - eta4
+- id: C-DSA65-PACK-KEY
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-65 pk/sk 打包（1952/4032 · η=4）
+  statement: >-
+    POLYETA=128；布局 (6,5)。禁止改 η=2 pack 库冒充。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-pack-key-65/
+    note: Host pack/unpack PASS；pk=1952 sk=4032（2026-09-30）
+  - type: code
+    path: library/shared/f204_pack_key_65/
+  - type: note
+    path: docs/notes/F204-ML-DSA-65-KeyGen-参数影响与缺项.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-DSA-MOD-Q
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - pack-key
+- id: C-DSA65-KEYGEN
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-65 KeyGen_internal（probe · aiv-ntt）
+  statement: >-
+    KeyGen_internal；ACVP ML-DSA-65；Host×25 + Device Gather CPU/SIM（tick≈2761251）；禁 examples/ 直至 GRANTED。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-keygen-host-65/
+    note: ACVP×25 + PACK-65 交叉 PASS（2026-09-30）
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-keygen-device-65/
+    note: Device Gather；CPU+SIM PASS；tick=2761251（2026-09-30）
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-65-KEYGEN.yaml
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-DSA65-SAMPLE-KEYGEN
+  - C-DSA65-PACK-KEY
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - keygen
+  - aiv-ntt
 - id: C-DSA-SIGN-BOUNDARY
   wave: W0
   domain: meta

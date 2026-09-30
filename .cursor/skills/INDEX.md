@@ -13,7 +13,7 @@
 | 普通【预研】小改（同域） | `ascendc-impl-spec`（若需方案）→ `pre-research` + **强制** `ascendc-engineering-notes` | `formal-method`、vendor |
 | `#交付#` / 晋级 | `ascendc-delivery` + engineering-notes + customspec | `formal-method`（除非用户同时要方法论验收） |
 | `$写方案$` | `ascendc-impl-spec` | 写码 Skill |
-| **跨域 / ML-DSA /【方法论】/【能力图谱】/ 闭包缺项** | **`formal-method`（门禁+台账）必须配合 `thirdparty/reasoning-graph-skill` + `thirdparty/cannbot-skills`** → engineering-notes → customspec → pre-research | 禁止自造出图；勿再找已删除的 `capability-graph` |
+| 跨域 / ML-DSA /【方法论】/【能力图谱】/ 闭包缺项 / **多参数组 44·65** | **`formal-method`（门禁+台账）必须配合 `thirdparty/reasoning-graph-skill` + `thirdparty/cannbot-skills`**；一算子一刀；先参数影响分析 | 禁止自造出图；禁 87 硬套；勿再找已删除的 `capability-graph` |
 | CANN 环境 / npu-smi / profiling | 对应 `vendor/*` | 写码主链 |
 
 **原则**：一轮任务优先 **1 个场景 Skill + engineering-notes**；方法论场景用 **`formal-method` 替代两个旧目录**。
