@@ -48,3 +48,10 @@ MULTI_INST=N bash run.sh -r cpu -v Ascend910B4   # 在各 exp 目录
 - 二分：KeyGen `MULTI_INST≥2` 即挂（N=2 仅 `inst1`）；CPU 孪生 mi=2 曾绿 → NPU 多 AIV KeyGen 缺陷，非「满核容量」 alone。
 - 未挂 keepalive。
 
+## 续：KeyGen 多 AIV 修复 + 性能回写（同日）
+
+1. 根因：失败核 `pk` 恰好丢 **1×32B**（多为 ρ 全 0），`sk` 仍对 → 标量 `__gm__ uint8` 写 pk 不可靠。
+2. 修复 tip `902e3908`：`pkLocal` + `CopyWordsToGm`（UB→GM MTE3）。KeyGen mi=1/2/40 ×双树 **PASS**。
+3. lean（设备 ΣTD → ops/s）：已写入 [`active_metrics_summary.md`](../active_metrics_summary.md) **B3a**。
+4. **未完（机须再开）**：Sign/Verify **N=40 lean** 未采 → B3a 对应格为 **NA**。采齐前 **不能**说「不用机」。
+

@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-29**（**B3** DSA-87 SV NPU · **B4** KEM KeyGen/Encaps/Decaps 满核 aiv+cube；单实例 Ops12 仍见 **B2/B2s** · 2026-09-21） |
+| **刷新** | **2026-09-30**（**B3a** DSA-87 aiv-ntt MULTI_INST 全算子 · KeyGen 满核 lean 齐；Sign/Verify N=40 lean **待补机**）· 此前 **2026-09-29** **B3/B4** · Ops12 **B2/B2s** 仍 2026-09-21） |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具（含 DSA-87 · KEM T23 多实例探针） |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
@@ -150,18 +150,50 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-29**（**B3** DSA SV · **B4** KEM 满核全量；单实例 **B2/B2s** 仍为 2026-09-21 SHA3 R4） |
+| **刷新** | **2026-09-30**（**B3a** DSA aiv-ntt MULTI_INST）· **2026-09-29**（**B3** SV · **B4** KEM 满核）· 单实例 **B2/B2s** 仍 2026-09-21 SHA3 R4 |
 | **平台** | Ascend910B3 真机；lean msprof `op_summary`（Σ Task Duration） |
-| **口径** | 各 kernel **Task Duration** 求和（µs）= 算子端到端设备计算；吞吐 `ops/s = round(N/(ΣTD×10⁻⁶))`（**个位整数**）；**禁止**用 host `[wall_sec]` |
-| **现行交付** | **B3** DSA-87 · **B4** KEM 满核（KeyGen/Encaps/Decaps）· **B2** stable-1024 · **B2s** stable-512/768 |
+| **口径** | 各 kernel **Task Duration** 求和（µs）= 算子端到端设备计算；吞吐 `ops/s = round(N/(ΣTD×10⁻⁶))`（**个位整数**）；η=`T(1)/T(N)`；**禁止**用 host `[wall_sec]` |
+| **现行交付** | **B3a** DSA-87 aiv-ntt（KeyGen/Sign/Verify · MULTI_INST）· **B3** DSA SV 对照 · **B4** KEM 满核 · **B2**/**B2s** Ops12 |
 | **对照** | **B2r** SHA3 R4 新旧 · **B2i** incubating-1024 · **B1** graph-tests（09-14） |
 | **不含** | 旧 launch-reduce RB-*（已迁 `graph-tests/{history,frozen}/`） |
 
-## B3. ML-DSA-87 · KeyGen + Sign（标量 vs 向量 · ★现行 · 2026-09-29 NPU）
+## B3a. ML-DSA-87 aiv-ntt · KeyGen/Sign/Verify · MULTI_INST（★现行 · 2026-09-30 NPU）
+
+> 契约：`blockDim=N` · 每 AIV 1 份完整算子；满核 **N≤40**。路径：`examples/{stable,incubating}/ml-dsa/ml-dsa-87/aiv-ntt/*-aiv-ntt-87/`。  
+> KeyGen tip `902e3908`（`CopyWordsToGm` MTE3 刷 pk；多 AIV 标量写 pk 曾丢 32B）。  
+> 正确性：KeyGen/Sign/Verify × incubating+stable · **mi=1/40 均 PASS**（KeyGen 修复后 `dsa87_keygen_datacopy_*`）。  
+> lean：KeyGen `dsa87_keygen_lean_20260930T080123Z`；Sign/Verify mi=1 来自 `dsa87_mi_npu_20260930T064002Z`。  
+> 纪要：[`2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md`](2026-09/2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)  
+> **缺口（机已关）**：Sign/Verify **N=40 lean ΣTD 未采** → 表中标 **NA**；开机后补 `LEAN` 再刷本表。
+
+### B3a.1 全量明细（个位 ops/s）
+
+| 树 | 算子 | N | 正确性 | ΣTD (µs) | η | **ops/s** |
+|----|------|--:|:------:|--------:|------:|----------:|
+| stable | KeyGen | 1 | PASS | **2138.700** | 1.0000 | **468** |
+| stable | KeyGen | 40 | PASS | **2151.940** | 0.9938 | **18588** |
+| stable | Sign | 1 | PASS | **3120.680** | 1.0000 | **320** |
+| stable | Sign | 40 | PASS | **NA** | — | **NA** |
+| stable | Verify | 1 | PASS | **2419.460** | 1.0000 | **413** |
+| stable | Verify | 40 | PASS | **NA** | — | **NA** |
+| incubating | KeyGen | 1 | PASS | **2169.540** | 1.0000 | **461** |
+| incubating | KeyGen | 40 | PASS | **2186.920** | 0.9921 | **18291** |
+| incubating | Sign | 1 | PASS | **3119.620** | 1.0000 | **321** |
+| incubating | Sign | 40 | PASS | **NA** | — | **NA** |
+| incubating | Verify | 1 | PASS | **2417.240** | 1.0000 | **414** |
+| incubating | Verify | 40 | PASS | **NA** | — | **NA** |
+
+### B3a.2 读图
+
+- KeyGen 满核 η≈**0.99** → 近似理想并行（非串行×40）；stable 满核吞吐 **~1.86×10⁴ KeyGen/s**。
+- KeyGen 修复前后 mi=1 ΣTD 持平（修前 stable≈2151µs → 修后 2139µs）。
+- Sign/Verify **N=40 正确性已绿**；吞吐栏 **NA** = lean 未采，**禁止**用 host wall 填。
+
+## B3. ML-DSA-87 · KeyGen + Sign（标量 vs 向量 · 对照 · 2026-09-29 NPU）
 
 > 机：CANNLab Ascend910B3 · `ASCEND_DEVICE_ID=0` · 脚本 `scripts/cannlab/dsa87_scalar_vector_npu_ab.sh`  
 > stamp：`dsa87_scalar_vector_npu_20260929T092557Z` · 纪要：[`2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md`](2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md) · TSV：[`artifacts/2026-09-29-full-npu/dsa_scalar_vector_results.tsv`](artifacts/2026-09-29-full-npu/dsa_scalar_vector_results.tsv)  
-> 正确性：ACVP PASS（KeyGen tc0；Sign tg12 tc166）
+> 正确性：ACVP PASS（KeyGen tc0；Sign tg12 tc166）· **单实例对照**；MULTI_INST 全量表见 **B3a**
 
 | 探针 | 路径 | Σ Task Duration (µs) | ops/s（N=1） |
 |------|------|---------------------:|------------:|
