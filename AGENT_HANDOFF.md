@@ -10,10 +10,11 @@
 |---|------|------|
 | T-MLDSA-44-KEYGEN | Stop | SIM 1577075 |
 | T-MLDSA-65-KEYGEN | Stop | SIM 2761251 · η=4 |
-| T-MLDSA-65-SIGN | **Stop**（Archive 待评/进行中） | Host ACVP×30 · Device SIM **4465110** |
+| T-MLDSA-65-SIGN | Stop | Host ACVP×30 · Device SIM **4465110** |
+| T-MLDSA-65-VERIFY | **Stop** | Host tg10×15 · Device SIM accept **3433926** |
 
 ### 下一刀
-`T-MLDSA-65-VERIFY` Expand
+`T-MLDSA-44-SIGN` Expand（γ₁=2¹⁷ + γ₂=(q−1)/88）
 
 ### 纪律
 permit=DENIED；禁 examples/；Reviewer 强制。

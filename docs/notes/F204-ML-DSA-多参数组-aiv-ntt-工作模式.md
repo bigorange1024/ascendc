@@ -16,11 +16,11 @@
 
 | 序 | CT id | \(T\) | 为何此序 |
 |----|-------|-------|----------|
-| **1（现行）** | `T-MLDSA-44-KEYGEN` | ML-DSA-44 KeyGen_internal · aiv-ntt | η=2 同 87；KeyGen 不碰 γ₁/γ₂；最短缺项 |
-| 2 | `T-MLDSA-65-KEYGEN` | ML-DSA-65 KeyGen_internal | 须新开 **η=4** 采样/pack |
-| 3 | `T-MLDSA-65-SIGN` | ML-DSA-65 Sign_internal | γ₁/γ₂ 同 87；改维数+τ/ω/ĉ |
-| 4 | `T-MLDSA-65-VERIFY` | ML-DSA-65 Verify_internal | 同上 |
-| 5 | `T-MLDSA-44-SIGN` | ML-DSA-44 Sign_internal | **γ₁=2¹⁷ + γ₂=(q−1)/88** 双叉 |
+| 1 | `T-MLDSA-44-KEYGEN` | ML-DSA-44 KeyGen_internal · aiv-ntt | **Stop** |
+| 2 | `T-MLDSA-65-KEYGEN` | ML-DSA-65 KeyGen_internal | **Stop**（η=4） |
+| 3 | `T-MLDSA-65-SIGN` | ML-DSA-65 Sign_internal | **Stop** |
+| 4 | `T-MLDSA-65-VERIFY` | ML-DSA-65 Verify_internal | **Stop** |
+| **5（下一刀）** | `T-MLDSA-44-SIGN` | ML-DSA-44 Sign_internal | **γ₁=2¹⁷ + γ₂=(q−1)/88** 双叉 |
 | 6 | `T-MLDSA-44-VERIFY` | ML-DSA-44 Verify_internal | 同上 |
 
 **禁止**：一张 CT 塞两个参数组或两个顶层算子；无用户新命题把后序塞进现行 CT；同时推进两张「现行」CT。

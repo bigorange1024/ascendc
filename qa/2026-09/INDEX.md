@@ -2,6 +2,8 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-30 | [ML-DSA-65 Verify 收束](2026-09-30-ML-DSA-65-Verify-aiv-ntt收束.md)（Host+Device · SIM accept **3433926** · CT Stop） |
+| 2026-09-30 | [ML-DSA-65 Verify Expand + Host + Device](2026-09-30-ML-DSA-65-Verify-Expand与Host.md)（Host tg10×15；Device SIM accept **3433926**） |
 | 2026-09-30 | [ML-DSA 多参数组规矩 · 44-KeyGen Expand](2026-09-30-ML-DSA多参数组规矩与44-KeyGen-Expand.md)（一算子一刀 · Skill 三联 · 现行 CT=`T-MLDSA-44-KEYGEN`） |
 | 2026-09-30 | [ML-DSA-87 incubating→stable aiv-ntt](2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)（NPU mi=1/40 全绿 · KeyGen DataCopy · B3a lean） |
 | 2026-09-29 | [DSA WireV2 + KEM 全算子满核 NPU 全量](2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)（DSA SV · KEM 满核 · **Verify V3** aiv tick 5156544） |

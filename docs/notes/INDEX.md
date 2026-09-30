@@ -22,6 +22,7 @@
 | [F204-ML-DSA-多参数组-aiv-ntt-工作模式.md](F204-ML-DSA-多参数组-aiv-ntt-工作模式.md) | **规矩**：一算子一刀；formal-method+RG+cannbot；参数影响分析；Reviewer |
 | [F204-ML-DSA-44-KeyGen-参数影响与缺项.md](F204-ML-DSA-44-KeyGen-参数影响与缺项.md) | **T-MLDSA-44-KEYGEN** Expand：44 vs 87 影响 · Missing · 禁硬套 |
 | [F204-ML-DSA-65-KeyGen-参数影响与缺项.md](F204-ML-DSA-65-KeyGen-参数影响与缺项.md) | **T-MLDSA-65-KEYGEN** Expand：η=4 · (6,5) |
+| [F204-ML-DSA-65-Verify-参数影响与缺项.md](F204-ML-DSA-65-Verify-参数影响与缺项.md) | **T-MLDSA-65-VERIFY** Expand：γ₁/γ₂ 同 87 · 维数/τ/ω/ĉ |
 | [F204-ML-DSA-Zq-算术探针设计.md](F204-ML-DSA-Zq-算术探针设计.md) | **C-DSA-MOD-Q** Host 标量（q=8380417）；≠ f203 Barrett-3329 |
 | [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-AIV-NTT** / **C-DSA-AIV-INTT** / **C-DSA-CUBE-NTT** 自包含抽离 |
 | [F204-ML-DSA-Gather-INTT-融合末乘实验.md](F204-ML-DSA-Gather-INTT-融合末乘实验.md) | Gather-INTT 融 f 入末层；消 N-pass；`C-DSA-AIV-INTT` |
@@ -32,7 +33,7 @@
 | [F204-ML-DSA-Sign_internal-边界与业界实践.md](F204-ML-DSA-Sign_internal-边界与业界实践.md) | **C-DSA-SIGN-BOUNDARY**：Alg.2 vs Alg.7；业界 GPU/HSM/OpenSSL；拍板 NPU=`Sign_internal` |
 | [F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md](F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md) | **T-MLDSA-87-SIGN** aiv-ntt 分阶方案；Dep*/Missing；P0–P4 |
 | [F204-ML-DSA-87-Sign-自动驾驶协议.md](F204-ML-DSA-87-Sign-自动驾驶协议.md) | **实现↔验收 subagent** 闭环；队首推进表；G1–G8 |
-| [F204-ML-DSA-87-Verify_internal-边界与查缺.md](F204-ML-DSA-87-Verify_internal-边界与查缺.md) | **C-DSA-VERIFY-BOUNDARY** · 能力查缺 · 现行 CT=`T-MLDSA-87-VERIFY` |
+| [F204-ML-DSA-87-Verify_internal-边界与查缺.md](F204-ML-DSA-87-Verify_internal-边界与查缺.md) | **C-DSA-VERIFY-BOUNDARY** · 能力查缺 · CT=`T-MLDSA-87-VERIFY` **Stop**（审计） |
 | [F204-ML-DSA-87-Verify_internal-aiv-ntt实现方案.md](F204-ML-DSA-87-Verify_internal-aiv-ntt实现方案.md) | Verify Host→Device 分阶；单核调优；禁 incubating/stable |
 | [F204-ML-DSA-向量与标量改造实验计划.md](F204-ML-DSA-向量与标量改造实验计划.md) | F204 对照 F203：V1–V3 / E1–E4 / X1–X5；W0–W5；微探针 A/B 门禁 |
 | [F204-ML-DSA-向量与标量改造-验收报告.md](F204-ML-DSA-向量与标量改造-验收报告.md) | **Acceptance**：W1 ADOPT 证据充分；Verdict `PASS_WITH_NITS`（RG/台账文案 nit） |

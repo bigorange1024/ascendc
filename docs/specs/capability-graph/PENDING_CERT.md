@@ -74,6 +74,16 @@ KeyGen 清单（上节）仍有效，可被 Sign CT `infer_from_tests_ok`。
 
 S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sign ≠ Missing，须另开 Probe。
 
+## 2026-09-30 · ML-DSA-65 Verify_internal（Archive · retrospective）
+
+**CT**：`T-MLDSA-65-VERIFY.yaml`（`permit=DENIED`，`next=Stop`，`M_probe=[]`，`minimal_fill_head=null`）。  
+**\(\Gamma\) 策略**：继续 `retrospective`（**不催**升）。  
+**积木**：C-DSA65-{EXPAND-A,SAMPLE-IN-BALL,PACK-SIG,PACK-KEY,PARAM-CARD} 由 Sign/KeyGen 推论；本刀顶层 Verify Host+Device 已绿。
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-DSA65-VERIFY-INTERNAL` | **true** | Host ACVP tg10×15 + Device Gather CPU/SIM（accept tick **3433926** · reject **3123639**）；Γ candidate；retrospective **不催**升 Γ |
+
 ## 本轮已升 Γ 波次摘要（2026-09-23）
 
 | 波次 | 数量 |

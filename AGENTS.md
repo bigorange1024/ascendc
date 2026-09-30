@@ -9,7 +9,7 @@
 > **HiDevLab 真机（WebIDE 主路径）**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（**独立维护**；开机 `bash scripts/hidevlab/webide_boot.sh`；配方 `scripts/hidevlab/webide_recipe.sh`；勿把 SSH直连当 Agent 长连接）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-09-30（多参数组 DSA 规矩钉死；现行 CT=`T-MLDSA-44-KEYGEN` Expand；机时 **不用了**）
+**最后刷新**：2026-09-30（多参数组 DSA；`T-MLDSA-65-VERIFY` Stop；下一刀 `T-MLDSA-44-SIGN`；机时 **不用了**）
 
 
 ---
@@ -49,7 +49,7 @@ DSA Sign：**已拍板 NPU=`Sign_internal`**；现行 CT `T-MLDSA-87-SIGN`（Exp
 | **自动机** | `Init→Expand→Probe*→Certify→Write→Stop`；越界 REJECT |
 | **Methodology Reviewer** | 每阶段结束前独立 Task 审 G1–G8；未 PASS 禁宣称完成/开下一队首 |
 
-**现行 \(T\)**：`T-MLDSA-44-KEYGEN`（队首 Probe=`C-DSA44-SAMPLE-KEYGEN`）。队列：44-KeyGen → 65-KeyGen → 65-Sign → 65-Verify → 44-Sign → 44-Verify。
+**现行 \(T\)**：无（`T-MLDSA-65-VERIFY` 已 Stop）。下一刀 Expand=`T-MLDSA-44-SIGN`。队列：44-KeyGen → 65-KeyGen → 65-Sign → 65-Verify → **44-Sign** → 44-Verify。
 
 ---
 

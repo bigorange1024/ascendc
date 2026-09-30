@@ -31,5 +31,9 @@ RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需
 |------|------|
 | 本目录 | 能力台账 + 能力闭包推理视图 |
 | [`../../rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml) | 全工程工程推理 DAG |
+| [`../../rg-mldsa65-verify.yaml`](../../rg-mldsa65-verify.yaml) | **65-Verify** 战役 RG（现行） |
+| [`../../rg-mldsa65-sign.yaml`](../../rg-mldsa65-sign.yaml) | 65-Sign 战役 RG（Stop） |
+| [`../../rg-mldsa65-keygen.yaml`](../../rg-mldsa65-keygen.yaml) | 65-KeyGen 战役 RG（Stop） |
+| [`../../rg-mldsa44-keygen.yaml`](../../rg-mldsa44-keygen.yaml) | 44-KeyGen 战役 RG（Stop） |
 | [`../../rg-mldsa87-sign-internal.yaml`](../../rg-mldsa87-sign-internal.yaml) | Sign_internal 战役 RG（**2026-09-29** `D-ARITH-W1` 定调 arith-vec） |
 | [`../closure-tables/`](../closure-tables/) | 任务闭包表 CT |

@@ -4,6 +4,9 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 
 | 记录 | 阶段 | 结论 |
 |------|------|------|
+| [`T-MLDSA-65-VERIFY-Archive-20260930.md`](T-MLDSA-65-VERIFY-Archive-20260930.md) | Archive（65-Verify Host+Device） | **PASS**（r1 FAIL→r2） |
+| [`T-MLDSA-65-VERIFY-Probe-HOST-20260930.md`](T-MLDSA-65-VERIFY-Probe-HOST-20260930.md) | Probe（65-Verify Host ACVP tg10×15） | **PASS**（r1 FAIL→r2） |
+| [`T-MLDSA-65-VERIFY-Expand-20260930.md`](T-MLDSA-65-VERIFY-Expand-20260930.md) | Expand（65-Verify） | **PASS**（r1 FAIL→r2） |
 | [`T-MLDSA-65-KEYGEN-Expand-20260930.md`](T-MLDSA-65-KEYGEN-Expand-20260930.md) | Expand（65-KeyGen · η=4） | **PASS** |
 | [`T-MLDSA-65-KEYGEN-Archive-20260930.md`](T-MLDSA-65-KEYGEN-Archive-20260930.md) | Archive（65-KeyGen Host+Device） | **PASS**（r1 FAIL→r2） |
 | [`T-MLDSA-65-SIGN-Archive-20260930.md`](T-MLDSA-65-SIGN-Archive-20260930.md) | Archive（65-Sign Host+Device） | **PASS** |

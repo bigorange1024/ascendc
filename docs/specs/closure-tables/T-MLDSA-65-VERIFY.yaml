@@ -1,0 +1,126 @@
+# 闭包表 CT — T-MLDSA-65-VERIFY
+# formal-method：一算子一刀；gamma_policy=retrospective
+version: 1
+goal:
+  id: T-MLDSA-65-VERIFY
+  title: ML-DSA-65 Verify_internal · aiv-ntt（多参数组队列第 4 刀）
+  level: probe
+  io: >-
+    FIPS 204 Alg.8 Verify_internal(pk,M',σ)→accept/reject；
+    Host ACVP SigVer·ML-DSA-65；设备 1-launch AIV Gather aiv-ntt。
+  route: aiv-ntt
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_card: docs/specs/fips204-mldsa65-parameter-card.md
+impact_analysis: docs/notes/F204-ML-DSA-65-Verify-参数影响与缺项.md
+work_mode: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
+boundary_note: docs/notes/F204-ML-DSA-87-Verify_internal-边界与查缺.md
+campaign_rg: docs/rg-mldsa65-verify.yaml
+gamma_policy: retrospective
+
+dep_star:
+  - C-DSA65-VERIFY-INTERNAL
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA87-PARAM-CARD
+  - C-DSA65-PARAM-CARD
+  - C-DSA65-EXPAND-A
+  - C-DSA65-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA65-PACK-KEY
+  - C-DSA65-PACK-SIG
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-CG-SCHEMA-V1
+  - X-NO-NTT-MATMUL
+
+missing:
+  - C-DSA65-VERIFY-INTERNAL
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA87-PARAM-CARD
+  - C-DSA65-PARAM-CARD
+  - C-DSA65-EXPAND-A
+  - C-DSA65-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA65-PACK-KEY
+  - C-DSA65-PACK-SIG
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+
+missing_probe: []
+
+seams: []
+forbidden_hit: []
+warn:
+  - 禁止改 f204_verify_internal / probe-f204-aiv-ntt-verify-* 的 87 常量冒充 65
+  - 禁止把 C-DSA87-VERIFY-INTERNAL reuse 为 65 已覆盖
+  - γ₁/γ₂ 同 87 → ROUNDING 可挂靠；维数积木用 C-DSA65-*（Sign 已证）
+  - ExpandMask / Sign rejection / 44-Verify 不进本 Dep*
+  - 探针链已收束；下一队列刀 = T-MLDSA-44-SIGN（未开）
+  - cannbot：Device 未改 SoftSync/CrossCore → sync-audit 可记 skipped
+permit: DENIED
+next_action: Stop
+minimal_fill_head: null
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - docs/rg-mldsa65-verify.yaml
+  - docs/rg-mldsa65-verify.viz.html
+  - library/shared/
+  - ascendc-tests/
+  - qa/
+
+reuse_from_gamma:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-ACL-SESSION
+  - C-HANG-ENG-RG
+  - C-FAIL-FALSE-GREEN
+  - C-PERF-CALIBER-SIGMA-US
+
+infer_from_tests_ok:
+  - C-DSA65-VERIFY-INTERNAL
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA87-PARAM-CARD
+  - C-DSA65-PARAM-CARD
+  - C-DSA65-EXPAND-A
+  - C-DSA65-SAMPLE-IN-BALL
+  - C-DSA-ROUNDING
+  - C-DSA65-PACK-KEY
+  - C-DSA65-PACK-SIG
+  - C-DSA-MOD-Q
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-DSA-NTT
+
+cannbot:
+  required_ops:
+    - ascendc-sync-audit
+    - ascendc-api-best-practices
+  status: skipped_no_handshake_change
+  note: Device Verify-65 未改 SoftSync/CrossCore → sync-audit 跳过（对齐 87 Verify）。
+
+stage_review:
+  stage: Archive
+  verdict: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-65-VERIFY-Archive-20260930.md
+  reviewed_at: '2026-09-30'
+  note: >-
+    Archive PASS；SIM accept tick=3433926；M_probe=∅；next=Stop；permit=DENIED。
+
+updated: '2026-09-30'
+notes: >-
+  T-MLDSA-65-VERIFY 探针链收束（Host+Device）。下一 CT：T-MLDSA-44-SIGN Expand。

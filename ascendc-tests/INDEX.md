@@ -60,7 +60,9 @@ ascendc-tests/
 | [**probe-f204-aiv-ntt-sign-host/**](probe-f204-aiv-ntt-sign-host/) | **aiv-ntt 路线** Sign_internal Host（`C-DSA87-SIGN-INTERNAL`）；ACVP×30 | ✓ host | — |
 | [**probe-f204-aiv-ntt-sign-host-65/**](probe-f204-aiv-ntt-sign-host-65/) | **aiv-ntt** Sign Host（`C-DSA65-SIGN-INTERNAL` Host）；ACVP×30 | ✓ host | — |
 | [**probe-f204-aiv-ntt-verify-host/**](probe-f204-aiv-ntt-verify-host/) | **aiv-ntt 路线** Verify_internal Host（`C-DSA87-VERIFY-INTERNAL`）；ACVP tg12×15 | ✓ host | — |
+| [**probe-f204-aiv-ntt-verify-host-65/**](probe-f204-aiv-ntt-verify-host-65/) | **aiv-ntt** Verify Host（`C-DSA65-VERIFY-INTERNAL` Host）；ACVP tg10×15 · accept=3 reject=12 | ✓ host | — |
 | [**probe-f204-aiv-ntt-verify-device/**](probe-f204-aiv-ntt-verify-device/) | **aiv-ntt** Verify 设备（默认 E2 fuse；`VERIFY_EXP` SIM 矩阵）；ACVP tg12 | ✓ cpu | ✓ sim **5061929**；E3–E7 REJECT |
+| [**probe-f204-aiv-ntt-verify-device-65/**](probe-f204-aiv-ntt-verify-device-65/) | **aiv-ntt** Verify Device（`C-DSA65-VERIFY-INTERNAL`）；(6,5)·E2 Gather+UseHint；ACVP tg10 accept+reject | ✓ cpu | ✓ sim **3433926**（accept）/ **3123639**（reject） |
 | [**probe-f204-aiv-ntt-keygen-host/**](probe-f204-aiv-ntt-keygen-host/) | **aiv-ntt 路线** KeyGen_internal Host（`C-DSA87-KEYGEN`）；ACVP×25 · **87** | ✓ host | — |
 | [**probe-f204-aiv-ntt-keygen-host-44/**](probe-f204-aiv-ntt-keygen-host-44/) | **aiv-ntt** KeyGen Host（`C-DSA44-KEYGEN` Host 波）；ACVP ML-DSA-44×25 + PACK-44；与 87 分立 | ✓ host | — |
 | [**probe-f204-aiv-ntt-keygen-host-65/**](probe-f204-aiv-ntt-keygen-host-65/) | **aiv-ntt** KeyGen Host（`C-DSA65-KEYGEN`）；ACVP×25 · η=4 | ✓ host | — |
