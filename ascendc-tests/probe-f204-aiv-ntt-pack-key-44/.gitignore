@@ -1,3 +1,7 @@
+# generated binaries / vectors only
+test_sample_keygen_host_44
+test_sample_keygen_host_65
+test_pack_key_host_44
+test_pack_key_host_65
 vectors_*.txt
-test_*
 *.o
