@@ -11,7 +11,7 @@
 | 路径 | 角色 |
 |------|------|
 | [incubating/](incubating/INDEX.md) | 研究中：`exp-<简述>/`；预研代码**只写这里** |
-| [stable/](stable/INDEX.md) | 定型：`stable-<简述>-vN/`（**2026-09-17**：ml-kem-1024 Ops12 双路线 12× `stable-*`；旧六算子见 history/frozen） |
+| [stable/](stable/INDEX.md) | 定型：`stable-<简述>-vN/`（ml-kem Ops12；**2026-09-30** 增 ml-dsa-87 aiv-ntt ×3） |
 | [history/](history/INDEX.md) | **闲置归档**：曾绿、无已知卡死、路线退役（如 1024 KeyGen） |
 | [frozen/](frozen/INDEX.md) | **不可再用**：`frozen-*`；卡死未根因 / 否决路线；**禁止抄码** |
 | [../ascendc-tests/](../ascendc-tests/INDEX.md) | 平台功能探针（本轮 **未**动） |

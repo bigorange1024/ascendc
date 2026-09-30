@@ -10,8 +10,8 @@
 
 ## 按时间（新→旧）
 
-### 2026-09-30 — [ML-DSA-87 incubating aiv-ntt 初版](2026-09/2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)
-关键字：**ML-DSA-87** KeyGen/Sign/Verify **详细 customspec+PDF** · **incubating 原型** · **MULTI_INST** 配置即 N 核 · CPU 全绿 · KeyGen SIM tick 4413478 · 未 commit
+### 2026-09-30 — [ML-DSA-87 incubating→stable aiv-ntt](2026-09/2026-09-30-ML-DSA87-incubating-aiv-ntt-customspec.md)
+关键字：**ML-DSA-87** · incubating 推送 · **stable 晋级** ×3 · **MULTI_INST** 单核/`≤40` 满核接口 · CPU mi=1/2 全绿 · NPU 待上机
 
 ### 2026-09-29 — [DSA WireV2 + KEM 全算子满核 NPU 全量](2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)
 关键字：**DSA** Sign aiv/scalar ΣTD · KeyGen · **KEM满核** ×三参数 ×aiv+cube · **Verify Device V3** aiv tick **5156544**（scalar 5477495 · Δ−5.86%）· CT next=Probe · 未升 Γ · 性能登记 [`active_metrics_summary.md`](active_metrics_summary.md)

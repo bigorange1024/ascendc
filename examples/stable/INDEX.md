@@ -6,7 +6,7 @@
 
 ---
 
-## 目录结构（2026-09-18）
+## 目录结构（2026-09-30）
 
 ```text
 examples/stable/
@@ -15,6 +15,8 @@ examples/stable/
 │   ├── ml-kem-768/    # Ops12 ×12（2026-09-18 晋级）
 │   ├── ml-kem-512/    # Ops12 ×12（2026-09-18 晋级）
 │   └── INDEX.md
+├── ml-dsa/
+│   └── ml-dsa-87/aiv-ntt/   # KeyGen/Sign/Verify · MULTI_INST
 └── INDEX.md
 ```
 
@@ -24,6 +26,8 @@ examples/stable/
 | [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | **现行**：12× Ops12 `stable-*` |
 | [ml-kem/ml-kem-768/](ml-kem/ml-kem-768/INDEX.md) | **现行**：12× Ops12 `stable-*`（SIM；NPU 延后） |
 | [ml-kem/ml-kem-512/](ml-kem/ml-kem-512/INDEX.md) | **现行**：12× Ops12 `stable-*`（SIM；NPU 延后） |
+| [ml-dsa/](ml-dsa/INDEX.md) | ML-DSA 定型按参数组 |
+| [ml-dsa/ml-dsa-87/aiv-ntt/](ml-dsa/ml-dsa-87/aiv-ntt/INDEX.md) | **现行**：ML-DSA-87 aiv-ntt ×3 · `MULTI_INST` 单核/满核 |
 
 对照预研：[`../incubating/ml-kem/`](../incubating/ml-kem/INDEX.md)。
 

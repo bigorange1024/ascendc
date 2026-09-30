@@ -26,3 +26,15 @@ MULTI_INST=N bash run.sh -r cpu -v Ascend910B4   # 在各 exp 目录
 - SIM：examples ml-dsa-87 **三算子各单次**；可分三次串行，禁一次并行跑完。
 - SIM 齐 → **下午写 stable**；实机 **incubating+stable 一并测**。
 - KeyGen SIM 已 PASS；下刀串行 Sign SIM → Verify SIM。
+
+---
+
+## 续：stable 晋级（同日 · 用户「先推送再写 stable」）
+
+1. incubating 已推 `757c4401`。
+2. `#交付#`：baseline-registry 定稿 → 复制三算子至  
+   `examples/stable/ml-dsa/ml-dsa-87/aiv-ntt/stable-fips204-mldsa-{keygen,sign,verify}-aiv-ntt-87/`。
+3. **单核/满核接口锁定**：`MULTI_INST=1` / `--aiv 1`；满核 `MULTI_INST≤40` / `--aiv N`；`blockDim=N`，每 AIV 一份完整用例。
+4. stable CPU：**PASS** ×3 · `MULTI_INST=1` 与 `MULTI_INST=2`（Ascend910B4）。
+5. 上机待测：单核 + 满核各跑单用例（incubating+stable）。
+

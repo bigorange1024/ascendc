@@ -1,0 +1,509 @@
+% stable-fips204-mldsa-keygen-aiv-ntt-87 — FIPS 204 Alg.6 ML-DSA-87 KeyGen_internal (aiv-ntt)
+% 编译：bash ../../../../../../scripts/xelatex-clean.sh stable-fips204-mldsa-keygen-aiv-ntt-87-实现方案-customspec.tex
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{seqsplit}
+\geometry{margin=2.2cm}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\apiname}[1]{\texttt{\seqsplit{#1}}}
+\newcommand{\dirname}[1]{\texttt{\seqsplit{#1}}}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+
+\title{stable-fips204-mldsa-keygen-aiv-ntt-87\\FIPS 204 Alg.6 ML-DSA-87 KeyGen\_internal\\实现方案（route=aiv-ntt）}
+\author{ascendc 工程（\#交付\# · stable 定型）}
+\date{2026-09-30}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文档描述 \textbf{定型交付用例}
+\dirname{examples/stable/ml-dsa/ml-dsa-87/aiv-ntt/stable-fips204-mldsa-keygen-aiv-ntt-87/}：
+在 \textbf{Atlas A2 / Ascend910B3--B4} 上以 AscendC 实现 FIPS 204
+\textbf{Algorithm 6} \texttt{ML-DSA.KeyGen\_internal}（参数集 \textbf{ML-DSA-87}，
+$(k,\ell)=(8,7)$，$q=8380417$，$n=256$，$d=13$，$\eta=2$），
+路线 \textbf{route=aiv-ntt}（纯 Vector / Gather NTT·INTT，\textbf{非} Tag5T Cube）。
+
+\textbf{目录现状（2026-09-30 \#交付\#）}：自 incubating
+\dirname{exp-fips204-mldsa-keygen-aiv-ntt-87/} \textbf{复制晋级}；
+本目录含 customspec + vendored AscendC / Host / \texttt{run.sh}。
+登记表：\dirname{docs/specs/fips204-mldsa87-aiv-ntt-baseline-registry.md}。
+
+\textbf{MULTI\_INST 接口（上机锁定）}：
+单核单用例 \texttt{MULTI\_INST=1}（默认）或 \texttt{--aiv 1}；
+满核每核一例 \texttt{MULTI\_INST}$\le$40（910B3）或 \texttt{--aiv N}；
+\texttt{blockDim=N}，AIV[\texttt{bid}] 各跑 1 份完整 KeyGen；\textbf{禁} Host 串行$\times$N。
+
+\textbf{实现基线（只读判决与行为契约；禁止把探针当编译依赖）}：
+\dirname{ascendc-tests/probe-f204-aiv-ntt-keygen-device/}
+（CPU+SIM+NPU PASS；见该目录 \texttt{STATUS.md}）。
+定稿 / 边界：\dirname{docs/specs/fips204-mldsa87-parameter-card.md}、
+\dirname{docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md}。
+探针可对照 I/O·ADOPT 路径·tick；\textbf{禁止}编译期 \texttt{\#include}
+探针源码；已从探针\textbf{一次性 vendor} 并切断外链。
+
+\textbf{生产 I/O（强制锁定）}：
+\begin{itemize}
+  \item \textbf{输入}：\texttt{seed} / $\xi$（\textbf{32\,B}）。
+  \item \textbf{输出}：\texttt{pk}（\textbf{2592\,B}）、\texttt{sk}（\textbf{4896\,B}）。
+  \item \textbf{workspace}：\textbf{128\,KiB} / instance（含 per-instance NTT LUT 填充区，v1）。
+\end{itemize}
+
+\textbf{设备 Launch（强制）}：\textbf{恰好 1 次}，\texttt{KERNEL\_TYPE\_AIV\_ONLY}。
+默认 \texttt{MULTI\_INST=1}（单用例）；N 核满载见 \S\ref{sec:aicore} / \S\ref{sec:multi}。
+
+\textbf{自包含原则}：AscendC / Host 源码全部落本目录；
+\textbf{唯一允许的外部代码依赖}：\dirname{library/shared/}。
+\textbf{禁止}编译期依赖 \dirname{ascendc-tests/}、\dirname{frozen/}、其它
+\dirname{examples/*/}。
+
+写法深度对齐
+\dirname{examples/history/history-exp-fips203-mlkem-kem-keygen-k4/exp-fips203-mlkem-kem-keygen-k4-实现方案-customspec.tex}。
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{工程约束（自包含）}
+\label{sec:self}
+
+\subsection{允许的外部依赖}
+
+\begin{longtable}{@{}L{4.5cm}L{8.5cm}@{}}
+\toprule
+路径 & 用途 \\
+\midrule
+\dirname{library/shared/shake\_xof\_kernel/} &
+  设备 SHAKE128/256 XOF（ExpandA / ExpandS / $H$ 域分离） \\
+\dirname{library/shared/keccak\_f1600\_kernel/} &
+  Keccak-f[1600] one-shot / ProcessInline \\
+\dirname{library/shared/f204\_pack\_key/} &
+  pk/sk pack·unpack 参考语义（写码可 vendor 设备侧等价） \\
+\dirname{library/shared/f204\_expand\_a/} 等 &
+  ExpandA / ExpandS / rounding 共享契约（若已落库） \\
+\dirname{library/shared/} & 公共头（域分离串、layout 常量） \\
+CANN / tikicpulib & 工具链与仿真（非业务源码） \\
+\bottomrule
+\end{longtable}
+
+\subsection{禁止的外部依赖与不安全路径}
+
+\begin{itemize}
+  \item 运行时 / 编译期依赖 \dirname{ascendc-tests/}（含
+        \dirname{probe-f204-aiv-ntt-keygen-device/}）、
+        \dirname{frozen/}、其它 \dirname{examples/*/}（一次性 vendor 除外）。
+  \item 子进程调用探针 \texttt{run.sh} 再拼 pk/sk。
+  \item Host \texttt{tiny\_sha3} / liboqs 参与\textbf{生产}设备路径
+        （golden / ACVP / KAT 脚本除外）。
+  \item 多 launch 把 SHAKE / ExpandA / NTT 拆到 Host mid-sync。
+  \item 把 $\hat{A}$、中间 poly、NTT 状态写入 \texttt{input/}/\texttt{output/}
+        作为交付契约。
+  \item 从 \dirname{**/frozen/**} 抄源码 / customspec / FSM。
+\end{itemize}
+
+\subsection{相对 device 探针的落点差异}
+
+\begin{longtable}{@{}L{3.6cm}L{4.6cm}L{4.6cm}@{}}
+\toprule
+项 & device 探针 & \textbf{本 exp（锁定）} \\
+\midrule
+源码 & 探针目录内实现 &
+  本目录 \textbf{vendored}（一次性从探针复制后切断） \\
+Launch / I/O & 1-launch；pk 2592 / sk 4896 & \textbf{同契约} \\
+\texttt{blockDim} & 探针默认 1 &
+  Host \texttt{MULTI\_INST}$\to$\texttt{blockDim}；默认 1 \\
+\texttt{KEYGEN\_MEM} & 默认 \texttt{gm} & \textbf{同}（v1） \\
+NTT & Gather fwd + Gather-INTT 融 $f$ & \textbf{同 ADOPT} \\
+算术 Wire & V1：\texttt{InttPolyPreReduce32}；
+  Power2Round/Caddq \textbf{标量} & \textbf{同 ADOPT} \\
+\bottomrule
+\end{longtable}
+
+\subsection{唯一交付路径（默认即全量）}
+
+\begin{longtable}{@{}L{4.2cm}L{8.8cm}@{}}
+\toprule
+组件 & 锁定配置 \\
+\midrule
+NTT & Gather 正向 + Gather-INTT（末层融 $f$）；禁标量 zetas 主路径 \\
+算术 & Wire \textbf{V1}：矩阵累加后 \texttt{InttPolyPreReduce32}；
+       Power2Round / Caddq \textbf{标量}（出口 P2R 向量融 \textbf{REJECT}） \\
+内存 & \texttt{KEYGEN\_MEM=gm}（\texttt{ub} 入口兼容，同 Gather） \\
+Launch & 1$\times$ \texttt{AIV\_ONLY}；\texttt{MULTI\_INST} 默认 1 \\
+Host & seed[32] $\to$ pk[2592], sk[4896]；workspace 128\,KiB/inst \\
+\bottomrule
+\end{longtable}
+
+\textbf{禁止}将关 Gather、分段 Host ExpandA、关 Wire V1 等作为默认验收；
+调试对照须显式覆盖 env，并在 \texttt{run.sh} 头注释标「非默认」。
+
+\subsection{目录布局（计划；写码阶段落地）}
+
+\begin{verbatim}
+stable-fips204-mldsa-keygen-aiv-ntt-87/
+  stable-fips204-mldsa-keygen-aiv-ntt-87-实现方案-customspec.tex/.pdf
+  main_keygen.cpp                 # Host：MULTI_INST + 1 launch
+  layout.h                        # I/O 常量（32/2592/4896/128KiB）
+  keygen_entry.cpp                # AIV entry：nInst + GetBlockIdx stride
+  keygen_internal.hpp/.cpp        # 业务核 KeyGenInternal（不因 N 改写）
+  vendor/aiv_ntt/                 # Gather fwd/INTT 表与核（自探针 vendor）
+  cmake/ / scripts/ / run.sh
+  SELF_CONTAINED.md / STATUS.md   # 写码阶段补
+\end{verbatim}
+
+\section{数学语义（FIPS 204 Alg.6 KeyGen\_internal）}
+\label{sec:math}
+
+\subsection{参数集}
+
+\textbf{ML-DSA-87}：$n=256$，$q=8380417$，$(k,\ell)=(8,7)$，$d=13$，
+$\eta=2$，$\tau=60$，$\beta=120$，$\gamma_1=2^{19}$，
+$\gamma_2=(q-1)/32=261888$，$\omega=75$。
+\textbf{禁止}与 ML-KEM $q=3329$ / Ops12 Tag5T 算术混用；
+\textbf{禁止}零垫凑 $(k,\ell)$。
+
+\subsection{Algorithm 6（设备契约）}
+
+\begin{align*}
+  \xi &\leftarrow \{0,1\}^{256} && \text{Host 提供 32\,B seed} \\
+  (\rho,\rho',\mathrm{K}) &\leftarrow H(\xi) && \text{设备 SHAKE/SHA3 域分离} \\
+  \hat{A} &\leftarrow \mathrm{ExpandA}(\rho) && k\times\ell\text{ NTT 域矩阵} \\
+  (s_1,s_2) &\leftarrow \mathrm{ExpandS}(\rho') && \|s_i\|_\infty\le\eta \\
+  t &\leftarrow \mathrm{INTT}(\hat{A}\circ\mathrm{NTT}(s_1))+s_2 \\
+  (t_1,t_0) &\leftarrow \mathrm{Power2Round}_q(t,d) \\
+  \mathrm{pk} &\leftarrow \mathrm{pkEncode}(\rho,t_1) && 2592\,\mathrm{B} \\
+  \mathrm{tr} &\leftarrow H(\mathrm{pk}) \\
+  \mathrm{sk} &\leftarrow \mathrm{skEncode}(\rho,\mathrm{K},\mathrm{tr},s_1,s_2,t_0)
+    && 4896\,\mathrm{B}
+\end{align*}
+
+外层 \texttt{KeyGen()} 若需 OS-RNG 采 $\xi$，由 Host 完成；本核只吃 32\,B seed。
+
+\subsection{I/O 字节锁定}
+\label{sec:io}
+
+\begin{longtable}{@{}L{3.2cm}L{2.4cm}L{7.2cm}@{}}
+\toprule
+对象 & 字节 & 说明 \\
+\midrule
+\texttt{seed} / $\xi$ & 32 & 输入；ACVP KeyGen seed \\
+\texttt{pk} & 2592 & 输出；$\rho\Vert t_1$ 编码 \\
+\texttt{sk} & 4896 & 输出；含 $\rho,\mathrm{K},\mathrm{tr},s_1,s_2,t_0$ \\
+\texttt{workspace} & 128\,KiB & 每实例；含 LUT / Expand scratch（v1） \\
+\bottomrule
+\end{longtable}
+
+Golden：NIST ACVP ML-DSA-87 KeyGen；仅 \textbf{I/O 等价}；
+\textbf{禁止}以「与探针源码同构」验收。
+
+\section{编排与 Launch}
+\label{sec:launch}
+
+\begin{verbatim}
+aclInit / CreateStream
+  ├─ H2D: seed[N×32], workspace[N×128KiB]   // N = MULTI_INST
+  ├─ Launch-1: keygen_aiv_entry             // AIV_ONLY, blockDim=N
+  │            bid = GetBlockIdx()
+  │            if (bid >= nInst) return
+  │            KeyGenInternal(seed+bid*32, pk+bid*2592, sk+bid*4896, ws+bid*WS)
+  ├─ aclrtSynchronizeStream                 // 仅一次
+  ├─ D2H: pk[N×2592], sk[N×4896]
+  └─ aclFinalize
+\end{verbatim}
+
+\textbf{禁止} correctness 式多 launch；\textbf{禁止}为 ExpandA / $H(\mathrm{pk})$
+单独 \texttt{aclrtSynchronizeStream}+再 launch。
+
+\section{AI Core 规模（强制专节）}
+\label{sec:aicore}
+
+\begin{longtable}{@{}L{3.4cm}L{9.4cm}@{}}
+\toprule
+项 & 锁定 \\
+\midrule
+核类型 & \texttt{KERNEL\_TYPE\_AIV\_ONLY}（纯 Vector；无 AIC / 无 Cube） \\
+默认核数 & \texttt{aiv=MULTI\_INST}；默认 \texttt{MULTI\_INST=1}（单用例） \\
+N-core & \texttt{MULTI\_INST=N} $\Rightarrow$ \texttt{blockDim=N}；
+         \textbf{每个 AIV 跑完整一例} KeyGen\_internal \\
+满卡目标 & Ascend910B3 全芯片目标 \texttt{MULTI\_INST}$\le$\textbf{40} \\
+命名 & \texttt{run.sh --aiv N}；内部 \texttt{LAUNCH\_PROFILE aiv=N} \\
+数据划分 & \textbf{1 instance / AIV}（\texttt{GetBlockIdx} stride）；
+           v1 \textbf{禁止}算子内 poly 分片跨 AIV \\
+选型理由 & 探针已证单 AIV e2e；满卡吞吐走多实例复制，
+           避免改业务核与跨核 Sync \\
+\bottomrule
+\end{longtable}
+
+\section{MULTI\_INST 接口（用户硬需求）}
+\label{sec:multi}
+
+\subsection{契约}
+
+\begin{enumerate}
+  \item Host 读环境变量 \texttt{MULTI\_INST}（默认 \textbf{1}）$\to$
+        \texttt{blockDim = N}，并向 kernel 传入 \texttt{nInst = N}。
+  \item Kernel \textbf{entry}：
+\begin{verbatim}
+bid = AscendC::GetBlockIdx();
+if (bid >= nInst) return;
+// stride I/O + workspace by bid
+KeyGenInternal(/* per-instance pointers */);
+\end{verbatim}
+  \item 按 \texttt{bid} \textbf{步进}：\texttt{seed}/\texttt{pk}/\texttt{sk}/\texttt{workspace}
+        （及可选 per-inst LUT 区）。
+  \item NTT LUT（v1 锁定）：\textbf{每实例 workspace 内各自填充}
+        （实现简单；正确性优先）。备选（未锁）：多实例共享只读 LUT GM——
+        须另开规格确认，\textbf{不得}默默切换。
+  \item 业务核 \texttt{KeyGenInternal}\textbf{不因 $N$ 改写}——仅 entry + Host
+        感知 \texttt{MULTI\_INST}。
+  \item 用户日后要 N-core：仅
+        \texttt{MULTI\_INST=N bash run.sh -r \ldots}；
+        \textbf{禁止再改 AscendC 业务代码}。
+\end{enumerate}
+
+\subsection{验收口径}
+
+\begin{itemize}
+  \item 默认：\texttt{MULTI\_INST=1} CPU+SIM ACVP 字节绿。
+  \item 多实例（写码后可选）：同 seed 复制 $N$ 路或 $N$ 个不同 ACVP 向量，
+        每路 pk/sk 各自对拍；\textbf{不得}用「总缓冲某种拼法」冒充。
+\end{itemize}
+
+\section{GM 布局与 workspace}
+\label{sec:gm}
+
+\begin{longtable}{@{}L{3.4cm}L{2.2cm}L{7.2cm}@{}}
+\toprule
+GM 缓冲 & 尺寸 / inst & 用途 \\
+\midrule
+\texttt{seed\_gm} & 32 & 输入 $\xi$ \\
+\texttt{pk\_gm} & 2592 & 输出 pk \\
+\texttt{sk\_gm} & 4896 & 输出 sk \\
+\texttt{ws\_gm} & 128\,KiB & Expand / NTT LUT / 中间 poly（\texttt{KEYGEN\_MEM=gm}） \\
+\bottomrule
+\end{longtable}
+
+$N$ 实例时 Host 分配连续批：$N\times$ 上表；entry 用 \texttt{bid} 取切片。
+\textbf{不新增}跨实例共享可写 scratch（v1）。
+
+\section{探针 ADOPT 基线（强制继承）}
+\label{sec:adopt}
+
+来源：\dirname{ascendc-tests/probe-f204-aiv-ntt-keygen-device/STATUS.md}
+（2026-09-29）。
+
+\begin{longtable}{@{}L{3.6cm}L{9.2cm}@{}}
+\toprule
+项 & ADOPT \\
+\midrule
+NTT & Gather 正向 + Gather-INTT（融 $f$）；去标量 zetas \\
+算术 Wire & \textbf{V1}：\texttt{InttPolyPreReduce32}（UB 向量 Reduce32）；
+            Power2Round / Caddq \textbf{标量} \\
+内存 & \texttt{KEYGEN\_MEM=gm} \\
+SIM & Total tick \textbf{4406339}（Wire V1） \\
+NPU & lean $\Sigma$TD $\approx$ \textbf{2134\,\textmu s}（ACVP tc0） \\
+REJECT & INTT 出口融 Add+Caddq+Power2Round（SIM 4478937，+1.6\%） \\
+\bottomrule
+\end{longtable}
+
+\section{踩坑与强制条款}
+\label{sec:landmines}
+
+\subsection{探针过程摘要}
+
+\begin{enumerate}
+  \item 标量 UB 历史 SIM $\approx$4850517 $\to$ Gather $\approx$4668183 $\to$
+        Wire V1 \textbf{4406339}（$\approx-9.2\%$ vs 标量）。
+  \item 试融 INTT 出口 Add+Caddq+Power2Round $\to$ SIM \textbf{4478937}
+       （+1.6\%）$\to$\textbf{REJECT}；回退标量 P2R 后 CPU ACVP 复绿。
+  \item NPU Wire V1 lean $\Sigma$TD $\approx$2134\,\textmu s（ACVP tc0）。
+  \item 与 Sign 不同：Sign 出口 Decompose 融 ADOPT；KeyGen 出口 P2R 融 REJECT——
+        \textbf{禁止}跨算子照搬融合点。
+\end{enumerate}
+
+\subsection{强制条款}
+
+\begin{longtable}{@{}L{3.4cm}L{9.4cm}@{}}
+\toprule
+条款 & 要求 \\
+\midrule
+自包含 & vendor 后切断对探针的编译依赖 \\
+禁假绿 & golden 与实现不得同源同错；须 ACVP 交叉 \\
+禁改参绕过 & $(k,\ell)$、$q$、I/O 长度、128\,KiB ws 已锁 \\
+禁 poly 分片 & v1 数据并行维 = 实例维，非 poly 维 \\
+禁空 MULTI\_INST & entry 必须检查 \texttt{bid>=nInst} \\
+禁业务核渗 N & \texttt{KeyGenInternal} 签名无「核数」分支 \\
+禁抄 frozen & Rule 禁止 \\
+基线只读 & 探针 STATUS 可引 tick；禁止编译依赖 \\
+\bottomrule
+\end{longtable}
+
+历史提醒（探针）：GM scratch 每 poly \texttt{DataCopy} 曾导致 SIM 挂死量级超时；
+热路径优先 UB \texttt{SetValue}/\texttt{GetValue}（与 Sign 探针同训）。
+
+\section{全量 API 清单（查阅 CANN 9.0.0）}
+\label{sec:api}
+
+分类按 PDF 第 2 章；在线 ID 为社区 \texttt{atlasascendc\_api\_07\_*}。
+DSA aiv-ntt \textbf{允许} NTT 路径使用 \texttt{Gather}
+（与 Tag5T ML-KEM S1--S3 \textbf{禁 Gather} 正交）。
+
+\begin{longtable}{@{}L{2.6cm}L{1.6cm}L{2.2cm}L{0.7cm}L{3.4cm}L{3.4cm}@{}}
+\toprule
+API & 分类 & 在线 ID & A2 & 输入/输出（本用例） & 备注 \\
+\midrule
+\endhead
+\apiname{GlobalTensor} & 2.2 & 07\_0007 & $\checkmark$ & GM 描述 &
+  seed/pk/sk/ws \\
+\apiname{LocalTensor} & 2.2 & 07\_0006 & $\checkmark$ & UB 描述 &
+  poly / LUT 切片 \\
+\apiname{GetBlockIdx} & 2.3 系统 & 07\_0185 & $\checkmark$ &
+  \texttt{int} 核索引 &
+  \texttt{MULTI\_INST} stride；\texttt{bid>=nInst} 早退 \\
+\apiname{KERNEL\_TYPE\_AIV\_ONLY} & Utils & 编程指南 & $\checkmark$ &
+  1-launch & 纯 AIV \\
+\apiname{TPipe} & 2.3 资源 & 07\_0108 & $\checkmark$ & 管道 &
+  Init fwd+intt 表 \\
+\apiname{InitBuffer} & 2.3 资源 & 07\_0110 & $\checkmark$ & UB 分配 &
+  TBuf 池 \\
+\apiname{TBuf} & 2.3 Pipe & 07\_0137 邻 & $\checkmark$ & 临时区 &
+  NTT 层缓冲 \\
+\apiname{DataCopy} & 2.3.1 & 07\_0101 & $\checkmark$ &
+  \texttt{uint8}/\texttt{int32} GM$\leftrightarrow$UB &
+  I/O 与 gm 路径 \\
+\apiname{Gather} & 2.3.3 & 07\_0071 邻 & $\checkmark$ &
+  \texttt{int32} + 偏移 &
+  \textbf{NTT/INTT 层间置换}（字节偏移） \\
+\apiname{PipeBarrier} & 同步 & 常用 & $\checkmark$ &
+  \texttt{PIPE\_ALL} 等 & 本核 MTE/V \\
+\apiname{GetValue}/\apiname{SetValue} & 2.2/标量 & 常用 & $\checkmark$ &
+  UB 标量读写 & Expand / pack / Power2Round \\
+\apiname{Adds}/\apiname{Add}/\apiname{Sub} & 2.3.3 & 07\_0054/35/36 &
+  $\checkmark$ & \texttt{int32} & NTT 蝶形 / Reduce32 \\
+\apiname{Muls}/\apiname{Mul} & 2.3.3 & 07\_0055 邻 & $\checkmark$ &
+  \texttt{int32} & twiddle / 融 $f$ \\
+\apiname{ShiftLeft}/\apiname{ShiftRight} & 2.3.3 & 07\_0058/59 &
+  $\checkmark$ & \texttt{int32} & Montgomery / 打包辅助 \\
+\bottomrule
+\end{longtable}
+
+\subsection{设备哈希（非 CANN 矢量 API；工程共享库）}
+
+\begin{longtable}{@{}L{4.2cm}L{8.6cm}@{}}
+\toprule
+符号 & 契约 \\
+\midrule
+SHAKE128/256 ProcessInline / OneShot &
+  \dirname{library/shared/shake\_xof\_kernel/} +
+  \dirname{keccak\_f1600\_kernel/}；域分离按 FIPS 204 ML-DSA；
+  \textbf{勿}改 pk/sk 布局偏移 \\
+\bottomrule
+\end{longtable}
+
+\subsection{评估过但未采用}
+\label{sec:rejected}
+
+\begin{longtable}{@{}L{3.6cm}L{9.2cm}@{}}
+\toprule
+方案 & 结论 \\
+\midrule
+INTT 出口融 Add+Caddq+Power2Round &
+  SIM +1.6\% vs Wire V1；\textbf{REJECT}；保持标量 P2R \\
+标量 zetas 主路径 NTT & 已被 Gather 取代；仅调试对照 \\
+\texttt{KEYGEN\_MEM=ub} 为默认 & 探针默认 gm；ub 仅兼容入口 \\
+算子内 poly 跨 AIV 分片 & v1 \textbf{禁止}；吞吐走 \texttt{MULTI\_INST} \\
+共享 LUT 为 v1 默认 & 文档可记备选；v1 \textbf{锁} per-instance fill \\
+Cube / MIX / Tag5T & 本路线 aiv-ntt；\textbf{否决} \\
+Host 拼 pk/sk / Host ExpandA 生产路径 & 违反设备全链；\textbf{禁止} \\
+从 \dirname{frozen/} 抄码 & Rule 禁止 \\
+未绿即晋级 stable & \textbf{禁止} \\
+\bottomrule
+\end{longtable}
+
+\section{数学步骤 $\to$ API 覆盖率}
+\label{sec:coverage}
+
+\begin{longtable}{@{}L{3.8cm}L{3.6cm}L{1.4cm}L{4.0cm}@{}}
+\toprule
+数学步骤 & 主路径 & 覆盖 & 缺口/备注 \\
+\midrule
+$H(\xi)\to\rho,\rho',\mathrm{K}$ & 设备 SHAKE & 标量 & Keccak 共享库 \\
+ExpandA $(\rho)$ & SHAKE + rej & 部分 & 与探针同；可 gm 流式 \\
+ExpandS & SHAKE + CBD 类 & 标量/部分 & $\eta=2$ \\
+NTT$(s_1)$ / INTT$(\hat{A}\circ\hat{s}_1)$ &
+  \texttt{Gather}+矢量蝶形 & 高 & Wire V1 PreReduce32 \\
+点积 $\hat{A}\circ\hat{s}_1$ & 标量配对乘加 & 标量缺口 & 探针未向量化 \\
+Power2Round / Caddq & 栈标量 & 标量 & ADOPT；禁出口融 \\
+pkEncode / skEncode & \texttt{Get/SetValue}+拷贝 & 标量 & pack 语义 \\
+\texttt{MULTI\_INST} 切片 & \texttt{GetBlockIdx} & 100\% & 仅 entry \\
+\bottomrule
+\end{longtable}
+
+\textbf{主路径结论}：NTT/INTT 为 Gather 向量高覆盖；哈希与 Power2Round / 点积为
+\textbf{显式标量缺口}（与探针 STATUS 一致）。
+
+\section{验证}
+\label{sec:verify}
+
+\subsection{Golden 角色}
+
+ACVP / liboqs 仅提供合法输入与期望输出（黑盒 oracle）。
+\textbf{禁止}「与探针源码同构」验收；仅 \textbf{I/O 等价}。
+
+\subsection{生产验收（默认；写码完成后）}
+
+\begin{verbatim}
+cd examples/stable/ml-dsa/ml-dsa-87/aiv-ntt/stable-fips204-mldsa-keygen-aiv-ntt-87
+bash run.sh -r cpu -v Ascend910B4
+SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+# 检查 pk 2592B + sk 4896B vs ACVP
+# 多实例（非改业务核）：
+MULTI_INST=4 bash run.sh -r cpu -v Ascend910B4
+\end{verbatim}
+
+用例根目录不得残留 stray \texttt{core*.dump} / \texttt{profile\_*\_log*.toml}；
+dump 仅在 \texttt{OPPROF\_*/dump/}。
+
+\subsection{Gate 建议（写码阶段）}
+
+\begin{longtable}{@{}L{1.4cm}L{11.4cm}@{}}
+\toprule
+Gate & 验收 \\
+\midrule
+G1 & \texttt{MULTI\_INST=1} CPU ACVP max=0 \\
+G2 & SIM\_DIRECT sim max=0；tick 量级 $\le$ 探针 $4406339+\epsilon$ \\
+G3 & 默认 \texttt{run.sh} 无需手写与 default 相同的 env \\
+G4 & \texttt{MULTI\_INST=N}（$N\le40$ 抽样）每实例独立对拍 \\
+G5 & 业务核无 \texttt{if(nInst)} / 无 poly 跨核分片 \\
+\bottomrule
+\end{longtable}
+
+\section{性能（参考）}
+\label{sec:perf}
+
+\begin{itemize}
+  \item 探针 SIM Total tick $\approx$ \textbf{4406339}（Wire V1）。
+  \item 探针 NPU lean $\Sigma$TD $\approx$ \textbf{2134\,\textmu s}。
+  \item 本 exp 验收目标：与探针\textbf{同量级}；远超视为回归。
+  \item 防挂死预算写进本用例 \texttt{run.sh}（参考探针 $\ge$1800\,s 量级）；
+        \textbf{勿}套用 ML-KEM Tag5T $\sim$15\,s 定标。
+\end{itemize}
+
+\section{交付验收（\#交付\#）}
+\label{sec:handoff}
+
+\begin{enumerate}
+  \item 晋级源 incubating \dirname{exp-fips204-mldsa-keygen-aiv-ntt-87/} CPU+SIM 已绿；
+        本目录为复制晋级产物（\texttt{exp-*} 保留）。
+  \item 业务核保持 \texttt{KeyGenInternal}；仅 entry+Host 感知 $N=\texttt{MULTI\_INST}$。
+  \item 云侧：\texttt{MULTI\_INST=1}（及可选 $N=2$）CPU 冒烟；SIM 按需复跑。
+  \item 上机：\textbf{单核单用例} \texttt{MULTI\_INST=1} 与
+        \textbf{满核每核一例} \texttt{MULTI\_INST}$\le$40 各测一遍 NPU。
+\end{enumerate}
+
+\end{document}
