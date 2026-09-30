@@ -20,7 +20,8 @@ meta:
   - ML-DSA Sign/KeyGen 积木多为 candidate（tests_ok 齐；Γ retrospective）；KeyGen stable MULTI_INST NPU 已挂 evidence（2026-09-30）
   - ML-DSA Verify：`C-DSA87-VERIFY-INTERNAL` tests_ok=true · 默认 E2 fuse tick **5061929**（SIM 矩阵 E3–E7 REJECT）；Γ retrospective；CT=`T-MLDSA-87-VERIFY` Stop
   - C-DSA-ARITH-VEC：W1–W5 微探针齐；Wire V1；Wire V2 Sign fuse；RoundTrip/P2R-fuse REJECT
-  - ML-DSA-44/65 KeyGen + 65-Sign：C-DSA{44,65}-* tests_ok 齐（Γ retrospective）；已交 VERIFY→Stop
+  - ML-DSA-44/65 KeyGen + 65-Sign/Verify + 44-Sign：tests_ok 齐（Γ retrospective）；Stop
+  - ML-DSA-44 Verify：`C-DSA44-VERIFY-INTERNAL` Host+Device PASS · SIM accept tick **2102017**；Γ retrospective；CT=`T-MLDSA-44-VERIFY` **Stop**
   - ML-DSA-65 Verify：`C-DSA65-VERIFY-INTERNAL` Host+Device PASS · SIM accept tick **3433926**；Γ retrospective；CT=`T-MLDSA-65-VERIFY` **Stop**
   cert_policy: user_confirm
   layout: single-graph-yaml
@@ -32,7 +33,7 @@ meta:
     cannbot-skills + reasoning-graph-skill 已就位；
     T-MLDSA-87-VERIFY：Host+Device + V3 Gather ADOPT + V3b INTT-exit UseHint fuse ADOPT（tick 5061929）；
     ExpandA 单次预计算 REJECT；点积不重开；不升 incubating/stable。
-    2026-09-30：多参数组 44/65-KeyGen + 65-Sign + 65-Verify Stop；下一刀 T-MLDSA-44-SIGN。
+    2026-09-30：多参数组 44/65-KeyGen + 65-Sign/Verify + 44-Sign Stop；开 T-MLDSA-44-VERIFY Expand（main）。
   previous_tip: d78ea86b
   last_user_cert:
     date: '2026-09-23'
@@ -2144,8 +2145,8 @@ nodes:
   domain: meta
   title: FIPS 204 ML-DSA-44 参数卡（实验草案）
   statement: >-
-    ML-DSA-44 真参数 (k,ℓ)=(4,4)、η=2、q=8380417；pk=1312、sk=2560；
-    KeyGen 不消费 γ₁/γ₂/τ/ω；禁零垫；禁用 87 卡冒充。
+    ML-DSA-44 真参数 (k,ℓ)=(4,4)、η=2、q=8380417；pk=1312、sk=2560、σ=2420；
+    γ₁=2¹⁷、γ₂=(q−1)/88（≠87/65）；τ=39、ω=80、ĉ=32；禁零垫；禁用 87/65 卡冒充。
   tests_ok: true
   evidence:
   - type: note
@@ -2153,6 +2154,8 @@ nodes:
     note: Expand 落盘 2026-09-30；生产锁参待用户
   - type: note
     path: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
   kind: capability
   status: candidate
   gamma: false
@@ -2259,6 +2262,191 @@ nodes:
   - keygen
   - aiv-ntt
   - probe
+- id: C-DSA44-ROUNDING
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-44 rounding（γ₂=(q−1)/88）
+  statement: >-
+    Decompose/HighBits/LowBits/MakeHint/UseHint · γ₂=95232。
+    禁止 reuse C-DSA-ROUNDING（γ₂=/32）或改 f204_rounding 冒充。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
+  - type: code
+    path: library/shared/f204_rounding_44/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-rounding-44/
+    note: Host python golden + vs MODE=2 vendor · 20k random PASS（2026-09-30）
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-DSA-MOD-Q
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - rounding
+  - gamma2-88
+- id: C-DSA44-EXPAND-A
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-44 ExpandA（(4,4)）
+  statement: >-
+    ExpandA ρ→Â，矩阵 (k,ℓ)=(4,4)。禁止改 f204_expand_a /(6,5)/(8,7) 冒充。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
+  - type: code
+    path: library/shared/f204_expand_a_44/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-expand-a-44/
+    note: Host vs MODE=2 vendor poly_uniform 4×4 PASS（2026-09-30）
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - expand-a
+- id: C-DSA44-EXPAND-MASK
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-44 ExpandMask（ℓ=4 · γ₁=2¹⁷）
+  statement: >-
+    ExpandMask γ₁=2¹⁷（≠87/65 的 2¹⁹），ℓ=4，POLYZ=576。
+    禁止 reuse C-DSA-EXPAND-MASK / C-DSA65-EXPAND-MASK。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
+  - type: code
+    path: library/shared/f204_expand_mask_44/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-expand-mask-44/
+    note: Host vs MODE=2 vendor poly_uniform_gamma1 PASS（γ₁=2¹⁷ · ℓ=4 · 2026-09-30）
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - expand-mask
+  - gamma1-17
+- id: C-DSA44-SAMPLE-IN-BALL
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-44 SampleInBall（τ=39 · ĉ=32）
+  statement: >-
+    SampleInBall τ=39、CTILDEBYTES=32。禁止 reuse τ=60/49 节点。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
+  - type: code
+    path: library/shared/f204_sample_in_ball_44/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sample-in-ball-44/
+    note: Host vs python golden ×20 vectors PASS（τ=39 · ĉ=32 · 2026-09-30）
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - sample-in-ball
+- id: C-DSA44-PACK-SIG
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA-44 签名打包（σ=2420）
+  statement: >-
+    sigEncode/Decode：ĉ=32 · ℓ=4 · ω=80 · POLYZ=576 · POLYW1=192 · σ=2420。
+    禁止 reuse C-DSA-PACK-SIG / C-DSA65-PACK-SIG。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
+  - type: code
+    path: library/shared/f204_pack_sig_44/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-pack-sig-44/
+    note: Host polyz/w1/pack·unpack PASS（σ=2420 · 2026-09-30）
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-DSA44-ROUNDING
+  - C-DSA-MOD-Q
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - pack-sig
+- id: C-DSA44-SIGN-INTERNAL
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-44 Sign_internal（probe · aiv-ntt）
+  statement: >-
+    Sign_internal(sk,M',rnd)→σ(2420)；ACVP ML-DSA-44；
+    Host×30 + Device Gather CPU/SIM（tick≈6732003）；禁 examples/ 直至 GRANTED。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-44-SIGN.yaml
+  - type: note
+    path: docs/rg-mldsa44-sign.yaml
+  - type: code
+    path: library/shared/f204_sign_internal_44/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sign-host-44/
+    note: Host ACVP tg8+tg20 ×30 PASS（σ=2420 · 2026-09-30）
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-sign-device-44/
+    note: Device Gather CPU+SIM PASS；tick=6732003（2026-09-30）
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA44-ROUNDING
+  - C-DSA44-EXPAND-A
+  - C-DSA44-EXPAND-MASK
+  - C-DSA44-SAMPLE-IN-BALL
+  - C-DSA44-PACK-SIG
+  - C-DSA44-PACK-KEY
+  - C-DSA44-KEYGEN
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - sign
+  - aiv-ntt
 - id: C-DSA65-PARAM-CARD
   wave: W0
   domain: meta
@@ -2524,6 +2712,57 @@ nodes:
   - mldsa-65
   - sign
   - aiv-ntt
+- id: C-DSA44-VERIFY-INTERNAL
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-44 Verify_internal（probe · aiv-ntt）
+  statement: >-
+    Verify_internal(pk,M',σ)→accept/reject；ACVP ML-DSA-44 SigVer；
+    Host×15 + Device Gather E2 CPU/SIM（accept tick≈2102017 · reject≈2320635）；
+    复用 C-DSA44-* Sign 积木（含 ROUNDING γ₂=/88）；禁挂靠 C-DSA-ROUNDING；
+    禁改 f204_verify_internal/_65 冒充；禁 examples/ 直至 GRANTED。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-44-Verify-参数影响与缺项.md
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-44-VERIFY.yaml
+  - type: note
+    path: docs/rg-mldsa44-verify.yaml
+  - type: code
+    path: library/shared/f204_verify_internal_44/
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-verify-host-44/
+    note: Host ACVP tg8 ×15 PASS（accept=3 reject=12）· 2026-09-30
+  - type: code
+    path: ascendc-tests/probe-f204-aiv-ntt-verify-device-44/
+    note: >-
+      Device 默认 E2 Gather+UseHint（/88 标量）；CPU accept/reject PASS；
+      SIM accept tick=2102017 · reject tick=2320635 · 2026-09-30
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA44-PARAM-CARD
+  - C-DSA44-EXPAND-A
+  - C-DSA44-SAMPLE-IN-BALL
+  - C-DSA44-ROUNDING
+  - C-DSA44-PACK-KEY
+  - C-DSA44-PACK-SIG
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-AIV-NTT
+  - C-DSA-AIV-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - verify-internal
+  - aiv-ntt
+  - probe
 - id: C-DSA65-VERIFY-INTERNAL
   wave: W2
   domain: sig-op

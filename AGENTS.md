@@ -9,7 +9,7 @@
 > **HiDevLab 真机（WebIDE 主路径）**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（**独立维护**；开机 `bash scripts/hidevlab/webide_boot.sh`；配方 `scripts/hidevlab/webide_recipe.sh`；勿把 SSH直连当 Agent 长连接）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-09-30（多参数组 DSA；`T-MLDSA-65-VERIFY` Stop；下一刀 `T-MLDSA-44-SIGN`；机时 **不用了**）
+**最后刷新**：2026-09-30（多参数组 DSA 队列完结；44-Verify Stop · **main only**；机时 **不用了**）
 
 
 ---
@@ -28,7 +28,7 @@
 | 测完仍挂心跳占卡 | 任务内心跳随 `remote_job` 结束即杀；**勿**再启 `agent_link_keepalive` |
 
 **实机测试顺序（强制）**：① ML-DSA KeyGen 正确性+性能 → ② ML-KEM **512+768+1024** 满核时间与吞吐（禁只测 1024）。  
-DSA Sign：**已拍板 NPU=`Sign_internal`**；现行 CT `T-MLDSA-87-SIGN`（Expand 完成，下一刀 Host Probe `C-DSA-ROUNDING`）；Verify 另开。方案见 [`docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md`](docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md)。
+DSA Sign / Verify：**已拍板 NPU=`Sign_internal` / `Verify_internal`**。87/65/44 三算子探针链：**Stop**（44-Verify SIM accept **2102017** / reject **2320635**）。队列完结；待用户新命题。规矩 [`docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md`](docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md)。
 
 一键：[`scripts/cannlab/sync_then_run_from_agent.sh`](scripts/cannlab/sync_then_run_from_agent.sh)（默认 `dsa-then-kem` → `kem_fullchip_all_params_taskdur.sh`）。详文 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) 文首。
 
@@ -49,7 +49,7 @@ DSA Sign：**已拍板 NPU=`Sign_internal`**；现行 CT `T-MLDSA-87-SIGN`（Exp
 | **自动机** | `Init→Expand→Probe*→Certify→Write→Stop`；越界 REJECT |
 | **Methodology Reviewer** | 每阶段结束前独立 Task 审 G1–G8；未 PASS 禁宣称完成/开下一队首 |
 
-**现行 \(T\)**：无（`T-MLDSA-65-VERIFY` 已 Stop）。下一刀 Expand=`T-MLDSA-44-SIGN`。队列：44-KeyGen → 65-KeyGen → 65-Sign → 65-Verify → **44-Sign** → 44-Verify。
+**现行 \(T\)**：无（多参数组队列 **完结**：44/65 KeyGen+Sign/Verify Stop）。**只在 main**；无授权禁 commit/push。
 
 ---
 

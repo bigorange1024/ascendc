@@ -20,10 +20,11 @@
 
 ## 统计
 
-以 `python3` 加载 `graph.yaml` 做 deps 闭合检查为准（本机可无 `scripts/cg_validate.py`）。  
+以 `python3` 加载 `graph.yaml` 做 deps 闭合检查为准（本机可跑 `scripts/cg_validate.py`）。  
 RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需 `thirdparty/reasoning-graph-skill`）。  
-**2026-09-28**：节点约 111；Sign 积木 7 条 candidate；现行 CT=`T-MLDSA-87-SIGN`。  
-**2026-09-29**：+`C-DSA-ARITH-VEC`；CT `next=Probe`；RG 经 **reasoning-graph-skill** 校验出图（战役 + `rg-capability-base`）；`cannbot-skills` 已 clone。
+**2026-09-28**：节点约 111；Sign 积木 7 条 candidate；当时 CT=`T-MLDSA-87-SIGN`（现 **Stop**）。  
+**2026-09-29**：+`C-DSA-ARITH-VEC`；RG 经 reasoning-graph-skill 校验；`cannbot-skills` 已 clone。  
+**2026-09-30**：多参数组 44/65 KeyGen+Sign/Verify + **44-Sign/Verify Stop**（Verify SIM accept **2102017**）；队列完结 · main。
 
 ## 与其它图谱
 
@@ -31,7 +32,9 @@ RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需
 |------|------|
 | 本目录 | 能力台账 + 能力闭包推理视图 |
 | [`../../rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml) | 全工程工程推理 DAG |
-| [`../../rg-mldsa65-verify.yaml`](../../rg-mldsa65-verify.yaml) | **65-Verify** 战役 RG（现行） |
+| [`../../rg-mldsa44-verify.yaml`](../../rg-mldsa44-verify.yaml) | 44-Verify 战役 RG（Stop） |
+| [`../../rg-mldsa44-sign.yaml`](../../rg-mldsa44-sign.yaml) | 44-Sign 战役 RG（Stop） |
+| [`../../rg-mldsa65-verify.yaml`](../../rg-mldsa65-verify.yaml) | 65-Verify 战役 RG（Stop） |
 | [`../../rg-mldsa65-sign.yaml`](../../rg-mldsa65-sign.yaml) | 65-Sign 战役 RG（Stop） |
 | [`../../rg-mldsa65-keygen.yaml`](../../rg-mldsa65-keygen.yaml) | 65-KeyGen 战役 RG（Stop） |
 | [`../../rg-mldsa44-keygen.yaml`](../../rg-mldsa44-keygen.yaml) | 44-KeyGen 战役 RG（Stop） |

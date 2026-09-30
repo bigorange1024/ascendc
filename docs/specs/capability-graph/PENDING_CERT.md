@@ -84,6 +84,33 @@ S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sig
 |----|----------|------|
 | `C-DSA65-VERIFY-INTERNAL` | **true** | Host ACVP tg10×15 + Device Gather CPU/SIM（accept tick **3433926** · reject **3123639**）；Γ candidate；retrospective **不催**升 Γ |
 
+## 2026-09-30 · ML-DSA-44 Sign_internal（Stop · retrospective）
+
+**CT**：`T-MLDSA-44-SIGN.yaml`（`permit=DENIED`，`next=Stop`，M_probe=∅ · Archive PASS）。  
+**工作树**：`main` only。  
+**\(\Gamma\) 策略**：`retrospective`（不催升）。  
+**要点**：γ₁=2¹⁷ + γ₂=/88 **双叉**；禁挂靠 87/65。
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-DSA44-ROUNDING` | **true** | Host PASS · γ₂=95232 |
+| `C-DSA44-PACK-SIG` | **true** | Host PASS · σ=2420 |
+| `C-DSA44-EXPAND-MASK` | **true** | Host PASS · γ₁=2¹⁷ · ℓ=4 |
+| `C-DSA44-SAMPLE-IN-BALL` | **true** | Host PASS · τ=39 · ĉ=32 |
+| `C-DSA44-EXPAND-A` | **true** | Host PASS · (4,4) |
+| `C-DSA44-SIGN-INTERNAL` | **true** | Host ACVP×30 + Device SIM tick **6732003**；Γ candidate 不催 |
+
+## 2026-09-30 · ML-DSA-44 Verify_internal（Stop · retrospective）
+
+**CT**：`T-MLDSA-44-VERIFY.yaml`（`permit=DENIED`，`next=Stop`，M_probe=∅）。  
+**工作树**：`main` only。  
+**\(\Gamma\) 策略**：`retrospective`（不催升）。  
+**要点**：γ 双叉积木挂靠 44-Sign；禁挂靠 `C-DSA-ROUNDING`；Host+Device 齐。
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-DSA44-VERIFY-INTERNAL` | **true** | Host ACVP tg8×15 + Device E2 Gather CPU/SIM（accept tick **2102017** · reject **2320635**）；Γ candidate 不催 |
+
 ## 本轮已升 Γ 波次摘要（2026-09-23）
 
 | 波次 | 数量 |

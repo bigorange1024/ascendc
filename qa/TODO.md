@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-09-30（T7：`T-MLDSA-65-VERIFY` Stop · SIM accept 3433926；下一刀 `T-MLDSA-44-SIGN`）
+**最近刷新**：2026-09-30（T7：多参数组队列 **完结** · 44-Verify Stop · SIM accept **2102017** · **main only**）
 
 ---
 
@@ -32,7 +32,7 @@
 |--------|-----|------|------|
 | **P1** | **T-colleague-brief** | **同事向方法论讲义**：讲 $\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做** | **打开** |
 | **P1** | **T-bootstrap** | 领导问：**最早底层实现用例**那几个月能否压。当前方法**超出范围**；对照 [`reasoning-graph-skill`](https://github.com/bigorange1024/reasoning-graph-skill)（**似乎**能对上，未验证） | **打开**；勿承诺已解决 |
-| **P1** | **T7** | **FIPS 204 / ML-DSA**：方法论跨域样例 | **进行中**（2026-09-30：65-Verify Stop · tick 3433926；下一刀 `T-MLDSA-44-SIGN` Expand；44KG/65KG/65S/65V 已 Stop） |
+| **P1** | **T7** | **FIPS 204 / ML-DSA**：方法论跨域样例 | **探针队列完结**（2026-09-30：44/65 KeyGen+Sign/Verify Stop；44-Verify SIM accept **2102017**；main；待用户新命题） |
 | — | **T-lead-brief** | 领导短讲 CASE-002 v4 + 教材草案 | **关闭**（2026-08-18：已讲、效果不错；效率/token 满意） |
 | — | **T-WebViz** | **方法论网页可视化**：参考领导用 DAG 网页展示研究/解决问题过程的思路，探索用网页更直观展示本方法论（依赖 DAG、门禁流、闭包演化等）；待拍板技术路线（静态 HTML / D3.js / 其它） | **低优先级，实现完成后再规划**（2026-07-27） |
 | **P0** | **T6f** | Alg.19 KeyGen **CPU flaky**（历史一次 FAIL/复跑 PASS；`ek_kem[768]`=`t_hat` 后半） | **隔离后 8 次未再现**；疑共享 build 混链；不加脚本重试；再现则 FORCE_REBUILD 再定位 |

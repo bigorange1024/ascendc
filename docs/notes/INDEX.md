@@ -21,6 +21,8 @@
 |------|------|
 | [F204-ML-DSA-多参数组-aiv-ntt-工作模式.md](F204-ML-DSA-多参数组-aiv-ntt-工作模式.md) | **规矩**：一算子一刀；formal-method+RG+cannbot；参数影响分析；Reviewer |
 | [F204-ML-DSA-44-KeyGen-参数影响与缺项.md](F204-ML-DSA-44-KeyGen-参数影响与缺项.md) | **T-MLDSA-44-KEYGEN** Expand：44 vs 87 影响 · Missing · 禁硬套 |
+| [F204-ML-DSA-44-Sign-参数影响与缺项.md](F204-ML-DSA-44-Sign-参数影响与缺项.md) | **T-MLDSA-44-SIGN** Expand：γ₁=2¹⁷ + γ₂=/88 双叉 |
+| [F204-ML-DSA-44-Verify-参数影响与缺项.md](F204-ML-DSA-44-Verify-参数影响与缺项.md) | **T-MLDSA-44-VERIFY** Expand：γ₁=2¹⁷ + γ₂=/88 · 挂靠 44-Sign 积木 |
 | [F204-ML-DSA-65-KeyGen-参数影响与缺项.md](F204-ML-DSA-65-KeyGen-参数影响与缺项.md) | **T-MLDSA-65-KEYGEN** Expand：η=4 · (6,5) |
 | [F204-ML-DSA-65-Verify-参数影响与缺项.md](F204-ML-DSA-65-Verify-参数影响与缺项.md) | **T-MLDSA-65-VERIFY** Expand：γ₁/γ₂ 同 87 · 维数/τ/ω/ĉ |
 | [F204-ML-DSA-Zq-算术探针设计.md](F204-ML-DSA-Zq-算术探针设计.md) | **C-DSA-MOD-Q** Host 标量（q=8380417）；≠ f203 Barrett-3329 |

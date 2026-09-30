@@ -10,6 +10,12 @@
 
 ## 按时间（新→旧）
 
+### 2026-09-30 — [ML-DSA-44 Verify Expand](2026-09/2026-09-30-ML-DSA-44-Verify-Expand.md)
+关键字：**T-MLDSA-44-VERIFY Stop** · Host tg8×15 · Device E2 Gather+UseHint **/88** · SIM accept **2102017** / reject **2320635** · **main only**
+
+### 2026-09-30 — [ML-DSA-44 Sign Expand](2026-09/2026-09-30-ML-DSA-44-Sign-Expand.md)
+关键字：**T-MLDSA-44-SIGN Stop** · γ₁=2¹⁷ + γ₂=/88 · Host×30 · Device SIM **6732003** · **main only**
+
 ### 2026-09-30 — [ML-DSA-65 Verify Expand + Host + Device](2026-09/2026-09-30-ML-DSA-65-Verify-Expand与Host.md)
 关键字：**T-MLDSA-65-VERIFY** · Host tg10×15 · Device E2 Gather+UseHint · SIM accept tick **3433926** / reject **3123639** · 未升 Γ · 未改 87
 

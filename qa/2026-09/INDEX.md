@@ -2,6 +2,8 @@
 
 | 日期 | 纪要 |
 |------|------|
+| 2026-09-30 | [ML-DSA-44 Verify Expand](2026-09-30-ML-DSA-44-Verify-Expand.md)（`T-MLDSA-44-VERIFY` **Stop** · SIM accept **2102017** · main） |
+| 2026-09-30 | [ML-DSA-44 Sign Expand](2026-09-30-ML-DSA-44-Sign-Expand.md)（`T-MLDSA-44-SIGN` **Stop** · SIM **6732003** · main） |
 | 2026-09-30 | [ML-DSA-65 Verify 收束](2026-09-30-ML-DSA-65-Verify-aiv-ntt收束.md)（Host+Device · SIM accept **3433926** · CT Stop） |
 | 2026-09-30 | [ML-DSA-65 Verify Expand + Host + Device](2026-09-30-ML-DSA-65-Verify-Expand与Host.md)（Host tg10×15；Device SIM accept **3433926**） |
 | 2026-09-30 | [ML-DSA 多参数组规矩 · 44-KeyGen Expand](2026-09-30-ML-DSA多参数组规矩与44-KeyGen-Expand.md)（一算子一刀 · Skill 三联 · 现行 CT=`T-MLDSA-44-KEYGEN`） |

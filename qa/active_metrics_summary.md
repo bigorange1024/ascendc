@@ -2,8 +2,8 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-30**（**B3a** DSA-87 aiv-ntt MULTI_INST 全算子 lean 齐 · KeyGen/Sign/Verify × mi=1/40）· 此前 **2026-09-29** **B3/B4** · Ops12 **B2/B2s** 仍 2026-09-21 |
-| **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具（含 DSA-87 · KEM T23 多实例探针） |
+| **刷新** | **2026-09-30**（**A3a** ML-DSA-44/65/87 aiv-ntt Device SIM tick 齐 · **B3a** DSA-87 MULTI_INST lean）· 此前 **2026-09-29** **B3/B4** · Ops12 **B2/B2s** 仍 2026-09-21 |
+| **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具（含 DSA-44/65/87 · KEM T23 多实例探针） |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
 
@@ -145,6 +145,25 @@
 | [`pass-toy-encrypt-fsm-gate-intt1`](../ascendc-tests/pass-toy-encrypt-fsm-gate-intt1/) | 10911 | 不对正确性 | STATUS |
 | [`pass-toy-encrypt-fsm-l18-skel1`](../ascendc-tests/pass-toy-encrypt-fsm-l18-skel1/) | 14193 | 不对正确性 | STATUS |
 | [`pass-toy-decrypt-fsm-fused-skel1`](../ascendc-tests/pass-toy-decrypt-fsm-fused-skel1/) | 181191 | ×16；不对正确性 | STATUS |
+
+### A3a. ML-DSA aiv-ntt Device SIM（44/65/87 · 2026-09-30）
+
+> 口径：CAModel `Total tick` · 默认 `*_NTT=aiv` · 1-launch AIV_ONLY。  
+> 44 证据：`/opt/cursor/artifacts/{keygen,sign,verify}-device-44-*.log` · STATUS 2026-09-30。  
+> 65/87：各探针 `STATUS.md`。
+
+| 参数组 | KeyGen | Sign | Verify accept | Verify reject |
+|--------|-------:|-----:|--------------:|--------------:|
+| **ML-DSA-44** | **1577075** | **6732003** | **2102017** | **2320635** |
+| **ML-DSA-65** | **2761251** | **4465110** | **3433926** | **3123639** |
+| **ML-DSA-87** | **4406339** | **6550017** | **5061929** | **4981324** |
+
+| 44 探针 | SIM tick | host wall_sec（参考，禁冒充 NPU） | 日志 |
+|---------|---------:|----------------------------------:|------|
+| [`keygen-device-44`](../ascendc-tests/probe-f204-aiv-ntt-keygen-device-44/) | **1577075** | 251.272 | `keygen44-device-sim.log` |
+| [`sign-device-44`](../ascendc-tests/probe-f204-aiv-ntt-sign-device-44/) | **6732003** | 1242.780 | `sign-device-44-sim.log` |
+| [`verify-device-44` accept](../ascendc-tests/probe-f204-aiv-ntt-verify-device-44/) | **2102017** | 372.021 | `verify-device-44-sim.log` |
+| [`verify-device-44` reject](../ascendc-tests/probe-f204-aiv-ntt-verify-device-44/) | **2320635** | 436.393 | `verify-device-44-sim-reject.log` |
 
 # B. NPU Σ Task Duration
 

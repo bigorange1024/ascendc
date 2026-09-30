@@ -12,14 +12,21 @@
 | [`f204_pack_key_44/`](f204_pack_key_44/) | **ML-DSA-44 pk/sk pack** Host（pk=1312 sk=2560）；与 87 **分立**；探针 [`probe-f204-aiv-ntt-pack-key-44`](../../ascendc-tests/probe-f204-aiv-ntt-pack-key-44/) |
 | [`f204_pack_key_65/`](f204_pack_key_65/) | **ML-DSA-65 pk/sk pack** Host（η=4；pk=1952 sk=4032）；分立；探针 [`probe-f204-aiv-ntt-pack-key-65`](../../ascendc-tests/probe-f204-aiv-ntt-pack-key-65/) |
 | [`f204_rounding/`](f204_rounding/) | **ML-DSA-87 rounding** Host（Decompose/HighBits/LowBits/MakeHint/UseHint/Power2Round；γ₂=(q−1)/32）；探针 [`probe-f204-aiv-ntt-rounding`](../../ascendc-tests/probe-f204-aiv-ntt-rounding/) |
+| [`f204_rounding_44/`](f204_rounding_44/) | **ML-DSA-44 rounding** Host（γ₂=(q−1)/88）；探针 [`probe-f204-aiv-ntt-rounding-44`](../../ascendc-tests/probe-f204-aiv-ntt-rounding-44/) |
 | [`f204_pack_sig/`](f204_pack_sig/) | **ML-DSA-87 sig/w1/hint pack** Host；探针 [`probe-f204-aiv-ntt-pack-sig`](../../ascendc-tests/probe-f204-aiv-ntt-pack-sig/) |
+| [`f204_pack_sig_44/`](f204_pack_sig_44/) | **ML-DSA-44 PackSig** Host（σ=2420 · γ₁=2¹⁷ · POLYZ=576 · POLYW1=192）；与 87/65 分立；探针 [`probe-f204-aiv-ntt-pack-sig-44`](../../ascendc-tests/probe-f204-aiv-ntt-pack-sig-44/) |
 | [`f204_pack_sig_65/`](f204_pack_sig_65/) | **ML-DSA-65 PackSig** Host（σ=3309）；与 87 分立；探针 [`probe-f204-aiv-ntt-pack-sig-65`](../../ascendc-tests/probe-f204-aiv-ntt-pack-sig-65/) |
 | [`f204_expand_mask/`](f204_expand_mask/) | **ML-DSA-87 ExpandMask** Host（γ₁=2¹⁹）；探针 [`probe-f204-aiv-ntt-expand-mask`](../../ascendc-tests/probe-f204-aiv-ntt-expand-mask/) |
+| [`f204_expand_mask_44/`](f204_expand_mask_44/) | **ML-DSA-44 ExpandMask** Host（γ₁=2¹⁷ · ℓ=4）；与 87/65 分立；探针 [`probe-f204-aiv-ntt-expand-mask-44`](../../ascendc-tests/probe-f204-aiv-ntt-expand-mask-44/) |
 | [`f204_sample_in_ball/`](f204_sample_in_ball/) | **ML-DSA-87 SampleInBall** Host（τ=60）；探针 [`probe-f204-aiv-ntt-sample-in-ball`](../../ascendc-tests/probe-f204-aiv-ntt-sample-in-ball/) |
+| [`f204_sample_in_ball_44/`](f204_sample_in_ball_44/) | **ML-DSA-44 SampleInBall** Host（τ=39 · ĉ=32）；与 87/65 分立；探针 [`probe-f204-aiv-ntt-sample-in-ball-44`](../../ascendc-tests/probe-f204-aiv-ntt-sample-in-ball-44/) |
 | [`f204_expand_a/`](f204_expand_a/) | **ML-DSA-87 ExpandA** Host（SHAKE128+rej_uniform）；探针 [`probe-f204-aiv-ntt-expand-a`](../../ascendc-tests/probe-f204-aiv-ntt-expand-a/) |
+| [`f204_expand_a_44/`](f204_expand_a_44/) | **ML-DSA-44 ExpandA** Host（(4,4)）；与 87/65 分立；探针 [`probe-f204-aiv-ntt-expand-a-44`](../../ascendc-tests/probe-f204-aiv-ntt-expand-a-44/) |
 | [`f204_sign_internal/`](f204_sign_internal/) | **ML-DSA-87 Sign_internal** Host API（S2 vendor-backed）；探针 [`probe-f204-aiv-ntt-sign-host`](../../ascendc-tests/probe-f204-aiv-ntt-sign-host/) |
+| [`f204_sign_internal_44/`](f204_sign_internal_44/) | **ML-DSA-44 Sign_internal** Host API（σ=2420）；与 87/65 分立；探针 [`probe-f204-aiv-ntt-sign-host-44`](../../ascendc-tests/probe-f204-aiv-ntt-sign-host-44/) |
 | [`f204_sign_internal_65/`](f204_sign_internal_65/) | **ML-DSA-65 Sign_internal** Host API；探针 [`probe-f204-aiv-ntt-sign-host-65`](../../ascendc-tests/probe-f204-aiv-ntt-sign-host-65/) |
 | [`f204_verify_internal/`](f204_verify_internal/) | **ML-DSA-87 Verify_internal** Host API；探针 [`probe-f204-aiv-ntt-verify-host`](../../ascendc-tests/probe-f204-aiv-ntt-verify-host/) |
+| [`f204_verify_internal_44/`](f204_verify_internal_44/) | **ML-DSA-44 Verify_internal** Host API（pk=1312 σ=2420 · ĉ=32）；与 87/65 分立；探针 [`probe-f204-aiv-ntt-verify-host-44`](../../ascendc-tests/probe-f204-aiv-ntt-verify-host-44/) |
 | [`f204_verify_internal_65/`](f204_verify_internal_65/) | **ML-DSA-65 Verify_internal** Host API；探针 [`probe-f204-aiv-ntt-verify-host-65`](../../ascendc-tests/probe-f204-aiv-ntt-verify-host-65/) |
 | [`f203_unified_round/`](f203_unified_round/) | FIPS 203 **统一整数** Compress/Decompress 设备头（`C=41285357`；Compress **int32 limb** 向量、Decompress int32 向量）；探针见 [`exp-fips203-compress-unified-int-vec-k4`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-compress-unified-int-vec-k4/) / [`exp-fips203-decompress-unified-int-vec-k4`](../../examples/incubating/ml-kem/ml-kem-1024/exp-fips203-decompress-unified-int-vec-k4/) |
 | [`f203_byte_codec/`](f203_byte_codec/) | ByteDecode₁₂ 等设备侧编解码辅助 |

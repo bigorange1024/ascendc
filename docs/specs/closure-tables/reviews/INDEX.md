@@ -4,6 +4,17 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 
 | 记录 | 阶段 | 结论 |
 |------|------|------|
+| [`T-MLDSA-44-VERIFY-Archive-20260930.md`](T-MLDSA-44-VERIFY-Archive-20260930.md) | Archive（44-Verify Host+Device · accept 2102017） | **PASS**（r1 FAIL→r2） |
+| [`T-MLDSA-44-VERIFY-Probe-HOST-20260930.md`](T-MLDSA-44-VERIFY-Probe-HOST-20260930.md) | Probe（C-DSA44-VERIFY-INTERNAL Host · ACVP×15） | **PASS** |
+| [`T-MLDSA-44-VERIFY-Expand-20260930.md`](T-MLDSA-44-VERIFY-Expand-20260930.md) | Expand（44-Verify · γ 双叉） | **PASS** |
+| [`T-MLDSA-44-SIGN-Archive-20260930.md`](T-MLDSA-44-SIGN-Archive-20260930.md) | Archive（44-Sign Host+Device · tick 6732003） | **PASS** |
+| [`T-MLDSA-44-SIGN-Probe-HOST-20260930.md`](T-MLDSA-44-SIGN-Probe-HOST-20260930.md) | Probe（C-DSA44-SIGN-INTERNAL Host · ACVP×30） | **PASS** |
+| [`T-MLDSA-44-SIGN-Probe-EXPAND-A-20260930.md`](T-MLDSA-44-SIGN-Probe-EXPAND-A-20260930.md) | Probe（C-DSA44-EXPAND-A Host · (4,4)） | **PASS** |
+| [`T-MLDSA-44-SIGN-Probe-SIB-20260930.md`](T-MLDSA-44-SIGN-Probe-SIB-20260930.md) | Probe（C-DSA44-SAMPLE-IN-BALL Host · τ=39） | **PASS** |
+| [`T-MLDSA-44-SIGN-Probe-EXPAND-MASK-20260930.md`](T-MLDSA-44-SIGN-Probe-EXPAND-MASK-20260930.md) | Probe（C-DSA44-EXPAND-MASK Host · γ₁=2¹⁷） | **PASS** |
+| [`T-MLDSA-44-SIGN-Probe-PACK-SIG-20260930.md`](T-MLDSA-44-SIGN-Probe-PACK-SIG-20260930.md) | Probe（C-DSA44-PACK-SIG Host · σ=2420） | **PASS**（r1 FAIL→r2） |
+| [`T-MLDSA-44-SIGN-Probe-ROUNDING-20260930.md`](T-MLDSA-44-SIGN-Probe-ROUNDING-20260930.md) | Probe（C-DSA44-ROUNDING Host · γ₂=/88） | **PASS** |
+| [`T-MLDSA-44-SIGN-Expand-20260930.md`](T-MLDSA-44-SIGN-Expand-20260930.md) | Expand（44-Sign · γ 双叉） | **PASS**（r1 FAIL→r2） |
 | [`T-MLDSA-65-VERIFY-Archive-20260930.md`](T-MLDSA-65-VERIFY-Archive-20260930.md) | Archive（65-Verify Host+Device） | **PASS**（r1 FAIL→r2） |
 | [`T-MLDSA-65-VERIFY-Probe-HOST-20260930.md`](T-MLDSA-65-VERIFY-Probe-HOST-20260930.md) | Probe（65-Verify Host ACVP tg10×15） | **PASS**（r1 FAIL→r2） |
 | [`T-MLDSA-65-VERIFY-Expand-20260930.md`](T-MLDSA-65-VERIFY-Expand-20260930.md) | Expand（65-Verify） | **PASS**（r1 FAIL→r2） |

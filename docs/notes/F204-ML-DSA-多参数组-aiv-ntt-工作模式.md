@@ -20,8 +20,8 @@
 | 2 | `T-MLDSA-65-KEYGEN` | ML-DSA-65 KeyGen_internal | **Stop**（η=4） |
 | 3 | `T-MLDSA-65-SIGN` | ML-DSA-65 Sign_internal | **Stop** |
 | 4 | `T-MLDSA-65-VERIFY` | ML-DSA-65 Verify_internal | **Stop** |
-| **5（下一刀）** | `T-MLDSA-44-SIGN` | ML-DSA-44 Sign_internal | **γ₁=2¹⁷ + γ₂=(q−1)/88** 双叉 |
-| 6 | `T-MLDSA-44-VERIFY` | ML-DSA-44 Verify_internal | 同上 |
+| 5 | `T-MLDSA-44-SIGN` | ML-DSA-44 Sign_internal | **Stop**（γ 双叉 · SIM 6732003） |
+| 6 | `T-MLDSA-44-VERIFY` | ML-DSA-44 Verify_internal | **Stop**（SIM accept 2102017 / reject 2320635） |
 
 **禁止**：一张 CT 塞两个参数组或两个顶层算子；无用户新命题把后序塞进现行 CT；同时推进两张「现行」CT。
 

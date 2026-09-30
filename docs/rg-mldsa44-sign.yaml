@@ -1,0 +1,84 @@
+# ML-DSA-44 Sign_internal · aiv-ntt 战役推理图
+version: 1
+kind: reasoning-graph
+meta:
+  title: ML-DSA-44 Sign_internal · aiv-ntt
+  updated: '2026-09-30'
+  ct: docs/specs/closure-tables/T-MLDSA-44-SIGN.yaml
+  parameter_card: docs/specs/fips204-mldsa44-parameter-card.md
+  impact: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
+  work_mode: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
+
+nodes:
+- id: Q-SCOPE
+  kind: question
+  title: 本刀边界？
+  statement: 是否含 Verify、65，或复用 C-DSA-ROUNDING（γ₂=/32）？
+  deps: []
+  status: answered
+  answered_by: D-ONE-OP
+
+- id: F-G12-FORK
+  kind: fact
+  title: γ₁/γ₂ 相对 87/65 双叉
+  statement: γ₁=2¹⁷、γ₂=(q−1)/88；与 87/65 的 2¹⁹+/32 不同构。ROUNDING/ExpandMask/PackZ/W1 须新开。
+  evidence: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-87-PINNED
+  kind: fact
+  title: 87/65 积木钉死 γ=/32·2¹⁹
+  statement: f204_rounding γ₂=/32；expand_mask γ₁=2¹⁹；pack_sig POLYZ=640。禁改参冒充 44。
+  evidence: library/shared/f204_rounding/params.hpp
+  deps: []
+  status: verified
+  basis: experiment
+
+- id: F-44KG-DONE
+  kind: fact
+  title: 44-KeyGen 已 Stop
+  statement: C-DSA44-PACK-KEY/KEYGEN tests_ok；sk=2560 可用。
+  evidence: docs/specs/closure-tables/T-MLDSA-44-KEYGEN.yaml
+  deps: []
+  status: verified
+  basis: experiment
+
+- id: J-NEED-44
+  kind: inference
+  title: 须 C-DSA44-* Sign 积木含 ROUNDING
+  statement: ROUNDING→PACK-SIG→EXPAND-MASK→SAMPLE-IN-BALL→EXPAND-A→SIGN-INTERNAL；禁挂靠 C-DSA-ROUNDING。
+  deps: [F-G12-FORK, F-87-PINNED, F-44KG-DONE]
+  status: verified
+  basis: stated
+
+- id: D-ONE-OP
+  kind: decision
+  by: human
+  title: 现行 T=仅 ML-DSA-44 Sign_internal
+  statement: CT=T-MLDSA-44-SIGN；工作树=main；禁 Verify/65 并行焦点；禁擅自分支/push。
+  deps: [J-NEED-44]
+  status: active
+  targets: [Q-SCOPE]
+
+- id: D-FILL
+  kind: decision
+  by: agent
+  title: MinimalFill 序
+  statement: ROUNDING→PACK-SIG→EXPAND-MASK→SAMPLE-IN-BALL→EXPAND-A→SIGN Host→Device。
+  deps: [D-ONE-OP]
+  status: active
+
+- id: F-EXPAND
+  kind: fact
+  title: Expand 产物落盘
+  statement: 参数卡扩 Sign + 影响分析 + CT + 本 RG + C-DSA44-* Sign candidate。
+  evidence: docs/specs/closure-tables/T-MLDSA-44-SIGN.yaml
+  deps: [D-ONE-OP, D-FILL]
+  status: verified
+  basis: experiment
+
+changelog:
+  - date: '2026-09-30'
+    change: Expand 初稿；队首 C-DSA44-ROUNDING；main only。

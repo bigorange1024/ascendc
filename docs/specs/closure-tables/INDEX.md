@@ -7,6 +7,9 @@ Skill：`.cursor/skills/formal-method/` · 说明：`docs/research/method-math-S
 
 | 文件 | 角色 | 处置 |
 |------|------|------|
+| [`T-MLDSA-44-VERIFY.yaml`](T-MLDSA-44-VERIFY.yaml) | ML-DSA-44 Verify_internal · aiv-ntt（γ 双叉） | **Stop**（Host×15 + Device SIM accept **2102017** / reject **2320635**） |
+| [`T-MLDSA-44-SIGN.yaml`](T-MLDSA-44-SIGN.yaml) | ML-DSA-44 Sign_internal · aiv-ntt（γ 双叉） | **Stop**（Host×30 + Device SIM **6732003**） |
+
 | [`T-MLDSA-65-VERIFY.yaml`](T-MLDSA-65-VERIFY.yaml) | ML-DSA-65 Verify 探针收束 | **Stop**（Host tg10×15 + Device SIM accept **3433926**） |
 | [`T-MLDSA-65-SIGN.yaml`](T-MLDSA-65-SIGN.yaml) | ML-DSA-65 Sign 探针收束 | **Stop**（Host×30 + Device SIM tick 4465110） |
 | [`T-MLDSA-65-KEYGEN.yaml`](T-MLDSA-65-KEYGEN.yaml) | ML-DSA-65 KeyGen 探针收束（η=4） | **Stop**（Host×25 + Device SIM tick 2761251） |

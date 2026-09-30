@@ -1,0 +1,12 @@
+build/
+out/
+input/
+output/
+ascendc_kernels_bbit
+*.so
+*.o
+cceprint/
+npuchk/
+sim_log/
+stub_reg.log
+*.bin
