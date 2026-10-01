@@ -13,6 +13,7 @@ SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 export KEYGEN_MEM="${KEYGEN_MEM:-gm}"
 export MULTI_INST="${MULTI_INST:-1}"
+export DSA_KEYGEN_VERIFY="${DSA_KEYGEN_VERIFY:-1}"
 export RUN_ITERS="${RUN_ITERS:-1}"
 
 SHORT=r:,v:,i:,b:,p:
@@ -91,8 +92,17 @@ cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
 cmake --install build
 rm -f ascendc_kernels_bbit
 cp ./out/bin/ascendc_kernels_bbit ./
+_preserve_seed=""
+if [ "${DSA_KG_EXT_SEED:-0}" = "1" ] && [ -f "${CURRENT_DIR}/input/seed.bin" ]; then
+  _preserve_seed="$(mktemp)"
+  cp -f "${CURRENT_DIR}/input/seed.bin" "${_preserve_seed}"
+fi
 rm -rf input output
 mkdir -p input output
+if [ -n "${_preserve_seed}" ]; then
+  cp -f "${_preserve_seed}" "${CURRENT_DIR}/input/seed.bin"
+  rm -f "${_preserve_seed}"
+fi
 python3 "${CURRENT_DIR}/scripts/gen_data.py"
 
 export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
@@ -118,5 +128,9 @@ bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" ./ascendc_kernels_bbit
 if [ "${RUN_MODE}" = "sim" ]; then
   camodel_sim_collect_stray "${CURRENT_DIR}"
 fi
-python3 "${CURRENT_DIR}/scripts/verify_result.py"
+if [ "${DSA_KEYGEN_VERIFY}" = "0" ]; then
+  echo "[INFO] DSA_KEYGEN_VERIFY=0 skip local verify (liboqs roundtrip 外层对拍)"
+else
+  python3 "${CURRENT_DIR}/scripts/verify_result.py"
+fi
 echo "[SUCCESS] exp-fips204-mldsa-keygen-aiv-ntt-87 (${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS})"

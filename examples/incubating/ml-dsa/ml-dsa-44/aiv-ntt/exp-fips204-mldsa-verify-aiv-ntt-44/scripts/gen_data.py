@@ -74,6 +74,10 @@ def main() -> int:
     n = int(os.environ.get("MULTI_INST", "1")); r = int(os.environ.get("RUN_ITERS", "1"))
     if not (1 <= n <= 64 and 1 <= r <= 100000):
         print("FAIL: MULTI_INST/RUN_ITERS", file=sys.stderr); return 2
+    if os.environ.get("DSA_VERIFY_EXT", "0") == "1":
+        sys.path.insert(0, str(REPO / "scripts"))
+        from mldsa_ext_fixture import write_verify_ext
+        return write_verify_ext(ROOT, "44", n, r)
     ap = argparse.ArgumentParser(); ap.add_argument("--accept", action="store_true")
     ap.add_argument("--reject", action="store_true"); ap.add_argument("--tc", type=int, default=None)
     args = ap.parse_args(); mode = _pick_mode(None)

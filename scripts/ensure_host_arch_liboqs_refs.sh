@@ -38,6 +38,7 @@ esac
 REFS=(
   "scripts/liboqs_pke_ref_mlkem1024|scripts/build_liboqs_pke_ref_mlkem1024.sh"
   "scripts/liboqs_kem_ref|scripts/build_liboqs_kem_ref.sh"
+  "scripts/liboqs_mldsa_ref|scripts/build_liboqs_mldsa_ref.sh"
 )
 
 arch_ok() {

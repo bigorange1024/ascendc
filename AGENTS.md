@@ -142,6 +142,9 @@ bash run.sh -r sim -v Ascend910B4          # 默认 SIM_DIRECT=1；WSL/Cloud 勿
 # stable KEM 三件套 ↔ liboqs（办公室回归；先 urandom→liboqs，再同字节喂 AscendC；CPU+SIM 都绿才算数）
 bash scripts/stable_kem_liboqs_roundtrip.sh
 
+# incubating ML-DSA 三件套 ↔ liboqs（同 I/O：seed/msg/rnd → pk/sk/sig/ok；须逐字节一致）
+# MLDSA_PARAMS="87 65 44" CPU_TRIALS=1 SIM_TRIALS=1 bash scripts/incubating_mldsa_liboqs_roundtrip.sh
+
 # 一期试点另支持（见 NPU真机环境说明 / runtime_env.sh）：
 # bash run.sh -r auto -v Ascend910B4     # 单档最优 npu>sim>cpu
 # bash run.sh -r verify -v Ascend910B4   # cpu → SIM_DIRECT sim [→ npu]
@@ -199,6 +202,7 @@ Cloud VM（非 WSL）的完整启动/运行坑与 SIM 绕过见 [`Cursor-Cloud�
 - **下一刀**：借入机 `SKIP_L18_RISK=0 bash scripts/npu_kem_textbook_perf.sh`（教材 14 档，分卡 1→2→3）；stable-512 / stable-768 须用户 `#交付#` 
 - **办公室 KEM 回归（1024）**：[`scripts/stable_kem_liboqs_roundtrip.sh`](scripts/stable_kem_liboqs_roundtrip.sh)  
 - **512 / 768 RT**：[`scripts/exp_kem512_liboqs_roundtrip.sh`](scripts/exp_kem512_liboqs_roundtrip.sh) · [`scripts/exp_kem768_liboqs_roundtrip.sh`](scripts/exp_kem768_liboqs_roundtrip.sh)
+- **incubating ML-DSA ↔ liboqs**：[`scripts/incubating_mldsa_liboqs_roundtrip.sh`](scripts/incubating_mldsa_liboqs_roundtrip.sh)（`liboqs_mldsa_ref`；44/65/87；CPU 已绿，SIM 晋级门禁）
 
 ---
 

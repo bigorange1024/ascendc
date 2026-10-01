@@ -28,6 +28,8 @@ cannlab_rsync_exclude_host_bins() {
 --exclude scripts/liboqs_pke_ref_mlkem1024
 --exclude scripts/liboqs_pke_ref_mlkem1024.x86_bak
 --exclude scripts/liboqs_pke_ref*.x86*
+--exclude scripts/liboqs_mldsa_ref
+--exclude scripts/liboqs_mldsa_ref.o
 EX
 }
 

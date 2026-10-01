@@ -10,6 +10,7 @@
 # 可选：ACVP_TC_ID=<tc> 选向量；SIGN_NTT=aiv|scalar
 set -euo pipefail
 export MULTI_INST="${MULTI_INST:-1}"
+export DSA_SIGN_VERIFY="${DSA_SIGN_VERIFY:-1}"
 export RUN_ITERS="${RUN_ITERS:-1}"
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
@@ -122,5 +123,9 @@ bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" ./ascendc_kernels_bbit
 if [ "${RUN_MODE}" = "sim" ]; then
   camodel_sim_collect_stray "${CURRENT_DIR}"
 fi
-python3 "${CURRENT_DIR}/scripts/verify_result.py"
+if [ "${DSA_SIGN_VERIFY}" = "0" ]; then
+  echo "[INFO] DSA_SIGN_VERIFY=0 skip local verify (liboqs roundtrip 外层对拍)"
+else
+  python3 "${CURRENT_DIR}/scripts/verify_result.py"
+fi
 echo "[SUCCESS] exp-fips204-mldsa-sign-aiv-ntt-65 (${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} SIGN_NTT=${SIGN_NTT})"

@@ -54,6 +54,7 @@ backup/
 scripts/liboqs_pke_ref
 scripts/liboqs_pke_ref_mlkem1024
 scripts/liboqs_kem_ref
+scripts/liboqs_mldsa_ref
 **/.liboqs_vs_built_mode
 **/stub_reg.log
 

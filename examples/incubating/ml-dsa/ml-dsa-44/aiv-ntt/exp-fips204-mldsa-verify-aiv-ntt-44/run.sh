@@ -16,6 +16,7 @@ RUN_MODE="cpu"
 VERIFY_NTT="${VERIFY_NTT:-aiv}"
 VERIFY_EXP="${VERIFY_EXP:-baseline}"
 export MULTI_INST="${MULTI_INST:-1}"
+export DSA_VERIFY_VERIFY="${DSA_VERIFY_VERIFY:-1}"
 export RUN_ITERS="${RUN_ITERS:-1}"
 
 SHORT=r:,v:,i:,b:,p:
@@ -115,5 +116,9 @@ bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" ./ascendc_kernels_bbit
 if [ "${RUN_MODE}" = "sim" ]; then
   camodel_sim_collect_stray "${CURRENT_DIR}"
 fi
-python3 "${CURRENT_DIR}/scripts/verify_result.py"
+if [ "${DSA_VERIFY_VERIFY}" = "0" ]; then
+  echo "[INFO] DSA_VERIFY_VERIFY=0 skip local verify (liboqs roundtrip 外层对拍)"
+else
+  python3 "${CURRENT_DIR}/scripts/verify_result.py"
+fi
 echo "[SUCCESS] exp-fips204-mldsa-verify-aiv-ntt-44 (${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} VERIFY_NTT=${VERIFY_NTT})"

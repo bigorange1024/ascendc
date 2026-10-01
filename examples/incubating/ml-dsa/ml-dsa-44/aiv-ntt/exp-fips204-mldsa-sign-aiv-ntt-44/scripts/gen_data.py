@@ -41,6 +41,10 @@ def main() -> int:
     if not (1 <= r <= 100000):
         print(f"FAIL: RUN_ITERS={r}", file=sys.stderr)
         return 2
+    if os.environ.get("DSA_SIGN_EXT", "0") == "1":
+        sys.path.insert(0, str(REPO / "scripts"))
+        from mldsa_ext_fixture import write_sign_ext
+        return write_sign_ext(ROOT, "44", n, r)
     want_tc = os.environ.get("ACVP_TC_ID", "").strip()
     want_tc_id = int(want_tc) if want_tc else None
     if not ACVP.is_file():

@@ -56,6 +56,11 @@ def main() -> int:
         # VERIFY_TC 可能是 accept/reject/数字
         pass
 
+    if os.environ.get("DSA_VERIFY_EXT", "0") == "1":
+        sys.path.insert(0, str(REPO / "scripts"))
+        from mldsa_ext_fixture import write_verify_ext
+        return write_verify_ext(ROOT, "87", n, r)
+
     if not ACVP.is_file():
         print(f"NEED ACVP: {ACVP}", file=sys.stderr)
         return 2

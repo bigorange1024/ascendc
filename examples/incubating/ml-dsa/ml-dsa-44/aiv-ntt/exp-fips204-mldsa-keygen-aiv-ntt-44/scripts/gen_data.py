@@ -18,6 +18,10 @@ def main() -> int:
     r = int(os.environ.get("RUN_ITERS", "1"))
     if not (1 <= n <= 64 and 1 <= r <= 100000):
         print("FAIL: MULTI_INST/RUN_ITERS", file=sys.stderr); return 2
+    if os.environ.get("DSA_KG_EXT_SEED", "0") == "1":
+        sys.path.insert(0, str(REPO / "scripts"))
+        from mldsa_ext_fixture import write_keygen_ext
+        return write_keygen_ext(ROOT, "44", n, r)
     if not ACVP.is_file():
         print(f"NEED ACVP: {ACVP}", file=sys.stderr); return 2
     data = json.loads(ACVP.read_text())
