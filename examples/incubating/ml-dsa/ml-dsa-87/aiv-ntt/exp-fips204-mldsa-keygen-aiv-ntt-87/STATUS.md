@@ -20,3 +20,17 @@ SIM_DIRECT=1 MULTI_INST=1 bash run.sh -r sim -v Ascend910B4
 ```
 
 更新：2026-09-30
+
+## 吞吐（2026-10-01）
+
+| 项 | 值 |
+|----|-----|
+| Launch | **1** · `blockDim=MULTI_INST` · 核内 `RUN_ITERS` |
+| 正确性 | `RUN_ITERS=1` |
+| 吞吐 | `RUN_ITERS=1000` · ops/s=`(N×R)/(ΣTD×1e-6)` |
+
+```bash
+MULTI_INST=1 RUN_ITERS=1000 bash run.sh -r npu -v Ascend910B3
+MULTI_INST=40 RUN_ITERS=1000 bash run.sh -r npu -v Ascend910B3
+```
+

@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# ML-DSA-87 Sign_internal 设备探针（route=aiv-ntt · 1-launch AIV_ONLY）· cpu / SIM_DIRECT sim
-# MULTI_INST=N → blockDim=N；每 AIV 一份完整用例；默认 1；满卡建议 ≤40
+# ML-DSA-87 Sign_internal · incubating aiv-ntt · MULTI_INST × RUN_ITERS 吞吐
+# MULTI_INST=N → blockDim=N；RUN_ITERS=R → 一次 launch 内每 AIV 串行 Sign R 次
 #
-# Usage（默认 = SIGN_NTT=aiv · Gather fwd + Gather-INTT 融 f）:
+# 正确性（默认）：
 #   bash run.sh -r cpu -v Ascend910B4
-#   bash run.sh -r sim -v Ascend910B4
+# 吞吐：
+#   MULTI_INST=1  RUN_ITERS=1000 bash run.sh -r npu -v Ascend910B3
+#   MULTI_INST=40 RUN_ITERS=1000 bash run.sh -r npu -v Ascend910B3
 #
-# 调试 A/B（非默认 · S3 标量对照）:
-#   SIGN_NTT=scalar bash run.sh -r cpu -v Ascend910B4
-#
-# 防挂死：KERNEL_COMPUTE_BUDGET_SEC 默认 cpu=600 / sim=1800（仅 kernel 段）
+# 调试 A/B：SIGN_NTT=scalar bash run.sh -r cpu -v Ascend910B4
 set -euo pipefail
 export MULTI_INST="${MULTI_INST:-1}"
+export RUN_ITERS="${RUN_ITERS:-1}"
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
 REPO_ROOT="$(cd "${CURRENT_DIR}/../../../../../.." && pwd)"
@@ -80,7 +80,7 @@ elif [ "${RUN_MODE}" = "npu" ]; then
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} SIGN_NTT=${SIGN_NTT} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} SIGN_NTT=${SIGN_NTT} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
 
 cd "${CURRENT_DIR}"
 set -e
@@ -100,10 +100,10 @@ python3 "${CURRENT_DIR}/scripts/gen_data.py"
 
 export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
 if [ "${RUN_MODE}" = "sim" ]; then
-  # 标量 Sign 拒绝采样 + ExpandA 可能很慢；aiv fwd+INTT 仍可能 >15min
-  # 若环境残留过小 BUDGET（如 cpu 调试的 300），抬到至少 1800
   _bud="${KERNEL_COMPUTE_BUDGET_SEC:-1800}"
   if [ "${_bud}" -lt 1800 ]; then _bud=1800; fi
+  _need=$(( RUN_ITERS * MULTI_INST / 50 + 1800 ))
+  if [ "${RUN_ITERS}" -gt 1 ] && [ "${_bud}" -lt "${_need}" ]; then _bud="${_need}"; fi
   export KERNEL_COMPUTE_BUDGET_SEC="${_bud}"
   # shellcheck source=/dev/null
   source "${REPO_ROOT}/scripts/sim_env.sh"
@@ -111,11 +111,16 @@ if [ "${RUN_MODE}" = "sim" ]; then
   # shellcheck source=/dev/null
   source "${REPO_ROOT}/scripts/camodel_sim_log.sh" "${CURRENT_DIR}"
 else
-  export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+  _bud="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+  if [ "${RUN_ITERS}" -gt 1 ]; then
+    _need=$(( RUN_ITERS * 5 / 1000 + 120 ))
+    if [ "${_bud}" -lt "${_need}" ]; then _bud="${_need}"; fi
+  fi
+  export KERNEL_COMPUTE_BUDGET_SEC="${_bud}"
 fi
 bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" ./ascendc_kernels_bbit
 if [ "${RUN_MODE}" = "sim" ]; then
   camodel_sim_collect_stray "${CURRENT_DIR}"
 fi
 python3 "${CURRENT_DIR}/scripts/verify_result.py"
-echo "[SUCCESS] probe-f204-aiv-ntt-sign-device (${RUN_MODE} SIGN_NTT=${SIGN_NTT})"
+echo "[SUCCESS] exp-fips204-mldsa-sign-aiv-ntt-87 (${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} SIGN_NTT=${SIGN_NTT})"

@@ -13,6 +13,7 @@ SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 export KEYGEN_MEM="${KEYGEN_MEM:-gm}"
 export MULTI_INST="${MULTI_INST:-1}"
+export RUN_ITERS="${RUN_ITERS:-1}"
 
 SHORT=r:,v:,i:,b:,p:
 LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
@@ -77,7 +78,7 @@ elif [ "${RUN_MODE}" = "npu" ]; then
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} CANN=${_ASCEND_INSTALL_PATH} KEYGEN_MEM=${KEYGEN_MEM:-gm} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} KEYGEN_MEM=${KEYGEN_MEM:-gm} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
 
 cd "${CURRENT_DIR}"
 set -e
@@ -106,11 +107,16 @@ if [ "${RUN_MODE}" = "sim" ]; then
   # shellcheck source=/dev/null
   source "${REPO_ROOT}/scripts/camodel_sim_log.sh" "${CURRENT_DIR}"
 else
-  export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+  _bud="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+  if [ "${RUN_ITERS}" -gt 1 ]; then
+    _need=$(( RUN_ITERS * 5 / 1000 + 120 ))
+    if [ "${_bud}" -lt "${_need}" ]; then _bud="${_need}"; fi
+  fi
+  export KERNEL_COMPUTE_BUDGET_SEC="${_bud}"
 fi
 bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" ./ascendc_kernels_bbit
 if [ "${RUN_MODE}" = "sim" ]; then
   camodel_sim_collect_stray "${CURRENT_DIR}"
 fi
 python3 "${CURRENT_DIR}/scripts/verify_result.py"
-echo "[SUCCESS] probe-f204-aiv-ntt-keygen-device (${RUN_MODE})"
+echo "[SUCCESS] exp-fips204-mldsa-keygen-aiv-ntt-87 (${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS})"
