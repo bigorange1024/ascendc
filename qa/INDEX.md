@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-01 — [ML-DSA incubating ↔ liboqs RT](2026-10/2026-10-01-ML-DSA-liboqs-roundtrip.md)
+关键字：**liboqs_mldsa_ref** · CPU RT **N=1×3 + MI=2 全绿** · SIM 弃用 · **NPU 阻塞** · 门禁 [`fips204-mldsa-incubating-liboqs-promotion-gate`](../docs/specs/fips204-mldsa-incubating-liboqs-promotion-gate.md)
+
 ### 2026-09-30 — [ML-DSA-44 Verify Expand](2026-09/2026-09-30-ML-DSA-44-Verify-Expand.md)
 关键字：**T-MLDSA-44-VERIFY Stop** · Host tg8×15 · Device E2 Gather+UseHint **/88** · SIM accept **2102017** / reject **2320635** · **main only**
 

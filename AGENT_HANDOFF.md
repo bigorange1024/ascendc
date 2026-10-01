@@ -2,16 +2,14 @@
 
 **日期**：2026-10-01  
 **分支**：`main`  
-**机时**：NPU 不可用；正确性 CPU 已充分
+**机时**：NPU 不可用；**加压不做**
 
 ## ★ 当前真相
 
-- **CPU ↔ liboqs**：N=1×3 trial + MI=2 **全绿**（44/65/87）  
-- **NPU RT**：唯一硬缺口（安心感）；机修好再跑  
-- **门禁**：[`docs/specs/fips204-mldsa-incubating-liboqs-promotion-gate.md`](docs/specs/fips204-mldsa-incubating-liboqs-promotion-gate.md)
-
-### 无 NPU 可做
-见门禁文「无 NPU 时仍可做」：registry/STATUS、可选 CPU 加压、晋级脚本骨架。
+- CPU ↔ liboqs：N=1×3 + MI=2 **全绿**（44/65/87）  
+- registry：44/65 已补；87 已挂 liboqs RT  
+- STATUS/INDEX：incubating 已刷新  
+- NPU RT：唯一硬缺口  
 
 ### 机起来后
 ```bash
