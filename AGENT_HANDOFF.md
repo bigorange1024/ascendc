@@ -1,27 +1,23 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-01  
-**分支**：`main`  
-**机时**：NPU 上跑 liboqs RT（**禁 SIM**——Sign SIM 单次 30min 超时）
+**分支**：`main` @ `1f824f52`  
+**机时**：NPU **offline**（last seen ~09:40Z）；SIM 弃用
 
 ## ★ 当前真相
 
 | T | 状态 | 备注 |
 |---|------|------|
-| incubating 44/65/87 吞吐 | **已落盘** | `MULTI_INST`×`RUN_ITERS` |
-| liboqs RT 脚本 | **已落盘** | `scripts/incubating_mldsa_liboqs_roundtrip.sh` |
-| CPU RT 44/65/87 | **全绿** | KG→Sign→VFY accept+reject |
-| SIM RT | **弃用本轮** | Sign-44 SIM wall≈1800s timeout；改 NPU |
-| NPU RT | **进行中** | `bash scripts/cannlab/run_mldsa_liboqs_rt_from_agent.sh` |
+| liboqs RT 脚本 | **已推送** | `1f824f52` |
+| CPU RT 44/65/87 | **全绿** | max=0；accept+reject |
+| SIM | **弃用** | Sign 单次 ~30min timeout |
+| NPU RT | **阻塞：机 offline** | 控制台启动 → WebIDE bootstrap → 下方一键 |
 
-### 入口
+### 机起来后（唯一入口）
 ```bash
-# 本机（已绿）
-MLDSA_PARAMS="87 65 44" CPU_TRIALS=1 SIM_TRIALS=0 bash scripts/incubating_mldsa_liboqs_roundtrip.sh
+# CANNLab WebIDE（一次性）
+TS_AUTHKEY=… bash /mnt/workspace/ascendc/scripts/cannlab/agent_bootstrap.sh
 
-# NPU（推荐）
+# Cursor Agent
 MLDSA_PARAMS="87 65 44" NPU_TRIALS=1 bash scripts/cannlab/run_mldsa_liboqs_rt_from_agent.sh
 ```
-
-### 纪律
-- main only；SIM 太慢勿作晋级默认路径
