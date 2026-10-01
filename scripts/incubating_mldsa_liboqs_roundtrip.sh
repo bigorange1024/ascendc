@@ -14,6 +14,7 @@
 #   MLDSA_PARAM=65,87 同理；也可 MLDSA_PARAMS="44 65 87" 连跑
 #
 # 环境：SOC_VERSION / SKIP_CPU / SKIP_SIM / SKIP_NPU / CPU_TRIALS / SIM_TRIALS / NPU_TRIALS
+#       MULTI_INST（默认 1；正确性对拍会把 fixture 复制 N 份）
 #       KEYGEN_DIR / SIGN_DIR / VERIFY_DIR / MLDSA_RT_DIR
 #       DSA_SEED_HEX / DSA_MSG_HEX / DSA_RND_HEX / LIBOQS_MLDSA_VS_SKIP_REJECT
 
@@ -23,6 +24,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURE_PY="${REPO_ROOT}/scripts/liboqs_mldsa_fixture.py"
 VERIFY_PY="${REPO_ROOT}/scripts/liboqs_mldsa_vs_ascendc_verify.py"
 SOC_VERSION="${SOC_VERSION:-Ascend910B4}"
+MULTI_INST="${MULTI_INST:-1}"
 
 # 支持单参或多参
 if [[ -n "${MLDSA_PARAMS:-}" ]]; then
@@ -39,6 +41,10 @@ NPU_TRIALS="${NPU_TRIALS:-0}"
 
 if ! [[ "${CPU_TRIALS}" =~ ^[0-9]+$ && "${SIM_TRIALS}" =~ ^[0-9]+$ && "${NPU_TRIALS}" =~ ^[0-9]+$ ]]; then
     echo "[mldsa_liboqs_rt] ERROR: CPU_TRIALS/SIM_TRIALS/NPU_TRIALS 须为非负整数" >&2
+    exit 1
+fi
+if ! [[ "${MULTI_INST}" =~ ^[0-9]+$ ]] || [[ "${MULTI_INST}" -lt 1 || "${MULTI_INST}" -gt 64 ]]; then
+    echo "[mldsa_liboqs_rt] ERROR: MULTI_INST 须为 1..64" >&2
     exit 1
 fi
 
@@ -62,7 +68,8 @@ _dirs_for_param() {
 }
 
 _verify() {
-    python3 "${VERIFY_PY}" --stage "$1" --fixture-dir "$2" --ascendc-out "$3"
+    python3 "${VERIFY_PY}" --stage "$1" --fixture-dir "$2" --ascendc-out "$3" \
+        --multi-inst "${MULTI_INST}"
 }
 
 _make_fixture() {
@@ -94,7 +101,7 @@ _run_mode_once() {
     echo "[mldsa_liboqs_rt] Phase 1 KeyGen DSA_KG_EXT_SEED=1"
     (
         cd "${KEYGEN_DIR}" && \
-            MULTI_INST=1 RUN_ITERS=1 \
+            MULTI_INST="${MULTI_INST}" RUN_ITERS=1 \
             DSA_KG_EXT_SEED=1 \
             DSA_KEYGEN_VERIFY=0 \
             bash run.sh -r "${mode}" -v "${SOC_VERSION}"
@@ -104,7 +111,7 @@ _run_mode_once() {
     echo "[mldsa_liboqs_rt] Phase 2 Sign DSA_SIGN_EXT=1"
     (
         cd "${SIGN_DIR}" && \
-            MULTI_INST=1 RUN_ITERS=1 \
+            MULTI_INST="${MULTI_INST}" RUN_ITERS=1 \
             DSA_SIGN_EXT=1 \
             SK_SRC="${KEYGEN_DIR}/output/sk.bin" \
             MSG_FILE="${fixture_dir}/msg.bin" \
@@ -118,7 +125,7 @@ _run_mode_once() {
     echo "[mldsa_liboqs_rt] Phase 3 Verify accept"
     (
         cd "${VERIFY_DIR}" && \
-            MULTI_INST=1 RUN_ITERS=1 \
+            MULTI_INST="${MULTI_INST}" RUN_ITERS=1 \
             DSA_VERIFY_EXT=1 \
             PK_SRC="${KEYGEN_DIR}/output/pk.bin" \
             SIG_SRC="${SIGN_DIR}/output/sig.bin" \
@@ -133,7 +140,7 @@ _run_mode_once() {
         echo "[mldsa_liboqs_rt] Phase 4 Verify reject"
         (
             cd "${VERIFY_DIR}" && \
-                MULTI_INST=1 RUN_ITERS=1 \
+                MULTI_INST="${MULTI_INST}" RUN_ITERS=1 \
                 DSA_VERIFY_EXT=1 \
                 PK_SRC="${KEYGEN_DIR}/output/pk.bin" \
                 SIG_SRC="${fixture_dir}/sig_bad.bin" \
@@ -184,7 +191,7 @@ _run_trials() {
 echo "[mldsa_liboqs_rt] REPO=${REPO_ROOT}"
 echo "[mldsa_liboqs_rt] PARAMS=${PARAMS[*]}"
 echo "[mldsa_liboqs_rt] fixture_root=${FIXTURE_ROOT}"
-echo "[mldsa_liboqs_rt] CPU_TRIALS=${CPU_TRIALS} SIM_TRIALS=${SIM_TRIALS} NPU_TRIALS=${NPU_TRIALS}"
+echo "[mldsa_liboqs_rt] MULTI_INST=${MULTI_INST} CPU_TRIALS=${CPU_TRIALS} SIM_TRIALS=${SIM_TRIALS} NPU_TRIALS=${NPU_TRIALS}"
 
 for param in "${PARAMS[@]}"; do
     _dirs_for_param "${param}"

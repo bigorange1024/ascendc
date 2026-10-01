@@ -1,23 +1,20 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-01  
-**分支**：`main` @ `1f824f52`  
-**机时**：NPU **offline**（last seen ~09:40Z）；SIM 弃用
+**分支**：`main`  
+**机时**：NPU 仍挂；CPU 扩测继续
 
 ## ★ 当前真相
 
 | T | 状态 | 备注 |
 |---|------|------|
-| liboqs RT 脚本 | **已推送** | `1f824f52` |
-| CPU RT 44/65/87 | **全绿** | max=0；accept+reject |
-| SIM | **弃用** | Sign 单次 ~30min timeout |
-| NPU RT | **阻塞：机 offline** | 控制台启动 → WebIDE bootstrap → 下方一键 |
+| CPU RT N=1 ×3 trial | **全绿** | 87/65/44；log `mldsa_liboqs_rt_cpu_t3*` |
+| CPU RT MULTI_INST=2 | **全绿** | 87/65/44 ×1 trial |
+| NPU RT | **阻塞** | 服务器启动问题，勿轮询 |
+| SIM | **弃用** | Sign ~30min timeout |
 
-### 机起来后（唯一入口）
+### CPU 入口
 ```bash
-# CANNLab WebIDE（一次性）
-TS_AUTHKEY=… bash /mnt/workspace/ascendc/scripts/cannlab/agent_bootstrap.sh
-
-# Cursor Agent
-MLDSA_PARAMS="87 65 44" NPU_TRIALS=1 bash scripts/cannlab/run_mldsa_liboqs_rt_from_agent.sh
+MLDSA_PARAMS="87 65 44" CPU_TRIALS=3 SIM_TRIALS=0 bash scripts/incubating_mldsa_liboqs_roundtrip.sh
+MULTI_INST=2 MLDSA_PARAMS="87 65 44" CPU_TRIALS=1 SIM_TRIALS=0 bash scripts/incubating_mldsa_liboqs_roundtrip.sh
 ```
