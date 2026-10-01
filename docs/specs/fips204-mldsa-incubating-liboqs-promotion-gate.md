@@ -39,6 +39,6 @@ NPU 绿后才复制 `exp-*` → `examples/stable/.../stable-*`（44/65 尚无 st
 
 1. 补 44/65 `*-baseline-registry.md`（对齐 87 表，登记 liboqs RT 为 golden 来源）。  
 2. 刷新 incubating `STATUS.md` / `INDEX.md`（写明 liboqs CPU 绿、NPU 待）。  
-3. 可选 CPU 加压：`CPU_TRIALS=10` 或 `MULTI_INST=8`（安心感，非硬门禁）。  
+3. ~~可选 CPU 加压~~：**不做**（用户 2026-10-01：加压测试先不用）。  
 4. 预写 stable 晋级脚本骨架（仅路径/复制清单，**不执行** `#交付#`）。  
 5. qa 日记录与 AGENTS 入口保持同步。

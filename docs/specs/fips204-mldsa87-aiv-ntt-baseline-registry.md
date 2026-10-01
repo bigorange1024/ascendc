@@ -57,6 +57,7 @@
 | ACVP KeyGen 向量 | seed→pk/sk | `thirdparty/liboqs/tests/ACVP_Vectors/ML-DSA-keyGen-FIPS204/internalProjection.json` | parameterSet=ML-DSA-87 |
 | ACVP SigGen 向量 | sk/msg/rnd→σ | `…/ML-DSA-sigGen-FIPS204/internalProjection.json` | internal · det · tg12 |
 | ACVP SigVer 向量 | pk/σ/msg→ok | `…/ML-DSA-sigVer-FIPS204/internalProjection.json` | accept/reject |
+| **liboqs RT** | 随机 ξ/M/rnd 全链 | `scripts/liboqs_mldsa_ref` + `incubating_mldsa_liboqs_roundtrip.sh` | CPU：N=1×3 + MI=2 **PASS**（2026-10-01）；NPU 待；见 [`fips204-mldsa-incubating-liboqs-promotion-gate.md`](fips204-mldsa-incubating-liboqs-promotion-gate.md) |
 | NTT LUT（fwd/INTT） | Host 填 workspace | `vendor/aiv_ntt/generated/{constants,tables,intt_tables}.hpp` | 与探针 ADOPT 同表 |
 | AscendC 设备路径 | 生产计算 | stable 目录 vendored 核 | **禁止**把 liboqs C 逐步移植当规格 |
 
