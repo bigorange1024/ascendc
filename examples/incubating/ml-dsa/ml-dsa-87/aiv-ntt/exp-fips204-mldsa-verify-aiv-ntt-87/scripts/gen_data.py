@@ -35,6 +35,7 @@ def _pick_mode(argv_mode: str | None) -> str:
 
 def main() -> int:
     n = int(os.environ.get("MULTI_INST", "1"))
+    r = int(os.environ.get("RUN_ITERS", "1"))
     if not (1 <= n <= 64):
         print(f"FAIL: MULTI_INST={n}", file=sys.stderr)
         return 2
@@ -116,7 +117,7 @@ def main() -> int:
     print(
         f"gen_data: ACVP tg{tg_id} tcId={tc_id} mode={mode} "
         f"passed={passed} expect_ok={expect_ok} mlen={mlen} "
-        f"pk={len(pk)} sig={len(sig)}"
+        f"pk={len(pk)} sig={len(sig)} MULTI_INST={n} RUN_ITERS={r}"
     )
     return 0
 

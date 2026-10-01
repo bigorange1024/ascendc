@@ -12,6 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def main() -> int:
     n = int(os.environ.get("MULTI_INST", "1"))
+    r = int(os.environ.get("RUN_ITERS", "1"))
     got_p = ROOT / "output" / "ok.bin"
     exp_p = ROOT / "input" / "expect_ok.bin"
     if not got_p.is_file() or not exp_p.is_file():
@@ -33,7 +34,7 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-    print(f"[PASS] Verify ok MULTI_INST={n} ({label.get(struct.unpack_from('<I', got, 0)[0], '?')})")
+    print(f"[PASS] Verify ok MULTI_INST={n} RUN_ITERS={r} total={n*r} ({label.get(struct.unpack_from('<I', got, 0)[0], '?')})")
     return 0
 
 

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""从 ACVP ML-DSA-sigGen 取首个 ML-DSA-87 internal·det 向量，写设备输入与 golden。"""
-from __future__ import annotations
-import os
+"""ACVP → 设备输入；支持 MULTI_INST × RUN_ITERS 吞吐布局（与 44/65 incubating 同口径）。
 
+- RUN_ITERS=1（默认）：det rnd=0，写 sig_golden（正确性）
+- RUN_ITERS>1：每实例每轮独立 rnd（可复现种子），跳过末轮 ACVP golden 对拍
+"""
+from __future__ import annotations
+
+import hashlib
 import json
+import os
 import pathlib
 import struct
 import sys
@@ -15,22 +20,37 @@ ACVP = REPO / "thirdparty/liboqs/tests/ACVP_Vectors/ML-DSA-sigGen-FIPS204/intern
 SK_BYTES = 4896
 SIG_BYTES = 4627
 RND_BYTES = 32
+PARAM_SET = "ML-DSA-87"
+
+
+def _rnd_stream(seed: bytes, n: int) -> bytes:
+    out = bytearray()
+    ctr = 0
+    while len(out) < n:
+        out.extend(hashlib.shake_128(seed + ctr.to_bytes(4, "little")).digest(168))
+        ctr += 1
+    return bytes(out[:n])
 
 
 def main() -> int:
     n = int(os.environ.get("MULTI_INST", "1"))
+    r = int(os.environ.get("RUN_ITERS", "1"))
     if not (1 <= n <= 64):
         print(f"FAIL: MULTI_INST={n}", file=sys.stderr)
         return 2
+    if not (1 <= r <= 100000):
+        print(f"FAIL: RUN_ITERS={r}", file=sys.stderr)
+        return 2
+    want_tc = os.environ.get("ACVP_TC_ID", "").strip()
+    want_tc_id = int(want_tc) if want_tc else None
     if not ACVP.is_file():
         print(f"NEED ACVP: {ACVP}", file=sys.stderr)
         return 2
     data = json.loads(ACVP.read_text(encoding="utf-8"))
     sk = msg = sig = None
     tg_id = tc_id = None
-    # 首个 ML-DSA-87 · internal · externalMu=false · deterministic
     for tg in data.get("testGroups", []):
-        if tg.get("parameterSet") != "ML-DSA-87":
+        if tg.get("parameterSet") != PARAM_SET:
             continue
         if tg.get("signatureInterface") != "internal":
             continue
@@ -41,32 +61,62 @@ def main() -> int:
         tests = tg.get("tests", [])
         if not tests:
             continue
-        t = tests[0]
-        sk = bytes.fromhex(t["sk"])
-        msg = bytes.fromhex(t["message"])
-        sig = bytes.fromhex(t["signature"])
+        chosen = None
+        if want_tc_id is None:
+            chosen = tests[0]
+        else:
+            for t in tests:
+                if t.get("tcId") == want_tc_id:
+                    chosen = t
+                    break
+        if chosen is None:
+            continue
+        sk = bytes.fromhex(chosen["sk"])
+        msg = bytes.fromhex(chosen["message"])
+        sig = bytes.fromhex(chosen["signature"])
         tg_id = tg.get("tgId")
-        tc_id = t.get("tcId")
+        tc_id = chosen.get("tcId")
         break
     if sk is None or msg is None or sig is None:
-        print("FAIL: no ML-DSA-87 internal det vector", file=sys.stderr)
+        print(f"FAIL: no {PARAM_SET} internal det vector", file=sys.stderr)
         return 1
     if len(sk) != SK_BYTES or len(sig) != SIG_BYTES:
         print(f"FAIL: sk={len(sk)} sig={len(sig)}", file=sys.stderr)
         return 1
 
-    rnd = bytes(RND_BYTES)  # deterministic → rnd=0
     mlen = len(msg)
     inp = ROOT / "input"
     inp.mkdir(parents=True, exist_ok=True)
     (inp / "sk.bin").write_bytes(sk * n)
     (inp / "msg.bin").write_bytes(msg * n)
-    (inp / "rnd.bin").write_bytes(rnd * n)
-    (inp / "mlen.bin").write_bytes((struct.pack("<I", mlen)) * n)
-    (inp / "sig_golden.bin").write_bytes(sig * n)
+    (inp / "mlen.bin").write_bytes(struct.pack("<I", mlen) * n)
+
+    if r == 1:
+        (inp / "rnd.bin").write_bytes(bytes(RND_BYTES) * n)
+        (inp / "sig_golden.bin").write_bytes(sig * n)
+        mode = "correctness"
+    else:
+        seed = sk[:16] + struct.pack("<III", int(tc_id or 0), n, r)
+        rnd = _rnd_stream(seed, RND_BYTES * n * r)
+        (inp / "rnd.bin").write_bytes(rnd)
+        (inp / "sig_golden.bin").write_bytes(sig * n)
+        mode = "throughput"
+
+    meta = {
+        "param": PARAM_SET,
+        "tg": tg_id,
+        "tc": tc_id,
+        "mlen": mlen,
+        "MULTI_INST": n,
+        "RUN_ITERS": r,
+        "mode": mode,
+        "rnd_bytes": RND_BYTES * n * r,
+        "total_signs": n * r,
+    }
+    (inp / "run_meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(
-        f"gen_data: ACVP tg{tg_id} tcId={tc_id} mlen={mlen} "
-        f"sk={len(sk)} sig_golden={len(sig)} rnd=0"
+        f"gen_data: {PARAM_SET} tg{tg_id} tcId={tc_id} mlen={mlen} "
+        f"MULTI_INST={n} RUN_ITERS={r} mode={mode} rnd_bytes={RND_BYTES * n * r}"
     )
     return 0
 
