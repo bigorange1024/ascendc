@@ -40,7 +40,7 @@ MULTI_INST=2 MLDSA_PARAMS="87 65 44" CPU_TRIALS=1 SIM_TRIALS=0 \
 | 65 | **已落** `examples/stable/ml-dsa/ml-dsa-65/aiv-ntt/stable-*` | 同上 | **PASS** MI=1/2 + reject（2026-10-02） | 待 |
 
 工件：`/opt/cursor/artifacts/mldsa_stable_44_65_rt/` · 计划：[`F204-ML-DSA-44-65-stable晋级计划.md`](../notes/F204-ML-DSA-44-65-stable晋级计划.md)。  
-**git**：工作树待用户明示授权再 commit/push。
+**git**：已推送 `main`（`c04c541a` docs · `d248774c` stable-44/65）。
 
 ## 待齐（真机叙事）
 
