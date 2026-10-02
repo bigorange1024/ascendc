@@ -1,6 +1,6 @@
 # ML-DSA-44 / 65 · aiv-ntt · stable 晋级计划
 
-**状态**：D0–D5 本地完成（2026-10-02）；**等待用户授权再 commit/push**。  
+**状态**：D0–D5 完成并已推送（2026-10-02 · `d248774c`）；NPU RT 仍待。  
 **用户钉死**：先写文档 → 再写/复制代码 → 再测；**禁止**擅自分叉 / commit / push（须明示授权）。  
 **范围**：把已 Stop 的 incubating `exp-fips204-mldsa-{keygen,sign,verify}-aiv-ntt-{44,65}` **复制晋级**为 `examples/stable/.../stable-*`；**禁止**从 87 改常量硬套。
 
@@ -161,6 +161,6 @@ MULTI_INST=2 MLDSA_PARAM=${P} CPU_TRIALS=1 SIM_TRIALS=0 \
 - [x] D2 44 CPU RT MI=1/2  
 - [x] D3 65 三算子复制 + 写出审计  
 - [x] D4 65 CPU RT MI=1/2  
-- [x] D5 索引收束；**等待用户授权再推送**（未 commit / 未 push）
+- [x] D5 索引收束；已 push `main`（`c04c541a` docs + `d248774c` stable 树）
 
 *2026-10-02：初稿；用户要求先文档后代码、吸取 MULTI_INST 32B 教训、禁擅自推送。*
