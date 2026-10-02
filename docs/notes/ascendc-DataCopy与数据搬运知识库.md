@@ -126,6 +126,19 @@ Cube 进 L0 前常需 **ND→NZ**；`DataCopy(..., Nd2NzParams)` 随路转换。
 同类 **NTT 全流程**探针 SIM kernel 计算 **~15s 内**常见。稳定 **>~15s** 优先查：标量 GM 循环、多余 workspace 往返、CrossCore 死等。  
 **不**适用于 KeyGen、Encrypt 全链、Compress/ByteEncode 等（见 `docs/engineering/内核计算超时与性能定标.md`）。
 
+### 5.6 MULTI_INST × 标量 GM 字节写（正确性 · 非性能）
+
+`DataCopy` 的 **32B block** 粒度不只是性能对齐问题：在 **`MULTI_INST≥2`** 下，对 Host 回读缓冲做 **`__gm__ uint8` 逐字节标量写**，可出现 **整颗 32B 对齐块丢失**（长度仍对；CPU 孪生常绿；SIM/NPU 可复现）。pk / sk / Verify `ok` 同属一类；修一面不够。
+
+| 推荐 | 禁止 |
+|------|------|
+| 本地拼完整包 → UB→GM `DataCopy`（长度 ≡0 mod 32） | 多 AIV 下标量写业务 GM |
+| 小状态（4B `ok`）用 **≥32B 槽** 再 Host pack | 紧挨 4B×N 再 DataCopy 整 32B（踩邻实例） |
+| 本地拼包后吸收 `H(pk)`，再一次性落盘 | 先标量写 GM 再读回做哈希 |
+
+**定稿（门禁 / 假绿 / 检查单 / 案例）**：[`AscendC-MULTI_INST-标量GM写丢32B-知识库.md`](AscendC-MULTI_INST-标量GM写丢32B-知识库.md)  
+**图谱**：[`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) · `F-SCALAR-GM-U8-DROP-32B` · `J-SCALAR-GM-CLASS-HAZARD` · `D-HOST-GM-LOCAL-DATACOPY`
+
 ---
 
 ## 6. 附录：本仓案例
@@ -161,4 +174,5 @@ CANN：[07_0101](https://www.hiascend.com/document/detail/zh/CANNCommunityEditio
 
 ---
 
-*2026-06-18：重构为原理优先；案例降为 §6。*
+*2026-06-18：重构为原理优先；案例降为 §6。*  
+*2026-10-02：§5.6 吸入 MULTI_INST 标量 GM 写丢 32B → 专文 + 工程 RG。*

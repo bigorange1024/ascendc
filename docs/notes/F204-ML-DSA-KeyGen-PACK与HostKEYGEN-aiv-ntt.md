@@ -30,6 +30,13 @@
 - **绿**：mi=1/2/40 ×双树；stable ΣTD **2138.7 / 2151.9 µs** → **468 / 18588** ops/s  
 - 台账：`qa/active_metrics_summary.md` **B3a** · 评审：`T-MLDSA-87-KEYGEN-Probe-STABLE-MULTI-INST-NPU-20260930.md`
 
+## KEYGEN / Verify · MULTI_INST SIM 同族复发（2026-10-02）
+
+- **推广结论**：标量 `__gm__ uint8` 写是系统性风险类——修 pk 后 sk / Verify `ok` 仍可丢整颗 32B；accept（expect=0）可假绿。  
+- **定稿 KB**：[`AscendC-MULTI_INST-标量GM写丢32B-知识库.md`](AscendC-MULTI_INST-标量GM写丢32B-知识库.md)  
+- **工程图**：`docs/rg-ascendc-engineering.yaml` · `D-HOST-GM-LOCAL-DATACOPY` 等  
+- **落地**：44/65 KeyGen 移植 pk DataCopy；KeyGen skLocal+DataCopy；Verify `kOkStrideBytes=32` + WriteOk DataCopy  
+
 ## 诚实边界
 
 | 已证 | 未做 |

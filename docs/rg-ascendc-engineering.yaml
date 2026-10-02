@@ -1,11 +1,12 @@
 version: 1
 title: AscendC · 正确∧不卡 · 推理图谱
 review:
-  last_reviewed: '2026-09-14'
+  last_reviewed: '2026-10-02'
   note: >-
     积累双路线 1-launch 的可复用机制：性能口径、Encaps/KeyGen 成本分解、
     aiv 上 Encrypt 族相对更贵、禁实验暗号当标签、编一次须保留 golden。
     战役通过数字只作关闸薄指针，不进机制节点正文。
+    2026-10-02：吸入 MULTI_INST 标量 GM uint8 写丢 32B（pk/sk/ok 同族）与 expect=0 假绿。
 config:
   required_fields:
   - domain
@@ -205,6 +206,47 @@ nodes:
   basis: experiment
   evidence: X12；Decrypt I8
 
+- id: F-SCALAR-GM-U8-DROP-32B
+  domain: correctness
+  kind: fact
+  provenance: observation
+  title: 多 AIV 标量 uint8 写 GM 可丢整颗 32B
+  statement: >-
+    MULTI_INST≥2 下，对 `__gm__ uint8` 逐字节标量写业务输出时，Host 回读可见整颗 32B 对齐块丢失（常全 0）；
+    长度仍相等；CPU 孪生常绿；SIM/NPU 可复现。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: >-
+    docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md；
+    2026-09-30 KeyGen-87 NPU pk；2026-10-02 KeyGen-44/87 SIM sk / Verify ok
+
+- id: F-ONE-SURFACE-GREEN-NOT-CLASS
+  domain: fail-lessons
+  kind: fact
+  provenance: observation
+  title: 单输出面绿不蕴含同类写出安全
+  statement: >-
+    同一 KeyGen 核曾观测 sk 对而 pk 丢 32B；修 pk 的 DataCopy 后出现 pk 对而 sk 丢尾 32B。
+    某一 Host 可见输出面碰巧绿，不证明其余标量 GM 写出面安全。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md §6
+
+- id: F-OK-ZERO-EXPECT-FALSE-GREEN
+  domain: verify-test
+  kind: fact
+  provenance: observation
+  title: expect_ok=0 可掩盖 ok 写出失败
+  statement: >-
+    Host 预置 ok=0 且验收期望 accept=0 时，WriteOk 标量写全丢仍对拍 PASS；
+    reject / 非零期望才能探针写出是否发生。
+  deps: []
+  status: verified
+  basis: experiment
+  evidence: 2026-10-02 Verify-44 SIM MULTI_INST=2 accept 假绿 / reject 露馅
+
 - id: F-DEVICE-STRING-GM
   domain: impl-tech
   kind: fact
@@ -317,16 +359,19 @@ nodes:
   derivation: defeasible
   title: 绿阶梯：各层证明力不同
   statement: >-
-    CPU 对拍绿 ⇏ NPU 字节正确（见 SetValue 假绿）；SIM 绿 ⇏ 粘性不挂；NPU 单轮绿 ⇏ 加压不挂。
-    可复验：同拓扑须干净卡 NPU×N 才关闭不挂门；权威交叉须同 ISA liboqs。
+    CPU 对拍绿 ⇏ NPU 字节正确（见 SetValue 假绿）；SIM 绿 ⇏ 粘性不挂；NPU 单轮绿 ⇏ 加压不挂；
+    MI=1 或 expect=0 绿 ⇏ 多 AIV 写出可靠。
+    可复验：同拓扑须干净卡 NPU×N 才关闭不挂门；权威交叉须同 ISA liboqs；MULTI_INST≥2 须含非零期望。
   deps:
   - F-SETVALUE-FALSE-GREEN
+  - F-SCALAR-GM-U8-DROP-32B
+  - F-OK-ZERO-EXPECT-FALSE-GREEN
   - J-SIM-NOT-STICKY
   - F-LIBOQS-IO
   - F-POLLUTION-AFTER-KILL
   status: verified
   basis: experiment
-  evidence: 假绿三问；Decrypt/KeyGen 加压章程
+  evidence: 假绿三问；Decrypt/KeyGen 加压章程；AscendC-MULTI_INST-标量GM写丢32B-知识库
 
 - id: J-FUSION-EXPANDS-SURFACE
   domain: impl-tech
@@ -389,6 +434,36 @@ nodes:
   basis: experiment
   evidence: Encrypt hang-rewrite X4
   retracted_by: J-FUSION-EXPANDS-SURFACE
+
+- id: J-SCALAR-GM-CLASS-HAZARD
+  domain: fail-lessons
+  kind: inference
+  derivation: defeasible
+  title: 标量 GM 字节写是系统性写出风险类
+  statement: >-
+    凡 Host 可见业务输出（pk/sk/sig/ok/…）若仍走标量 `__gm__ uint8` 写，在 MULTI_INST≥2 下属同一风险类；
+    只修其中一个输出面不够。
+  deps:
+  - F-SCALAR-GM-U8-DROP-32B
+  - F-ONE-SURFACE-GREEN-NOT-CLASS
+  status: verified
+  basis: experiment
+  evidence: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
+
+- id: J-MI1-CPU-NOT-SUFFICIENT-GM
+  domain: verify-test
+  kind: inference
+  derivation: defeasible
+  title: MI=1 或仅 CPU 绿不足以关闭多 AIV GM 写出门禁
+  statement: >-
+    关闭多 AIV 写出门禁须 SIM/NPU 上 MULTI_INST≥2，且含非零期望（如 Verify reject）与全面对拍（pk 与 sk）。
+  deps:
+  - F-SCALAR-GM-U8-DROP-32B
+  - F-OK-ZERO-EXPECT-FALSE-GREEN
+  - J-EVIDENCE-LADDER
+  status: verified
+  basis: experiment
+  evidence: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md §4
 
 # ─── 设计权衡（决策） ─────────────────────────────────────
 - id: D-HARD-SYNC-BANS
@@ -511,11 +586,29 @@ nodes:
   statement: >-
     业务 GM 禁依赖 SetValue；交叉用同 ISA liboqs。设备常量字符串用 uint8 表。
     为何：F-SETVALUE-FALSE-GREEN / F-DEVICE-STRING-GM / F-LIBOQS-IO。
+    MULTI_INST 下 uint8 标量下标写另见 D-HOST-GM-LOCAL-DATACOPY。
   deps:
   - F-SETVALUE-FALSE-GREEN
   - F-DEVICE-STRING-GM
   - F-LIBOQS-IO
   status: active
+
+- id: D-HOST-GM-LOCAL-DATACOPY
+  domain: correctness
+  kind: decision
+  by: agent
+  title: Host 可见 GM 输出默认 Local 拼包 + 32B 对齐 DataCopy
+  statement: >-
+    业务 pk/sk/sig/ok 等 Host 回读缓冲：本地拼完整包后经 UB→GM DataCopy（长度 ≡0 mod 32）；
+    禁依赖 MULTI_INST 下标量 `__gm__ uint8` 写。小状态用 ≥32B 槽再由 Host pack。
+  deps:
+  - J-SCALAR-GM-CLASS-HAZARD
+  - J-MI1-CPU-NOT-SUFFICIENT-GM
+  - D-CORRECTNESS-WRITEOUT
+  - F-SCALAR-GM-U8-DROP-32B
+  status: active
+  targets:
+  - Q-FALSE-GREEN
 
 - id: D-KEM-MATH-INVARIANTS
   domain: kem-math
@@ -781,6 +874,12 @@ nodes:
     历史 Encrypt T22–T24 / Decrypt D04 / KeyGen RB-K*
 
 changelog:
+- date: '2026-10-02'
+  change: >-
+    吸入 MULTI_INST 标量 GM uint8 写丢 32B：F-SCALAR-GM-U8-DROP-32B /
+    F-ONE-SURFACE-GREEN-NOT-CLASS / F-OK-ZERO-EXPECT-FALSE-GREEN /
+    J-SCALAR-GM-CLASS-HAZARD / J-MI1-CPU-NOT-SUFFICIENT-GM / D-HOST-GM-LOCAL-DATACOPY；
+    扩 J-EVIDENCE-LADDER；KB docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md。
 - date: '2026-09-14'
   change: >-
     吸入双路线 1-launch 可复用机制：ΣTD 口径、Encaps/KeyGen 成本镜像、aiv Encrypt 更贵、

@@ -81,6 +81,11 @@ MLDSA_PARAM=65 CPU_TRIALS=1 SIM_TRIALS=0 bash scripts/incubating_mldsa_liboqs_ro
 MLDSA_PARAM=65 NPU_TRIALS=1 bash scripts/cannlab/run_mldsa_liboqs_rt_from_agent.sh   # 机可用时
 ```
 
+### 5.1 MULTI_INST 写出（与 87 同族）
+
+SIM `MULTI_INST=2` liboqs RT（2026-10-02）：须 `pkLocal`/`skLocal`/`WriteOk`→`CopyWordsToGm`；Verify 含 reject 防 expect=0 假绿。  
+类门禁见 [`AscendC-MULTI_INST-标量GM写丢32B-知识库.md`](../notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md) · `rg-ascendc-engineering` · `D-HOST-GM-LOCAL-DATACOPY`。
+
 ## 维护
 
 变更 golden 来源 → 同步本表与 [`INDEX.md`](INDEX.md)。

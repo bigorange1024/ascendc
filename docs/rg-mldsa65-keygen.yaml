@@ -3,11 +3,13 @@ version: 1
 kind: reasoning-graph
 meta:
   title: ML-DSA-65 KeyGen_internal · aiv-ntt
-  updated: '2026-09-30'
+  updated: '2026-10-02'
   ct: docs/specs/closure-tables/T-MLDSA-65-KEYGEN.yaml
   parameter_card: docs/specs/fips204-mldsa65-parameter-card.md
   impact: docs/notes/F204-ML-DSA-65-KeyGen-参数影响与缺项.md
   work_mode: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
+  engineering_rg: docs/rg-ascendc-engineering.yaml
+  gm_write_kb: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
 
 nodes:
 - id: Q-SCOPE
@@ -70,6 +72,19 @@ nodes:
   status: verified
   basis: experiment
 
+- id: F-GM-WRITE-CLASS
+  kind: fact
+  title: MULTI_INST 标量 GM 写出是风险类（挂靠工程 RG）
+  statement: >-
+    pk/sk Host 可见写出须 Local+CopyWordsToGm；与 44/87 同族。
+    机制见 rg-ascendc-engineering D-HOST-GM-LOCAL-DATACOPY。
+  evidence: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
+  deps: []
+  status: verified
+  basis: experiment
+
 changelog:
+  - date: '2026-10-02'
+    change: F-GM-WRITE-CLASS；meta 挂 engineering_rg / gm_write_kb。
   - date: '2026-09-30'
     change: Expand 初稿；η=4 硬点；队首 SAMPLE。

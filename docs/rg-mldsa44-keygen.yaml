@@ -5,11 +5,13 @@ version: 1
 kind: reasoning-graph
 meta:
   title: ML-DSA-44 KeyGen_internal · aiv-ntt
-  updated: '2026-09-30'
+  updated: '2026-10-02'
   ct: docs/specs/closure-tables/T-MLDSA-44-KEYGEN.yaml
   parameter_card: docs/specs/fips204-mldsa44-parameter-card.md
   impact: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
   work_mode: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
+  engineering_rg: docs/rg-ascendc-engineering.yaml
+  gm_write_kb: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
 
 nodes:
 - id: Q-SCOPE
@@ -130,7 +132,23 @@ nodes:
   deps: [D-EXPAND-PASS, D-FILL-ORDER]
   status: active
 
+- id: F-GM-WRITE-CLASS
+  kind: fact
+  title: MULTI_INST 标量 GM 写出是风险类（挂靠工程 RG）
+  statement: >-
+    Host 可见 pk/sk 须 Local+CopyWordsToGm；修一面不够。机制节点在
+    rg-ascendc-engineering：F-SCALAR-GM-U8-DROP-32B / J-SCALAR-GM-CLASS-HAZARD /
+    D-HOST-GM-LOCAL-DATACOPY（本战役图不复述推理链）。
+  evidence: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
+  deps: []
+  status: verified
+  basis: experiment
+
 changelog:
+  - date: '2026-10-02'
+    change: >-
+      吸入 MULTI_INST 标量 GM 写丢 32B 类结论（F-GM-WRITE-CLASS）；
+      meta 挂 engineering_rg / gm_write_kb。
   - date: '2026-09-30'
     change: >-
       初稿：一算子一刀 Expand；44 vs 87 KeyGen 参数差；禁硬套；

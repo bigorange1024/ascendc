@@ -13,6 +13,7 @@ description: >-
 
 **深度教材**：`thirdparty/ntt_onnx/`、`docs/notes/`、`qa/`。  
 **DataCopy / 搬运知识库（定稿）**：[`docs/notes/ascendc-DataCopy与数据搬运知识库.md`](../../../docs/notes/ascendc-DataCopy与数据搬运知识库.md)（讨论 [`qa/2026-06/2026-06-11-…#DataCopy`](../../../qa/2026-06/2026-06-11-ascendc-engineering-notes与数据搬运.md#datacopy-知识库归档)）。  
+**MULTI_INST 标量 GM 写丢 32B（定稿）**：[`docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md`](../../../docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md) · 图谱 `rg-ascendc-engineering` · `D-HOST-GM-LOCAL-DATACOPY`。  
 **TQue / Pipe 知识库（定稿）**：[`docs/notes/ascendc-TQue与Pipe框架知识库.md`](../../../docs/notes/ascendc-TQue与Pipe框架知识库.md)。
 
 ---
@@ -102,7 +103,8 @@ customspec / `gen_data` / kernel 必须统一：
 
 ## 5. 数据搬运（DataCopy）
 
-**深度附录**：API 谱系（`DataCopyParams` / `SliceInfo` / `DataCopyPad`）、fix-f203 切片实验、MTE 通路 → [`docs/notes/ascendc-DataCopy与数据搬运知识库.md`](../../../docs/notes/ascendc-DataCopy与数据搬运知识库.md)。
+**深度附录**：API 谱系（`DataCopyParams` / `SliceInfo` / `DataCopyPad`）、fix-f203 切片实验、MTE 通路 → [`docs/notes/ascendc-DataCopy与数据搬运知识库.md`](../../../docs/notes/ascendc-DataCopy与数据搬运知识库.md)。  
+**MULTI_INST 写出正确性**（标量 `__gm__ uint8` 丢整颗 32B）：[`AscendC-MULTI_INST-标量GM写丢32B-知识库.md`](../../../docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md)。
 
 ### 5.1 普通搬运
 

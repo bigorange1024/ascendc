@@ -91,15 +91,18 @@
 | `MULTI_INST=1 bash run.sh -r npu -v Ascend910B3` | 单核实机 |
 | `MULTI_INST=40 bash run.sh -r npu -v Ascend910B3` | 满核每核一例 |
 
-### 5.1 NPU MULTI_INST 实机（2026-09-30）
+### 5.1 MULTI_INST 写出门禁（NPU 2026-09-30 · SIM 2026-10-02）
 
 | 树 | op | N=1 | N=2 | N=40 | 备注 |
 |----|-----|-----|-----|------|------|
-| incubating / stable | Sign / Verify | PASS | — | PASS | 早先 `dsa-mi` |
+| incubating / stable | Sign / Verify | PASS | — | PASS | 早先 `dsa-mi`；Verify 须含 **reject**（防 expect=0 假绿） |
 | incubating / stable | KeyGen（旧字节写 pk） | PASS | FAIL pk | FAIL pk | 失败核丢恰好 1×32B（多为 ρ）；sk 常对 |
-| incubating / stable | KeyGen（`CopyWordsToGm` MTE3） | PASS | PASS | PASS | tip `902e3908`；`dsa87_keygen_datacopy_*` |
+| incubating / stable | KeyGen（`pkLocal`+`CopyWordsToGm`） | PASS | PASS | PASS | tip `902e3908`；仅修 pk **不够** |
+| incubating | KeyGen（再 +`skLocal`+`CopyWordsToGm`） | PASS | PASS† | — | †SIM MI=2 · 2026-10-02：修 pk 后 sk 尾 32B 仍可丢 |
+| incubating | Verify `WriteOk`（`kOkStrideBytes=32`） | PASS | PASS† | — | †SIM MI=2：accept(expect=0) 可假绿；reject 露馅 |
 
-根因：多 AIV 下对 pk 的标量 `__gm__ uint8` 写不可靠；改本地拼 pk + UB→GM `DataCopy`。
+**类结论（禁当「只修 pk」个案）**：多 AIV 下标量 `__gm__ uint8` 写 Host 可见输出是系统性风险；默认 Local 拼包 + 32B 对齐 DataCopy；小状态 ≥32B 槽再 Host pack。  
+深文 / 图谱：[`AscendC-MULTI_INST-标量GM写丢32B-知识库.md`](../notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md) · `rg-ascendc-engineering` · `D-HOST-GM-LOCAL-DATACOPY`。
 
 ---
 

@@ -3,12 +3,14 @@ version: 1
 kind: reasoning-graph
 meta:
   title: ML-DSA-44 Verify_internal · aiv-ntt
-  updated: '2026-09-30'
+  updated: '2026-10-02'
   ct: docs/specs/closure-tables/T-MLDSA-44-VERIFY.yaml
   parameter_card: docs/specs/fips204-mldsa44-parameter-card.md
   impact: docs/notes/F204-ML-DSA-44-Verify-参数影响与缺项.md
   work_mode: docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md
   boundary: docs/notes/F204-ML-DSA-87-Verify_internal-边界与查缺.md
+  engineering_rg: docs/rg-ascendc-engineering.yaml
+  gm_write_kb: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
 
 nodes:
 - id: Q-SCOPE
@@ -89,6 +91,20 @@ nodes:
   status: verified
   basis: experiment
 
+- id: F-OK-WRITE-CLASS
+  kind: fact
+  title: Verify ok 写出属标量 GM 风险类；reject 防假绿
+  statement: >-
+    WriteOk 须 DataCopy + kOkStrideBytes≥32；Host pack。
+    accept(expect=0) 可掩盖写出失败（F-OK-ZERO-EXPECT-FALSE-GREEN）；
+    MI≥2 门禁须含 reject。机制挂靠 rg-ascendc-engineering。
+  evidence: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
+  deps: []
+  status: verified
+  basis: experiment
+
 changelog:
+  - date: '2026-10-02'
+    change: F-OK-WRITE-CLASS；meta 挂 engineering_rg / gm_write_kb。
   - date: '2026-09-30'
     change: Expand 初稿；队首 C-DSA44-VERIFY-INTERNAL；main only。

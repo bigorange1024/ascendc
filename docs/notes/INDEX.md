@@ -31,7 +31,7 @@
 | [F204-ML-DSA-向量与标量改造实验计划.md](F204-ML-DSA-向量与标量改造实验计划.md) | 对照 F203：V1 Reduce32 / V2 点积 A/B；SHA3/pack 本波冻结 |
 | [F204-ML-DSA-arith-vec-kb.md](F204-ML-DSA-arith-vec-kb.md) | **arith-vec 知识库**；配套 [`rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) `D-ARITH-W1` |
 | [F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md](F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md) | **C-DSA-SAMPLE-KEYGEN** Host ExpandS η=2；**route=aiv-ntt** 命名 |
-| [F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md](F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md) | **C-DSA-PACK-KEY** + **C-DSA87-KEYGEN**；ACVP；SIM；**+2026-09-30 NPU MULTI_INST / pk DataCopy** |
+| [F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md](F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md) | **C-DSA-PACK-KEY** + **C-DSA87-KEYGEN**；ACVP；SIM；**+2026-09-30 NPU MULTI_INST / pk DataCopy**；**+2026-10-02 sk/ok 同族** |
 | [F204-ML-DSA-Sign_internal-边界与业界实践.md](F204-ML-DSA-Sign_internal-边界与业界实践.md) | **C-DSA-SIGN-BOUNDARY**：Alg.2 vs Alg.7；业界 GPU/HSM/OpenSSL；拍板 NPU=`Sign_internal` |
 | [F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md](F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md) | **T-MLDSA-87-SIGN** aiv-ntt 分阶方案；Dep*/Missing；P0–P4 |
 | [F204-ML-DSA-87-Sign-自动驾驶协议.md](F204-ML-DSA-87-Sign-自动驾驶协议.md) | **实现↔验收 subagent** 闭环；队首推进表；G1–G8 |
@@ -75,7 +75,14 @@
 | [Decrypt-cannbot-rebuild-capability-inventory.md](../history/notes/Decrypt-cannbot-rebuild-capability-inventory.md) | **Decrypt/Decaps 重建**积木与缺口（DG1–DG7）；禁抄 T25–T27/alg15/21 |
 | [Decrypt-cannbot-rebuild-work-mode.md](../history/notes/Decrypt-cannbot-rebuild-work-mode.md) | Decrypt/Decaps 主控↔subagent 工作模式 · cannbot 路由 |
 | [Decrypt-cannbot-rebuild-kb.md](../history/notes/Decrypt-cannbot-rebuild-kb.md) | **归档指针** → ascendc-engineering-kb |
+## AscendC 平台工程
+
+| 文件 | 说明 |
+|------|------|
 | [ascendc-engineering-kb.md](ascendc-engineering-kb.md) | **全工程唯一写码 KB**：机制 / 证伪 / 权衡 / 假绿阶梯 / 开路径检查单（对齐推理图） |
+| [AscendC-MULTI_INST-标量GM写丢32B-知识库.md](AscendC-MULTI_INST-标量GM写丢32B-知识库.md) | **MULTI_INST≥2**：标量 `__gm__ uint8` 写丢整颗 32B（pk/sk/ok 同族）；Local+DataCopy；expect=0 假绿 |
+| [ascendc-DataCopy与数据搬运知识库.md](ascendc-DataCopy与数据搬运知识库.md) | DataCopy / MTE / 32B block；**§5.6 MULTI_INST 标量 GM 写出** |
+| [ascendc-TQue与Pipe框架知识库.md](ascendc-TQue与Pipe框架知识库.md) | TQue / Pipe |
 | [KeyGen-cannbot-rebuild-capability-inventory.md](../history/notes/KeyGen-cannbot-rebuild-capability-inventory.md) | KeyGen **积木运营表**（KG1–KG7；非推理正文） |
 | [KeyGen-cannbot-rebuild-work-mode.md](../history/notes/KeyGen-cannbot-rebuild-work-mode.md) | KeyGen 角色/分流（KB/DAG 指向工程文件） |
 | [KeyGen-cannbot-rebuild-kb.md](../history/notes/KeyGen-cannbot-rebuild-kb.md) | **归档指针** → ascendc-engineering-kb |

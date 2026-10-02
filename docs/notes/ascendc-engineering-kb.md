@@ -98,7 +98,9 @@ NTT 与 INTT（或两段深 GATE）共用 flag 1–3 且同 launch/无隔离 →
 ### 3.2 写出路径
 
 - 业务结果写 GM：经 UB + `DataCopy`（或已证明等价路径）。  
-- 依赖 `GlobalTensor::SetValue` → 常见 **CPU 对拍绿、NPU 错字节**。
+- 依赖 `GlobalTensor::SetValue` → 常见 **CPU 对拍绿、NPU 错字节**。  
+- **MULTI_INST≥2**：标量 `__gm__ uint8` 下标写可丢 **整颗 32B**（pk/sk/ok 同族；修一面不够）。默认 **Local 拼包 + 32B 对齐 DataCopy**；小状态用 ≥32B 槽再 Host pack（`D-HOST-GM-LOCAL-DATACOPY`）。  
+  深文：[`AscendC-MULTI_INST-标量GM写丢32B-知识库.md`](AscendC-MULTI_INST-标量GM写丢32B-知识库.md)。
 
 ### 3.3 设备常量字符串
 
@@ -122,10 +124,13 @@ NTT 与 INTT（或两段深 GATE）共用 flag 1–3 且同 launch/无隔离 →
 
 | 绿了什么 | 能证明 | 不能证明 |
 |----------|--------|----------|
-| CPU 对拍 | 孪生路径 I/O 自洽 | NPU 字节正确（SetValue 假绿） |
+| CPU 对拍 | 孪生路径 I/O 自洽 | NPU 字节正确（SetValue 假绿）；多 AIV 标量 uint8 写出 |
+| SIM · MI=1 | 单核结构假说 | 多 AIV 丢 32B |
+| SIM/NPU · MI≥2 · expect=0 | 可能技术上「绿」 | ok 写出真发生（预置 0 假绿） |
 | SIM | 缺 SET 等**结构**假说 | 粘性挂、杀挂污染 |
 | NPU 单轮 | 该次能跑通 | 加压不挂 |
 | 干净卡 NPU×N + 同 ISA liboqs | 双门禁（暂行） | Encrypt 粘性**充分条件**（`Q-ENCRYPT-STICKY` 仍开） |
+| SIM/NPU · MI≥2 · reject/非零 + 全面对拍 | 多 AIV 写出面 | 加压不挂 |
 
 杀挂 / timeout 后同 `ASCEND_DEVICE_ID` 连环挂 = **污染**，解释不了干净卡**首次**挂。排粘性须干净卡。
 
@@ -222,6 +227,7 @@ prep（采样/表）与带 Cube 的 NTT/内积/编码 **切开**；KEM 尾（H(e
 | NTT 数学契约 | `MLKEM-NTT-实现总结.md` |
 | NTT 设备 / Gather 范围 | `MLKEM-NTT-向量与标量实现指南.md` |
 | DataCopy / MTE | `ascendc-DataCopy与数据搬运知识库.md` |
+| MULTI_INST 标量 GM 丢 32B | `AscendC-MULTI_INST-标量GM写丢32B-知识库.md`（`D-HOST-GM-LOCAL-DATACOPY`） |
 | TQue / Pipe | `ascendc-TQue与Pipe框架知识库.md` |
 | SIM 507000 / session | `AscendC-CAModel-SIM-funckey与单session约束知识库.md` |
 | Encrypt/Decrypt 拓扑案例附录 | `MIX-*-反卡死拓扑技术总结.md`（**以本文决策为准**；文中刀号仅附录） |

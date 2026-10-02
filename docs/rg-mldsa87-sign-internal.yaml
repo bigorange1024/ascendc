@@ -5,12 +5,14 @@ version: 1
 kind: reasoning-graph
 meta:
   title: ML-DSA-87 Sign_internal · aiv-ntt
-  updated: '2026-09-30'
+  updated: '2026-10-02'
   ct: docs/specs/closure-tables/T-MLDSA-87-SIGN.yaml
   plan: docs/notes/F204-ML-DSA-87-Sign_internal-aiv-ntt实现方案.md
   arith_plan: docs/notes/F204-ML-DSA-向量与标量改造实验计划.md
   kb: docs/notes/F204-ML-DSA-arith-vec-kb.md
   keygen_kb: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
+  engineering_rg: docs/rg-ascendc-engineering.yaml
+  gm_write_kb: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
   metrics: qa/active_metrics_summary.md#b3a-ml-dsa-87-aiv-ntt--keygensignverify--multi_inst现行--2026-09-30-npu
 
 nodes:
@@ -36,8 +38,10 @@ nodes:
   title: KeyGen aiv-ntt 积木可挂靠
   statement: >-
     MOD-Q / AIV-NTT / INTT / PACK-KEY / SHAKE / Host+设备 KeyGen tests_ok（Γ 追溯中）。
-    2026-09-30：stable/incubating MULTI_INST NPU 绿；pk 经 CopyWordsToGm（禁多 AIV 标量写 pk）。
-  evidence: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
+    2026-09-30：stable/incubating MULTI_INST NPU 绿；pk 经 CopyWordsToGm。
+    2026-10-02：sk 同族须 skLocal+CopyWordsToGm；Verify ok 同族；
+    类结论挂靠 rg-ascendc-engineering D-HOST-GM-LOCAL-DATACOPY（禁「只修 pk」）。
+  evidence: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
   deps: []
   status: verified
   basis: experiment
@@ -335,6 +339,10 @@ nodes:
   targets: [Q-NEXT]
 
 changelog:
+  - date: '2026-10-02'
+    change: >-
+      F-KEYGEN-READY 扩为 pk/sk/ok 同族写出类；meta 挂 engineering_rg /
+      gm_write_kb（D-HOST-GM-LOCAL-DATACOPY）。
   - date: '2026-09-28'
     change: 初稿；对齐边界拍板与实现方案 P0–P4。
   - date: '2026-09-29'

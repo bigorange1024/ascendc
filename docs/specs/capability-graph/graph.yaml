@@ -3,7 +3,7 @@ kind: capability-graph
 meta:
   schema_version: '1'
   title: AscendC · ML-KEM / ML-DSA 工程能力图谱（全量底座）
-  updated: '2026-09-30'
+  updated: '2026-10-02'
   coverage:
   - W0
   - W1
@@ -17,7 +17,7 @@ meta:
   - tool-cannbot：thirdparty/cannbot-skills 已 clone（2026-09-29）；节点 tests_ok 仍可按审计证据刷新
   - Ops12 节点未逐一展开 STATUS.md 内命令（统一挂 metrics/目录）
   - history RG 仅挂代表文件，未逐节点搬运全部 F/J
-  - ML-DSA Sign/KeyGen 积木多为 candidate（tests_ok 齐；Γ retrospective）；KeyGen stable MULTI_INST NPU 已挂 evidence（2026-09-30）
+  - ML-DSA Sign/KeyGen 积木多为 candidate（tests_ok 齐；Γ retrospective）；KeyGen MULTI_INST：pk/sk Local+DataCopy 同族（NPU 2026-09-30 / SIM 2026-10-02）
   - ML-DSA Verify：`C-DSA87-VERIFY-INTERNAL` tests_ok=true · 默认 E2 fuse tick **5061929**（SIM 矩阵 E3–E7 REJECT）；Γ retrospective；CT=`T-MLDSA-87-VERIFY` Stop
   - C-DSA-ARITH-VEC：W1–W5 微探针齐；Wire V1；Wire V2 Sign fuse；RoundTrip/P2R-fuse REJECT
   - ML-DSA-44/65 KeyGen + 65-Sign/Verify + 44-Sign：tests_ok 齐（Γ retrospective）；Stop
@@ -2104,7 +2104,8 @@ nodes:
   statement: >-
     ML-DSA-87 KeyGen_internal(ξ) Host 孪生；ACVP ML-DSA-87 对拍；route=aiv-ntt。
     设备 Gather NTT/INTT 整包 KeyGen/SIM 见 probe-f204-aiv-ntt-keygen-device（Total tick=4668183）。
-    stable/incubating MULTI_INST NPU：pk 经 CopyWordsToGm；mi=1/40 PASS（2026-09-30）。
+    stable/incubating MULTI_INST：pk/sk 均经 Local+CopyWordsToGm（禁标量 uint8 写；
+    2026-09-30 NPU pk；2026-10-02 SIM 再压 sk 同族）；见 D-HOST-GM-LOCAL-DATACOPY。
   tests_ok: true
   evidence:
   - type: code
@@ -2118,6 +2119,9 @@ nodes:
     note: NPU MULTI_INST=1/40 PASS；ΣTD 2138.7/2151.9µs；pkLocal+CopyWordsToGm（2026-09-30）
   - type: note
     path: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
+  - type: note
+    path: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
+    note: pk/sk/ok 同族；修一面不够（2026-10-02）
   - type: review
     path: docs/specs/closure-tables/reviews/T-MLDSA-87-KEYGEN-Probe-STABLE-MULTI-INST-NPU-20260930.md
   kind: capability
