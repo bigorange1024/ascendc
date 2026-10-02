@@ -25,7 +25,7 @@ extern "C" __global__ __aicore__ void aiv_mldsa_verify_gm(GM_ADDR pk, GM_ADDR si
     GM_ADDR pkI = pk + u * mldsa87_verify_device::kPublicKeyBytes;
     GM_ADDR sigI = sig + u * mldsa87_verify_device::kSigBytes;
     GM_ADDR msgI = msg + u * mldsa87_verify_device::kMaxMsgBytes;
-    GM_ADDR okI = ok + u * 4u;  // u32 ok per instance
+    GM_ADDR okI = ok + u * mldsa87_verify_device::kOkStrideBytes;
     GM_ADDR wsI = workspace + u * mldsa87_verify_device::kWorkspaceBytes;
     GM_ADDR mlenI = mlen_buf + u * 4u;
 

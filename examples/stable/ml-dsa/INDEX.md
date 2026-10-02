@@ -6,4 +6,4 @@
 |--------|------|
 | ML-DSA-87 | [ml-dsa-87/](ml-dsa-87/INDEX.md) |
 
-更新：2026-09-30
+更新：2026-10-02（stable-87 KeyGen sk + Verify ok 写出回灌 Local+DataCopy）

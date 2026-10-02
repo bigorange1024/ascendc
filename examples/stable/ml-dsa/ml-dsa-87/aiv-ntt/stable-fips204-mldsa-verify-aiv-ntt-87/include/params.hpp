@@ -69,7 +69,8 @@ constexpr int kWsInt32Words = kWsAhat + kWsAhatWords;
 /** poly+aiv≈74KiB + Â预留≈56KiB → 160KiB。 */
 constexpr int kWorkspaceBytes = 160 * 1024;
 
-/** ok.bin：uint32 LE；0=accept，1=reject（对齐任务 I/O 约定）。 */
+/** ok 设备槽：32B/实例（DataCopy 对齐）；Host 落盘压成 4B LE。0=accept，1=reject。 */
+constexpr uint32_t kOkStrideBytes = 32u;
 constexpr int kOkBytes = 4;
 
 } // namespace mldsa87_verify_device
