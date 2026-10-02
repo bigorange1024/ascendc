@@ -20,6 +20,7 @@
 | 文件 | 说明 |
 |------|------|
 | [F204-ML-DSA-多参数组-aiv-ntt-工作模式.md](F204-ML-DSA-多参数组-aiv-ntt-工作模式.md) | **规矩**：一算子一刀；formal-method+RG+cannbot；参数影响分析；Reviewer |
+| [F204-ML-DSA-44-65-stable晋级计划.md](F204-ML-DSA-44-65-stable晋级计划.md) | **44/65 → stable**：先文档后代码再测；写出审计；禁擅自 push；NPU 不阻塞落树 |
 | [F204-ML-DSA-44-KeyGen-参数影响与缺项.md](F204-ML-DSA-44-KeyGen-参数影响与缺项.md) | **T-MLDSA-44-KEYGEN** Expand：44 vs 87 影响 · Missing · 禁硬套 |
 | [F204-ML-DSA-44-Sign-参数影响与缺项.md](F204-ML-DSA-44-Sign-参数影响与缺项.md) | **T-MLDSA-44-SIGN** Expand：γ₁=2¹⁷ + γ₂=/88 双叉 |
 | [F204-ML-DSA-44-Verify-参数影响与缺项.md](F204-ML-DSA-44-Verify-参数影响与缺项.md) | **T-MLDSA-44-VERIFY** Expand：γ₁=2¹⁷ + γ₂=/88 · 挂靠 44-Sign 积木 |
