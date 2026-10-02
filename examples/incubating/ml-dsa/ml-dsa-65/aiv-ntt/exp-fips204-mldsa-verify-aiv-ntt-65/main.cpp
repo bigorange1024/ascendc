@@ -60,7 +60,7 @@ int32_t main() {
     uint8_t *pkBuf=(uint8_t*)AscendC::GmAlloc(kPkBytes*nInst);
     uint8_t *sigBuf=(uint8_t*)AscendC::GmAlloc(kSigBytes*nInst);
     uint8_t *msgBuf=(uint8_t*)AscendC::GmAlloc(kMaxMsg*nInst);
-    uint8_t *okBuf=(uint8_t*)AscendC::GmAlloc(4*nInst);
+    uint8_t *okBuf=(uint8_t*)AscendC::GmAlloc(mldsa65_verify_device::kOkStrideBytes*nInst);
     uint8_t *wsBuf=(uint8_t*)AscendC::GmAlloc(kWsBytes*nInst);
     uint8_t *mlenBuf=(uint8_t*)AscendC::GmAlloc(4*nInst);
     size_t rs=0;
@@ -73,10 +73,16 @@ int32_t main() {
         if (!ReadFile("./input/msg.bin", rs, msgBuf, mlen0*nInst) || rs!=mlen0*nInst) return 1;
         for (uint32_t i=nInst;i-->0;) std::memmove(msgBuf+i*kMaxMsg, msgBuf+i*mlen0, mlen0);
     }
-    std::memset(okBuf,0,4*nInst); std::memset(wsBuf,0,kWsBytes*nInst);
+    std::memset(okBuf,0,mldsa65_verify_device::kOkStrideBytes*nInst); std::memset(wsBuf,0,kWsBytes*nInst);
     for (uint32_t i=0;i<nInst;++i) FillAivNttTables(wsBuf+i*kWsBytes);
     ICPU_RUN_KF(aiv_mldsa_verify_gm, blockDim, pkBuf, sigBuf, msgBuf, okBuf, wsBuf, mlenBuf, nInst, nIters);
-    if (!WriteFile("./output/ok.bin", okBuf, 4*nInst)) return 2;
+    {
+        uint8_t packed[4 * 64];
+        for (uint32_t i = 0; i < nInst; ++i) {
+            std::memcpy(packed + i * 4, okBuf + i * mldsa65_verify_device::kOkStrideBytes, 4);
+        }
+        if (!WriteFile("./output/ok.bin", packed, 4 * nInst)) return 2;
+    }
     AscendC::GmFree((void*)pkBuf);AscendC::GmFree((void*)sigBuf);AscendC::GmFree((void*)msgBuf);
     AscendC::GmFree((void*)okBuf);AscendC::GmFree((void*)wsBuf);AscendC::GmFree((void*)mlenBuf);
 #else
@@ -87,7 +93,7 @@ int32_t main() {
     CHECK_ACL(aclrtMallocHost((void**)&pkH,kPkBytes*nInst));
     CHECK_ACL(aclrtMallocHost((void**)&sigH,kSigBytes*nInst));
     CHECK_ACL(aclrtMallocHost((void**)&msgH,kMaxMsg*nInst));
-    CHECK_ACL(aclrtMallocHost((void**)&okH,4*nInst));
+    CHECK_ACL(aclrtMallocHost((void**)&okH,mldsa65_verify_device::kOkStrideBytes*nInst));
     CHECK_ACL(aclrtMallocHost((void**)&wsH,kWsBytes*nInst));
     CHECK_ACL(aclrtMallocHost((void**)&mlenH,4*nInst));
     size_t rs=0;
@@ -100,12 +106,12 @@ int32_t main() {
         if (!ReadFile("./input/msg.bin", rs, msgH, mlen0*nInst)||rs!=mlen0*nInst) return 1;
         for (uint32_t i=nInst;i-->0;) std::memmove(msgH+i*kMaxMsg, msgH+i*mlen0, mlen0);
     }
-    std::memset(okH,0,4*nInst); std::memset(wsH,0,kWsBytes*nInst);
+    std::memset(okH,0,mldsa65_verify_device::kOkStrideBytes*nInst); std::memset(wsH,0,kWsBytes*nInst);
     for (uint32_t i=0;i<nInst;++i) FillAivNttTables(wsH+i*kWsBytes);
     CHECK_ACL(aclrtMalloc((void**)&pkD,kPkBytes*nInst,ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void**)&sigD,kSigBytes*nInst,ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void**)&msgD,kMaxMsg*nInst,ACL_MEM_MALLOC_HUGE_FIRST));
-    CHECK_ACL(aclrtMalloc((void**)&okD,4*nInst,ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void**)&okD,mldsa65_verify_device::kOkStrideBytes*nInst,ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void**)&wsD,kWsBytes*nInst,ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void**)&mlenD,4*nInst,ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMemcpy(pkD,kPkBytes*nInst,pkH,kPkBytes*nInst,ACL_MEMCPY_HOST_TO_DEVICE));
@@ -115,8 +121,14 @@ int32_t main() {
     CHECK_ACL(aclrtMemcpy(mlenD,4*nInst,mlenH,4*nInst,ACL_MEMCPY_HOST_TO_DEVICE));
     ACLRT_LAUNCH_KERNEL(aiv_mldsa_verify_gm)(blockDim,stream,pkD,sigD,msgD,okD,wsD,mlenD,nInst,nIters);
     CHECK_ACL(aclrtSynchronizeStream(stream));
-    CHECK_ACL(aclrtMemcpy(okH,4*nInst,okD,4*nInst,ACL_MEMCPY_DEVICE_TO_HOST));
-    if (!WriteFile("./output/ok.bin", okH, 4*nInst)) return 2;
+    CHECK_ACL(aclrtMemcpy(okH,mldsa65_verify_device::kOkStrideBytes*nInst,okD,mldsa65_verify_device::kOkStrideBytes*nInst,ACL_MEMCPY_DEVICE_TO_HOST));
+    {
+        uint8_t packed[4 * 64];
+        for (uint32_t i = 0; i < nInst; ++i) {
+            std::memcpy(packed + i * 4, okH + i * mldsa65_verify_device::kOkStrideBytes, 4);
+        }
+        if (!WriteFile("./output/ok.bin", packed, 4 * nInst)) return 2;
+    }
     CHECK_ACL(aclrtFree(pkD));CHECK_ACL(aclrtFree(sigD));CHECK_ACL(aclrtFree(msgD));
     CHECK_ACL(aclrtFree(okD));CHECK_ACL(aclrtFree(wsD));CHECK_ACL(aclrtFree(mlenD));
     CHECK_ACL(aclrtFreeHost(pkH));CHECK_ACL(aclrtFreeHost(sigH));CHECK_ACL(aclrtFreeHost(msgH));

@@ -100,10 +100,11 @@ python3 "${CURRENT_DIR}/scripts/gen_data.py"
 
 export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
 if [ "${RUN_MODE}" = "sim" ]; then
-  _bud="${KERNEL_COMPUTE_BUDGET_SEC:-1800}"
-  if [ "${_bud}" -lt 1800 ]; then _bud=1800; fi
+  # Sign CAModel 常 ≥30min；默认 4h，可用 KERNEL_COMPUTE_BUDGET_SEC / SIGN_SIM_BUDGET_SEC 再抬
+  _bud="${KERNEL_COMPUTE_BUDGET_SEC:-14400}"
+  if [ "${_bud}" -lt 14400 ]; then _bud=14400; fi
   # R 很大时抬预算：按 ~5ms/次粗算 + 余量
-  _need=$(( RUN_ITERS * MULTI_INST / 50 + 1800 ))
+  _need=$(( RUN_ITERS * MULTI_INST / 50 + 14400 ))
   if [ "${RUN_ITERS}" -gt 1 ] && [ "${_bud}" -lt "${_need}" ]; then _bud="${_need}"; fi
   export KERNEL_COMPUTE_BUDGET_SEC="${_bud}"
   # shellcheck source=/dev/null

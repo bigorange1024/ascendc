@@ -150,7 +150,7 @@ __aicore__ inline void PolyUniformEta(int32_t a[kN], const uint8_t rhoprime[64],
     }
 }
 
-__aicore__ inline void PolyEtaPack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyEtaPackLocal(uint8_t *r, const int32_t a[kN])
 {
     for (int i = 0; i < kN / 8; ++i) {
         uint8_t t[8];
@@ -161,6 +161,15 @@ __aicore__ inline void PolyEtaPack(__gm__ uint8_t *r, const int32_t a[kN])
         r[3 * i + 1] =
             static_cast<uint8_t>((t[2] >> 2) | (t[3] << 1) | (t[4] << 4) | (t[5] << 7));
         r[3 * i + 2] = static_cast<uint8_t>((t[5] >> 1) | (t[6] << 2) | (t[7] << 5));
+    }
+}
+
+__aicore__ inline void PolyEtaPack(__gm__ uint8_t *r, const int32_t a[kN])
+{
+    uint8_t tmp[kPolyEtaPackedBytes];
+    PolyEtaPackLocal(tmp, a);
+    for (int i = 0; i < kPolyEtaPackedBytes; ++i) {
+        r[i] = tmp[i];
     }
 }
 
@@ -184,7 +193,7 @@ __aicore__ inline void PolyT1Pack(__gm__ uint8_t *r, const int32_t a[kN])
     }
 }
 
-__aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyT0PackLocal(uint8_t *r, const int32_t a[kN])
 {
     const uint32_t half = 1u << (kD - 1);
     for (int i = 0; i < kN / 8; ++i) {
@@ -215,6 +224,15 @@ __aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
     }
 }
 
+__aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
+{
+    uint8_t tmp[kPolyT0PackedBytes];
+    PolyT0PackLocal(tmp, a);
+    for (int i = 0; i < kPolyT0PackedBytes; ++i) {
+        r[i] = tmp[i];
+    }
+}
+
 __aicore__ inline void ShakeAbsorbByte(ShakeState &st, uint8_t *block, uint32_t &blkPos, uint8_t b)
 {
     block[blkPos++] = b;
@@ -229,7 +247,6 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
                                        KeygenNttOps &ops)
 {
     __gm__ uint8_t *seedIn = reinterpret_cast<__gm__ uint8_t *>(seedGm);
-    __gm__ uint8_t *sk = reinterpret_cast<__gm__ uint8_t *>(skGm);
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
 
     __gm__ int32_t *s1 = ws + kWsS1;
@@ -352,7 +369,9 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         uint8_t tr[64];
         ShakeSqueeze(st, tr, 64);
 
-        __gm__ uint8_t *p = sk;
+        // sk 整包本地拼装后 DataCopy 落盘（与 pk 同：禁 MULTI_INST 标量尾 32B 丢失）
+        uint8_t skLocal[kSecretKeyBytes];
+        uint8_t *p = skLocal;
         for (int i = 0; i < kSeedBytes; ++i) {
             p[i] = rho[i];
         }
@@ -367,17 +386,22 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         p += kTrBytes;
         for (int i = 0; i < kL; ++i) {
             CopyGmToLocal(poly, s1 + i * kN);
-            PolyEtaPack(p + i * kPolyEtaPackedBytes, poly);
+            PolyEtaPackLocal(p + i * kPolyEtaPackedBytes, poly);
         }
         p += kL * kPolyEtaPackedBytes;
         for (int i = 0; i < kK; ++i) {
             CopyGmToLocal(poly, s2 + i * kN);
-            PolyEtaPack(p + i * kPolyEtaPackedBytes, poly);
+            PolyEtaPackLocal(p + i * kPolyEtaPackedBytes, poly);
         }
         p += kK * kPolyEtaPackedBytes;
         for (int i = 0; i < kK; ++i) {
             CopyGmToLocal(poly, t0Gm + i * kN);
-            PolyT0Pack(p + i * kPolyT0PackedBytes, poly);
+            PolyT0PackLocal(p + i * kPolyT0PackedBytes, poly);
+        }
+        {
+            const int32_t *words = reinterpret_cast<const int32_t *>(skLocal);
+            constexpr int kSkWords = kSecretKeyBytes / 4;
+            ops.ntt->CopyWordsToGm(skGm, words, kSkWords);
         }
     }
     AscendC::PipeBarrier<PIPE_ALL>();

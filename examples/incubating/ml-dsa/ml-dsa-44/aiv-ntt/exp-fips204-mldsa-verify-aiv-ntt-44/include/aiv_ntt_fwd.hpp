@@ -385,6 +385,34 @@ private:
         AscendC::DataCopy(b, tt, 128);
     }
 
+public:
+    /**
+     * 本地 int32 字块 → GM（UB DataCopy；长度须 32B 对齐）。
+     * 用于 MULTI_INST 下可靠写 ok（4B 状态扩成 32B 槽）。
+     */
+    __aicore__ inline void CopyWordsToGm(GM_ADDR dstGm, const int32_t *src, int nWords)
+    {
+        AscendC::GlobalTensor<int32_t> gt;
+        AscendC::LocalTensor<int32_t> ub = dataBuf.Get<int32_t>();
+        constexpr int kCap = 256;
+        int off = 0;
+        while (off < nWords) {
+            int n = nWords - off;
+            if (n > kCap) {
+                n = kCap;
+            }
+            for (int i = 0; i < n; ++i) {
+                ub.SetValue(i, src[off + i]);
+            }
+            gt.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(dstGm) + off, n);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            AscendC::DataCopy(gt, ub, n);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            off += n;
+        }
+    }
+
+private:
     AscendC::TPipe pipe;
     AscendC::TBuf<AscendC::TPosition::VECCALC> dataBuf, packBuf, tBuf, termBuf, sBuf, diffBuf, sumBuf;
     AscendC::TBuf<AscendC::TPosition::VECCALC> rootBuf, inttRootBuf, scaleBuf, mapBuf, inttMapBuf;

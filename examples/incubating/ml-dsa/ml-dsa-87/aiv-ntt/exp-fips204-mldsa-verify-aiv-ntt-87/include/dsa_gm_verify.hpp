@@ -67,13 +67,24 @@ __aicore__ inline void CopyLocalToGm(__gm__ int32_t *dst, const int32_t src[kN])
     }
 }
 
-/** 写 ok.bin（4B LE）：0=accept，1=reject。 */
-__aicore__ inline void WriteOk(__gm__ uint8_t *okGm, uint32_t code)
+/** 写 ok 状态：设备槽 32B（DataCopy 对齐）；Host 落盘仍压成 4B LE/实例。
+ *  0=accept，1=reject。MULTI_INST 下禁标量 `__gm__ uint8` 写（SIM 会丢）。 */
+__aicore__ inline void WriteOk(GM_ADDR okGm, uint32_t code, VerifyNttOps &ops)
 {
-    okGm[0] = static_cast<uint8_t>(code & 0xffU);
-    okGm[1] = static_cast<uint8_t>((code >> 8) & 0xffU);
-    okGm[2] = static_cast<uint8_t>((code >> 16) & 0xffU);
-    okGm[3] = static_cast<uint8_t>((code >> 24) & 0xffU);
+    int32_t words[8] = {};
+    words[0] = static_cast<int32_t>(code);
+#if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV
+    if (ops.fwd != nullptr) {
+        ops.fwd->CopyWordsToGm(okGm, words, 8);
+        return;
+    }
+#endif
+    (void)ops;
+    __gm__ uint8_t *p = reinterpret_cast<__gm__ uint8_t *>(okGm);
+    p[0] = static_cast<uint8_t>(code & 0xffU);
+    p[1] = static_cast<uint8_t>((code >> 8) & 0xffU);
+    p[2] = static_cast<uint8_t>((code >> 16) & 0xffU);
+    p[3] = static_cast<uint8_t>((code >> 24) & 0xffU);
 }
 
 /** 标量正向 NTT（`VERIFY_NTT=scalar`）。 */
@@ -399,7 +410,6 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
     __gm__ uint8_t *pk = reinterpret_cast<__gm__ uint8_t *>(pkGm);
     __gm__ uint8_t *sig = reinterpret_cast<__gm__ uint8_t *>(sigGm);
     __gm__ uint8_t *msg = reinterpret_cast<__gm__ uint8_t *>(msgGm);
-    __gm__ uint8_t *ok = reinterpret_cast<__gm__ uint8_t *>(okGm);
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
 
     __gm__ int32_t *zGm = ws + kWsZ;
@@ -417,7 +427,7 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
 
     // 2) unpack_sig；malformed → reject
     if (UnpackSig(ctilde, zGm, hGm, sig) != 0) {
-        WriteOk(ok, 1);
+        WriteOk(okGm, 1, ops);
         return;
     }
 
@@ -429,7 +439,7 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
 #else
         if (PolyChkNorm(poly, kGamma1 - kBeta)) {
 #endif
-            WriteOk(ok, 1);
+            WriteOk(okGm, 1, ops);
             return;
         }
     }
@@ -582,11 +592,11 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
     }
     for (int i = 0; i < kCtildeBytes; ++i) {
         if (ctilde[i] != c2[i]) {
-            WriteOk(ok, 1);
+            WriteOk(okGm, 1, ops);
             return;
         }
     }
-    WriteOk(ok, 0);
+    WriteOk(okGm, 0, ops);
 }
 
 } // namespace mldsa87_verify_device

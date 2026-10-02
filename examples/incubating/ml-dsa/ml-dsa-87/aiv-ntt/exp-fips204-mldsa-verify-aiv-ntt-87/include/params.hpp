@@ -70,6 +70,8 @@ constexpr int kWsInt32Words = kWsAhat + kWsAhatWords;
 constexpr int kWorkspaceBytes = 160 * 1024;
 
 /** ok.bin：uint32 LE；0=accept，1=reject（对齐任务 I/O 约定）。 */
+/** 设备侧 ok 槽步长（32B DataCopy 对齐）；Host 压成 4B/实例写 ok.bin。 */
+constexpr uint32_t kOkStrideBytes = 32u;
 constexpr int kOkBytes = 4;
 
 } // namespace mldsa87_verify_device

@@ -150,7 +150,7 @@ __aicore__ inline void PolyUniformEta(int32_t a[kN], const uint8_t rhoprime[64],
     }
 }
 
-__aicore__ inline void PolyEtaPack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyEtaPackLocal(uint8_t *r, const int32_t a[kN])
 {
     for (int i = 0; i < kN / 8; ++i) {
         uint8_t t[8];
@@ -164,7 +164,16 @@ __aicore__ inline void PolyEtaPack(__gm__ uint8_t *r, const int32_t a[kN])
     }
 }
 
-__aicore__ inline void PolyT1Pack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyEtaPack(__gm__ uint8_t *r, const int32_t a[kN])
+{
+    uint8_t tmp[kPolyEtaPackedBytes];
+    PolyEtaPackLocal(tmp, a);
+    for (int i = 0; i < kPolyEtaPackedBytes; ++i) {
+        r[i] = tmp[i];
+    }
+}
+
+__aicore__ inline void PolyT1PackLocal(uint8_t *r, const int32_t a[kN])
 {
     for (int i = 0; i < kN / 4; ++i) {
         r[5 * i + 0] = static_cast<uint8_t>(a[4 * i + 0] >> 0);
@@ -175,7 +184,16 @@ __aicore__ inline void PolyT1Pack(__gm__ uint8_t *r, const int32_t a[kN])
     }
 }
 
-__aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyT1Pack(__gm__ uint8_t *r, const int32_t a[kN])
+{
+    uint8_t tmp[kPolyT1PackedBytes];
+    PolyT1PackLocal(tmp, a);
+    for (int i = 0; i < kPolyT1PackedBytes; ++i) {
+        r[i] = tmp[i];
+    }
+}
+
+__aicore__ inline void PolyT0PackLocal(uint8_t *r, const int32_t a[kN])
 {
     const uint32_t half = 1u << (kD - 1);
     for (int i = 0; i < kN / 8; ++i) {
@@ -206,12 +224,29 @@ __aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
     }
 }
 
+__aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
+{
+    uint8_t tmp[kPolyT0PackedBytes];
+    PolyT0PackLocal(tmp, a);
+    for (int i = 0; i < kPolyT0PackedBytes; ++i) {
+        r[i] = tmp[i];
+    }
+}
+
+__aicore__ inline void ShakeAbsorbByte(ShakeState &st, uint8_t *block, uint32_t &blkPos, uint8_t b)
+{
+    block[blkPos++] = b;
+    if (blkPos == kShake256Rate) {
+        XorBytes(st.a, block, kShake256Rate);
+        KeccakF1600Kernel::PermuteChain(st.a);
+        blkPos = 0;
+    }
+}
+
 __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm, GM_ADDR wsGm,
                                        KeygenNttOps &ops)
 {
     __gm__ uint8_t *seedIn = reinterpret_cast<__gm__ uint8_t *>(seedGm);
-    __gm__ uint8_t *pk = reinterpret_cast<__gm__ uint8_t *>(pkGm);
-    __gm__ uint8_t *sk = reinterpret_cast<__gm__ uint8_t *>(skGm);
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
 
     __gm__ int32_t *s1 = ws + kWsS1;
@@ -294,40 +329,49 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         }
     }
 
+    // tr=H(pk)：本地拼完整 pk，吸收后经 UB→GM DataCopy 落盘。
+    // 背景：MULTI_INST≥2 曾现 sk 对 / pk 错——失败核恰好丢 1×32B；
+    // 标量 `__gm__ uint8` 写 pk 不可靠。禁止写 GM 后再读回 pk 做 H(·)。
+    ShakeState st;
+    ShakeClear(st);
+    st.rate = kShake256Rate;
+    uint8_t block[kShake256Rate];
+    uint32_t blkPos = 0;
+    uint8_t pkLocal[kPublicKeyBytes];
+
     for (int i = 0; i < kSeedBytes; ++i) {
-        pk[i] = rho[i];
+        pkLocal[i] = rho[i];
+        ShakeAbsorbByte(st, block, blkPos, rho[i]);
     }
     for (int i = 0; i < kK; ++i) {
         CopyGmToLocal(poly, tGm + i * kN);
-        PolyT1Pack(pk + kSeedBytes + i * kPolyT1PackedBytes, poly);
+        uint8_t t1packed[kPolyT1PackedBytes];
+        PolyT1PackLocal(t1packed, poly);
+        uint8_t *dst = pkLocal + kSeedBytes + i * kPolyT1PackedBytes;
+        for (int j = 0; j < kPolyT1PackedBytes; ++j) {
+            dst[j] = t1packed[j];
+            ShakeAbsorbByte(st, block, blkPos, t1packed[j]);
+        }
+    }
+    // 整包 pk → GM（MTE3；kPublicKeyBytes≡0 mod 32）
+    {
+        const int32_t *words = reinterpret_cast<const int32_t *>(pkLocal);
+        constexpr int kPkWords = kPublicKeyBytes / 4;
+        ops.ntt->CopyWordsToGm(pkGm, words, kPkWords);
     }
 
     {
-        ShakeState st;
-        ShakeClear(st);
-        st.rate = kShake256Rate;
-        uint32_t off = 0;
-        const uint32_t pkLen = static_cast<uint32_t>(kPublicKeyBytes);
-        uint8_t block[kShake256Rate];
-        while (off + kShake256Rate <= pkLen) {
-            for (uint32_t bi = 0; bi < kShake256Rate; ++bi) {
-                block[bi] = pk[off + bi];
-            }
-            XorBytes(st.a, block, kShake256Rate);
-            KeccakF1600Kernel::PermuteChain(st.a);
-            off += kShake256Rate;
+        if (blkPos > 0U) {
+            XorBytes(st.a, block, blkPos);
         }
-        const uint32_t rem = pkLen - off;
-        for (uint32_t bi = 0; bi < rem; ++bi) {
-            block[bi] = pk[off + bi];
-        }
-        XorBytes(st.a, block, rem);
-        st.pos = rem;
+        st.pos = blkPos;
         ShakeFinalize(st);
         uint8_t tr[64];
         ShakeSqueeze(st, tr, 64);
 
-        __gm__ uint8_t *p = sk;
+        // sk 整包本地拼装后 DataCopy 落盘（与 pk 同：禁 MULTI_INST 标量尾 32B 丢失）
+        uint8_t skLocal[kSecretKeyBytes];
+        uint8_t *p = skLocal;
         for (int i = 0; i < kSeedBytes; ++i) {
             p[i] = rho[i];
         }
@@ -342,17 +386,22 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         p += kTrBytes;
         for (int i = 0; i < kL; ++i) {
             CopyGmToLocal(poly, s1 + i * kN);
-            PolyEtaPack(p + i * kPolyEtaPackedBytes, poly);
+            PolyEtaPackLocal(p + i * kPolyEtaPackedBytes, poly);
         }
         p += kL * kPolyEtaPackedBytes;
         for (int i = 0; i < kK; ++i) {
             CopyGmToLocal(poly, s2 + i * kN);
-            PolyEtaPack(p + i * kPolyEtaPackedBytes, poly);
+            PolyEtaPackLocal(p + i * kPolyEtaPackedBytes, poly);
         }
         p += kK * kPolyEtaPackedBytes;
         for (int i = 0; i < kK; ++i) {
             CopyGmToLocal(poly, t0Gm + i * kN);
-            PolyT0Pack(p + i * kPolyT0PackedBytes, poly);
+            PolyT0PackLocal(p + i * kPolyT0PackedBytes, poly);
+        }
+        {
+            const int32_t *words = reinterpret_cast<const int32_t *>(skLocal);
+            constexpr int kSkWords = kSecretKeyBytes / 4;
+            ops.ntt->CopyWordsToGm(skGm, words, kSkWords);
         }
     }
 }

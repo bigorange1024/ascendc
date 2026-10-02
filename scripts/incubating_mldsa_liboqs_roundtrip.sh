@@ -117,7 +117,7 @@ _run_mode_once() {
             MSG_FILE="${fixture_dir}/msg.bin" \
             RND_FILE="${fixture_dir}/rnd.bin" \
             DSA_SIGN_VERIFY=0 \
-            KERNEL_COMPUTE_BUDGET_SEC="${SIGN_SIM_BUDGET_SEC:-${KERNEL_COMPUTE_BUDGET_SEC:-7200}}" \
+            KERNEL_COMPUTE_BUDGET_SEC="${SIGN_SIM_BUDGET_SEC:-${KERNEL_COMPUTE_BUDGET_SEC:-14400}}" \
             bash run.sh -r "${mode}" -v "${SOC_VERSION}"
     )
     _verify sign "${fixture_dir}" "${SIGN_DIR}/output"
