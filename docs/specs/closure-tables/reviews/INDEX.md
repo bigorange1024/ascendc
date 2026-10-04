@@ -4,6 +4,11 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 
 | 记录 | 阶段 | 结论 |
 |------|------|------|
+| [`T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen65-87-2026-10-03.md`](T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen65-87-2026-10-03.md) | Probe→Stop（KeyGen 65/87 收束 · tick 3045077 / 4796382） | **PASS**（1 minor：RG yaml 台账滞后） |
+| [`T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen44-2026-10-03.md`](T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen44-2026-10-03.md) | Probe（C-DSA44-KEYGEN-CUBE · 1-launch MIX · tick 1929816） | **PASS**（2 minor：PENDING 行已补；orphan stages 已删） |
+| [`T-MLDSA-CUBE-KEYGEN-WAVE-Probe-INTT-2026-10-02.md`](T-MLDSA-CUBE-KEYGEN-WAVE-Probe-INTT-2026-10-02.md) | Probe（C-DSA-CUBE-INTT · CPU+SIM tick 32225） | **PASS**（2 minor：队首滞后 + PENDING 行） |
+| [`T-MLDSA-CUBE-KEYGEN-WAVE-Expand-2026-10-02-r2.md`](T-MLDSA-CUBE-KEYGEN-WAVE-Expand-2026-10-02-r2.md) | Expand（cube-ntt KeyGen 波 · W0 · r2） | **PASS**（r1 FAIL→r2；G1–G8 闭合） |
+| [`T-MLDSA-CUBE-KEYGEN-WAVE-Expand-2026-10-02.md`](T-MLDSA-CUBE-KEYGEN-WAVE-Expand-2026-10-02.md) | Expand（cube-ntt KeyGen 波 · W0 · r1） | **FAIL**（G1/G3/G5：幽灵 id + missing⊈dep_star + 缺 RG） |
 | [`T-MLDSA-44-VERIFY-Archive-20260930.md`](T-MLDSA-44-VERIFY-Archive-20260930.md) | Archive（44-Verify Host+Device · accept 2102017） | **PASS**（r1 FAIL→r2） |
 | [`T-MLDSA-44-VERIFY-Probe-HOST-20260930.md`](T-MLDSA-44-VERIFY-Probe-HOST-20260930.md) | Probe（C-DSA44-VERIFY-INTERNAL Host · ACVP×15） | **PASS** |
 | [`T-MLDSA-44-VERIFY-Expand-20260930.md`](T-MLDSA-44-VERIFY-Expand-20260930.md) | Expand（44-Verify · γ 双叉） | **PASS** |

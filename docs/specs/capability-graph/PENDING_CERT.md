@@ -123,3 +123,19 @@ S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sig
 | W5 | 1（`C-FAIL-FALSE-GREEN`；X-NO-* 保持 forbidden） |
 | W6 | 4 |
 | W7 | 10（不含 3 个 cannbot candidate） |
+
+## 2026-10-02 · ML-DSA cube-ntt KeyGen 波（Expand · retrospective）
+
+**CT**：`T-MLDSA-CUBE-KEYGEN-WAVE.yaml`（`permit=DENIED`；`missing=[]`；KeyGen 44/65/87 + INTT `tests_ok=true`；`next=Stop`）。
+**驻留**：KEM 式 1 MIX=1 用例；禁双主人共享；禁生产 aiv-ntt。
+**算子序**：KeyGen(44→65→87)；Sign/Verify 后序。
+**Γ**：retrospective（不催升）。
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-DSA-CUBE-NTT` | true | 既有 fwd 探针 |
+| `C-DSA-CUBE-INTT` | **true** | `probe-f204-cube-intt-author` CPU+SIM PASS · tick **32225**（2026-10-02）；Γ candidate 不催 |
+| `C-DSA44-KEYGEN-CUBE` | **true** | `probe-f204-cube-keygen-device-44` 1-launch MIX · CPU+SIM ACVP · tick **1929816**（2026-10-03） |
+| `C-DSA65-KEYGEN-CUBE` | **true** | `probe-f204-cube-keygen-device-65` · tick **3045077**（2026-10-03） |
+| `C-DSA87-KEYGEN-CUBE` | **true** | `probe-f204-cube-keygen-device-87` · tick **4796382**（2026-10-03） |
+

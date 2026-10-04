@@ -10,6 +10,13 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-04 — [cube Sign-44 SIM 栈与挂死](2026-10/2026-10-04-cube-Sign-44-SIM栈与挂死.md)
+
+栈修复（GM/`noinline`/槽池）· CPU ACVP PASS · SIM 编译过、运行挂死（maxReject=1 仍 3600s）
+
+### 2026-10-03 — [ML-DSA cube Sign-44 探针](2026-10/2026-10-03-ML-DSA-cube-Sign-44探针.md)
+关键字：**C-DSA44-SIGN-CUBE** · `sig_fused_1` · CPU ACVP PASS · 拒采环固定 Cube 相位 · SIM pending
+
 ### 2026-10-01 — [ML-DSA incubating ↔ liboqs RT](2026-10/2026-10-01-ML-DSA-liboqs-roundtrip.md)
 关键字：**liboqs_mldsa_ref** · CPU RT **N=1×3 + MI=2 全绿** · SIM 弃用 · **NPU 阻塞** · 门禁 [`fips204-mldsa-incubating-liboqs-promotion-gate`](../docs/specs/fips204-mldsa-incubating-liboqs-promotion-gate.md)
 

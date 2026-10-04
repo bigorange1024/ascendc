@@ -28,6 +28,12 @@
 | [F204-ML-DSA-65-Verify-参数影响与缺项.md](F204-ML-DSA-65-Verify-参数影响与缺项.md) | **T-MLDSA-65-VERIFY** Expand：γ₁/γ₂ 同 87 · 维数/τ/ω/ĉ |
 | [F204-ML-DSA-Zq-算术探针设计.md](F204-ML-DSA-Zq-算术探针设计.md) | **C-DSA-MOD-Q** Host 标量（q=8380417）；≠ f203 Barrett-3329 |
 | [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-AIV-NTT** / **C-DSA-AIV-INTT** / **C-DSA-CUBE-NTT** 自包含抽离 |
+| [F204-ML-DSA-cube-Sign-波与44探针设计.md](F204-ML-DSA-cube-Sign-波与44探针设计.md) | W3：Sign cube 波 · 44 首刀设计 |
+| [F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md](F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md) | DSA cube-ntt 战役：1 MIX=1 用例；算子序 KeyGen→Sign→Verify；禁双主人共享 |
+| [F204-ML-DSA-cube-KeyGen-实现过程分析.md](F204-ML-DSA-cube-KeyGen-实现过程分析.md) | KeyGen cube Expand：调用点 / tile 饱腹 / **CUBE-INTT Missing** |
+| [F204-ML-DSA-cube-INTT-探针设计.md](F204-ML-DSA-cube-INTT-探针设计.md) | W1：`C-DSA-CUBE-INTT` · **仿 NTT 换 LUT** |
+| [F204-ML-DSA-cube-KeyGen-44-探针设计.md](F204-ML-DSA-cube-KeyGen-44-探针设计.md) | W2：`C-DSA44-KEYGEN-CUBE` **tests_ok**（1-launch MIX · tick 1929816） |
+| [F204-ML-DSA-cube-KeyGen-65-87-参数影响.md](F204-ML-DSA-cube-KeyGen-65-87-参数影响.md) | W2：65/87 相对 44 参数影响；KeyGen 波齐 |
 | [F204-ML-DSA-Gather-INTT-融合末乘实验.md](F204-ML-DSA-Gather-INTT-融合末乘实验.md) | Gather-INTT 融 f 入末层；消 N-pass；`C-DSA-AIV-INTT` |
 | [F204-ML-DSA-向量与标量改造实验计划.md](F204-ML-DSA-向量与标量改造实验计划.md) | 对照 F203：V1 Reduce32 / V2 点积 A/B；SHA3/pack 本波冻结 |
 | [F204-ML-DSA-arith-vec-kb.md](F204-ML-DSA-arith-vec-kb.md) | **arith-vec 知识库**；配套 [`rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) `D-ARITH-W1` |

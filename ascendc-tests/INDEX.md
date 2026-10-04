@@ -95,6 +95,11 @@ ascendc-tests/
 | [**probe-f203-cube-multi-inst-kem-encaps-k2/**](probe-f203-cube-multi-inst-kem-encaps-k2/) | **T23** · ML-KEM-512 Encaps · cube-ntt · 每 AIC 一实例 | ✓ CPU N=2 | — |
 | [**probe-f203-cube-multi-inst-kem-encaps-k3/**](probe-f203-cube-multi-inst-kem-encaps-k3/) | **T23** · ML-KEM-768 Encaps · cube-ntt · 每 AIC 一实例 | ✓ CPU N=2 | — |
 | [**probe-f204-cube-ntt-author/**](probe-f204-cube-ntt-author/) | cann-ntt **ML-DSA cube 抽离**（自包含）；`C-DSA-CUBE-NTT`；本 T **旁路** | ✓ | **36138** |
+| [**probe-f204-cube-intt-author/**](probe-f204-cube-intt-author/) | **ML-DSA cube-INTT**（inverse BAT + 同流水线）；`C-DSA-CUBE-INTT`；KeyGen 波 W1 | ✓ CPU | **32225** |
+| [**probe-f204-cube-keygen-device-44/**](probe-f204-cube-keygen-device-44/) | **ML-DSA-44 KeyGen · cube 1-launch MIX**；`C-DSA44-KEYGEN-CUBE` | ✓ CPU+SIM ACVP · tick 1929816 | — |
+| [**probe-f204-cube-keygen-device-65/**](probe-f204-cube-keygen-device-65/) | **ML-DSA-65 KeyGen · cube 1-launch MIX**；`C-DSA65-KEYGEN-CUBE` | ✓ CPU+SIM ACVP · tick 3045077 | — |
+| [**probe-f204-cube-keygen-device-87/**](probe-f204-cube-keygen-device-87/) | **ML-DSA-87 KeyGen · cube 1-launch MIX**；`C-DSA87-KEYGEN-CUBE` | ✓ CPU+SIM ACVP · tick 4796382 | — |
+| [**probe-f204-cube-sign-device-44/**](probe-f204-cube-sign-device-44/) | **ML-DSA-44 Sign · cube 1-launch MIX**；`C-DSA44-SIGN-CUBE` | ✓ CPU ACVP · SIM pending | — |
 | [**probe-f204-mod-q-host/**](probe-f204-mod-q-host/) | ML-DSA Z_q Host（`C-DSA-MOD-Q`）；无 CANN | ✓ host | — |
 | [add_custom/](add_custom/) | 向量加法冒烟 | — | — |
 | [**pass-shake128-ops-math-toy/**](pass-shake128-ops-math-toy/) | 共享核 SHAKE128 | ✓ | **12285** |

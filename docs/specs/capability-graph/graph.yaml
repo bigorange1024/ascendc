@@ -2017,6 +2017,230 @@ nodes:
   - mldsa
   - cube-ntt
   - deferred-for-keygen-exp
+- id: C-DSA-CUBE-INTT
+  wave: W1
+  domain: math-primitive
+  title: ML-DSA cube-intt（自包含探针）
+  statement: >-
+    FIPS 204 INTT（q=8380417）Cube/MIX 路径；与 C-DSA-CUBE-NTT 同构自包含，
+    使用 inverse BAT + ProcessDsaTilePipeline；禁止生产路径依赖 C-DSA-AIV-INTT。
+    T-MLDSA-CUBE-KEYGEN-WAVE W1 队首。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f204-cube-intt-author/
+    note: CPU+SIM PASS；SIM tick=32225（2026-10-02）；batch=1 mldsa-poly/intt
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-INTT-探针设计.md
+  - type: artifact
+    path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_intt_sim_b1.log
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - X-NO-NTT-MATMUL
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - cube-ntt
+  - missing-blocking
+- id: X-NO-AIV-NTT-ON-CUBE-ROUTE
+  wave: W5
+  kind: forbidden
+  domain: eng-fail
+  title: cube-ntt 生产路径禁止依赖 aiv-ntt 引擎
+  statement: >-
+    ML-DSA cube-ntt 路线的生产/incubating/stable 算子禁止 #include、链接或运行时调用
+    C-DSA-AIV-NTT / C-DSA-AIV-INTT / aiv_ntt_engine；对照探针可只读，不得当依赖。
+  status: forbidden
+  forbidden_as_template: true
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+  gamma: false
+  deps: []
+  user_certified: false
+- id: C-DSA44-KEYGEN-CUBE
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-44 KeyGen_internal · cube-ntt
+  statement: >-
+    FIPS 204 ML-DSA-44 KeyGen_internal；route=cube-ntt；驻留 1 MIX=1 用例；
+    须 C-DSA-CUBE-NTT + C-DSA-CUBE-INTT；禁 aiv-ntt 生产路径。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-KeyGen-44-探针设计.md
+  - type: probe
+    path: ascendc-tests/probe-f204-cube-keygen-device-44/STATUS.md
+  - type: artifact
+    path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_kg44_fuse_cpu.log
+  - type: artifact
+    path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_kg44_fuse_sim_dcci.log
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-DSA44-SAMPLE-KEYGEN
+  - C-DSA44-PACK-KEY
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - cube-ntt
+- id: C-DSA65-KEYGEN-CUBE
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-65 KeyGen_internal · cube-ntt
+  statement: >-
+    FIPS 204 ML-DSA-65 KeyGen_internal；route=cube-ntt；η=4；(6,5)；
+    须 Cube NTT/INTT；禁 aiv-ntt 生产路径与 87 硬套。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-KeyGen-65-87-参数影响.md
+  - type: probe
+    path: ascendc-tests/probe-f204-cube-keygen-device-65/STATUS.md
+  - type: artifact
+    path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_kg65_fuse_cpu.log
+  - type: artifact
+    path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_kg65_fuse_sim.log
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-DSA65-SAMPLE-KEYGEN
+  - C-DSA65-PACK-KEY
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - cube-ntt
+- id: C-DSA87-KEYGEN-CUBE
+  wave: W2
+  domain: sig-op
+  title: ML-DSA-87 KeyGen_internal · cube-ntt
+  statement: >-
+    FIPS 204 ML-DSA-87 KeyGen_internal；route=cube-ntt；(8,7)；
+    须 Cube NTT/INTT；禁 aiv-ntt 生产路径。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-KeyGen-65-87-参数影响.md
+  - type: probe
+    path: ascendc-tests/probe-f204-cube-keygen-device-87/STATUS.md
+  - type: artifact
+    path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_kg87_fuse_cpu.log
+  - type: artifact
+    path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_kg87_fuse_sim.log
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA-PACK-KEY
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - cube-ntt
+
+- id: C-DSA44-SIGN-CUBE
+  wave: W3
+  domain: sig-op
+  title: ML-DSA-44 Sign_internal · cube-ntt
+  statement: >-
+    FIPS 204 Sign_internal；route=cube-ntt；1 MIX=1 用例；拒采环内 Cube NTT/INTT；
+    禁 aiv-ntt；γ₁=2¹⁷ γ₂=/88。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
+  - type: probe
+    path: ascendc-tests/probe-f204-cube-sign-device-44/STATUS.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA44-PARAM-CARD
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA44-ROUNDING
+  - C-DSA44-EXPAND-A
+  - C-DSA44-EXPAND-MASK
+  - C-DSA44-SAMPLE-IN-BALL
+  - C-DSA44-PACK-SIG
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-DSA44-KEYGEN-CUBE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - cube-ntt
+- id: C-DSA65-SIGN-CUBE
+  wave: W3
+  domain: sig-op
+  title: ML-DSA-65 Sign_internal · cube-ntt（待建）
+  statement: >-
+    FIPS 204 Sign_internal；route=cube-ntt；(6,5)；γ₁=2¹⁹ γ₂=/32；禁 44 硬套；禁 aiv-ntt。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA65-PARAM-CARD
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-DSA65-KEYGEN-CUBE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - cube-ntt
+- id: C-DSA87-SIGN-CUBE
+  wave: W3
+  domain: sig-op
+  title: ML-DSA-87 Sign_internal · cube-ntt（待建）
+  statement: >-
+    FIPS 204 Sign_internal；route=cube-ntt；(8,7)；γ₁=2¹⁹ γ₂=/32；禁硬套；禁 aiv-ntt。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA87-PARAM-CARD
+  - C-DSA-SIGN-BOUNDARY
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-DSA87-KEYGEN-CUBE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - cube-ntt
 - id: C-DSA-NTT
   wave: W1
   domain: math-primitive

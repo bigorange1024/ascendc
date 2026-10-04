@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""从 ACVP ML-DSA-65 首向量写出 seed / golden pk / sk。"""
+from __future__ import annotations
+import json, pathlib, sys
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+REPO = ROOT.parents[1]
+ACVP = REPO / "thirdparty/liboqs/tests/ACVP_Vectors/ML-DSA-keyGen-FIPS204/internalProjection.json"
+
+def main() -> int:
+    if not ACVP.is_file():
+        print(f"NEED ACVP: {ACVP}", file=sys.stderr); return 2
+    data = json.loads(ACVP.read_text())
+    seed = pk = sk = None
+    for tg in data.get("testGroups", []):
+        if tg.get("parameterSet") != "ML-DSA-65":
+            continue
+        for tc in tg.get("tests", []):
+            seed = bytes.fromhex(tc["seed"]); pk = bytes.fromhex(tc["pk"]); sk = bytes.fromhex(tc["sk"]); break
+        if seed is not None: break
+    if seed is None or len(seed) != 32 or len(pk) != 1952 or len(sk) != 4032:
+        print("FAIL: parse ML-DSA-65 ACVP vector", file=sys.stderr); return 1
+    inp = ROOT / "input"; inp.mkdir(parents=True, exist_ok=True)
+    (inp / "seed.bin").write_bytes(seed)
+    (inp / "pk_golden.bin").write_bytes(pk)
+    (inp / "sk_golden.bin").write_bytes(sk)
+    print(f"gen_data: ACVP ML-DSA-65 tc0 seed={seed.hex()[:16]}… pk={len(pk)} sk={len(sk)}")
+    return 0
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,117 @@
+# ML-DSA KeyGen · cube-ntt 战役推理图（W0 Expand）
+# 校验：python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/rg-mldsa-cube-keygen.yaml
+# 可视化：python3 scripts/rg_viz.py --yaml docs/rg-mldsa-cube-keygen.yaml --out docs/rg-mldsa-cube-keygen.viz.html
+version: 1
+kind: reasoning-graph
+meta:
+  title: ML-DSA KeyGen_internal · cube-ntt（KEM 式 · 算子波）
+  updated: '2026-10-02'
+  ct: docs/specs/closure-tables/T-MLDSA-CUBE-KEYGEN-WAVE.yaml
+  campaign: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+  impl_analysis: docs/notes/F204-ML-DSA-cube-KeyGen-实现过程分析.md
+  intt_design: docs/notes/F204-ML-DSA-cube-INTT-探针设计.md
+
+nodes:
+- id: Q-SCOPE
+  kind: question
+  title: 本波边界是什么？
+  statement: 是否一次做完 KeyGen+Sign+Verify 或双主人共享 Cube？
+  deps: []
+  status: answered
+  answered_by: D-KEM-STYLE-KEYGEN-WAVE
+
+- id: F-USER-LOCK
+  kind: fact
+  title: 用户钉死驻留与顺序
+  statement: >-
+    KEM 式 1 MIX=1 用例；算子序 KeyGen(44→65→87)→Sign→Verify；
+    禁双主人共享 Cube；禁生产 aiv-ntt；禁擅自 commit/push。
+  evidence: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-HALF-GATE
+  kind: fact
+  title: 双主人共享 ½ 门不成立于小批
+  statement: >-
+    SIM：cube fwd vs 串行 aiv，B=1 失败；B≥8 才过 ½ 门；Sign/小向量难凑批。
+  evidence: /opt/cursor/artifacts/dsa_ntt_aiv_vs_cube/SUMMARY.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-E0B-NO-INTT
+  kind: fact
+  title: 现 cube 探针无 INTT 核
+  statement: >-
+    gen 可出 intt/inverse BAT，但 op_kernel 无 INTT；tiling 28B 与 NTT Host 不兼容。
+  evidence: /opt/cursor/artifacts/dsa_cube_keygen_wave/E0_SUMMARY.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-KEYGEN-NEEDS-INTT
+  kind: fact
+  title: KeyGen 设备需要 INTT
+  statement: >-
+    aiv KeyGen：NttPoly×ℓ（s1）+ InttPolyPreReduce32×k（t 行）；KEM KeyGen 无 INTT。
+  evidence: docs/notes/F204-ML-DSA-cube-KeyGen-实现过程分析.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-KEM-SHELL
+  kind: fact
+  title: KEM cube KeyGen 壳可抄纪律
+  statement: >-
+    MIX_AIC_1_2；blockDim=1 单例；AIV0 业务；Cube 段 AIC+双 AIV 同进；
+    SyncAll 在 Wait 环外；CrossCore flag 1/2/3。
+  evidence: docs/notes/F204-ML-DSA-cube-KeyGen-实现过程分析.md
+  deps: []
+  status: verified
+  basis: stated
+
+- id: J-HEAD-CUBE-INTT
+  kind: inference
+  title: 队首 Missing = C-DSA-CUBE-INTT
+  statement: >-
+    禁 aiv-ntt 生产路径 ⇒ 无 Cube-INTT 不能做合法 cube KeyGen；W2 业务前须 W1 探针。
+  deps: [F-E0B-NO-INTT, F-KEYGEN-NEEDS-INTT, F-USER-LOCK]
+  status: verified
+  basis: stated
+
+- id: D-KEM-STYLE-KEYGEN-WAVE
+  kind: decision
+  by: human
+  title: 现行 T = cube KeyGen 波（Expand→Probe INTT）
+  statement: >-
+    采纳 KEM 式驻留；否决双主人共享；先 Expand 闭合再 Probe C-DSA-CUBE-INTT。
+  deps: [F-USER-LOCK, F-HALF-GATE, J-HEAD-CUBE-INTT, F-KEM-SHELL]
+  status: active
+  basis: stated
+
+- id: F-MISSING-SET
+  kind: fact
+  title: Expand Missing 集合
+  statement: >-
+    C-DSA-CUBE-INTT；C-DSA44/65/87-KEYGEN-CUBE（tests_ok=true；KeyGen 波 Stop）。
+  evidence: docs/specs/closure-tables/T-MLDSA-CUBE-KEYGEN-WAVE.yaml
+  deps: [J-HEAD-CUBE-INTT]
+  status: verified
+  basis: stated
+
+- id: D-NO-EXAMPLES-YET
+  kind: decision
+  by: agent
+  title: permit=DENIED 禁 examples Write
+  statement: W1 INTT 探针仅 ascendc-tests；未 Reviewer PASS 不开 Probe 写码。
+  deps: [D-KEM-STYLE-KEYGEN-WAVE, F-MISSING-SET]
+  status: active
+  basis: stated
+
+changelog:
+  - date: '2026-10-02'
+    change: >-
+      W0 Expand 初稿：KEM 式驻留；E0b 无 INTT；队首 C-DSA-CUBE-INTT；
+      对齐 Reviewer FAIL 整改（图谱入库 + CT Missing 几何）。

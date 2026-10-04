@@ -1,0 +1,22 @@
+# RG — ML-DSA Sign cube-ntt 波
+version: 1
+id: rg-mldsa-cube-sign
+title: ML-DSA Sign_internal · cube-ntt · 44→65→87
+goal: T-MLDSA-CUBE-SIGN-WAVE
+route: cube-ntt
+order: [44, 65, 87]
+policy:
+  - 1 MIX ≈ 1 用例
+  - 禁 aiv-ntt 生产路径
+  - 测通一参数组再开下一组
+  - 禁擅自 commit/push
+nodes:
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-DSA44-SIGN-CUBE
+  - C-DSA65-SIGN-CUBE
+  - C-DSA87-SIGN-CUBE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+notes: |
+  业务参照 aiv Sign device（禁链接 aiv-ntt）；Cube 相位 + SyncAll/DCCI 承 KeyGen。
+  44：γ₁=2¹⁷ γ₂=/88；65/87：γ₁=2¹⁹ γ₂=/32 — 禁硬套。

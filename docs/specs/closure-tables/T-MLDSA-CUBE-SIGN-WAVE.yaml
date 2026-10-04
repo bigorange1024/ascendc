@@ -1,0 +1,95 @@
+# 闭包表 CT — T-MLDSA-CUBE-SIGN-WAVE
+# cube-ntt · KEM 式 1 MIX=1 用例 · 算子序 Sign 波（44→65→87）
+# 用户 2026-10-03：依次做、测通再下一个；禁分叉/push；禁 aiv-ntt
+version: 1
+goal:
+  id: T-MLDSA-CUBE-SIGN-WAVE
+  title: ML-DSA Sign_internal · cube-ntt（KEM 式驻留 · 三参数组串行）
+  level: expand
+  io: >-
+    FIPS 204 Sign_internal：(sk,M',rnd)→σ；路线 cube-ntt；驻留 1 MIX=1 用例；
+    波内顺序 44→65→87；含拒采环。
+  route: cube-ntt
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_cards:
+  - docs/specs/fips204-mldsa44-parameter-card.md
+  - docs/specs/fips204-mldsa65-parameter-card.md
+  - docs/specs/fips204-mldsa87-parameter-card.md
+campaign_note: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+impl_analysis: docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
+campaign_rg: docs/rg-mldsa-cube-sign.yaml
+work_mode_override: >-
+  算子波优先；波内一参数组一焦点；测通再开下一参数组。
+gamma_policy: retrospective
+
+dep_star:
+  - C-DSA44-PARAM-CARD
+  - C-DSA65-PARAM-CARD
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-DSA44-SIGN-INTERNAL
+  - C-DSA65-SIGN-INTERNAL
+  - C-DSA87-SIGN-INTERNAL
+  - C-DSA44-SIGN-CUBE
+  - C-DSA65-SIGN-CUBE
+  - C-DSA87-SIGN-CUBE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+
+missing:
+  - C-DSA44-SIGN-CUBE
+  - C-DSA65-SIGN-CUBE
+  - C-DSA87-SIGN-CUBE
+
+missing_probe: []
+
+seams: []
+forbidden_hit: []
+warn:
+  - 生产路径禁止依赖 C-DSA-AIV-NTT / C-DSA-AIV-INTT
+  - 禁止双 AIV 主人共享单 AIC
+  - 禁止 87/65 γ 路径硬套 44（γ₁=2¹⁷ · γ₂=/88）
+  - PermitCode=DENIED：禁 examples/ Write
+  - 无用户授权禁 git branch/commit/push
+permit: DENIED
+next_action: Probe
+minimal_fill_head: C-DSA44-SIGN-CUBE
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - docs/rg-mldsa-cube-sign.yaml
+  - library/shared/
+  - ascendc-tests/
+  - qa/
+  - /opt/cursor/artifacts/
+
+reuse_from_gamma:
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+
+infer_from_tests_ok: []
+
+stage_review:
+  stage: Expand
+  evidence:
+    - docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
+    - docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+  reviewer: PENDING
+  review_path: null
+  expand_level: expand
+
+subsequence:
+  - id: SG-44
+    status: design
+  - id: SG-65
+    status: blocked_until_44
+  - id: SG-87
+    status: blocked_until_65

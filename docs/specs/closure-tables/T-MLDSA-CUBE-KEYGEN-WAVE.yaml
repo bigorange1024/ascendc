@@ -1,0 +1,119 @@
+# 闭包表 CT — T-MLDSA-CUBE-KEYGEN-WAVE
+# cube-ntt · KEM 式 1 MIX=1 用例 · 算子序 KeyGen 波（44→65→87）
+# 用户 2026-10-02：禁双主人共享 Cube；禁生产路径 aiv-ntt；禁擅自 commit/push
+# Expand 整改轮：1（对齐 Reviewer FAIL required_fixes · 2026-10-02）
+version: 1
+goal:
+  id: T-MLDSA-CUBE-KEYGEN-WAVE
+  title: ML-DSA KeyGen_internal · cube-ntt（KEM 式驻留 · 三参数组串行）
+  level: expand
+  io: >-
+    FIPS 204 KeyGen_internal：ξ→(pk,sk)；路线 cube-ntt；驻留 1 MIX=1 用例；
+    波内顺序 44→65→87；本 CT 覆盖 W0 Expand + W1 原语 +（许可后）W2 业务探针/incubating。
+  route: cube-ntt
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_cards:
+  - docs/specs/fips204-mldsa44-parameter-card.md
+  - docs/specs/fips204-mldsa65-parameter-card.md
+  - docs/specs/fips204-mldsa87-parameter-card.md
+campaign_note: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+impl_analysis: docs/notes/F204-ML-DSA-cube-KeyGen-实现过程分析.md
+campaign_rg: docs/rg-mldsa-cube-keygen.yaml
+work_mode_override: >-
+  算子波优先（用户当次）；波内仍一参数组一焦点；与 aiv 多参数组队列互不并行。
+gamma_policy: retrospective
+
+dep_star:
+  - C-DSA44-PARAM-CARD
+  - C-DSA65-PARAM-CARD
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-NTT
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - C-CG-SCHEMA-V1
+  - C-DSA44-SAMPLE-KEYGEN
+  - C-DSA65-SAMPLE-KEYGEN
+  - C-DSA-SAMPLE-KEYGEN
+  - C-DSA44-PACK-KEY
+  - C-DSA65-PACK-KEY
+  - C-DSA-PACK-KEY
+  - C-DSA44-KEYGEN
+  - C-DSA65-KEYGEN
+  - C-DSA87-KEYGEN
+  - C-DSA44-KEYGEN-CUBE
+  - C-DSA65-KEYGEN-CUBE
+  - C-DSA87-KEYGEN-CUBE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+
+missing: []
+
+missing_probe: []
+
+seams: []
+forbidden_hit: []
+warn:
+  - 生产路径禁止依赖 C-DSA-AIV-NTT / C-DSA-AIV-INTT（X-NO-AIV-NTT-ON-CUBE-ROUTE）
+  - 禁止双 AIV 主人共享单 AIC
+  - 禁止 87 改常量硬套 44/65
+  - PermitCode=DENIED：未完成 W1 与 Reviewer 前禁 examples/ Write
+  - 无用户授权禁 git branch/commit/push
+  - 87 采样/pack 挂靠图谱既有 C-DSA-SAMPLE-KEYGEN / C-DSA-PACK-KEY（无 C-DSA87-SAMPLE/PACK 独立 id）
+permit: DENIED
+next_action: Stop
+minimal_fill_head: null
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - docs/rg-mldsa-cube-keygen.yaml
+  - docs/rg-mldsa-cube-keygen.viz.html
+  - library/shared/
+  - ascendc-tests/
+  - qa/
+  - /opt/cursor/artifacts/
+
+reuse_from_gamma:
+  - C-DSA-CUBE-NTT
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-BUILD-MODE
+  - C-ACL-SESSION
+
+infer_from_tests_ok: []
+
+stage_review:
+  stage: Probe
+  evidence:
+    - docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+    - docs/notes/F204-ML-DSA-cube-KeyGen-实现过程分析.md
+    - docs/notes/F204-ML-DSA-cube-KeyGen-44-探针设计.md
+    - docs/notes/F204-ML-DSA-cube-KeyGen-65-87-参数影响.md
+    - docs/notes/F204-ML-DSA-cube-INTT-探针设计.md
+    - docs/rg-mldsa-cube-keygen.yaml
+    - docs/specs/closure-tables/reviews/T-MLDSA-CUBE-KEYGEN-WAVE-Expand-2026-10-02-r2.md
+    - docs/specs/closure-tables/reviews/T-MLDSA-CUBE-KEYGEN-WAVE-Probe-INTT-2026-10-02.md
+    - docs/specs/closure-tables/reviews/T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen44-2026-10-03.md
+    - docs/specs/closure-tables/reviews/T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen65-87-2026-10-03.md
+    - ascendc-tests/probe-f204-cube-intt-author/STATUS.md
+    - ascendc-tests/probe-f204-cube-keygen-device-44/STATUS.md
+    - ascendc-tests/probe-f204-cube-keygen-device-65/STATUS.md
+    - ascendc-tests/probe-f204-cube-keygen-device-87/STATUS.md
+  reviewer: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen65-87-2026-10-03.md
+  reviewed_at: '2026-10-03'
+  expand_review_path: docs/specs/closure-tables/reviews/T-MLDSA-CUBE-KEYGEN-WAVE-Expand-2026-10-02-r2.md
+  expand_level: expand
+
+subsequence:
+  - id: KG-44
+    status: tests_ok
+  - id: KG-65
+    status: tests_ok
+  - id: KG-87
+    status: tests_ok
