@@ -16,8 +16,8 @@
 
 ## 下一刀
 
-- 用户授权后：拒采 `ctrl` 门控跳过后续空转 Cube 墙等工程优化实验（仍 main、不分叉）
-- Verify cube 波未开；禁 examples/ 直至 GRANTED
+- 拒采跳墙优化已试：**REJECT**（CPU twin 挂死；见 `qa/2026-10/2026-10-04-cube-Sign-拒采跳墙负结果.md`）；保持满 6 墙
+- 其余优化（nPoly=1 短路径 / NPU 基线）待另开；Verify cube 未开；禁 examples/ 直至 GRANTED
 
 ### 证据
 - `/opt/cursor/artifacts/sign{44,65,87}_{cpu,sim}_*_pass.log`
