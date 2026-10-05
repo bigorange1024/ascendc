@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-05  
-**分支**：`main`（本地 ahead 1：`56d625d7`；**push 因 GitHub token 失效失败**）  
+**分支**：`main`（本地 ahead 1：`52643946`；**push 因 GitHub token 失效失败**）  
 **机时**：**不用了**
 
 ## ★ 当前真相
@@ -12,7 +12,7 @@
 
 ## 阻塞
 
-- `git push origin main` → `Invalid username or token`。请刷新凭据后推 `56d625d7`。
+- `git push origin main` → `Invalid username or token`。请刷新凭据后推 `52643946`。
 
 ## 87 证据
 
