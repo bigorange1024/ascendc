@@ -99,7 +99,12 @@ ascendc-tests/
 | [**probe-f204-cube-keygen-device-44/**](probe-f204-cube-keygen-device-44/) | **ML-DSA-44 KeyGen · cube 1-launch MIX**；`C-DSA44-KEYGEN-CUBE` | ✓ CPU+SIM ACVP · tick 1929816 | — |
 | [**probe-f204-cube-keygen-device-65/**](probe-f204-cube-keygen-device-65/) | **ML-DSA-65 KeyGen · cube 1-launch MIX**；`C-DSA65-KEYGEN-CUBE` | ✓ CPU+SIM ACVP · tick 3045077 | — |
 | [**probe-f204-cube-keygen-device-87/**](probe-f204-cube-keygen-device-87/) | **ML-DSA-87 KeyGen · cube 1-launch MIX**；`C-DSA87-KEYGEN-CUBE` | ✓ CPU+SIM ACVP · tick 4796382 | — |
-| [**probe-f204-cube-sign-device-44/**](probe-f204-cube-sign-device-44/) | **ML-DSA-44 Sign · cube 1-launch MIX**；`C-DSA44-SIGN-CUBE` | ✓ CPU ACVP · SIM pending | — |
+| [**probe-f204-cube-sign-device-44/**](probe-f204-cube-sign-device-44/) | **ML-DSA-44 Sign · cube 1-launch MIX**；`C-DSA44-SIGN-CUBE` | ✓ CPU+SIM ACVP · tick 7468511 | — |
+| [**probe-f204-cube-sign-device-65/**](probe-f204-cube-sign-device-65/) | **ML-DSA-65 Sign · cube 1-launch MIX**；`C-DSA65-SIGN-CUBE` | ✓ CPU+SIM ACVP · tick 4187034 | — |
+| [**probe-f204-cube-sign-device-87/**](probe-f204-cube-sign-device-87/) | **ML-DSA-87 Sign · cube 1-launch MIX**；`C-DSA87-SIGN-CUBE` | ✓ CPU+SIM ACVP · tick 5013436 | — |
+| [**probe-f204-cube-verify-device-44/**](probe-f204-cube-verify-device-44/) | **ML-DSA-44 Verify · cube 1-launch MIX**；`C-DSA44-VERIFY-CUBE` | ✓ CPU+SIM ACVP · accept 2106910 / reject 2329598 | — |
+| [**probe-f204-cube-verify-device-65/**](probe-f204-cube-verify-device-65/) | **ML-DSA-65 Verify · cube 1-launch MIX**；`C-DSA65-VERIFY-CUBE` | ✓ CPU+SIM ACVP · accept 2897088 / reject 2530317 | — |
+| [**probe-f204-cube-verify-device-87/**](probe-f204-cube-verify-device-87/) | **ML-DSA-87 Verify · cube 1-launch MIX**；`C-DSA87-VERIFY-CUBE` | ✓ CPU+SIM ACVP · accept 3548417 / reject 3488891 | — |
 | [**probe-f204-mod-q-host/**](probe-f204-mod-q-host/) | ML-DSA Z_q Host（`C-DSA-MOD-Q`）；无 CANN | ✓ host | — |
 | [add_custom/](add_custom/) | 向量加法冒烟 | — | — |
 | [**pass-shake128-ops-math-toy/**](pass-shake128-ops-math-toy/) | 共享核 SHAKE128 | ✓ | **12285** |
