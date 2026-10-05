@@ -80,22 +80,30 @@ reuse_from_gamma:
 infer_from_tests_ok: []
 
 stage_review:
-  stage: Write-prep
+  stage: Write
   verdict: PASS
   reviewer: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-CUBE-INCUBATING-Write-prep-2026-10-05.md
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-CUBE-87-INCUBATING-Write-2026-10-05.md
   reviewed_at: '2026-10-05'
   evidence:
-    - examples/incubating/ml-dsa/ml-dsa-87/cube-ntt/exp-fips204-mldsa-keygen-cube-ntt-87/exp-fips204-mldsa-keygen-cube-ntt-87-实现方案-customspec.md
-    - examples/incubating/ml-dsa/ml-dsa-87/cube-ntt/exp-fips204-mldsa-sign-cube-ntt-87/exp-fips204-mldsa-sign-cube-ntt-87-实现方案-customspec.md
-    - examples/incubating/ml-dsa/ml-dsa-87/cube-ntt/exp-fips204-mldsa-verify-cube-ntt-87/exp-fips204-mldsa-verify-cube-ntt-87-实现方案-customspec.md
+    - examples/incubating/ml-dsa/ml-dsa-87/cube-ntt/exp-fips204-mldsa-keygen-cube-ntt-87/STATUS.md
+    - examples/incubating/ml-dsa/ml-dsa-87/cube-ntt/exp-fips204-mldsa-sign-cube-ntt-87/STATUS.md
+    - examples/incubating/ml-dsa/ml-dsa-87/cube-ntt/exp-fips204-mldsa-verify-cube-ntt-87/STATUS.md
 
 subsequence:
   - id: CS-KEYGEN
-    status: customspec_draft
+    status: customspec_ok
   - id: CS-SIGN
-    status: customspec_draft
+    status: customspec_ok
   - id: CS-VERIFY
-    status: customspec_draft
-  - id: CODE
-    status: blocked_until_user_go
+    status: customspec_ok
+  - id: CODE-KEYGEN
+    status: cpu_sim_pass
+    tick_sim: 4797697
+  - id: CODE-SIGN
+    status: cpu_sim_pass
+    tick_sim: 5019356
+  - id: CODE-VERIFY
+    status: cpu_sim_pass
+    tick_sim_accept: 3547194
+    tick_sim_reject: 3485506
