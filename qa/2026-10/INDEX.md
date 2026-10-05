@@ -2,6 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
+| 05 | [停机窗口：Sign 补档与 NPU 矩阵](2026-10-05-停机窗口-Sign补档与NPU矩阵.md) |
 | 05 | [ML-DSA cube Verify 波收口](2026-10-05-ML-DSA-cube-Verify波收口.md) |
 | 04 | [cube Sign-44 SIM 栈与挂死](2026-10-04-cube-Sign-44-SIM栈与挂死.md) |
 | 04 | [cube Sign 拒采跳墙负结果](2026-10-04-cube-Sign-拒采跳墙负结果.md) · **REJECT** 挂死 · 已回退 |
