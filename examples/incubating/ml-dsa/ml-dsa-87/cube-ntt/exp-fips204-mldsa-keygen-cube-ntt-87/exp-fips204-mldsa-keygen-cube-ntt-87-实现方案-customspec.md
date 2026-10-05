@@ -63,19 +63,102 @@ lead: Power2Round · Pack pk/sk → GM（Local+DataCopy）
 | `MULTI_INST` | 1 | 首版与探针一致；N>1 须另开验收（pk/sk/ok Local+DataCopy） |
 | `RUN_ITERS` | 1 | 正确性=1；吞吐另议，禁 Host 串行×R 冒充 |
 
-## 3. API 表（须写码前按查阅索引核对 PDF 页码）
+## 3. 全量 API 清单（查阅 CANN 9.0.0 · 探针实测）
 
-> 下列为探针已用族；写码前在 `library/documents/CANN-AscendC算子开发接口参考-查阅索引.md` 复核，禁止凭记忆。
+> **强制**：每个拟用 API 一行；写码前在 `library/documents/CANN-AscendC算子开发接口参考-查阅索引.md` 复核 PDF 页码，禁止凭记忆改 dtype。  
+> **探针同源**：`vendor/cube_ntt/{ntt.cpp,aic_func.hpp,aiv_func.hpp,cube_math.hpp}` 跨 44/65/87 · KeyGen/Sign/Verify **字节级同 API 集合**；参数组只改 poly 计数 / I/O 长度，**不改**下表 dtype 与调用形。  
+> 在线 ID 前缀均为 `atlasascendc_api_`；A2 = Ascend910B / dav_c220。
 
-| 类别 | API / 机制 | 用途 |
-|------|------------|------|
-| 系统 | `GetBlockIdx` / `GetBlockNum` | MIX 角色 |
-| 同步 | `SyncAll` / `PipeBarrier` | 相位墙 |
-| 搬运 | `DataCopy` / `GlobalTensor` / `LocalTensor` / `TPipe` / `TBuf` | GM↔UB |
-| 缓存 | `DataCacheCleanAndInvalid`（DCCI） | Scalar 写后跨核可见 |
-| Cube | vendored `cube_ntt` NTT/INTT pipeline | pad16 tile |
-| 哈希 | `library/shared/shake_xof_kernel` · keccak | Expand* / H |
-| 禁 | aiv Gather NTT；`__gm__` 原地 RMW；零垫凑 $(k,\ell)$ | — |
+### 3.1 计算类 — 矢量（PDF 2.3.3）
+
+| API | 分类 | 在线 ID | A2 | 输入 dtype | 输出 dtype | 参数 / 调用形（本用例） | 备注 |
+|-----|------|---------|----|------------|------------|-------------------------|------|
+| `Add` | 2.3.3 | 07_0035 | √ | `LocalTensor<int32>` ×2 | `LocalTensor<int32>` | `Add(dst, src0, src1, count)`；`count`=tile/panel 元素数 | digit merge / Barrett schoolbook / bat reduce |
+| `Adds` | 2.3.3 | 07_0054 | √ | `LocalTensor<int32>` + `int32` 标量 | `LocalTensor<int32>` | `Adds(dst, src, scalar, count)`；标量例：`+2*8380417`、`±q`、`+128`、`−8355712` | wrap_mod / digit split / signed reduce |
+| `Sub` | 2.3.3 | 07_0036 | √ | `LocalTensor<int32>` ×2 | `LocalTensor<int32>` | `Sub(dst, src0, src1, count)` | digit extract / Barrett / merge |
+| `Mul` | 2.3.3 | 07_0037 | √ | `LocalTensor<int32>` ×2 | `LocalTensor<int32>` | `Mul(dst, src0, src1, count)` | schoolbook digit 乘；wrap_mod mask |
+| `Muls` | 2.3.3 | 07_0055 | √ | `LocalTensor<int32>` + `int32` 标量 | `LocalTensor<int32>` | `Muls(dst, src, scalar, count)`；标量例：`1`（拷贝）、`kDigitBase`、`mu`、`q`、`fold28`、`8191`、`8380417` | digit / Barrett / merge 主路径 |
+| `ShiftLeft` | 2.3.3 | 07_0058 | √ | `LocalTensor<int32>` + `int32` shift | `LocalTensor<int32>` | `ShiftLeft(dst, src, shift, count)`；shift∈{7,8,10,12,15,21,23,28,…} | digit pack / Barrett / merge |
+| `ShiftRight` | 2.3.3 | 07_0059 | √ | `LocalTensor<int32>` 或 `LocalTensor<uint32>`（`ReinterpretCast`） | 同输入 | `ShiftRight(dst, src, shift, count)`；有符号 / 无符号逻辑右移 | `ShiftRightU` 辅助；split_vec；Barrett；wrap_mod |
+| `Cast` | 2.3.3 | 07_0073 | √ | `int32`→`half`→`int8`（**链式**） | `half` / `int8` | `Cast(dst, src, RoundMode::CAST_NONE, count)` | A2 **无**直连 int32→int8；见 `split_vec_int7x4/x2`、`split_vec_int8x3_balanced` |
+| `SetDeqScale` | 2.3.3（Cast 伴） | 随 Cast | √ | 标量 `half` | — | `SetDeqScale((half)1.0f)`，Cast 链前调用 | digit split 必配 |
+| `Max` | 2.3.3 | 算术族 | √ | `LocalTensor<int32>` ×2 | `LocalTensor<int32>` | `Max(dst, t1, t2, count)` | **仅** `wrap_mod_vec_runtime` |
+| `Duplicate` | 2.3.3 | 既有索引 | √ | 标量 `int32` | `LocalTensor<int32>` | `Duplicate(dst, 0, count)` | 短 tile / panel 零垫（`validRows < tileRows`） |
+| `Gather` | 2.3.3 | 07_0071 邻 | √ | `LocalTensor<int32>` src + `LocalTensor<uint32>` 字节偏移 LUT | `LocalTensor<int32>` | `Gather(dst, src, lut, 0U, count)`；LUT 存 `idx * sizeof(int32)` | **仅** four-step panel select/transpose；**禁** aiv 层间 Gather-NTT 引擎 |
+
+### 3.2 计算类 — 矩阵 / Cube（PDF 2.3.2）
+
+| API | 分类 | 在线 ID | A2 | 输入 dtype | 输出 dtype | 参数 / 调用形（本用例） | 备注 |
+|-----|------|---------|----|------------|------------|-------------------------|------|
+| `Mmad` | 2.3.2 | Cube/API07 | √ | `LocalTensor<int8>` A2、B2 | `LocalTensor<int32>` CO1 | `Mmad(c, a2, b2, MmadParams{m=ceil16(m), k, n, cmatrixInitVal})`；DSA：`AicMmad(subBench, n, n)`，`n=256` | 封装 `AicMmad::ComputeAccum` |
+| `Fixpipe` | 2.3.2 | Cube/API07 | √ | `LocalTensor<int32>` CO1 | `GlobalTensor<int32>` GM | `Fixpipe(cGM, cLocal, FixpipeParamsV220{nSize,mSize,srcStride=ceil16(m),dstStride=n,ndNum=1,…})` | CO1→GM ND |
+| `LoadData` | 2.3.2 | Cube/API07 | √ | `LocalTensor<int8>` A1 | `LocalTensor<int8>` A2 | `LoadData(a2[i*dstOff], a1[i*srcOff], LoadData2dParams{repeatTimes=ceil(k/32), srcStride=ceil(m/16), dstGap=0, ifTranspose=false})` | L1→L0A；cube block 16×32 |
+| `LoadDataWithTranspose` | 2.3.2 | Cube/API07 | √ | `LocalTensor<int8>` B1 | `LocalTensor<int8>` B2 | `LoadDataWithTranspose(b2, b1, LoadData2dTransposeParams{repeatTimes=ceil(n/32), srcStride=ceil(k/32), dstGap=1, dstFracGap=0})` | L1→L0B + transpose |
+| `DataCopy` + `Nd2NzParams` | 2.3.1→Cube 布局 | 07_0101 + Nd2Nz | √ | `GlobalTensor<int8>` GM | `LocalTensor<int8>` A1 | `DataCopy(a1Local, aGM, Nd2NzParams{ndNum=1, nValue=m, dValue=k, srcDValue=k, dstNzC0Stride=ceil16(m), …})` | GM ND→L1 NZ；**非**单独 `Nd2Nz()` 调用 |
+
+### 3.3 搬运 / 资源（PDF 2.3.1 · 2.2 · 资源）
+
+| API | 分类 | 在线 ID | A2 | 输入 dtype | 输出 dtype | 参数 / 调用形（本用例） | 备注 |
+|-----|------|---------|----|------------|------------|-------------------------|------|
+| `DataCopy`（count） | 2.3.1 | 07_0101 | √ | GM↔UB `int32`/`int8` | 同 | `DataCopy(dst, src, count)`；`count*sizeof(T)` 须 32B 对齐 | 主路径 GM↔UB |
+| `DataCopy`（`DataCopyParams`） | 2.3.1 | 07_0101 | √ | 跨步 `int32`/`int8` | 同 | `{blockCount, blockLen(/32B), srcStride, dstStride}` | padded poly panel |
+| `GlobalTensor` | 2.2 | 07_0007 | √ | — | GM 视图 | `SetGlobalBuffer((__gm__ T*)…, size)`；`T`∈{`int32`,`int8`,`uint8`} | 全部 GM I/O |
+| `LocalTensor` | 2.2 | 07_0006 | √ | — | UB/L1/CO 视图 | `AllocTensor`/`Get`/`ReinterpretCast`；LUT 用 `GetValue`/`SetValue` | Get/Set 仅 LUT / 边角 |
+| `TPipe` | 2.3 资源 | 07_0108 | √ | — | — | 每算子类单管道 | AIC + AIV |
+| `InitBuffer` | 2.3 资源 | 07_0110 | √ | 字节数 | queue/buf | `pipe.InitBuffer(que, depth, bytes)` / `InitBuffer(buf, bytes)` | — |
+| `TQue` | 2.3 资源 | 07_0137 邻 | √ | — | — | `TQue<TPosition::A1/A2/B1/B2/CO1/VECIN/VECOUT, depth>` + EnQue/DeQue/Alloc/Free | AIC=A*/CO1；AIV=VEC* |
+| `TBuf` | 2.3 资源 | 07_0137 | √ | — | — | `TBuf<TPosition::VECCALC>` | 临时 / LUT / digits |
+| `TPosition` | 2.2/资源 | — | √ | 枚举 | — | A1/A2/B1/B2/CO1/VECIN/VECOUT/VECCALC | — |
+
+### 3.4 同步 / 缓存 / 系统
+
+| API | 分类 | 在线 ID | A2 | 输入 / 输出 | 参数 / 调用形（本用例） | 备注 |
+|-----|------|---------|----|-------------|-------------------------|------|
+| `PipeBarrier` | 同步 | 常用 | √ | — | 主用 `<PIPE_ALL>`；AIV CrossCore Set 前可 `<PIPE_MTE3>` | 几乎每个计算/搬运块后 |
+| `SyncAll` / `SyncAll<false>` | 同步 | 常用 | √ | — | 相位墙 `SyncAll()`；引擎内 `SyncAllCores`=`SyncAll<false>()` | **禁**在 CrossCore Wait 环内 |
+| `CrossCoreWaitFlag` | 同步 | API07 | √ | — | `CrossCoreWaitFlag<2, PIPE_MTE2>(stateID)`；modeId=**2** | `__WAIT` |
+| `CrossCoreSetFlag` | 同步 | API07 | √ | — | `CrossCoreSetFlag<2, PIPE_MTE2>(stateID)`；Set 前 PipeBarrier | `__SET`；flag 语义锁作者包 |
+| `DataCacheCleanAndInvalid`（DCCI） | 2.3.8.2 | 索引 2026-10-03 | √ | `GlobalTensor<int32>` | `<int32, CacheLine::ENTIRE_DATA_CACHE, DcciDst::CACHELINE_OUT>(gm)` | Scalar 写 GM 后 / 跨核可见前；每 AIV |
+| `GetBlockIdx` | 2.3 系统 | 07_0185 | √ | → `int` | AIC=`GetBlockIdx()`；AIV=`GetBlockIdx()/2` | MIX 角色 |
+| `GetSubBlockIdx` | 2.3 系统 | 子块 | √ | → `int` | AIV 半核 id 0/1 | — |
+| `GetSubBlockNum` | 2.3 系统 | 子块 | √ | → `int` | `==1` ⇒ AIC 角色 | — |
+| `GetUserWorkspace` | 系统 | — | √ | `GM_ADDR` | `GetUserWorkspace(cube_workspace)` | cube scratch |
+| `KERNEL_TYPE_MIX_AIC_1_2` | Utils | 编程指南 | √ | — | `KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2)` | **非** `AIV_ONLY` |
+
+### 3.5 设备哈希（非 CANN 矢量 API；工程共享库）
+
+| 符号 | 契约 |
+|------|------|
+| SHAKE128/256 ProcessInline / OneShot | `library/shared/shake_xof_kernel/` + `keccak_f1600_kernel/`；域分离按 FIPS 204 ML-DSA；**勿**改 pk/sk/σ 布局偏移 |
+
+### 3.6 评估过但未采用
+
+| 方案 | 结论 |
+|------|------|
+| aiv `Gather` 层间 NTT/INTT 引擎 | 正交路线；本核 **禁**；Cube four-step 仅 panel Gather |
+| `KERNEL_TYPE_AIV_ONLY` | 本路线锁 `MIX_AIC_1_2` |
+| 高阶 `Matmul<>` | NTT 内 Matmul 已 frozen；用本地 `AicMmad` |
+| 直连 `Cast(int32→int8)` | A2 不支持；须 `SetDeqScale` + int32→half→int8 |
+| Wait 环内 `SyncAll` | SIM 挂死；禁 |
+| CrossCore flag 5/7 | 永禁（沿用 KEM MIX 教训） |
+| `__gm__` 原地 RMW / GM `SetValue` 生产路径 | 禁；业务落盘 Local+`DataCopy` |
+| 从 `frozen/` / aiv-ntt incubating 抄引擎 | Rule 禁止 |
+| `GetBlockNum` | 探针未用；本规格不列为主路径 |
+
+### 3.7 数学步骤 → API 覆盖率
+
+| 数学步骤 | 主路径 API | 覆盖 | 缺口 / 备注 |
+|----------|------------|------|-------------|
+| Cube NTT/INTT 矩阵蝶形 | `Nd2Nz`→`LoadData*`→`Mmad`→`Fixpipe` | 100% Cube | pad16 tile；`n=256` |
+| digit split / merge / Barrett | `Cast`/`SetDeqScale`/`Add`/`Adds`/`Sub`/`Mul`/`Muls`/`Shift*`/`Max`/`Duplicate` | 100% 矢量 | 探针标量仅 CPU_DEBUG |
+| four-step panel 选/转置 | `Gather` + `DataCopy` | 100% 矢量 | **非** aiv 层 NTT |
+| AIC↔AIV 握手 | `CrossCoreSet/WaitFlag` + `PipeBarrier` | 100% | modeId=2 |
+| 相位墙 / 跨核可见 | `SyncAll` + DCCI | 100% | lead flush 后全 AIV DCCI |
+| Expand* / H / SHAKE | shared keccak | 标量 | 非矢量 API |
+| Power2Round / Decompose / Pack / UseHint 等业务 | 栈标量 + Local+`DataCopy` | 标量缺口 | 与探针 STATUS 一致；写码阶段可局部向量化但不得改 I/O |
+| Host `A_expand.bin`（Sign/Verify） | Host 预展开 | — | 禁设备每轮 SHAKE ExpandA |
+
+**主路径结论**：Cube NTT/INTT + digit/Barrett 为 **100% 计算 API 覆盖**；哈希与部分 FIPS 舍入/打包为 **显式标量缺口**（与探针一致）。
 
 ## 4. 验收（incubating · 仅 CPU/SIM）
 
@@ -100,4 +183,4 @@ lead: Power2Round · Pack pk/sk → GM（Local+DataCopy）
 3. CT `T-MLDSA-CUBE-87-INCUBATING` 仍 `permit=GRANTED`  
 4. Methodology Reviewer Write-prep PASS（customspec 齐后）
 
-更新：2026-10-05
+更新：2026-10-05（API 全量表补全：计算类 I/O·参数·类型）

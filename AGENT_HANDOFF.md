@@ -11,7 +11,7 @@
   - `T-MLDSA-CUBE-44-INCUBATING`
   - `T-MLDSA-CUBE-65-INCUBATING`
   - `T-MLDSA-CUBE-87-INCUBATING`
-- **customspec**：9 份已落（一算子一份）· `examples/incubating/ml-dsa/ml-dsa-{44,65,87}/cube-ntt/exp-*-cube-ntt-*/`  
+- **customspec**：9 份已落（一算子一份）· §3 **全量 API 表已补全**（计算类矢量+Cube：输入/输出 dtype、参数与调用形、在线 ID / A2）  
   **仅文档 · 无实现代码**
 - 探针波 CT 仍 Stop；stable **不做**
 
@@ -19,11 +19,12 @@
 
 | 等你 | 暂缓 |
 |------|------|
-| 确认 customspec / 说「可以写代码」 | 未放行写 kernel |
+| 确认 customspec（含 §3 API 全量表）/ 说「可以写代码」 | 未放行写 kernel |
 | 授权后再 push | 自行 push / 分叉 |
 | | NPU / stable |
 
 ## 证据
 
 - `docs/specs/capability-graph/PENDING_CERT.md`（升 Γ 记录）
-- 9× `*-实现方案-customspec.md`
+- 9× `*-实现方案-customspec.md`（§3.1–3.7）
+- `library/documents/CANN-AscendC算子开发接口参考-查阅索引.md`（2026-10-05 查阅记录）
