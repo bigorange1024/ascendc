@@ -132,21 +132,8 @@ loop: ExpandMask → CubeNTT(y) → Â·ẑ → CubeINTT → Decompose → H→c
 |------|------|
 | SHAKE128/256 ProcessInline / OneShot | `library/shared/shake_xof_kernel/` + `keccak_f1600_kernel/`；域分离按 FIPS 204 ML-DSA；**勿**改 pk/sk/σ 布局偏移 |
 
-### 3.6 评估过但未采用
 
-| 方案 | 结论 |
-|------|------|
-| aiv `Gather` 层间 NTT/INTT 引擎 | 正交路线；本核 **禁**；Cube four-step 仅 panel Gather |
-| `KERNEL_TYPE_AIV_ONLY` | 本路线锁 `MIX_AIC_1_2` |
-| 高阶 `Matmul<>` | NTT 内 Matmul 已 frozen；用本地 `AicMmad` |
-| 直连 `Cast(int32→int8)` | A2 不支持；须 `SetDeqScale` + int32→half→int8 |
-| Wait 环内 `SyncAll` | SIM 挂死；禁 |
-| CrossCore flag 5/7 | 永禁（沿用 KEM MIX 教训） |
-| `__gm__` 原地 RMW / GM `SetValue` 生产路径 | 禁；业务落盘 Local+`DataCopy` |
-| 从 `frozen/` / aiv-ntt incubating 抄引擎 | Rule 禁止 |
-| `GetBlockNum` | 探针未用；本规格不列为主路径 |
-
-### 3.7 数学步骤 → API 覆盖率
+### 3.6 数学步骤 → API 覆盖率
 
 | 数学步骤 | 主路径 API | 覆盖 | 缺口 / 备注 |
 |----------|------------|------|-------------|
