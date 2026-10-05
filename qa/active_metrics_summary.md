@@ -2,8 +2,8 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-30**（**A3a** ML-DSA-44/65/87 aiv-ntt Device SIM tick 齐 · **B3a** DSA-87 MULTI_INST lean）· 此前 **2026-09-29** **B3/B4** · Ops12 **B2/B2s** 仍 2026-09-21 |
-| **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具（含 DSA-44/65/87 · KEM T23 多实例探针） |
+| **刷新** | **2026-10-05**（**A3b** ML-DSA cube-ntt Device SIM · 与 **A3a** aiv 对照；NPU 仍 NA）· 此前 **2026-09-30** **A3a/B3a** · Ops12 **B2/B2s** 仍 2026-09-21 |
+| **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具（含 DSA-44/65/87 aiv+**cube** · KEM T23 多实例探针） |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
 
@@ -165,16 +165,64 @@
 | [`verify-device-44` accept](../ascendc-tests/probe-f204-aiv-ntt-verify-device-44/) | **2102017** | 372.021 | `verify-device-44-sim.log` |
 | [`verify-device-44` reject](../ascendc-tests/probe-f204-aiv-ntt-verify-device-44/) | **2320635** | 436.393 | `verify-device-44-sim-reject.log` |
 
+### A3b. ML-DSA cube-ntt Device SIM（44/65/87 · 2026-10-05）
+
+> 口径：CAModel `Total tick` · **1 MIX = 1 用例** · `MIX_AIC_1_2` · 禁把本表外推 NPU µs。  
+> 证据：各 `probe-f204-cube-*-device-*/STATUS.md` · `/opt/cursor/artifacts/{sign*,cube-verify-*}` · 对照笔记 [`docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`](../docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md)。  
+> CT：`T-MLDSA-CUBE-{KEYGEN,SIGN,VERIFY}-WAVE` Stop · Reviewer PASS；**NPU ≥2026-10-08**。
+
+#### 总表（cube）
+
+| 参数组 | KeyGen | Sign | Verify accept | Verify reject |
+|--------|-------:|-----:|--------------:|--------------:|
+| **ML-DSA-44** | **1929816** | **7468511** | **2106910** | **2329598** |
+| **ML-DSA-65** | **3045077** | **4187034** | **2897088** | **2530317** |
+| **ML-DSA-87** | **4796382** | **5013436** | **3548417** | **3488891** |
+
+#### aiv → cube（同参数组 · Δ%）
+
+| 算子 | 44 | 65 | 87 |
+|------|----:|----:|----:|
+| KeyGen | +22% | +10% | +9% |
+| Sign | +11% | **−6%** | **−23%** |
+| Verify accept | ≈0% | **−16%** | **−30%** |
+| Verify reject | ≈0% | **−19%** | **−30%** |
+
+#### 探针路径
+
+| 探针 | SIM tick | 备注 |
+|------|---------:|------|
+| [`cube-keygen-device-44`](../ascendc-tests/probe-f204-cube-keygen-device-44/) | **1929816** | ACVP tc0 |
+| [`cube-keygen-device-65`](../ascendc-tests/probe-f204-cube-keygen-device-65/) | **3045077** | ACVP tc0 |
+| [`cube-keygen-device-87`](../ascendc-tests/probe-f204-cube-keygen-device-87/) | **4796382** | ACVP tc0 |
+| [`cube-sign-device-44`](../ascendc-tests/probe-f204-cube-sign-device-44/) | **7468511** | tg8 tc106 |
+| [`cube-sign-device-65`](../ascendc-tests/probe-f204-cube-sign-device-65/) | **4187034** | tg10 tc136 · sk 分墙 |
+| [`cube-sign-device-87`](../ascendc-tests/probe-f204-cube-sign-device-87/) | **5013436** | tg12 tc166 |
+| [`cube-verify-device-44` accept/reject](../ascendc-tests/probe-f204-cube-verify-device-44/) | **2106910** / **2329598** | tg8 tc108 / tc106 |
+| [`cube-verify-device-65` accept/reject](../ascendc-tests/probe-f204-cube-verify-device-65/) | **2897088** / **2530317** | tg10 tc139 / tc136 |
+| [`cube-verify-device-87` accept/reject](../ascendc-tests/probe-f204-cube-verify-device-87/) | **3548417** / **3488891** | tg12 tc169 / tc166 |
+
 # B. NPU Σ Task Duration
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-09-30**（**B3a** DSA aiv-ntt MULTI_INST）· **2026-09-29**（**B3** SV · **B4** KEM 满核）· 单实例 **B2/B2s** 仍 2026-09-21 SHA3 R4 |
+| **刷新** | **2026-10-05**（注明 **B3b** cube DSA NPU **待采**）· **2026-09-30**（**B3a** DSA aiv-ntt MULTI_INST）· **2026-09-29**（**B3** SV · **B4** KEM 满核）· 单实例 **B2/B2s** 仍 2026-09-21 SHA3 R4 |
 | **平台** | Ascend910B3 真机；lean msprof `op_summary`（Σ Task Duration） |
 | **口径** | 各 kernel **Task Duration** 求和（µs）= 算子端到端设备计算；吞吐 `ops/s = round(N/(ΣTD×10⁻⁶))`（**个位整数**）；η=`T(1)/T(N)`；**禁止**用 host `[wall_sec]` |
 | **现行交付** | **B3a** DSA-87 aiv-ntt（KeyGen/Sign/Verify · MULTI_INST）· **B3** DSA SV 对照 · **B4** KEM 满核 · **B2**/**B2s** Ops12 |
 | **对照** | **B2r** SHA3 R4 新旧 · **B2i** incubating-1024 · **B1** graph-tests（09-14） |
+| **待采** | **B3b** ML-DSA cube-ntt vs aiv 同向量单核（计划 [`F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md`](../docs/notes/F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md)；国庆下电） |
 | **不含** | 旧 launch-reduce RB-*（已迁 `graph-tests/{history,frozen}/`） |
+
+## B3b. ML-DSA cube-ntt · NPU（占位 · ≥2026-10-08）
+
+> 远程真机国庆下电。A3b SIM 已绿；**本表全部 NA**，禁止用 A3b tick 冒充 µs。  
+> 上机后填同向量 `task_duration`（KeyGen/Sign/Verify ×44/65/87 ×cube+aiv；Verify 含 accept+reject）。
+
+| 参数组 | 路线 | KeyGen Σus | Sign Σus | Verify accept Σus | Verify reject Σus |
+|--------|------|----------:|---------:|------------------:|------------------:|
+| 44/65/87 | cube | **NA** | **NA** | **NA** | **NA** |
+| 44/65/87 | aiv（对照） | 见 B3/B3a（仅 87 已有历史点） | 同上 | 同上 | 同上 |
 
 ## B3a. ML-DSA-87 aiv-ntt · KeyGen/Sign/Verify · MULTI_INST（★现行 · 2026-09-30 NPU）
 

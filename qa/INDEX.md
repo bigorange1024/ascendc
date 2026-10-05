@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 2026-10-05 — [停机窗口：Sign 补档与 NPU 矩阵](2026-10/2026-10-05-停机窗口-Sign补档与NPU矩阵.md)
-关键字：**Sign Reviewer PASS** · NPU 矩阵 dryrun · 升 Γ 话术备好 · **不用了**
+关键字：**Sign Reviewer PASS** · NPU 矩阵 dryrun · 升 Γ 话术备好 · **A3b** 性能表刷新 · **不用了**
 
 ### 2026-10-05 — [ML-DSA cube Verify 波收口](2026-10/2026-10-05-ML-DSA-cube-Verify波收口.md)
 关键字：**VERIFY-CUBE** · 44/65/87 CPU+SIM · tick 对照 · CT Stop · NPU≥10/8
