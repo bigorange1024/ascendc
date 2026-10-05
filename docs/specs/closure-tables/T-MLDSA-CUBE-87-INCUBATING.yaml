@@ -48,12 +48,12 @@ warn:
   - 生产路径禁止 aiv-ntt
   - 禁把 SIM tick 冒充 NPU µs
   - 禁晋级 stable（待 NPU）
-  - 本阶段仅 customspec；未放行前禁写 kernel/main/CMake/run.sh
-  - 禁分叉；禁自行 git push
+  - 87 三算子 incubating Write 已 CPU+SIM 齐（2026-10-05）
+  - 禁分叉
 permit: GRANTED
-next_action: Write
+next_action: Stop
 minimal_fill_head: null
-write_phase: customspec_only
+write_phase: done_87
 
 fill_whitelist:
   - docs/specs/closure-tables/

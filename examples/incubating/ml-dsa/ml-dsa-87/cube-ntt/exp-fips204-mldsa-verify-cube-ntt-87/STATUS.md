@@ -1,0 +1,10 @@
+# STATUS — exp-fips204-mldsa-verify-cube-ntt-87
+
+| 项 | 值 |
+|----|-----|
+| 能力 | `C-DSA87-VERIFY-CUBE` |
+| CPU | **PASS** · accept + reject |
+| SIM | **PASS** · accept **3547194** / reject **3485506** |
+| 证据 | `/opt/cursor/artifacts/cube_ver87_incubating_{cpu_accept,cpu_reject,sim_accept,sim_reject}.log` |
+
+更新：2026-10-05
