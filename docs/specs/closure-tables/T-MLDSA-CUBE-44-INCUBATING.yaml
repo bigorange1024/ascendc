@@ -48,12 +48,12 @@ warn:
   - 生产路径禁止 aiv-ntt
   - 禁把 SIM tick 冒充 NPU µs
   - 禁晋级 stable（待 NPU）
-  - 本阶段仅 customspec；未放行前禁写 kernel/main/CMake/run.sh
-  - 禁分叉；禁自行 git push
+  - 写码已放行（用户 2026-10-05「可以写代码」）；序 KeyGen→Sign→Verify
+  - 禁分叉；push 须用户当次授权（本轮已授权 push customspec）
 permit: GRANTED
 next_action: Write
-minimal_fill_head: null
-write_phase: customspec_only
+minimal_fill_head: C-DSA44-SIGN-CUBE
+write_phase: sign_next
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -92,10 +92,17 @@ stage_review:
 
 subsequence:
   - id: CS-KEYGEN
-    status: customspec_draft
+    status: customspec_ok
   - id: CS-SIGN
-    status: customspec_draft
+    status: customspec_ok
   - id: CS-VERIFY
-    status: customspec_draft
-  - id: CODE
-    status: blocked_until_user_go
+    status: customspec_ok
+  - id: CODE-KEYGEN
+    status: cpu_sim_pass
+    tick_sim: 1891996
+    evidence:
+      - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-keygen-cube-ntt-44/STATUS.md
+  - id: CODE-SIGN
+    status: next
+  - id: CODE-VERIFY
+    status: blocked_until_sign
