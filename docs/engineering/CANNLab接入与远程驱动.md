@@ -27,6 +27,9 @@ bash scripts/cannlab/sync_then_run_from_agent.sh dsa-mi
 # bash scripts/cannlab/sync_then_run_from_agent.sh           # ①DSA WireV2→②KEM满核
 # bash scripts/cannlab/sync_then_run_from_agent.sh dsa-ab
 # bash scripts/cannlab/sync_then_run_from_agent.sh fullchip
+# 停机窗口可干跑（不上板）：cube vs aiv 真机矩阵清单
+# bash scripts/cannlab/dsa_cube_npu_matrix_dryrun.sh --check-paths
+# 计划笔记：docs/notes/F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md
 ```
 
 不通时话术：**「连不上，请重 bootstrap / 控制台确认开机」** + 一行证据；等用户下一句。禁止沉默重试、禁止挂 keepalive 干等。

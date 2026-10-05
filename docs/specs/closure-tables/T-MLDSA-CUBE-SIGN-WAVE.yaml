@@ -1,7 +1,7 @@
 # 闭包表 CT — T-MLDSA-CUBE-SIGN-WAVE
 # cube-ntt · KEM 式 1 MIX=1 用例 · 算子序 Sign 波（44→65→87）
 # 用户 2026-10-03：依次做、测通再下一个；禁分叉/push；禁 aiv-ntt
-# 2026-10-05：与 graph SIGN-CUBE tests_ok 对齐 → Stop（台账收口；原 Expand 未回写）
+# 2026-10-05：台账 Stop + 独立 Methodology Reviewer PASS（补档）
 version: 1
 goal:
   id: T-MLDSA-CUBE-SIGN-WAVE
@@ -89,14 +89,19 @@ stage_review:
     - ascendc-tests/probe-f204-cube-sign-device-65/STATUS.md
     - ascendc-tests/probe-f204-cube-sign-device-87/STATUS.md
     - qa/2026-10/2026-10-04-cube-Sign-拒采跳墙负结果.md
-  reviewer: PENDING
-  review_path: null
+    - /opt/cursor/artifacts/sign44_cpu_acvp_pass.log
+    - /opt/cursor/artifacts/sign44_sim_full_acvp_pass.log
+    - /opt/cursor/artifacts/sign65_cpu_acvp_pass.log
+    - /opt/cursor/artifacts/sign65_sim_full_acvp_pass.log
+    - /opt/cursor/artifacts/sign87_cpu_acvp_pass.log
+    - /opt/cursor/artifacts/sign87_sim_full_acvp_pass.log
+    - docs/rg-mldsa-cube-sign.yaml
+    - docs/specs/closure-tables/reviews/T-MLDSA-CUBE-SIGN-WAVE-Probe-2026-10-05.md
+  reviewer: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-CUBE-SIGN-WAVE-Probe-2026-10-05.md
   expand_level: expand
-  verdict: pending
-  reviewed_at: null
-  note: >-
-    2026-10-05 台账收口：graph SIGN-CUBE 已 tests_ok；本 CT 对齐 Stop。
-    正式 Methodology Reviewer 未对本 Sign 波单独复评；Verify 波评审要求纠偏假 Stop。
+  verdict: PASS
+  reviewed_at: '2026-10-05'
 
 subsequence:
   - id: SG-44

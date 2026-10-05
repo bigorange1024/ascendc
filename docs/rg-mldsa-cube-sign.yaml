@@ -1,22 +1,110 @@
-# RG — ML-DSA Sign cube-ntt 波
+# ML-DSA Sign_internal · cube-ntt 战役推理图
+# 校验：python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/rg-mldsa-cube-sign.yaml
+# 可视化：python3 scripts/rg_viz.py --yaml docs/rg-mldsa-cube-sign.yaml --out docs/rg-mldsa-cube-sign.viz.html
 version: 1
-id: rg-mldsa-cube-sign
-title: ML-DSA Sign_internal · cube-ntt · 44→65→87
-goal: T-MLDSA-CUBE-SIGN-WAVE
-route: cube-ntt
-order: [44, 65, 87]
-policy:
-  - 1 MIX ≈ 1 用例
-  - 禁 aiv-ntt 生产路径
-  - 测通一参数组再开下一组
-  - 禁擅自 commit/push
+kind: reasoning-graph
+meta:
+  title: ML-DSA Sign_internal · cube-ntt · 44→65→87
+  updated: '2026-10-05'
+  ct: docs/specs/closure-tables/T-MLDSA-CUBE-SIGN-WAVE.yaml
+  campaign: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+  design: docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
+  reject_skip: qa/2026-10/2026-10-04-cube-Sign-拒采跳墙负结果.md
+  tick_compare: docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md
+changelog:
+  - date: '2026-10-05'
+    change: >-
+      体例迁到 reasoning-graph 对象节点；Sign 波 44/65/87 CPU+SIM ACVP 全绿；
+      D-SIGN-WAVE→inactive；CT Stop；拒采跳墙 REJECT 归档
 nodes:
-  - C-DSA-CUBE-NTT
-  - C-DSA-CUBE-INTT
-  - C-DSA44-SIGN-CUBE
-  - C-DSA65-SIGN-CUBE
-  - C-DSA87-SIGN-CUBE
-  - X-NO-AIV-NTT-ON-CUBE-ROUTE
-notes: |
-  业务参照 aiv Sign device（禁链接 aiv-ntt）；Cube 相位 + SyncAll/DCCI 承 KeyGen。
-  44：γ₁=2¹⁷ γ₂=/88；65/87：γ₁=2¹⁹ γ₂=/32 — 禁硬套。
+  - id: Q-SCOPE
+    kind: question
+    title: Sign cube 波边界？
+    statement: 是否含 Verify/examples/ 或拒采跳墙优化进生产？
+    deps: []
+    status: answered
+    answered_by: J-SIGN-WAVE-DONE
+  - id: F-CAMPAIGN-ORDER
+    kind: fact
+    title: 算子序 KeyGen→Sign→Verify
+    statement: W3=Sign 44→65→87；1 MIX=1 用例；禁 aiv-ntt；测通再开下一参数组。
+    evidence: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+    deps: []
+    status: verified
+    basis: stated
+  - id: F-KEYGEN-CUBE-DONE
+    kind: fact
+    title: KeyGen cube 三参数组已绿
+    statement: C-DSA{44,65,87}-KEYGEN-CUBE CPU+SIM ACVP PASS；inline/DCCI/SyncAll 可复用。
+    evidence: ascendc-tests/probe-f204-cube-keygen-device-44/STATUS.md
+    deps: []
+    status: verified
+    basis: experiment
+  - id: F-REJECT-SKIP-REJECT
+    kind: fact
+    title: 拒采跳 Cube 墙实验 REJECT
+    statement: >-
+      κ≥2 条件跳过 cs2/ct0 墙在 CPU twin 挂死；已回退；生产保持每轮满 6 墙 SyncAll。
+    evidence: qa/2026-10/2026-10-04-cube-Sign-拒采跳墙负结果.md
+    deps: []
+    status: verified
+    basis: experiment
+  - id: J-NEED-CUBE-SIGN
+    kind: inference
+    title: 须 C-DSA*-SIGN-CUBE
+    statement: 顶层 Sign 换 cube-ntt；禁硬套 γ；65 sk 须分墙；禁生产跳墙。
+    deps: [F-CAMPAIGN-ORDER, F-KEYGEN-CUBE-DONE, F-REJECT-SKIP-REJECT]
+    status: verified
+    basis: stated
+  - id: D-SIGN-WAVE
+    kind: decision
+    by: human
+    title: 开 T-MLDSA-CUBE-SIGN-WAVE · 44 首刀
+    statement: CT+探针；拒采环在设备内；main only。波已收口。
+    deps: [J-NEED-CUBE-SIGN]
+    status: inactive
+    targets: [Q-SCOPE]
+  - id: F-CUBE-SIGN-44
+    kind: fact
+    title: C-DSA44-SIGN-CUBE 已绿
+    statement: CPU+SIM ACVP PASS；tick 7468511；γ₁=2¹⁷ γ₂=/88；tg8 tc106。
+    evidence: ascendc-tests/probe-f204-cube-sign-device-44/STATUS.md
+    deps: [D-SIGN-WAVE]
+    status: verified
+    basis: experiment
+  - id: F-CUBE-SIGN-65
+    kind: fact
+    title: C-DSA65-SIGN-CUBE 已绿
+    statement: CPU+SIM ACVP PASS；tick 4187034；sk s1/s2/t0 分墙；禁拼批 16+1。
+    evidence: ascendc-tests/probe-f204-cube-sign-device-65/STATUS.md
+    deps: [F-CUBE-SIGN-44]
+    status: verified
+    basis: experiment
+  - id: F-CUBE-SIGN-87
+    kind: fact
+    title: C-DSA87-SIGN-CUBE 已绿
+    statement: CPU+SIM ACVP PASS；tick 5013436；γ₁=2¹⁹ γ₂=/32。
+    evidence: ascendc-tests/probe-f204-cube-sign-device-87/STATUS.md
+    deps: [F-CUBE-SIGN-65]
+    status: verified
+    basis: experiment
+  - id: J-SIGN-WAVE-DONE
+    kind: inference
+    title: Sign cube 波完成
+    statement: 三参数组 tests_ok；CT Stop；升 Γ retrospective 待用户；NPU≥2026-10-08。
+    deps: [F-CUBE-SIGN-44, F-CUBE-SIGN-65, F-CUBE-SIGN-87]
+    status: verified
+    basis: experiment
+edges:
+  - {from: F-CAMPAIGN-ORDER, to: J-NEED-CUBE-SIGN}
+  - {from: F-KEYGEN-CUBE-DONE, to: J-NEED-CUBE-SIGN}
+  - {from: F-REJECT-SKIP-REJECT, to: J-NEED-CUBE-SIGN}
+  - {from: J-NEED-CUBE-SIGN, to: D-SIGN-WAVE}
+  - {from: D-SIGN-WAVE, to: Q-SCOPE}
+  - {from: D-SIGN-WAVE, to: F-CUBE-SIGN-44}
+  - {from: F-CUBE-SIGN-44, to: F-CUBE-SIGN-65}
+  - {from: F-CUBE-SIGN-65, to: F-CUBE-SIGN-87}
+  - {from: F-CUBE-SIGN-44, to: J-SIGN-WAVE-DONE}
+  - {from: F-CUBE-SIGN-65, to: J-SIGN-WAVE-DONE}
+  - {from: F-CUBE-SIGN-87, to: J-SIGN-WAVE-DONE}
+  - {from: J-SIGN-WAVE-DONE, to: Q-SCOPE}

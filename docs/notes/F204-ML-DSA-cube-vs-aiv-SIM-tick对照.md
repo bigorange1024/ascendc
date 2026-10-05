@@ -24,4 +24,5 @@
 
 ## 与 NPU
 
-国庆远程真机下电；**NPU 对照待 ≥2026-10-08**。届时应用同一 ACVP 向量抽 `task_duration` / profiling，禁止直接外推本表。
+国庆远程真机下电；**NPU 对照待 ≥2026-10-08**。届时应用同一 ACVP 向量抽 `task_duration` / profiling，禁止直接外推本表。  
+矩阵清单与采集序：[`F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md`](F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md)。

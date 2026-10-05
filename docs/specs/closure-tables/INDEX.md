@@ -8,7 +8,7 @@ Skill：`.cursor/skills/formal-method/` · 说明：`docs/research/method-math-S
 | 文件 | 角色 | 处置 |
 |------|------|------|
 | [`T-MLDSA-CUBE-VERIFY-WAVE.yaml`](T-MLDSA-CUBE-VERIFY-WAVE.yaml) | ML-DSA Verify_internal · cube-ntt（44→65→87） | **Stop**（accept+reject CPU+SIM 全绿 2026-10-05；`permit=DENIED`；Γ retrospective） |
-| [`T-MLDSA-CUBE-SIGN-WAVE.yaml`](T-MLDSA-CUBE-SIGN-WAVE.yaml) | ML-DSA Sign_internal · cube-ntt（44→65→87） | **Stop**（CPU+SIM ACVP 全绿；拒采跳墙 REJECT） |
+| [`T-MLDSA-CUBE-SIGN-WAVE.yaml`](T-MLDSA-CUBE-SIGN-WAVE.yaml) | ML-DSA Sign_internal · cube-ntt（44→65→87） | **Stop**（CPU+SIM ACVP 全绿；拒采跳墙 REJECT；Reviewer PASS 2026-10-05 补档） |
 | [`T-MLDSA-CUBE-KEYGEN-WAVE.yaml`](T-MLDSA-CUBE-KEYGEN-WAVE.yaml) | ML-DSA KeyGen · **cube-ntt** · KEM 式 1 MIX=1 用例 · 波内 44→65→87 | **Stop**（KeyGen 波齐 · Probe 65/87 PASS 2026-10-03；`permit=DENIED`；禁 aiv-ntt / 擅自 push） |
 | [`T-MLDSA-44-VERIFY.yaml`](T-MLDSA-44-VERIFY.yaml) | ML-DSA-44 Verify_internal · aiv-ntt（γ 双叉） | **Stop**（Host×15 + Device SIM accept **2102017** / reject **2320635**） |
 | [`T-MLDSA-44-SIGN.yaml`](T-MLDSA-44-SIGN.yaml) | ML-DSA-44 Sign_internal · aiv-ntt（γ 双叉） | **Stop**（Host×30 + Device SIM **6732003**） |

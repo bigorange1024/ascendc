@@ -164,3 +164,41 @@ S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sig
 | `C-DSA65-VERIFY-CUBE` | **true** | accept tick **2897088** · reject **2530317**（vs aiv −16%） |
 | `C-DSA87-VERIFY-CUBE` | **true** | accept tick **3548417** · reject **3488891**（vs aiv −30%） |
 
+---
+
+## 2026-10-05 · cube 战役追溯升 Γ · **话术草稿（未确认 · 勿执行）**
+
+**政策提醒**：Agent **不得**在无你确认时改 `certified` / `gamma: true`。  
+本战役 `gamma_policy=retrospective`；三波探针已 Stop + Reviewer PASS（KeyGen 10-03 · Sign/Verify 10-05）。
+
+### 建议批次（一次确认）
+
+复制任一句给 Agent 即可：
+
+```text
+确认 PENDING_CERT cube 批次 certified：
+C-DSA-CUBE-INTT,
+C-DSA44-KEYGEN-CUBE,C-DSA65-KEYGEN-CUBE,C-DSA87-KEYGEN-CUBE,
+C-DSA44-SIGN-CUBE,C-DSA65-SIGN-CUBE,C-DSA87-SIGN-CUBE,
+C-DSA44-VERIFY-CUBE,C-DSA65-VERIFY-CUBE,C-DSA87-VERIFY-CUBE
+```
+
+或短句：`确认 PENDING_CERT cube-ntt 战役批次全部 certified`（仅上表 10 个 id；**不含** aiv 多参数组 / cannbot candidate）。
+
+### 确认前请知悉
+
+| 项 | 状态 |
+|----|------|
+| CPU+SIM ACVP | 齐（三算子×三参数组） |
+| NPU 真机 | **未采**（≥2026-10-08）；升 Γ **不**依赖本矩阵，但性能话术仍须分 SIM/NPU |
+| `examples/` Write | 升 Γ 后仍要 `PermitCode` + customspec；**本确认 ≠ Write 许可** |
+| 拒采跳墙 | REJECT 负结果；生产路径不含该项 |
+
+### 暂不建议并入本批
+
+- 3 个 cannbot `tests_ok=false` candidate  
+- 任意 `forbidden` / `X-NO-*`  
+- aiv-ntt 已 Stop 但未在本 cube 战役 PENDING 表单点名的节点（若要升，另开「确认 certified: …」清单）
+
+**状态**：话术已备 · **等待用户确认** · Agent 未改 gamma。
+

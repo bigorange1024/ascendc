@@ -34,6 +34,8 @@ RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需
 | 本目录 | 能力台账 + 能力闭包推理视图 |
 | [`../../rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml) | 全工程工程推理 DAG |
 | [`../../rg-mldsa-cube-verify.yaml`](../../rg-mldsa-cube-verify.yaml) | cube Verify 战役 RG（**2026-10-05** Stop） |
+| [`../../rg-mldsa-cube-sign.yaml`](../../rg-mldsa-cube-sign.yaml) | cube Sign 战役 RG（**2026-10-05** Stop · 对象节点体例） |
+| [`../../rg-mldsa-cube-keygen.yaml`](../../rg-mldsa-cube-keygen.yaml) | cube KeyGen 战役 RG（Stop） |
 | [`../../rg-mldsa44-verify.yaml`](../../rg-mldsa44-verify.yaml) | 44-Verify 战役 RG（Stop） |
 | [`../../rg-mldsa44-sign.yaml`](../../rg-mldsa44-sign.yaml) | 44-Sign 战役 RG（Stop） |
 | [`../../rg-mldsa65-verify.yaml`](../../rg-mldsa65-verify.yaml) | 65-Verify 战役 RG（Stop） |
