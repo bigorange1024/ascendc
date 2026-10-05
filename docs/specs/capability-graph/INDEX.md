@@ -25,7 +25,7 @@ RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需
 **2026-09-28**：节点约 111；Sign 积木 7 条 candidate；当时 CT=`T-MLDSA-87-SIGN`（现 **Stop**）。  
 **2026-09-29**：+`C-DSA-ARITH-VEC`；RG 经 reasoning-graph-skill 校验；`cannbot-skills` 已 clone。  
 **2026-09-30**：多参数组 44/65 KeyGen+Sign/Verify + **44-Sign/Verify Stop**（Verify SIM accept **2102017**）；aiv 队列完结 · main。  
-**2026-10-05**：cube-ntt 战役 KeyGen+Sign+Verify（44/65/87）全绿入库 · `C-DSA*-{KEYGEN,SIGN,VERIFY}-CUBE` tests_ok · Γ retrospective · CT Stop；节点约 **147**。
+**2026-10-05**：cube-ntt 战役 KeyGen+Sign+Verify（44/65/87）**升 Γ**（用户确认）· incubating Write-prep CT×3 · customspec×9；节点约 **147+**。
 
 ## 与其它图谱
 

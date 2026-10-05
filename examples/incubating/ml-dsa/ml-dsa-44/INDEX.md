@@ -1,7 +1,10 @@
 # ml-dsa-44 — incubating
 
-| 路线 | 算子 | 路径 |
-|------|------|------|
-| aiv-ntt | Sign_internal | [aiv-ntt/exp-fips204-mldsa-sign-aiv-ntt-44](aiv-ntt/exp-fips204-mldsa-sign-aiv-ntt-44/) |
+上级：[../INDEX.md](../INDEX.md)
 
-更新：2026-10-01
+| 路线 | 路径 | 状态 |
+|------|------|------|
+| aiv-ntt | [aiv-ntt/](aiv-ntt/INDEX.md) | incubating · KeyGen/Sign/Verify |
+| **cube-ntt** | [cube-ntt/](cube-ntt/INDEX.md) | **customspec only**（2026-10-05；未写码） |
+
+更新：2026-10-05

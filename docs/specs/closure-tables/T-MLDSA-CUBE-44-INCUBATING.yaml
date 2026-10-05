@@ -1,0 +1,101 @@
+# 闭包表 CT — T-MLDSA-CUBE-44-INCUBATING
+# cube-ntt · incubating Write · 参数组 44 · 用户 2026-10-05 确认升 Γ + 拆 CT
+version: 1
+goal:
+  id: T-MLDSA-CUBE-44-INCUBATING
+  title: ML-DSA-44 · cube-ntt · incubating 三算子落树
+  level: incubating
+  io: >-
+    将已获证 C-DSA44-{KEYGEN,SIGN,VERIFY}-CUBE 落入
+    examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-*-cube-ntt-44/；
+    验收仅 CPU+SIM ACVP（Verify accept+reject）；禁 NPU 门禁；禁 stable。
+  route: cube-ntt
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_cards:
+  - docs/specs/fips204-mldsa44-parameter-card.md
+campaign_note: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+probe_wave_cts:
+  - docs/specs/closure-tables/T-MLDSA-CUBE-KEYGEN-WAVE.yaml
+  - docs/specs/closure-tables/T-MLDSA-CUBE-SIGN-WAVE.yaml
+  - docs/specs/closure-tables/T-MLDSA-CUBE-VERIFY-WAVE.yaml
+customspecs:
+  - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-keygen-cube-ntt-44/exp-fips204-mldsa-keygen-cube-ntt-44-实现方案-customspec.md
+  - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-sign-cube-ntt-44/exp-fips204-mldsa-sign-cube-ntt-44-实现方案-customspec.md
+  - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-verify-cube-ntt-44/exp-fips204-mldsa-verify-cube-ntt-44-实现方案-customspec.md
+gamma_policy: immediate
+work_mode_override: >-
+  先 customspec 再写码；一算子一份；用户确认「可以写代码」后按 KeyGen→Sign→Verify；
+  禁分叉；禁自行 push。
+
+dep_star:
+  - C-DSA44-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - C-DSA44-KEYGEN-CUBE
+  - C-DSA44-SIGN-CUBE
+  - C-DSA44-VERIFY-CUBE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+
+missing: []
+missing_probe: []
+seams: []
+forbidden_hit: []
+warn:
+  - 生产路径禁止 aiv-ntt
+  - 禁把 SIM tick 冒充 NPU µs
+  - 禁晋级 stable（待 NPU）
+  - 本阶段仅 customspec；未放行前禁写 kernel/main/CMake/run.sh
+  - 禁分叉；禁自行 git push
+permit: GRANTED
+next_action: Write
+minimal_fill_head: null
+write_phase: customspec_only
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/notes/
+  - docs/rg-mldsa-cube-keygen.yaml
+  - docs/rg-mldsa-cube-sign.yaml
+  - docs/rg-mldsa-cube-verify.yaml
+  - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/
+  - examples/incubating/ml-dsa/INDEX.md
+  - examples/incubating/ml-dsa/ml-dsa-44/INDEX.md
+  - qa/
+  - AGENT_HANDOFF.md
+
+reuse_from_gamma:
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - C-DSA44-KEYGEN-CUBE
+  - C-DSA44-SIGN-CUBE
+  - C-DSA44-VERIFY-CUBE
+
+infer_from_tests_ok: []
+
+stage_review:
+  stage: Write-prep
+  verdict: PASS
+  reviewer: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-CUBE-INCUBATING-Write-prep-2026-10-05.md
+  reviewed_at: '2026-10-05'
+  evidence:
+    - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-keygen-cube-ntt-44/exp-fips204-mldsa-keygen-cube-ntt-44-实现方案-customspec.md
+    - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-sign-cube-ntt-44/exp-fips204-mldsa-sign-cube-ntt-44-实现方案-customspec.md
+    - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-verify-cube-ntt-44/exp-fips204-mldsa-verify-cube-ntt-44-实现方案-customspec.md
+
+subsequence:
+  - id: CS-KEYGEN
+    status: customspec_draft
+  - id: CS-SIGN
+    status: customspec_draft
+  - id: CS-VERIFY
+    status: customspec_draft
+  - id: CODE
+    status: blocked_until_user_go

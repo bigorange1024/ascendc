@@ -40,7 +40,8 @@
 | **W4 Verify 波** | 同上 | accept+reject |
 | **W5 收束** | INDEX/STATUS/门禁；**等用户授权再 commit/push** | 工作树意图明确 |
 
-**现行焦点**：**W4 Verify 波已 Stop**（44/65/87 CPU+SIM ACVP accept+reject）；cube-ntt 算子序 KeyGen→Sign→Verify **战役探针收口**。  
+**现行焦点**：**W5 incubating Write-prep**（用户 2026-10-05 升 Γ；CT `T-MLDSA-CUBE-{44,65,87}-INCUBATING` · customspec×9 · **未写码**；禁自行 push）。  
+W4 Verify 波已 Stop（44/65/87 CPU+SIM ACVP accept+reject）；cube-ntt 算子序 KeyGen→Sign→Verify **战役探针收口**。  
 `examples/` 仍 DENIED；升 Γ retrospective 待用户确认（话术见 `PENDING_CERT.md` · 2026-10-05 cube 批次）；**NPU 真机对照待 ≥2026-10-08**（国庆远程下电）。  
 SIM tick 对照：[`F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`](F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md)。  
 真机矩阵计划：[`F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md`](F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md) · 干跑 `bash scripts/cannlab/dsa_cube_npu_matrix_dryrun.sh`。  

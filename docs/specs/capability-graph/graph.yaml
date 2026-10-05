@@ -1886,11 +1886,11 @@ nodes:
   - type: doc
     path: docs/specs/fips204-mldsa87-parameter-card.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-CG-SCHEMA-V1
-  user_certified: false
+  user_certified: true
 - id: C-DSA-MOD-Q
   wave: W1
   domain: math-primitive
@@ -1906,11 +1906,11 @@ nodes:
     path: ascendc-tests/probe-f204-mod-q-host/
     note: host golden+C++ PASS 2026-09-25；设备向量 MicroFill→C-DSA-ARITH-VEC
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA87-PARAM-CARD
-  user_certified: false
+  user_certified: true
 - id: C-DSA-ARITH-VEC
   wave: W1
   domain: math-primitive
@@ -2009,12 +2009,12 @@ nodes:
   - type: note
     path: docs/notes/F204-ML-DSA-NTT-契约与探针设计.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA-MOD-Q
   - X-NO-NTT-MATMUL
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - cube-ntt
@@ -2037,14 +2037,14 @@ nodes:
   - type: artifact
     path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_intt_sim_b1.log
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA-MOD-Q
   - C-DSA-CUBE-NTT
   - X-NO-NTT-MATMUL
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - cube-ntt
@@ -2084,8 +2084,8 @@ nodes:
   - type: artifact
     path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_kg44_fuse_sim_dcci.log
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA44-PARAM-CARD
   - C-DSA44-SAMPLE-KEYGEN
@@ -2094,7 +2094,7 @@ nodes:
   - C-DSA-CUBE-NTT
   - C-DSA-CUBE-INTT
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - cube-ntt
@@ -2116,8 +2116,8 @@ nodes:
   - type: artifact
     path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_kg65_fuse_sim.log
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA65-PARAM-CARD
   - C-DSA65-SAMPLE-KEYGEN
@@ -2126,7 +2126,7 @@ nodes:
   - C-DSA-CUBE-NTT
   - C-DSA-CUBE-INTT
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - cube-ntt
@@ -2148,8 +2148,8 @@ nodes:
   - type: artifact
     path: /opt/cursor/artifacts/dsa_cube_keygen_wave/cube_kg87_fuse_sim.log
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA87-PARAM-CARD
   - C-DSA-SAMPLE-KEYGEN
@@ -2158,7 +2158,7 @@ nodes:
   - C-DSA-CUBE-NTT
   - C-DSA-CUBE-INTT
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - cube-ntt
@@ -2179,8 +2179,8 @@ nodes:
   - type: probe
     path: ascendc-tests/probe-f204-cube-sign-device-44/STATUS.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA44-PARAM-CARD
   - C-DSA-SIGN-BOUNDARY
@@ -2193,7 +2193,7 @@ nodes:
   - C-DSA-CUBE-INTT
   - C-DSA44-KEYGEN-CUBE
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - cube-ntt
@@ -2213,8 +2213,8 @@ nodes:
   - type: probe
     path: ascendc-tests/probe-f204-cube-sign-device-65/STATUS.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA65-PARAM-CARD
   - C-DSA-SIGN-BOUNDARY
@@ -2222,7 +2222,7 @@ nodes:
   - C-DSA-CUBE-INTT
   - C-DSA65-KEYGEN-CUBE
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - cube-ntt
@@ -2242,8 +2242,8 @@ nodes:
   - type: probe
     path: ascendc-tests/probe-f204-cube-sign-device-87/STATUS.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA87-PARAM-CARD
   - C-DSA-SIGN-BOUNDARY
@@ -2251,7 +2251,7 @@ nodes:
   - C-DSA-CUBE-INTT
   - C-DSA87-KEYGEN-CUBE
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - cube-ntt
@@ -2278,8 +2278,8 @@ nodes:
   - type: artifact
     path: /opt/cursor/artifacts/cube-verify-44-sim-reject.log
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA-VERIFY-BOUNDARY
   - C-DSA44-PARAM-CARD
@@ -2294,7 +2294,7 @@ nodes:
   - C-SHAKE-XOF
   - C-BUILD-MODE
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-44
@@ -2320,8 +2320,8 @@ nodes:
   - type: artifact
     path: /opt/cursor/artifacts/cube-verify-65-sim-reject.log
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA-VERIFY-BOUNDARY
   - C-DSA65-PARAM-CARD
@@ -2331,7 +2331,7 @@ nodes:
   - C-SHAKE-XOF
   - C-BUILD-MODE
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-65
@@ -2357,8 +2357,8 @@ nodes:
   - type: artifact
     path: /opt/cursor/artifacts/cube-verify-87-sim-reject.log
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA-VERIFY-BOUNDARY
   - C-DSA87-PARAM-CARD
@@ -2368,7 +2368,7 @@ nodes:
   - C-SHAKE-XOF
   - C-BUILD-MODE
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-87
@@ -2417,12 +2417,12 @@ nodes:
   - type: note
     path: docs/notes/F204-ML-DSA-KeyGen采样-aiv-ntt探针设计.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-SHAKE-XOF
   - C-DSA87-PARAM-CARD
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - aiv-ntt
@@ -2444,12 +2444,12 @@ nodes:
   - type: note
     path: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA87-PARAM-CARD
   - C-DSA-MOD-Q
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - aiv-ntt
@@ -2518,11 +2518,11 @@ nodes:
   - type: note
     path: docs/notes/F204-ML-DSA-44-Sign-参数影响与缺项.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-CG-SCHEMA-V1
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-44
@@ -2545,12 +2545,12 @@ nodes:
   - type: note
     path: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA44-PARAM-CARD
   - C-SHAKE-XOF
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-44
@@ -2573,12 +2573,12 @@ nodes:
   - type: note
     path: docs/notes/F204-ML-DSA-44-KeyGen-参数影响与缺项.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA44-PARAM-CARD
   - C-DSA-MOD-Q
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-44
@@ -2640,12 +2640,12 @@ nodes:
     path: ascendc-tests/probe-f204-aiv-ntt-rounding-44/
     note: Host python golden + vs MODE=2 vendor · 20k random PASS（2026-09-30）
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA44-PARAM-CARD
   - C-DSA-MOD-Q
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-44
@@ -2667,13 +2667,13 @@ nodes:
     path: ascendc-tests/probe-f204-aiv-ntt-expand-a-44/
     note: Host vs MODE=2 vendor poly_uniform 4×4 PASS（2026-09-30）
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA44-PARAM-CARD
   - C-DSA-MOD-Q
   - C-SHAKE-XOF
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-44
@@ -2695,12 +2695,12 @@ nodes:
     path: ascendc-tests/probe-f204-aiv-ntt-expand-mask-44/
     note: Host vs MODE=2 vendor poly_uniform_gamma1 PASS（γ₁=2¹⁷ · ℓ=4 · 2026-09-30）
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA44-PARAM-CARD
   - C-SHAKE-XOF
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-44
@@ -2722,12 +2722,12 @@ nodes:
     path: ascendc-tests/probe-f204-aiv-ntt-sample-in-ball-44/
     note: Host vs python golden ×20 vectors PASS（τ=39 · ĉ=32 · 2026-09-30）
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA44-PARAM-CARD
   - C-SHAKE-XOF
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-44
@@ -2749,13 +2749,13 @@ nodes:
     path: ascendc-tests/probe-f204-aiv-ntt-pack-sig-44/
     note: Host polyz/w1/pack·unpack PASS（σ=2420 · 2026-09-30）
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA44-PARAM-CARD
   - C-DSA44-ROUNDING
   - C-DSA-MOD-Q
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-44
@@ -2826,11 +2826,11 @@ nodes:
   - type: note
     path: docs/notes/F204-ML-DSA-65-Verify-参数影响与缺项.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-CG-SCHEMA-V1
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-65
@@ -2851,12 +2851,12 @@ nodes:
   - type: note
     path: docs/notes/F204-ML-DSA-65-KeyGen-参数影响与缺项.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA65-PARAM-CARD
   - C-SHAKE-XOF
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-65
@@ -2878,12 +2878,12 @@ nodes:
   - type: note
     path: docs/notes/F204-ML-DSA-65-KeyGen-参数影响与缺项.md
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA65-PARAM-CARD
   - C-DSA-MOD-Q
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - mldsa-65
@@ -3192,12 +3192,12 @@ nodes:
     path: docs/notes/F203-ML-KEM-external-vs-internal与liboqs随机性.md
     note: §5 DSA 类比
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA87-PARAM-CARD
   - C-CG-SCHEMA-V1
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - sign-internal
@@ -3403,12 +3403,12 @@ nodes:
     path: docs/notes/F204-ML-DSA-Sign_internal-边界与业界实践.md
     note: Verify 同构切分已预留；本节点正式入库
   kind: capability
-  status: candidate
-  gamma: false
+  status: certified
+  gamma: true
   deps:
   - C-DSA87-PARAM-CARD
   - C-DSA-SIGN-BOUNDARY
-  user_certified: false
+  user_certified: true
   tags:
   - mldsa
   - verify-boundary

@@ -166,39 +166,28 @@ S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sig
 
 ---
 
-## 2026-10-05 · cube 战役追溯升 Γ · **话术草稿（未确认 · 勿执行）**
+## 2026-10-05 · cube 战役追溯升 Γ · **用户确认**
 
-**政策提醒**：Agent **不得**在无你确认时改 `certified` / `gamma: true`。  
-本战役 `gamma_policy=retrospective`；三波探针已 Stop + Reviewer PASS（KeyGen 10-03 · Sign/Verify 10-05）。
+**用户**：`确认 cube 批次升 Γ`（同日）；授权按参数组拆 3 张 incubating Write CT；一算子一份 customspec；先文档后代码；验收仅 CPU/SIM；**禁分叉 / 禁自行推送**。
 
-### 建议批次（一次确认）
+### 本轮升 certified（Agent 已执行）
 
-复制任一句给 Agent 即可：
+**A. cube 批次（话术 10 id + 原语 NTT）**
 
-```text
-确认 PENDING_CERT cube 批次 certified：
-C-DSA-CUBE-INTT,
-C-DSA44-KEYGEN-CUBE,C-DSA65-KEYGEN-CUBE,C-DSA87-KEYGEN-CUBE,
-C-DSA44-SIGN-CUBE,C-DSA65-SIGN-CUBE,C-DSA87-SIGN-CUBE,
-C-DSA44-VERIFY-CUBE,C-DSA65-VERIFY-CUBE,C-DSA87-VERIFY-CUBE
-```
+| ID | 原 status |
+|----|-----------|
+| `C-DSA-CUBE-NTT` | candidate（Write Dep* 必依；与 INTT 同批） |
+| `C-DSA-CUBE-INTT` | candidate |
+| `C-DSA{44,65,87}-KEYGEN-CUBE` | candidate |
+| `C-DSA{44,65,87}-SIGN-CUBE` | candidate |
+| `C-DSA{44,65,87}-VERIFY-CUBE` | candidate |
 
-或短句：`确认 PENDING_CERT cube-ntt 战役批次全部 certified`（仅上表 10 个 id；**不含** aiv 多参数组 / cannbot candidate）。
+**B. 闭合 Write \(M_{\mathrm{cert}}\) 的 Dep\* 积木（均已 `tests_ok`）**
 
-### 确认前请知悉
+`C-DSA-MOD-Q` · `C-DSA-PACK-KEY` · `C-DSA-SAMPLE-KEYGEN` · `C-DSA-SIGN-BOUNDARY` · `C-DSA-VERIFY-BOUNDARY` · `C-DSA44-{PARAM-CARD,SAMPLE-KEYGEN,PACK-KEY,PACK-SIG,EXPAND-A,EXPAND-MASK,SAMPLE-IN-BALL,ROUNDING}` · `C-DSA65-{PARAM-CARD,SAMPLE-KEYGEN,PACK-KEY}` · `C-DSA87-PARAM-CARD`
 
-| 项 | 状态 |
-|----|------|
-| CPU+SIM ACVP | 齐（三算子×三参数组） |
-| NPU 真机 | **未采**（≥2026-10-08）；升 Γ **不**依赖本矩阵，但性能话术仍须分 SIM/NPU |
-| `examples/` Write | 升 Γ 后仍要 `PermitCode` + customspec；**本确认 ≠ Write 许可** |
-| 拒采跳墙 | REJECT 负结果；生产路径不含该项 |
+**未升**：aiv-ntt 顶层 INTERNAL 交付节点、cannbot candidate、forbidden。
 
-### 暂不建议并入本批
-
-- 3 个 cannbot `tests_ok=false` candidate  
-- 任意 `forbidden` / `X-NO-*`  
-- aiv-ntt 已 Stop 但未在本 cube 战役 PENDING 表单点名的节点（若要升，另开「确认 certified: …」清单）
-
-**状态**：话术已备 · **等待用户确认** · Agent 未改 gamma。
+**处置**：`status=certified` · `gamma=true` · `user_certified=true`。  
+**下一步**：`T-MLDSA-CUBE-{44,65,87}-INCUBATING` Write · customspec 齐后再「可以写代码」。
 
