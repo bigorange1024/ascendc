@@ -48,12 +48,12 @@ warn:
   - 生产路径禁止 aiv-ntt
   - 禁把 SIM tick 冒充 NPU µs
   - 禁晋级 stable（待 NPU）
-  - 写码已放行（用户 2026-10-05「可以写代码」）；序 KeyGen→Sign→Verify
-  - 禁分叉；push 须用户当次授权（本轮已授权 push customspec）
+  - 44 三算子 incubating Write 已 CPU+SIM 齐（2026-10-05）
+  - 禁分叉
 permit: GRANTED
-next_action: Write
-minimal_fill_head: C-DSA44-SIGN-CUBE
-write_phase: sign_next
+next_action: Stop
+minimal_fill_head: null
+write_phase: done_44
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -80,15 +80,15 @@ reuse_from_gamma:
 infer_from_tests_ok: []
 
 stage_review:
-  stage: Write-prep
+  stage: Write
   verdict: PASS
   reviewer: PASS
-  review_path: docs/specs/closure-tables/reviews/T-MLDSA-CUBE-INCUBATING-Write-prep-2026-10-05.md
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-CUBE-44-INCUBATING-Write-2026-10-05.md
   reviewed_at: '2026-10-05'
   evidence:
-    - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-keygen-cube-ntt-44/exp-fips204-mldsa-keygen-cube-ntt-44-实现方案-customspec.md
-    - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-sign-cube-ntt-44/exp-fips204-mldsa-sign-cube-ntt-44-实现方案-customspec.md
-    - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-verify-cube-ntt-44/exp-fips204-mldsa-verify-cube-ntt-44-实现方案-customspec.md
+    - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-keygen-cube-ntt-44/STATUS.md
+    - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-sign-cube-ntt-44/STATUS.md
+    - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-verify-cube-ntt-44/STATUS.md
 
 subsequence:
   - id: CS-KEYGEN
@@ -100,9 +100,10 @@ subsequence:
   - id: CODE-KEYGEN
     status: cpu_sim_pass
     tick_sim: 1891996
-    evidence:
-      - examples/incubating/ml-dsa/ml-dsa-44/cube-ntt/exp-fips204-mldsa-keygen-cube-ntt-44/STATUS.md
   - id: CODE-SIGN
-    status: next
+    status: cpu_sim_pass
+    tick_sim: 7472430
   - id: CODE-VERIFY
-    status: blocked_until_sign
+    status: cpu_sim_pass
+    tick_sim_accept: 2107661
+    tick_sim_reject: 2329200

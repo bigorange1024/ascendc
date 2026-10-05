@@ -5,6 +5,6 @@
 | 路线 | 路径 | 状态 |
 |------|------|------|
 | aiv-ntt | [aiv-ntt/](aiv-ntt/INDEX.md) | incubating · KeyGen/Sign/Verify |
-| **cube-ntt** | [cube-ntt/](cube-ntt/INDEX.md) | Write · KeyGen CPU+SIM PASS · 下一刀 Sign |
+| **cube-ntt** | [cube-ntt/](cube-ntt/INDEX.md) | KeyGen/Sign/Verify **CPU+SIM PASS**（2026-10-05） |
 
 更新：2026-10-05
