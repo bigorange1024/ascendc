@@ -147,7 +147,67 @@ lead: Power2Round · Pack pk/sk → GM（Local+DataCopy）
 
 **主路径结论**：Cube NTT/INTT + digit/Barrett 为 **100% 计算 API 覆盖**；哈希与部分 FIPS 舍入/打包为 **显式标量缺口**（与探针一致）。
 
-## 4. 验收（incubating · 仅 CPU/SIM）
+## 4. 用这些 API 实现算法
+
+> 本节把 §1 相位机落到 §3 API 的调用顺序；写码时按此拼装，禁止另起一套未声明的 API 路径。
+
+### 4.1 共用积木：一次 CubeNTT / CubeINTT 怎么拼
+
+一次正向/逆向变换 = **AIV 数字拆分 → AIC 矩阵乘 → AIV 合并/Barrett**，由 CrossCore 串成三拍 FSM（flag ∈ {1,2,3} = SPLIT / MMAD / MERGE）。**AIC 与双 AIV 必须同进同出**；外层相位墙用 `SyncAll`（**禁** Wait 环内 `SyncAll`）。
+
+```text
+AIV: DataCopy(GM→UB int32)
+  → Cast/SetDeqScale 链：int32 → half → int8（digit split；必要时 Duplicate 零垫）
+  → DataCopy(+Nd2NzParams)：GM/UB ND → L1 NZ
+  → CrossCoreSetFlag(SPLIT 完成)
+AIC: CrossCoreWaitFlag → LoadData / LoadDataWithTranspose（L1→L0A/L0B）
+  → Mmad(int8×int8→int32 CO1) → Fixpipe(CO1→GM int32)
+  → CrossCoreSetFlag(MMAD 完成)
+AIV: CrossCoreWaitFlag → Add/Sub/Mul/Muls/Shift*/Adds/Max 合并 digit + Barrett mod q
+  →（four-step 段）Gather(panel select/transpose，字节偏移 LUT) + DataCopy
+  → DataCopy(UB→GM)；PipeBarrier<PIPE_ALL> 穿插全程
+```
+
+| 子步骤 | API 组合 | 数据形态 |
+|--------|----------|----------|
+| 角色判定 | `GetSubBlockNum`/`GetSubBlockIdx`/`GetBlockIdx` | AIC vs AIV0/AIV1 |
+| 缓冲 | `TPipe` + `TQue`(A1/A2/B1/B2/CO1/VEC*) + `TBuf` | 每算子类单管道 |
+| 相位墙 | `SyncAll` + lead Scalar flush + 全 AIV DCCI | 跨核 GM 可见 |
+| 工作区 | `GetUserWorkspace`；Host 预清；每墙新槽环回 | 禁设备清大块 |
+
+方向：同一 FSM；Host 预置 **fwd** 或 **inv** LUT（`M4_ntt` / `M4_intt`）决定 NTT vs INTT。tile=`pad16`（不足 16 poly 零垫）；DSA `q=8380417` 走 **4-digit** 支路（非 Kyber 2-digit）。
+
+### 4.2 本算子相位：KeyGen_internal → API
+
+```text
+AIV0(lead): SHAKE Expand* / 采样 s1,s2,e → 系数域 poly 写 GM
+            （shared keccak；非矢量 API；可选 GetValue/SetValue 填 LUT）
+ALL:        SyncAll + DCCI
+MIX:        CubeNTT(s1)     // §4.1；ℓ poly，pad16
+AIV0:       Â∘ŝ1 + ê → t̂   // 点积：栈标量配对乘加（标量缺口）；Â 可设备 ExpandA 或预置
+ALL:        SyncAll + DCCI
+MIX:        CubeINTT(t)     // §4.1；k poly
+AIV0:       Power2Round → t1,t0；pkEncode/skEncode
+            落盘：LocalTensor 拼字节 → DataCopy → GM（禁 __gm__ 原地 RMW）
+ALL:        SyncAll（收尾可见）
+```
+
+| FIPS 步骤 | 落在哪 | 主要 API |
+|-----------|--------|----------|
+| $H(\xi)\to\rho,\rho',\mathrm{K}$；ExpandS | AIV0 标量 | shared SHAKE |
+| $\mathrm{NTT}(s_1)$ | MIX cube | §4.1 全套 |
+| $\hat{t}\leftarrow\hat{A}\circ\hat{s}_1+\hat{e}$ | AIV0 | 标量乘加；`DataCopy` 进出 GM |
+| $\mathrm{INTT}(\hat{t})$ | MIX cube | §4.1（inv LUT） |
+| Power2Round / pk·sk pack | AIV0 | 标量 + `DataCopy` 写出 |
+
+**写码要点**：Cube 叶子 plain inline（禁 `ASCENDC_NOINLINE` 墙）；1 launch fuse；业务 I/O 长度按本参数组 pk/sk 字节，不改 §3 dtype。
+
+### 4.3 与 §3 的对应关系
+
+- **计算热路径**只应出现 §3.1–3.2 已列 API；业务标量缺口（采样/舍入/打包）允许，但不得偷偷引入未列入的矢量/Cube API。
+- 写码阶段：从探针 **一次性 vendor** `cube_ntt/` 后切断对 `ascendc-tests/` 的编译依赖；外壳相位按上表，勿改 I/O 契约。
+
+## 5. 验收（incubating · 仅 CPU/SIM）
 
 | 项 | 通过标准 |
 |----|----------|
@@ -156,18 +216,18 @@ lead: Power2Round · Pack pk/sk → GM（Local+DataCopy）
 | NPU | **本 CT 不做门禁**（stable 另议） |
 | liboqs RT | 写码后尽量对齐 aiv incubating 脚本；不阻塞本 customspec 定稿 |
 
-## 5. 参照（只读）
+## 6. 参照（只读）
 
 - 参数卡：`docs/specs/fips204-mldsa44-parameter-card.md`
 - 战役：`docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md`
 - 教训：KeyGen/Sign/Verify cube 笔记 · `docs/notes/F204-ML-DSA-cube-Verify-工程教训.md`
 - aiv incubating 对形：`examples/incubating/ml-dsa/ml-dsa-44/aiv-ntt/exp-*-aiv-ntt-44/`（禁抄 aiv 引擎）
 
-## 6. 写码放行条件
+## 7. 写码放行条件
 
 1. 用户确认本 customspec（可改后定稿）  
 2. 用户明确「可以写代码」或 `【预研】`  
 3. CT `T-MLDSA-CUBE-44-INCUBATING` 仍 `permit=GRANTED`  
 4. Methodology Reviewer Write-prep PASS（customspec 齐后）
 
-更新：2026-10-05（API 全量表补全：计算类 I/O·参数·类型）
+更新：2026-10-05（API 全量表 + §4 算法拼装说明）

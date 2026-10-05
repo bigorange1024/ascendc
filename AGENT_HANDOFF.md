@@ -11,7 +11,7 @@
   - `T-MLDSA-CUBE-44-INCUBATING`
   - `T-MLDSA-CUBE-65-INCUBATING`
   - `T-MLDSA-CUBE-87-INCUBATING`
-- **customspec**：9 份已落（一算子一份）· §3 **全量 API 表已补全**（计算类矢量+Cube：输入/输出 dtype、参数与调用形、在线 ID / A2）  
+- **customspec**：9 份已落（一算子一份）· §3 **全量 API 表** + §4 **算法拼装**（CubeNTT 三拍 + 算子相位→API）已补全  
   **仅文档 · 无实现代码**
 - 探针波 CT 仍 Stop；stable **不做**
 
