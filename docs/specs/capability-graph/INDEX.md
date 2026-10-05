@@ -24,7 +24,8 @@
 RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需 `thirdparty/reasoning-graph-skill`）。  
 **2026-09-28**：节点约 111；Sign 积木 7 条 candidate；当时 CT=`T-MLDSA-87-SIGN`（现 **Stop**）。  
 **2026-09-29**：+`C-DSA-ARITH-VEC`；RG 经 reasoning-graph-skill 校验；`cannbot-skills` 已 clone。  
-**2026-09-30**：多参数组 44/65 KeyGen+Sign/Verify + **44-Sign/Verify Stop**（Verify SIM accept **2102017**）；队列完结 · main。
+**2026-09-30**：多参数组 44/65 KeyGen+Sign/Verify + **44-Sign/Verify Stop**（Verify SIM accept **2102017**）；aiv 队列完结 · main。  
+**2026-10-05**：cube-ntt 战役 KeyGen+Sign+Verify（44/65/87）全绿入库 · `C-DSA*-{KEYGEN,SIGN,VERIFY}-CUBE` tests_ok · Γ retrospective · CT Stop；节点约 **147**。
 
 ## 与其它图谱
 
@@ -32,6 +33,7 @@ RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需
 |------|------|
 | 本目录 | 能力台账 + 能力闭包推理视图 |
 | [`../../rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml) | 全工程工程推理 DAG |
+| [`../../rg-mldsa-cube-verify.yaml`](../../rg-mldsa-cube-verify.yaml) | cube Verify 战役 RG（**2026-10-05** Stop） |
 | [`../../rg-mldsa44-verify.yaml`](../../rg-mldsa44-verify.yaml) | 44-Verify 战役 RG（Stop） |
 | [`../../rg-mldsa44-sign.yaml`](../../rg-mldsa44-sign.yaml) | 44-Sign 战役 RG（Stop） |
 | [`../../rg-mldsa65-verify.yaml`](../../rg-mldsa65-verify.yaml) | 65-Verify 战役 RG（Stop） |

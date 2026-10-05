@@ -1,6 +1,7 @@
 # 闭包表 CT — T-MLDSA-CUBE-SIGN-WAVE
 # cube-ntt · KEM 式 1 MIX=1 用例 · 算子序 Sign 波（44→65→87）
 # 用户 2026-10-03：依次做、测通再下一个；禁分叉/push；禁 aiv-ntt
+# 2026-10-05：与 graph SIGN-CUBE tests_ok 对齐 → Stop（台账收口；原 Expand 未回写）
 version: 1
 goal:
   id: T-MLDSA-CUBE-SIGN-WAVE
@@ -39,10 +40,7 @@ dep_star:
   - C-DSA87-SIGN-CUBE
   - X-NO-AIV-NTT-ON-CUBE-ROUTE
 
-missing:
-  - C-DSA44-SIGN-CUBE
-  - C-DSA65-SIGN-CUBE
-  - C-DSA87-SIGN-CUBE
+missing: []
 
 missing_probe: []
 
@@ -54,9 +52,11 @@ warn:
   - 禁止 87/65 γ 路径硬套 44（γ₁=2¹⁷ · γ₂=/88）
   - PermitCode=DENIED：禁 examples/ Write
   - 无用户授权禁 git branch/commit/push
+  - missing=[] ≡ M_probe=∅；M_cert≠∅ ⇒ permit=DENIED（retrospective）
+  - 拒采跳 Cube 墙实验 REJECT（见 qa/2026-10-04-cube-Sign-拒采跳墙负结果.md）；生产路径保持全墙 SyncAll
 permit: DENIED
-next_action: Probe
-minimal_fill_head: C-DSA44-SIGN-CUBE
+next_action: Stop
+minimal_fill_head: null
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -75,21 +75,33 @@ reuse_from_gamma:
   - C-SHAKE-XOF
   - C-BUILD-MODE
 
-infer_from_tests_ok: []
+infer_from_tests_ok:
+  - C-DSA44-SIGN-CUBE
+  - C-DSA65-SIGN-CUBE
+  - C-DSA87-SIGN-CUBE
 
 stage_review:
-  stage: Expand
+  stage: Probe
   evidence:
     - docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
     - docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+    - ascendc-tests/probe-f204-cube-sign-device-44/STATUS.md
+    - ascendc-tests/probe-f204-cube-sign-device-65/STATUS.md
+    - ascendc-tests/probe-f204-cube-sign-device-87/STATUS.md
+    - qa/2026-10/2026-10-04-cube-Sign-拒采跳墙负结果.md
   reviewer: PENDING
   review_path: null
   expand_level: expand
+  verdict: pending
+  reviewed_at: null
+  note: >-
+    2026-10-05 台账收口：graph SIGN-CUBE 已 tests_ok；本 CT 对齐 Stop。
+    正式 Methodology Reviewer 未对本 Sign 波单独复评；Verify 波评审要求纠偏假 Stop。
 
 subsequence:
   - id: SG-44
-    status: design
+    status: done
   - id: SG-65
-    status: blocked_until_44
+    status: done
   - id: SG-87
-    status: blocked_until_65
+    status: done

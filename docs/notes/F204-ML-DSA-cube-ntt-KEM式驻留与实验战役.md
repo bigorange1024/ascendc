@@ -1,6 +1,6 @@
 # ML-DSA · cube-ntt · KEM 式驻留与实验战役
 
-**状态**：W1 **完成**（CUBE-INTT PASS）；W2 KeyGen（44→65→87）**Stop**（2026-10-03 · Reviewer PASS）  
+**状态**：W1 **完成**（CUBE-INTT PASS）；W2 KeyGen **Stop**（2026-10-03 · Reviewer PASS）；W3 Sign **Stop**（探针 CPU+SIM 绿 · 2026-10-05 台账对齐）；W4 Verify **Stop**（2026-10-05 · Reviewer PASS）  
 **用户钉死**：
 
 1. 驻留模型对齐 **ML-KEM cube**：**1 MIX / 1 AI Core ≈ 1 用例**（不做双 AIV 主人共享 Cube）。  
@@ -40,7 +40,10 @@
 | **W4 Verify 波** | 同上 | accept+reject |
 | **W5 收束** | INDEX/STATUS/门禁；**等用户授权再 commit/push** | 工作树意图明确 |
 
-**现行焦点**：KeyGen 波已齐（44/65/87 tests_ok）；下一刀 **Sign**（另 CT）；`examples/` 仍 DENIED。
+**现行焦点**：**W4 Verify 波已 Stop**（44/65/87 CPU+SIM ACVP accept+reject）；cube-ntt 算子序 KeyGen→Sign→Verify **战役探针收口**。  
+`examples/` 仍 DENIED；升 Γ retrospective 待用户确认；**NPU 真机对照待 ≥2026-10-08**（国庆远程下电）。  
+SIM tick 对照：[`F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`](F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md)。  
+Verify 教训：[`F204-ML-DSA-cube-Verify-工程教训.md`](F204-ML-DSA-cube-Verify-工程教训.md)。
 
 ---
 

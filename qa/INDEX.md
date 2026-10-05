@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-05 — [ML-DSA cube Verify 波收口](2026-10/2026-10-05-ML-DSA-cube-Verify波收口.md)
+关键字：**VERIFY-CUBE** · 44/65/87 CPU+SIM · tick 对照 · CT Stop · NPU≥10/8
+
 ### 2026-10-04 — [cube Sign-44 SIM 栈与挂死](2026-10/2026-10-04-cube-Sign-44-SIM栈与挂死.md)
 
 栈修复（GM/`noinline`/槽池）· CPU ACVP PASS · SIM 编译过、运行挂死（maxReject=1 仍 3600s）

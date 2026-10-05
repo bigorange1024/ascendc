@@ -1,24 +1,35 @@
 # AGENT_HANDOFF
 
-**日期**：2026-10-04  
-**分支**：`main`（用户授权本波 push；**禁分叉**）  
-**机时**：NPU 暂不可用（cube-Sign 探针仍禁 `-r npu`）
+**日期**：2026-10-05  
+**分支**：`main`（用户授权 push；**禁分叉**）  
+**机时**：远程 NPU **国庆下电**；真机对照 **≥2026-10-08** 再开
 
 ## ★ 当前真相
 
-- CT：`T-MLDSA-CUBE-SIGN-WAVE` · cube-Sign **44/65/87 CPU+SIM ACVP 全绿**
-- 探针：
-  - `probe-f204-cube-sign-device-44` · tick **7468511** · σ=2420
-  - `probe-f204-cube-sign-device-65` · tick **4187034** · σ=3309 · sk=s1/s2/t0 三墙
-  - `probe-f204-cube-sign-device-87` · tick **5013436** · σ=4627
-- KeyGen cube 波（44/65/87）前序已齐，本提交一并入库
-- 硬教训：Cube 叶子须 KeyGen-like **plain inline**（`ASCENDC_NOINLINE` → SIM SyncAll 挂死）；sk 批>16 禁拼 16+1，用分墙
+- cube-ntt 战役 **KeyGen → Sign → Verify**（44/65/87）探针 **CPU+SIM ACVP 全绿**
+- CT：
+  - `T-MLDSA-CUBE-KEYGEN-WAVE` · Stop（Reviewer PASS 2026-10-03）
+  - `T-MLDSA-CUBE-SIGN-WAVE` · Stop（台账对齐；Sign 独立门禁未另复评 · Verify 评审 minor 披露）
+  - `T-MLDSA-CUBE-VERIFY-WAVE` · Stop（Reviewer PASS 2026-10-05 · `reviews/T-MLDSA-CUBE-VERIFY-WAVE-Probe-2026-10-05.md`）
+- Verify ticks（accept / reject）：
+  - 44：**2106910** / **2329598**
+  - 65：**2897088** / **2530317**
+  - 87：**3548417** / **3488891**
+- 图谱：`C-DSA*-{KEYGEN,SIGN,VERIFY}-CUBE` 均 `tests_ok=true` · `candidate` · Γ **未**升（retrospective）
+- 对照笔记：`docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`
+- 战役 RG：`docs/rg-mldsa-cube-verify.yaml` + `.viz.html`（`rg_validate` OK）
 
-## 下一刀
+## 下一刀（停机窗口可做 / 不可做）
 
-- 拒采跳墙优化已试：**REJECT**（CPU twin 挂死；见 `qa/2026-10/2026-10-04-cube-Sign-拒采跳墙负结果.md`）；保持满 6 墙
-- 其余优化（nPoly=1 短路径 / NPU 基线）待另开；Verify cube 未开；禁 examples/ 直至 GRANTED
+| 可做（无 NPU） | 暂缓 |
+|----------------|------|
+| 文档/图谱/RG 收口；qa 负结果归档 | NPU `task_duration` / 满核 |
+| SIM 复跑 / 诊断；知识库 | `examples/` incubating（DENIED） |
+| 升 Γ 话术准备（PENDING_CERT 已列） | 擅自 `certified` |
+| 规划 10/8+ 真机矩阵（cube vs aiv 同向量） | CANNLab 空转 keepalive |
+| Sign 波独立 Methodology Reviewer（可选补档） | |
 
-### 证据
-- `/opt/cursor/artifacts/sign{44,65,87}_{cpu,sim}_*_pass.log`
-- 各探针 `STATUS.md` / `_artifacts/STATUS_TURN.txt`
+## 证据
+
+- `/opt/cursor/artifacts/cube-verify-{44,65,87}-{cpu,sim}-{accept,reject}.log`
+- 各 `probe-f204-cube-*-device-*/STATUS.md`

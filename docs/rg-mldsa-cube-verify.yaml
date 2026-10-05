@@ -1,0 +1,105 @@
+# ML-DSA Verify_internal · cube-ntt 战役推理图
+version: 1
+kind: reasoning-graph
+meta:
+  title: ML-DSA Verify_internal · cube-ntt · 44→65→87
+  updated: '2026-10-05'
+  ct: docs/specs/closure-tables/T-MLDSA-CUBE-VERIFY-WAVE.yaml
+  campaign: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+  design: docs/notes/F204-ML-DSA-cube-Verify-波与44探针设计.md
+  lessons: docs/notes/F204-ML-DSA-cube-Verify-工程教训.md
+  tick_compare: docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md
+changelog:
+  - date: '2026-10-05'
+    change: Verify 波 44/65/87 CPU+SIM ACVP 全绿；D-VERIFY-WAVE→inactive；CT Stop
+nodes:
+  - id: Q-SCOPE
+    kind: question
+    title: Verify cube 波边界？
+    statement: 是否含 Sign 优化或 examples/？
+    deps: []
+    status: answered
+    answered_by: J-VERIFY-WAVE-DONE
+  - id: F-CAMPAIGN-ORDER
+    kind: fact
+    title: 算子序 KeyGen→Sign→Verify
+    statement: W4=Verify 44→65→87；1 MIX=1 用例；禁 aiv-ntt。
+    evidence: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+    deps: []
+    status: verified
+    basis: stated
+  - id: F-SIGN-CUBE-DONE
+    kind: fact
+    title: Sign cube 三参数组已绿
+    statement: C-DSA{44,65,87}-SIGN-CUBE CPU+SIM ACVP PASS；inline/SyncAll 教训可复用。
+    evidence: ascendc-tests/probe-f204-cube-sign-device-44/STATUS.md
+    deps: []
+    status: verified
+    basis: experiment
+  - id: F-AIV-VERIFY-44
+    kind: fact
+    title: aiv Verify-44 已 Stop
+    statement: accept tick 2102017 · reject 2320635；γ₂=/88 UseHint。
+    evidence: ascendc-tests/probe-f204-aiv-ntt-verify-device-44/STATUS.md
+    deps: []
+    status: verified
+    basis: experiment
+  - id: J-NEED-CUBE-VERIFY
+    kind: inference
+    title: 须 C-DSA*-VERIFY-CUBE
+    statement: 顶层 Verify 换 cube-ntt；禁硬套 aiv Gather；44 禁套 /32 UseHint。
+    deps: [F-CAMPAIGN-ORDER, F-SIGN-CUBE-DONE, F-AIV-VERIFY-44]
+    status: verified
+    basis: stated
+  - id: D-VERIFY-WAVE
+    kind: decision
+    by: human
+    title: 开 T-MLDSA-CUBE-VERIFY-WAVE · 44 首刀
+    statement: CT+探针；accept+reject；main only。波已收口。
+    deps: [J-NEED-CUBE-VERIFY]
+    status: inactive
+    targets: [Q-SCOPE]
+  - id: F-CUBE-VERIFY-44
+    kind: fact
+    title: C-DSA44-VERIFY-CUBE 已绿
+    statement: CPU+SIM ACVP accept+reject PASS；tick 2106910 / 2329598；γ₂=/88。
+    evidence: ascendc-tests/probe-f204-cube-verify-device-44/STATUS.md
+    deps: [D-VERIFY-WAVE]
+    status: verified
+    basis: experiment
+  - id: F-CUBE-VERIFY-65
+    kind: fact
+    title: C-DSA65-VERIFY-CUBE 已绿
+    statement: CPU+SIM ACVP accept+reject PASS；tick 2897088 / 2530317；γ₂=/32。
+    evidence: ascendc-tests/probe-f204-cube-verify-device-65/STATUS.md
+    deps: [F-CUBE-VERIFY-44]
+    status: verified
+    basis: experiment
+  - id: F-CUBE-VERIFY-87
+    kind: fact
+    title: C-DSA87-VERIFY-CUBE 已绿
+    statement: CPU+SIM ACVP accept+reject PASS；tick 3548417 / 3488891；γ₂=/32。
+    evidence: ascendc-tests/probe-f204-cube-verify-device-87/STATUS.md
+    deps: [F-CUBE-VERIFY-65]
+    status: verified
+    basis: experiment
+  - id: J-VERIFY-WAVE-DONE
+    kind: inference
+    title: Verify cube 波完成
+    statement: 三参数组 tests_ok；CT Stop；升 Γ retrospective 待用户；NPU≥2026-10-08。
+    deps: [F-CUBE-VERIFY-44, F-CUBE-VERIFY-65, F-CUBE-VERIFY-87]
+    status: verified
+    basis: experiment
+edges:
+  - {from: F-CAMPAIGN-ORDER, to: J-NEED-CUBE-VERIFY}
+  - {from: F-SIGN-CUBE-DONE, to: J-NEED-CUBE-VERIFY}
+  - {from: F-AIV-VERIFY-44, to: J-NEED-CUBE-VERIFY}
+  - {from: J-NEED-CUBE-VERIFY, to: D-VERIFY-WAVE}
+  - {from: D-VERIFY-WAVE, to: Q-SCOPE}
+  - {from: D-VERIFY-WAVE, to: F-CUBE-VERIFY-44}
+  - {from: F-CUBE-VERIFY-44, to: F-CUBE-VERIFY-65}
+  - {from: F-CUBE-VERIFY-65, to: F-CUBE-VERIFY-87}
+  - {from: F-CUBE-VERIFY-44, to: J-VERIFY-WAVE-DONE}
+  - {from: F-CUBE-VERIFY-65, to: J-VERIFY-WAVE-DONE}
+  - {from: F-CUBE-VERIFY-87, to: J-VERIFY-WAVE-DONE}
+  - {from: J-VERIFY-WAVE-DONE, to: Q-SCOPE}

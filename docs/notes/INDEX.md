@@ -29,7 +29,10 @@
 | [F204-ML-DSA-Zq-算术探针设计.md](F204-ML-DSA-Zq-算术探针设计.md) | **C-DSA-MOD-Q** Host 标量（q=8380417）；≠ f203 Barrett-3329 |
 | [F204-ML-DSA-NTT-契约与探针设计.md](F204-ML-DSA-NTT-契约与探针设计.md) | **C-DSA-AIV-NTT** / **C-DSA-AIV-INTT** / **C-DSA-CUBE-NTT** 自包含抽离 |
 | [F204-ML-DSA-cube-Sign-波与44探针设计.md](F204-ML-DSA-cube-Sign-波与44探针设计.md) | W3：Sign cube 波 · 44 首刀设计 |
-| [F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md](F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md) | DSA cube-ntt 战役：1 MIX=1 用例；算子序 KeyGen→Sign→Verify；禁双主人共享 |
+| [F204-ML-DSA-cube-Verify-波与44探针设计.md](F204-ML-DSA-cube-Verify-波与44探针设计.md) | W4：Verify cube 波 · 44→65→87 设计与实证摘要 |
+| [F204-ML-DSA-cube-Verify-工程教训.md](F204-ML-DSA-cube-Verify-工程教训.md) | Verify cube 相位机 / inline / γ 双叉 / Host Â |
+| [F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md](F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md) | 单用例 SIM tick：cube vs aiv（KeyGen/Sign/Verify） |
+| [F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md](F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md) | DSA cube-ntt 战役：1 MIX=1 用例；算子序 KeyGen→Sign→Verify；**W4 Stop** |
 | [F204-ML-DSA-cube-KeyGen-实现过程分析.md](F204-ML-DSA-cube-KeyGen-实现过程分析.md) | KeyGen cube Expand：调用点 / tile 饱腹 / **CUBE-INTT Missing** |
 | [F204-ML-DSA-cube-INTT-探针设计.md](F204-ML-DSA-cube-INTT-探针设计.md) | W1：`C-DSA-CUBE-INTT` · **仿 NTT 换 LUT** |
 | [F204-ML-DSA-cube-KeyGen-44-探针设计.md](F204-ML-DSA-cube-KeyGen-44-探针设计.md) | W2：`C-DSA44-KEYGEN-CUBE` **tests_ok**（1-launch MIX · tick 1929816） |

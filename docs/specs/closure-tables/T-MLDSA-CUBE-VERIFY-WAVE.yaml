@@ -1,0 +1,114 @@
+# 闭包表 CT — T-MLDSA-CUBE-VERIFY-WAVE
+# cube-ntt · KEM 式 1 MIX=1 用例 · 算子序 Verify 波（44→65→87）
+# 用户 2026-10-04：开始 Verify；依次做、测通再下一个；禁分叉
+version: 1
+goal:
+  id: T-MLDSA-CUBE-VERIFY-WAVE
+  title: ML-DSA Verify_internal · cube-ntt（KEM 式驻留 · 三参数组串行）
+  level: expand
+  io: >-
+    FIPS 204 Verify_internal：(pk,M',σ)→{accept,reject}；路线 cube-ntt；
+    驻留 1 MIX=1 用例；波内顺序 44→65→87；须 accept+reject 向量。
+  route: cube-ntt
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_cards:
+  - docs/specs/fips204-mldsa44-parameter-card.md
+  - docs/specs/fips204-mldsa65-parameter-card.md
+  - docs/specs/fips204-mldsa87-parameter-card.md
+campaign_note: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+impl_analysis: docs/notes/F204-ML-DSA-cube-Verify-波与44探针设计.md
+campaign_rg: docs/rg-mldsa-cube-verify.yaml
+work_mode_override: >-
+  算子波优先；波内一参数组一焦点；测通再开下一参数组。
+gamma_policy: retrospective
+
+dep_star:
+  - C-DSA44-PARAM-CARD
+  - C-DSA65-PARAM-CARD
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-DSA44-VERIFY-INTERNAL
+  - C-DSA65-VERIFY-INTERNAL
+  - C-DSA87-VERIFY-INTERNAL
+  - C-DSA44-VERIFY-CUBE
+  - C-DSA65-VERIFY-CUBE
+  - C-DSA87-VERIFY-CUBE
+  - C-DSA44-ROUNDING
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+
+missing: []
+
+missing_probe: []
+
+seams: []
+forbidden_hit: []
+warn:
+  - 生产路径禁止依赖 C-DSA-AIV-NTT / C-DSA-AIV-INTT
+  - 禁止双 AIV 主人共享单 AIC
+  - 禁止 87/65 γ 路径硬套 44（γ₁=2¹⁷ · γ₂=/88 · UseHint）
+  - PermitCode=DENIED：禁 examples/ Write
+  - 无用户授权禁 git branch/commit/push
+  - missing=[] ≡ M_probe=∅（本波顶层探针齐）；M_cert=Dep*\\Γ 仍非空（candidate/gamma=false）⇒ permit 保持 DENIED
+notes: |
+  infer_from_tests_ok 仅列本波顶层 VERIFY-CUBE；dep_star 内其余 tests_ok∧¬gamma
+  （PARAM-CARD / CUBE-NTT·INTT / VERIFY-INTERNAL / ROUNDING / X-NO-AIV…）不重复枚举。
+permit: DENIED
+next_action: Stop
+minimal_fill_head: null
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - docs/rg-mldsa-cube-verify.yaml
+  - library/shared/
+  - ascendc-tests/
+  - qa/
+  - /opt/cursor/artifacts/
+
+reuse_from_gamma:
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - C-DSA-ROUNDING
+  - C-DSA44-ROUNDING
+  - C-DSA87-VERIFY-INTERNAL
+  - C-DSA44-VERIFY-CUBE
+  - C-DSA65-VERIFY-CUBE
+
+infer_from_tests_ok:
+  - C-DSA44-VERIFY-CUBE
+  - C-DSA65-VERIFY-CUBE
+  - C-DSA87-VERIFY-CUBE
+
+stage_review:
+  stage: Probe
+  evidence:
+    - docs/notes/F204-ML-DSA-cube-Verify-波与44探针设计.md
+    - docs/notes/F204-ML-DSA-cube-Verify-工程教训.md
+    - docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md
+    - docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+    - ascendc-tests/probe-f204-cube-verify-device-44/STATUS.md
+    - ascendc-tests/probe-f204-cube-verify-device-65/STATUS.md
+    - ascendc-tests/probe-f204-cube-verify-device-87/STATUS.md
+    - docs/rg-mldsa-cube-verify.yaml
+    - docs/specs/closure-tables/reviews/T-MLDSA-CUBE-VERIFY-WAVE-Probe-2026-10-05.md
+  reviewer: PASS
+  review_path: docs/specs/closure-tables/reviews/T-MLDSA-CUBE-VERIFY-WAVE-Probe-2026-10-05.md
+  expand_level: expand
+  verdict: PASS
+  reviewed_at: '2026-10-05'
+
+subsequence:
+  - id: VG-44
+    status: done
+  - id: VG-65
+    status: done
+  - id: VG-87
+    status: done

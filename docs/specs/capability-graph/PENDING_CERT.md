@@ -139,3 +139,28 @@ S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sig
 | `C-DSA65-KEYGEN-CUBE` | **true** | `probe-f204-cube-keygen-device-65` · tick **3045077**（2026-10-03） |
 | `C-DSA87-KEYGEN-CUBE` | **true** | `probe-f204-cube-keygen-device-87` · tick **4796382**（2026-10-03） |
 
+## 2026-10-04 · ML-DSA cube-ntt Sign 波（Stop · retrospective）
+
+**CT**：`T-MLDSA-CUBE-SIGN-WAVE.yaml`（`permit=DENIED`；`next=Stop`）。  
+**驻留**：1 MIX=1 用例；拒采环满 6 墙；禁跳墙（REJECT）。  
+**Γ**：retrospective（不催升）。
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-DSA44-SIGN-CUBE` | **true** | CPU+SIM ACVP · tick **7468511** |
+| `C-DSA65-SIGN-CUBE` | **true** | CPU+SIM ACVP · tick **4187034** · sk 分墙 |
+| `C-DSA87-SIGN-CUBE` | **true** | CPU+SIM ACVP · tick **5013436** |
+
+## 2026-10-05 · ML-DSA cube-ntt Verify 波（Stop · retrospective）
+
+**CT**：`T-MLDSA-CUBE-VERIFY-WAVE.yaml`（`missing=[]`；`permit=DENIED`；`next=Stop`）。  
+**驻留**：1 MIX=1 用例；4 Cube 墙；Host `A_expand.bin`；44 UseHint /88 · 65/87 /32。  
+**Γ**：retrospective（不催升）。  
+**对照**：见 `docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`。
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-DSA44-VERIFY-CUBE` | **true** | accept tick **2106910** · reject **2329598** |
+| `C-DSA65-VERIFY-CUBE` | **true** | accept tick **2897088** · reject **2530317**（vs aiv −16%） |
+| `C-DSA87-VERIFY-CUBE` | **true** | accept tick **3548417** · reject **3488891**（vs aiv −30%） |
+

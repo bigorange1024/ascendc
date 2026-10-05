@@ -3,7 +3,7 @@ kind: capability-graph
 meta:
   schema_version: '1'
   title: AscendC · ML-KEM / ML-DSA 工程能力图谱（全量底座）
-  updated: '2026-10-02'
+  updated: '2026-10-05'
   coverage:
   - W0
   - W1
@@ -23,6 +23,8 @@ meta:
   - ML-DSA-44/65 KeyGen + 65-Sign/Verify + 44-Sign：tests_ok 齐（Γ retrospective）；Stop
   - ML-DSA-44 Verify：`C-DSA44-VERIFY-INTERNAL` Host+Device PASS · SIM accept tick **2102017**；Γ retrospective；CT=`T-MLDSA-44-VERIFY` **Stop**
   - ML-DSA-65 Verify：`C-DSA65-VERIFY-INTERNAL` Host+Device PASS · SIM accept tick **3433926**；Γ retrospective；CT=`T-MLDSA-65-VERIFY` **Stop**
+  - ML-DSA cube-ntt KeyGen/Sign/Verify 三波（44→65→87）探针 CPU+SIM ACVP 全绿；`C-DSA*-{KEYGEN,SIGN,VERIFY}-CUBE` tests_ok；Γ retrospective；CT=`T-MLDSA-CUBE-*-WAVE` Stop；禁升 certified 直至用户确认
+  - SIM tick 对照：Verify 65/87 cube 优于 aiv；44 Verify 打平；KeyGen cube 略差；见 docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md
   cert_policy: user_confirm
   layout: single-graph-yaml
   note: >-
@@ -2167,11 +2169,13 @@ nodes:
   title: ML-DSA-44 Sign_internal · cube-ntt
   statement: >-
     FIPS 204 Sign_internal；route=cube-ntt；1 MIX=1 用例；拒采环内 Cube NTT/INTT；
-    禁 aiv-ntt；γ₁=2¹⁷ γ₂=/88。
-  tests_ok: false
+    禁 aiv-ntt；γ₁=2¹⁷ γ₂=/88；CPU+SIM ACVP PASS · SIM tick 7468511。
+  tests_ok: true
   evidence:
   - type: note
     path: docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-CUBE-SIGN-WAVE.yaml
   - type: probe
     path: ascendc-tests/probe-f204-cube-sign-device-44/STATUS.md
   kind: capability
@@ -2196,13 +2200,18 @@ nodes:
 - id: C-DSA65-SIGN-CUBE
   wave: W3
   domain: sig-op
-  title: ML-DSA-65 Sign_internal · cube-ntt（待建）
+  title: ML-DSA-65 Sign_internal · cube-ntt
   statement: >-
-    FIPS 204 Sign_internal；route=cube-ntt；(6,5)；γ₁=2¹⁹ γ₂=/32；禁 44 硬套；禁 aiv-ntt。
-  tests_ok: false
+    FIPS 204 Sign_internal；route=cube-ntt；(6,5)；γ₁=2¹⁹ γ₂=/32；禁 44 硬套；禁 aiv-ntt；
+    CPU+SIM ACVP PASS · SIM tick 4187034；sk 批>16 分墙（禁拼 16+1）。
+  tests_ok: true
   evidence:
   - type: note
     path: docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-CUBE-SIGN-WAVE.yaml
+  - type: probe
+    path: ascendc-tests/probe-f204-cube-sign-device-65/STATUS.md
   kind: capability
   status: candidate
   gamma: false
@@ -2220,13 +2229,18 @@ nodes:
 - id: C-DSA87-SIGN-CUBE
   wave: W3
   domain: sig-op
-  title: ML-DSA-87 Sign_internal · cube-ntt（待建）
+  title: ML-DSA-87 Sign_internal · cube-ntt
   statement: >-
-    FIPS 204 Sign_internal；route=cube-ntt；(8,7)；γ₁=2¹⁹ γ₂=/32；禁硬套；禁 aiv-ntt。
-  tests_ok: false
+    FIPS 204 Sign_internal；route=cube-ntt；(8,7)；γ₁=2¹⁹ γ₂=/32；禁硬套；禁 aiv-ntt；
+    CPU+SIM ACVP PASS · SIM tick 5013436。
+  tests_ok: true
   evidence:
   - type: note
     path: docs/notes/F204-ML-DSA-cube-Sign-波与44探针设计.md
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-CUBE-SIGN-WAVE.yaml
+  - type: probe
+    path: ascendc-tests/probe-f204-cube-sign-device-87/STATUS.md
   kind: capability
   status: candidate
   gamma: false
@@ -2240,6 +2254,125 @@ nodes:
   user_certified: false
   tags:
   - mldsa
+  - cube-ntt
+- id: C-DSA44-VERIFY-CUBE
+  wave: W4
+  domain: sig-op
+  title: ML-DSA-44 Verify_internal · cube-ntt
+  statement: >-
+    Verify_internal(pk,M',σ)→accept/reject；route=cube-ntt；1 MIX=1 用例；
+    4 Cube 墙（NTT z/c/t1 + INTT w）；UseHint γ₂=/88；Host A_expand；
+    CPU+SIM ACVP accept+reject PASS · accept tick 2106910 · reject 2329598。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-Verify-波与44探针设计.md
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-CUBE-VERIFY-WAVE.yaml
+  - type: note
+    path: docs/rg-mldsa-cube-verify.yaml
+  - type: probe
+    path: ascendc-tests/probe-f204-cube-verify-device-44/STATUS.md
+  - type: artifact
+    path: /opt/cursor/artifacts/cube-verify-44-sim-accept.log
+  - type: artifact
+    path: /opt/cursor/artifacts/cube-verify-44-sim-reject.log
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA44-PARAM-CARD
+  - C-DSA44-EXPAND-A
+  - C-DSA44-SAMPLE-IN-BALL
+  - C-DSA44-ROUNDING
+  - C-DSA44-PACK-KEY
+  - C-DSA44-PACK-SIG
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-44
+  - verify-internal
+  - cube-ntt
+- id: C-DSA65-VERIFY-CUBE
+  wave: W4
+  domain: sig-op
+  title: ML-DSA-65 Verify_internal · cube-ntt
+  statement: >-
+    Verify_internal；route=cube-ntt；(6,5)；γ₁=2¹⁹ γ₂=/32 UseHint；禁套 44 /88；
+    CPU+SIM ACVP accept+reject PASS · accept tick 2897088 · reject 2530317。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-Verify-波与44探针设计.md
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-CUBE-VERIFY-WAVE.yaml
+  - type: probe
+    path: ascendc-tests/probe-f204-cube-verify-device-65/STATUS.md
+  - type: artifact
+    path: /opt/cursor/artifacts/cube-verify-65-sim-accept.log
+  - type: artifact
+    path: /opt/cursor/artifacts/cube-verify-65-sim-reject.log
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA65-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-65
+  - verify-internal
+  - cube-ntt
+- id: C-DSA87-VERIFY-CUBE
+  wave: W4
+  domain: sig-op
+  title: ML-DSA-87 Verify_internal · cube-ntt
+  statement: >-
+    Verify_internal；route=cube-ntt；(8,7)；γ₁=2¹⁹ γ₂=/32 UseHint；禁套 44 /88；
+    CPU+SIM ACVP accept+reject PASS · accept tick 3548417 · reject 3488891。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F204-ML-DSA-cube-Verify-波与44探针设计.md
+  - type: note
+    path: docs/specs/closure-tables/T-MLDSA-CUBE-VERIFY-WAVE.yaml
+  - type: probe
+    path: ascendc-tests/probe-f204-cube-verify-device-87/STATUS.md
+  - type: artifact
+    path: /opt/cursor/artifacts/cube-verify-87-sim-accept.log
+  - type: artifact
+    path: /opt/cursor/artifacts/cube-verify-87-sim-reject.log
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-DSA-VERIFY-BOUNDARY
+  - C-DSA87-PARAM-CARD
+  - C-DSA-MOD-Q
+  - C-DSA-CUBE-NTT
+  - C-DSA-CUBE-INTT
+  - C-SHAKE-XOF
+  - C-BUILD-MODE
+  - X-NO-AIV-NTT-ON-CUBE-ROUTE
+  user_certified: false
+  tags:
+  - mldsa
+  - mldsa-87
+  - verify-internal
   - cube-ntt
 - id: C-DSA-NTT
   wave: W1
