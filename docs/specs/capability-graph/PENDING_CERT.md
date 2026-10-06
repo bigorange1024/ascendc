@@ -191,3 +191,17 @@ S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sig
 **处置**：`status=certified` · `gamma=true` · `user_certified=true`。  
 **下一步**：`T-MLDSA-CUBE-{44,65,87}-INCUBATING` Write · customspec 齐后再「可以写代码」。
 
+## 2026-10-06 · SLH-DSA-SHAKE-128 Host/AscendC 冷启动（retrospective · 勿催确认）
+
+**CT**：`T-SLHDSA-SHAKE-128-HOST` · AscendC KeyGen/Sign/Verify CPU + WOTS SIM PASS · `next=Stop` · `permit=DENIED`  
+**\(\Gamma\) 策略**：`retrospective` — **先不升 certified**；成功后再批量追溯。
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-SLHDSA-SHAKE128-PARAM-CARD` | true | 参数卡 + 尺寸交叉；延后追溯 |
+| `C-SLHDSA-SHAKE128S-HOST` | true | liboqs Host smoke · AscendC Sign/Verify CPU · σ=7856 |
+| `C-SLHDSA-SHAKE128F-HOST` | true | liboqs Host smoke · AscendC Sign/Verify CPU · σ=17088 |
+
+收工成功时追溯话术（现在不用）：  
+`确认 certified: C-SLHDSA-SHAKE128-PARAM-CARD,C-SLHDSA-SHAKE128S-HOST,C-SLHDSA-SHAKE128F-HOST`
+

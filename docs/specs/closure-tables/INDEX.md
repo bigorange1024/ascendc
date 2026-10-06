@@ -7,6 +7,7 @@ Skill：`.cursor/skills/formal-method/` · 说明：`docs/research/method-math-S
 
 | 文件 | 角色 | 处置 |
 |------|------|------|
+| [`T-SLHDSA-SHAKE-128-HOST.yaml`](T-SLHDSA-SHAKE-128-HOST.yaml) | FIPS 205 SLH-DSA-SHAKE-128s/f · **实验用例**（非交付） | **现行**（Probe PASS · `next=Stop` · `permit=DENIED` · 2026-10-06） |
 | [`T-MLDSA-CUBE-87-INCUBATING.yaml`](T-MLDSA-CUBE-87-INCUBATING.yaml) | ML-DSA-87 cube incubating Write | **Write-prep**（`permit=GRANTED` · customspec×3 · 未写码 · 2026-10-05） |
 | [`T-MLDSA-CUBE-65-INCUBATING.yaml`](T-MLDSA-CUBE-65-INCUBATING.yaml) | ML-DSA-65 cube incubating Write | **Write-prep**（同上） |
 | [`T-MLDSA-CUBE-44-INCUBATING.yaml`](T-MLDSA-CUBE-44-INCUBATING.yaml) | ML-DSA-44 cube incubating Write | **Write-prep**（同上） |

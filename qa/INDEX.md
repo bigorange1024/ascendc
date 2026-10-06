@@ -13,6 +13,9 @@
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
 关键字：**现行唯一性能表** · PKE/KEM/DSA · 模拟器+真机 · 矢量/Cube · 512/768/1024 · 44/65/87；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
+### 2026-10-06 — [SLH-DSA-SHAKE-128 冷启动实验（墙钟/token）](2026-10/2026-10-06-SLH-DSA-SHAKE-128-冷启动实验日志.md)
+关键字：**FIPS 205** · AscendC 实验算子 · KeyGen CPU · WOTS SIM tick **3365080** · 非交付 · token 配额 Agent 不可读
+
 ### 2026-10-06 — [ML-DSA cube 性能登记 · TODO 刷新 · 性能表迁档](2026-10/2026-10-06-ML-DSA-cube-incubating-Write性能登记.md)
 关键字：**pqc_operators_perf** · TODO 刷新 · T7 cube Stop · `active_metrics_summary`→`docs/history/notes/` · **不用了**
 

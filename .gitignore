@@ -57,12 +57,15 @@ scripts/liboqs_kem_ref
 scripts/liboqs_mldsa_ref
 **/.liboqs_vs_built_mode
 **/stub_reg.log
+.cursor-artifacts/
 
 # 探针本地编译产物（勿提交；manifest.json 有用例故意入库如 shake256-toy，勿全局忽略）
 **/f203_se_vector_npu
 **/shake128_ops_math_npu
 **/shake256_ops_math_npu
 **/shake*_ops_math_npu
+**/slhdsa_shake128_keygen_cpu
+**/slhdsa_shake128_keygen_npu
 
 # qa/artifacts 临时跑批垃圾（权威数字在 active_metrics_summary.md；矩阵正式产物用带 stamp 的子目录）
 qa/artifacts/ops12-live*

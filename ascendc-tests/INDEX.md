@@ -39,6 +39,8 @@ ascendc-tests/
 
 | 目录 | 简述 | CPU | SIM |
 |------|------|-----|-----|
+| [**probe-f205-slhdsa-shake128-keygen-device/**](probe-f205-slhdsa-shake128-keygen-device/) | FIPS 205 **SLH-DSA-SHAKE-128s/f AscendC 实验算子**（KeyGen/Sign/Verify CPU · Verify SIM 128f tick **34962909** / 128s **12299918** · WOTS **3365080**） | ✓ keygen/wots/sign/verify | ✓ wots/verify |
+| [**probe-f205-slhdsa-shake128-host/**](probe-f205-slhdsa-shake128-host/) | （辅）liboqs Host smoke；**主实验见上条 AscendC** | ✓ host | — |
 | [**probe-f204-aiv-ntt-author/**](probe-f204-aiv-ntt-author/) | 原作者 aiv-ntt **ML-DSA 抽离**（自包含）；`C-DSA-AIV-NTT`；**KeyGen 实验路线** | ✓ | **≈14607** |
 | [**probe-f204-aiv-ntt-intt-gather/**](probe-f204-aiv-ntt-intt-gather/) | Gather-INTT + **融合末乘 f**（无 N-pass）；`C-DSA-AIV-INTT` | ✓ | **≈16123** |
 | [**probe-f204-aiv-ntt-arith-vec/**](probe-f204-aiv-ntt-arith-vec/) | **arith-vec** W1–W5；Reduce32 Wire；V2 REJECT；W4/W5 ADOPT（未嵌）；`C-DSA-ARITH-VEC` | ✓ | r32 **13303**；dec **30093**；pack_w1 **366629** |

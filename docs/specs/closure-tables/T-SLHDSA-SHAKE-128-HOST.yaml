@@ -1,0 +1,90 @@
+# 闭包表 CT — T-SLHDSA-SHAKE-128-HOST
+# 实验：FIPS 205 SLH-DSA-SHAKE-128s/f · AscendC 实验算子（非交付）
+version: 1
+goal:
+  id: T-SLHDSA-SHAKE-128-HOST
+  title: SLH-DSA-SHAKE-128s/f · AscendC 实验算子（KeyGen/Sign/Verify · 非交付）
+  level: probe
+  io: >-
+    ascendc-tests 实验算子：KeyGen/Sign/Verify_internal（CPU vs liboqs）+
+    WOTS+ leaf0 砖块（CPU+SIM）；参数 128s/128f。
+    不做 examples/ 交付算子。
+  route: ascendc-aiv-scalar
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_card: docs/specs/fips205-slhdsa-shake128-parameter-card.md
+impact_analysis: docs/notes/F205-SLH-DSA-SHAKE-128-冷启动参数影响与缺项.md
+campaign_rg: docs/rg-slhdsa-shake128-host.yaml
+experiment_log: qa/2026-10/2026-10-06-SLH-DSA-SHAKE-128-冷启动实验日志.md
+gamma_policy: retrospective
+
+dep_star:
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  - C-SLHDSA-SHAKE128S-HOST
+  - C-SLHDSA-SHAKE128F-HOST
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-CG-SCHEMA-V1
+
+missing:
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  - C-SLHDSA-SHAKE128S-HOST
+  - C-SLHDSA-SHAKE128F-HOST
+
+missing_probe: []
+
+seams: []
+forbidden_hit: []
+warn:
+  - 用户钉死：实验用例=AscendC 算子；不要交付算子；不要只做 Host 探针
+  - Sign/Verify 算法/CPU 不慢（亚秒）；SIM 慢因标量 SHAKE 放大
+  - Verify SIM PASS：128f tick 34962909 / wall≈7685s；128s tick 12299918 / wall≈3346s
+  - Sign SIM 未跑（估 ≫ Verify，需数十小时级预算）
+  - 禁止写 examples/ / incubating / stable
+  - gamma_policy=retrospective：不催升 Γ
+  - cannbot：单 AIV 标量；Host-only 审计可跳过
+permit: DENIED
+next_action: Stop
+minimal_fill_head: null
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - docs/rg-slhdsa-shake128-host.yaml
+  - docs/rg-slhdsa-shake128-host.viz.html
+  - ascendc-tests/probe-f205-slhdsa-shake128-host/
+  - ascendc-tests/probe-f205-slhdsa-shake128-keygen-device/
+  - qa/
+  - /opt/cursor/artifacts/
+
+reuse_from_gamma:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-CG-SCHEMA-V1
+
+infer_from_tests_ok:
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  - C-SLHDSA-SHAKE128S-HOST
+  - C-SLHDSA-SHAKE128F-HOST
+
+cannbot:
+  required_ops:
+    - ascendc-sync-audit
+  status: skipped_single_aiv
+  note: 单 AIV 标量实验；无跨核握手
+
+stage_review:
+  stage: Probe
+  verdict: PASS
+  review_path: docs/specs/closure-tables/reviews/T-SLHDSA-SHAKE-128-HOST-Probe-20261006.md
+  reviewed_at: '2026-10-06'
+  note: >-
+    Host smoke Reviewer PASS 后扩展为 AscendC KeyGen/Sign/Verify 实验算子；
+    KeyGen/Sign/Verify CPU×2 + WOTS CPU+SIM PASS；next=Stop。
+
+updated: '2026-10-06'
+notes: >-
+  主产物：ascendc-tests/probe-f205-slhdsa-shake128-keygen-device/；
+  modes=keygen|wots|sign|verify；Host smoke 仅辅证；permit=DENIED。

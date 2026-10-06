@@ -4,6 +4,7 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 
 | 记录 | 阶段 | 结论 |
 |------|------|------|
+| [`T-SLHDSA-SHAKE-128-HOST-Probe-20261006.md`](T-SLHDSA-SHAKE-128-HOST-Probe-20261006.md) | Probe→Stop（SLH-DSA-SHAKE-128s/f Host smoke） | **PASS**（1 minor：PENDING_CERT 已补） |
 | [`T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen65-87-2026-10-03.md`](T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen65-87-2026-10-03.md) | Probe→Stop（KeyGen 65/87 收束 · tick 3045077 / 4796382） | **PASS**（1 minor：RG yaml 台账滞后） |
 | [`T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen44-2026-10-03.md`](T-MLDSA-CUBE-KEYGEN-WAVE-Probe-KeyGen44-2026-10-03.md) | Probe（C-DSA44-KEYGEN-CUBE · 1-launch MIX · tick 1929816） | **PASS**（2 minor：PENDING 行已补；orphan stages 已删） |
 | [`T-MLDSA-CUBE-KEYGEN-WAVE-Probe-INTT-2026-10-02.md`](T-MLDSA-CUBE-KEYGEN-WAVE-Probe-INTT-2026-10-02.md) | Probe（C-DSA-CUBE-INTT · CPU+SIM tick 32225） | **PASS**（2 minor：队首滞后 + PENDING 行） |

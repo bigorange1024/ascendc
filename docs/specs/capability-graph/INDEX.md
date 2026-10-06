@@ -43,4 +43,5 @@ RG：`docs/specs/capability-graph/rg-capability-base.yaml`（官方 `rg_viz` 需
 | [`../../rg-mldsa65-keygen.yaml`](../../rg-mldsa65-keygen.yaml) | 65-KeyGen 战役 RG（Stop） |
 | [`../../rg-mldsa44-keygen.yaml`](../../rg-mldsa44-keygen.yaml) | 44-KeyGen 战役 RG（Stop） |
 | [`../../rg-mldsa87-sign-internal.yaml`](../../rg-mldsa87-sign-internal.yaml) | Sign_internal 战役 RG（**2026-09-29** `D-ARITH-W1` 定调 arith-vec） |
+| [`../../rg-slhdsa-shake128-host.yaml`](../../rg-slhdsa-shake128-host.yaml) | SLH-DSA-SHAKE-128s/f Host 冷启动战役 RG（**2026-10-06**） |
 | [`../closure-tables/`](../closure-tables/) | 任务闭包表 CT |

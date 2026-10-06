@@ -3,7 +3,7 @@ kind: capability-graph
 meta:
   schema_version: '1'
   title: AscendC · ML-KEM / ML-DSA 工程能力图谱（全量底座）
-  updated: '2026-10-05'
+  updated: '2026-10-06'
   coverage:
   - W0
   - W1
@@ -25,6 +25,7 @@ meta:
   - ML-DSA-65 Verify：`C-DSA65-VERIFY-INTERNAL` Host+Device PASS · SIM accept tick **3433926**；Γ retrospective；CT=`T-MLDSA-65-VERIFY` **Stop**
   - ML-DSA cube-ntt KeyGen/Sign/Verify 三波（44→65→87）探针 CPU+SIM ACVP 全绿；`C-DSA*-{KEYGEN,SIGN,VERIFY}-CUBE` tests_ok；Γ retrospective；CT=`T-MLDSA-CUBE-*-WAVE` Stop；禁升 certified 直至用户确认
   - SIM tick 对照：Verify 65/87 cube 优于 aiv；44 Verify 打平；KeyGen cube 略差；见 docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md
+  - SLH-DSA-SHAKE-128s/f Host 冷启动：`C-SLHDSA-SHAKE128*` candidate；CT=`T-SLHDSA-SHAKE-128-HOST`；禁升 certified
   cert_policy: user_confirm
   layout: single-graph-yaml
   note: >-
@@ -3464,3 +3465,86 @@ nodes:
   - probe
   - host-twin
   - device
+- id: C-SLHDSA-SHAKE128-PARAM-CARD
+  wave: W2
+  domain: sig-op
+  title: FIPS 205 SLH-DSA-SHAKE-128s/f 参数卡
+  statement: >-
+    真参数 n/h/d/h'/a/k/lg_w/m 与 pk/sk/σ 尺寸已登记；禁零垫；禁与 SHA2 组混用。
+  tests_ok: true
+  evidence:
+  - type: doc
+    path: docs/specs/fips205-slhdsa-shake128-parameter-card.md
+  - type: note
+    path: docs/notes/F205-SLH-DSA-SHAKE-128-冷启动参数影响与缺项.md
+  - type: code
+    path: ascendc-tests/probe-f205-slhdsa-shake128-host/
+    note: Host smoke 尺寸交叉 pk/sk/σ 与参数卡一致 · 2026-10-06
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-CG-SCHEMA-V1
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - slhdsa
+  - fips205
+  - shake128
+  - param-card
+- id: C-SLHDSA-SHAKE128S-HOST
+  wave: W2
+  domain: sig-op
+  title: SLH-DSA-SHAKE-128s Host KeyGen/Sign/Verify smoke
+  statement: >-
+    Host：liboqs SLH_DSA_PURE_SHAKE_128S；pk=32 sk=64 σ=7856；
+    KeyGen→Sign→Verify accept + 篡改 reject。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f205-slhdsa-shake128-host/
+    note: PASS · elapsed≈0.81s（含 128f）· 2026-10-06
+  - type: qa
+    path: /opt/cursor/artifacts/slhdsa_shake128_host_probe.log
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  user_certified: false
+  tags:
+  - slhdsa
+  - fips205
+  - shake128s
+  - host
+  - probe
+- id: C-SLHDSA-SHAKE128F-HOST
+  wave: W2
+  domain: sig-op
+  title: SLH-DSA-SHAKE-128f Host KeyGen/Sign/Verify smoke
+  statement: >-
+    Host：liboqs SLH_DSA_PURE_SHAKE_128F；pk=32 sk=64 σ=17088；
+    KeyGen→Sign→Verify accept + 篡改 reject。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f205-slhdsa-shake128-host/
+    note: PASS · elapsed≈0.81s（含 128s）· 2026-10-06
+  - type: qa
+    path: /opt/cursor/artifacts/slhdsa_shake128_host_probe.log
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  user_certified: false
+  tags:
+  - slhdsa
+  - fips205
+  - shake128f
+  - host
+  - probe
