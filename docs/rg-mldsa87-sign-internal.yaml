@@ -13,7 +13,7 @@ meta:
   keygen_kb: docs/notes/F204-ML-DSA-KeyGen-PACK与HostKEYGEN-aiv-ntt.md
   engineering_rg: docs/rg-ascendc-engineering.yaml
   gm_write_kb: docs/notes/AscendC-MULTI_INST-标量GM写丢32B-知识库.md
-  metrics: qa/active_metrics_summary.md#b3a-ml-dsa-87-aiv-ntt--keygensignverify--multi_inst现行--2026-09-30-npu
+  metrics: docs/history/notes/qa-active-metrics-summary-2026-10.md#b3a-ml-dsa-87-aiv-ntt--keygensignverify--multi_inst现行--2026-09-30-npu
 
 nodes:
 - id: Q-SIGN-WHERE

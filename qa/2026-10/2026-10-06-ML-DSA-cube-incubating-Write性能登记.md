@@ -1,10 +1,12 @@
-# 2026-10-06 — ML-DSA cube incubating Write 性能登记
+# 2026-10-06 — ML-DSA cube incubating Write 性能登记 · TODO 刷新 · 性能表迁档
 
-关键字：**A3b** · aiv/cube 绝对 tick + Δ · incubating Write · 44/65/87 · **不用了**
+关键字：**pqc_operators_perf** · TODO 刷新 · T7 cube incubating Stop · active_metrics 归档 · **不用了**
 
 ## 做了
 
-- 刷新 [`../active_metrics_summary.md`](../active_metrics_summary.md) **A3b** 与 [`../../docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`](../../docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md)：单表收录 aiv / cube Write / Δ tick / Δ% / cube 探针
+- 新建现行唯一性能表 [`../pqc_operators_perf.md`](../pqc_operators_perf.md)；旧 [`active_metrics_summary`](../../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁出 `qa/` → `docs/history/notes/`（**不再维护**）
+- 刷新 [`../TODO.md`](../TODO.md)：T7/T23/T22/打开项总述对齐 2026-10-06；关闭项补 **T7-cube-inc** / **T22-archive**
+- 对照笔记 [`../../docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`](../../docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md)
 
 | 参数 | 算子 | aiv | cube Write | Δ tick | Δ% | cube 探针 |
 |------|------|----:|-----------:|-------:|-----:|----------:|
@@ -25,3 +27,7 @@
 
 - 未采 NPU（B3b 仍 NA）
 - 未晋级 cube stable
+
+## TODO 清理（同日追加）
+
+用户确认「待定 / 待开工 / 可选」类不再做：关闭 **T2a / T3 / T4 / T12 / T2-npu-link / T10 / T13d / T13e / T13f**。详见 [`../TODO.md`](../TODO.md)。

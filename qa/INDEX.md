@@ -10,8 +10,11 @@
 
 ## 按时间（新→旧）
 
-### 2026-10-06 — [ML-DSA cube incubating Write 性能登记](2026-10/2026-10-06-ML-DSA-cube-incubating-Write性能登记.md)
-关键字：**A3b** · aiv vs cube SIM tick · incubating Write 44/65/87 · KeyGen 略亏 · Sign/Verify 65/87 赚 · **不用了**
+### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
+关键字：**现行唯一性能表** · PKE/KEM/DSA · 模拟器+真机 · 矢量/Cube · 512/768/1024 · 44/65/87；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
+
+### 2026-10-06 — [ML-DSA cube 性能登记 · TODO 刷新 · 性能表迁档](2026-10/2026-10-06-ML-DSA-cube-incubating-Write性能登记.md)
+关键字：**pqc_operators_perf** · TODO 刷新 · T7 cube Stop · `active_metrics_summary`→`docs/history/notes/` · **不用了**
 
 ### 2026-10-05 — [cube 升 Γ · incubating Write-prep](2026-10/2026-10-05-cube-升Γ与incubating-Write-prep.md)
 关键字：**升 Γ** · CT×3 GRANTED · customspec×9 · **未写码** · **未 push**
@@ -381,7 +384,7 @@ library/docs/qa 分工 · 仅根 README · 各目录 INDEX 侧重点
 | **同日多份（跨分支）** | 不同分支各自实验、内容难以合并时，**允许同日多份**；用分支/战役关键词区分文件名，文首标明分支 |
 | **文件名** | `YYYY-MM-DD-<关键词>.md`（可含分支/战役缩写） |
 | **标题** | 文件名与文首标题含当日讨论**关键词**（可随当日追加话题更新文件名/标题，须同步 INDEX） |
-| **根目录** | `qa/` 根下仅 **`INDEX.md`**、**`TODO.md`**、可选 **[`active_metrics_summary.md`](active_metrics_summary.md)**（活跃 SIM tick + NPU Task Duration）与 **`YYYY-MM/`** 月目录，**不**直接放日纪要；粗产物可放 [`artifacts/`](artifacts/)（见该目录说明） |
+| **根目录** | `qa/` 根下仅 **`INDEX.md`**、**`TODO.md`**、现行性能表 **[`pqc_operators_perf.md`](pqc_operators_perf.md)** 与 **`YYYY-MM/`** 月目录，**不**直接放日纪要；粗产物可放 [`artifacts/`](artifacts/)（见该目录说明）。旧 `active_metrics_summary.md` 已归档至 `docs/history/notes/` |
 
 ---
 

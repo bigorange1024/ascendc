@@ -4,6 +4,7 @@
 
 | 文件 | 说明 |
 |------|------|
+| [`qa-active-metrics-summary-2026-10.md`](qa-active-metrics-summary-2026-10.md) | 原 `qa/active_metrics_summary.md` 全量 SIM/NPU 台账（**2026-10-06 归档，不再维护**）；现行表 [`../../../qa/pqc_operators_perf.md`](../../../qa/pqc_operators_perf.md) |
 | `Encrypt-cannbot-rebuild-*` | Encrypt cannbot 重建 KB/能力/工作模式 |
 | `Decrypt-cannbot-rebuild-*` | Decrypt cannbot 重建 |
 | `KeyGen-cannbot-rebuild-*` | KeyGen cannbot 重建 |

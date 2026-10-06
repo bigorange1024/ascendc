@@ -10,7 +10,7 @@
 |------|------|
 | [`rg/`](rg/INDEX.md) | 旧 `rg-*.yaml` / 渲染 HTML（hang / l18 / cannbot-rebuild / fused / scalar-opt 等） |
 | [`rg-protocol/`](rg-protocol/) | 旧主控↔subagent 图谱任务协议（原 `docs/rg/`） |
-| [`notes/`](notes/INDEX.md) | 旧 cannbot-rebuild / hang-rewrite 笔记 |
+| [`notes/`](notes/INDEX.md) | 旧 cannbot-rebuild / hang-rewrite 笔记；[`qa-active-metrics-summary-2026-10.md`](notes/qa-active-metrics-summary-2026-10.md)（原 `qa/active_metrics_summary.md`，2026-10-06 归档） |
 
 ## 与 graph-tests/history 的分工
 

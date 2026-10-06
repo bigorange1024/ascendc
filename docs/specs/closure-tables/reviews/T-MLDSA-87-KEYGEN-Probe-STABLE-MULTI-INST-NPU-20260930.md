@@ -19,7 +19,7 @@
 |----|-----|
 | 正确性 | stable+incubating KeyGen mi=1/2/40 **PASS**（`dsa87_keygen_datacopy_*`） |
 | lean ΣTD | stable 2138.7 / 2151.9 µs（N=1/40）；ops/s 468 / 18588 |
-| 台账 | `qa/active_metrics_summary.md` **B3a** |
+| 台账 | `docs/history/notes/qa-active-metrics-summary-2026-10.md` **B3a** |
 | API 索引 | `library/documents/CANN-AscendC算子开发接口参考-查阅索引.md` 2026-09-30 行 |
 
 **不催升 Γ**（仍 retrospective）。

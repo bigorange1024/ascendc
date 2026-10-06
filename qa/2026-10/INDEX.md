@@ -2,7 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
-| 06 | [ML-DSA cube incubating Write 性能登记](2026-10-06-ML-DSA-cube-incubating-Write性能登记.md) |
+| 06 | [ML-DSA cube 性能登记 · TODO 刷新 · 性能表迁档](2026-10-06-ML-DSA-cube-incubating-Write性能登记.md) |
 | 05 | [cube 升 Γ · incubating Write-prep](2026-10-05-cube-升Γ与incubating-Write-prep.md) |
 | 05 | [停机窗口：Sign 补档与 NPU 矩阵](2026-10-05-停机窗口-Sign补档与NPU矩阵.md) |
 | 05 | [ML-DSA cube Verify 波收口](2026-10-05-ML-DSA-cube-Verify波收口.md) |

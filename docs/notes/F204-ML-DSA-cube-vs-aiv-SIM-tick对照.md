@@ -2,7 +2,7 @@
 
 **日期**：2026-10-06  
 **口径**：同参数组 · 同 ACVP 向量族 · **1 用例 1 launch** · CAModel Total tick · cube **1 MIX=1 用例**  
-**禁**：SIM tick 冒充 NPU µs；CPU twin wall 当吞吐。权威表：[`qa/active_metrics_summary.md`](../../qa/active_metrics_summary.md) **A3b**。
+**禁**：SIM tick 冒充 NPU µs；CPU twin wall 当吞吐。权威表：[`qa/pqc_operators_perf.md`](../../qa/pqc_operators_perf.md) §2。
 
 | 参数 | 算子 | aiv | cube Write | Δ tick | Δ% | cube 探针 |
 |------|------|----:|-----------:|-------:|-----:|----------:|

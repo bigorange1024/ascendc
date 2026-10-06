@@ -424,7 +424,7 @@ nodes:
   deps: []
   status: verified
   basis: experiment
-  evidence: qa/active_metrics_summary.md；qa/2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md
+  evidence: docs/history/notes/qa-active-metrics-summary-2026-10.md；qa/2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md
   repro: bash scripts/cannlab/stable_ops12_npu10_taskdur.sh
 
 - id: F-OPS12-DUAL-ROUTE
@@ -458,7 +458,7 @@ nodes:
   deps: [F-TESTS-EXIST-OPS12]
   status: verified
   basis: experiment
-  evidence: qa/active_metrics_summary.md
+  evidence: docs/history/notes/qa-active-metrics-summary-2026-10.md
 
 - id: J-W2-DUAL-ROUTE-LAYER
   domain: kem-deliver
@@ -780,7 +780,7 @@ nodes:
   deps: []
   status: verified
   basis: experiment
-  evidence: qa/active_metrics_summary.md
+  evidence: docs/history/notes/qa-active-metrics-summary-2026-10.md
 
 - id: F-PERF-SCALAR-WAIT
   domain: verify-perf
@@ -802,7 +802,7 @@ nodes:
   deps: [F-PERF-SIGMA-US]
   status: verified
   basis: experiment
-  evidence: qa/active_metrics_summary.md
+  evidence: docs/history/notes/qa-active-metrics-summary-2026-10.md
 
 - id: J-W6-PERF-GUIDES-BUDGET
   domain: verify-perf

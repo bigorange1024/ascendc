@@ -54,7 +54,7 @@ SIM 参考（accept/reject）：44 **2106910/2329598** · 65 **2897088/2530317**
 2. KeyGen 44→65→87：cube 与 aiv 各 1 发 · 同向量 · 记 task_duration
 3. Sign 44→65→87：同上
 4. Verify 44→65→87：accept+reject × cube+aiv
-5. 写回 qa/active_metrics_summary.md + 各 STATUS「NPU」行 + 对照笔记 NPU 节
+5. 写回 `qa/pqc_operators_perf.md` + 各 STATUS「NPU」行 + 对照笔记 NPU 节
 6. 汇报「不用了」；禁 keepalive
 ```
 
