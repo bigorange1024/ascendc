@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-06 — [ML-DSA cube incubating Write 性能登记](2026-10/2026-10-06-ML-DSA-cube-incubating-Write性能登记.md)
+关键字：**A3b** · aiv vs cube SIM tick · incubating Write 44/65/87 · KeyGen 略亏 · Sign/Verify 65/87 赚 · **不用了**
+
 ### 2026-10-05 — [cube 升 Γ · incubating Write-prep](2026-10/2026-10-05-cube-升Γ与incubating-Write-prep.md)
 关键字：**升 Γ** · CT×3 GRANTED · customspec×9 · **未写码** · **未 push**
 

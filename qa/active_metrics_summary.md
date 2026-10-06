@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-10-05**（**A3b** ML-DSA cube-ntt Device SIM · 与 **A3a** aiv 对照；NPU 仍 NA）· 此前 **2026-09-30** **A3a/B3a** · Ops12 **B2/B2s** 仍 2026-09-21 |
+| **刷新** | **2026-10-06**（**A3b** 补 **incubating Write** cube SIM · 与 **A3a** aiv 对照；探针表保留）· **2026-10-05** A3b 探针 · **2026-09-30** **A3a/B3a** · Ops12 **B2/B2s** 仍 2026-09-21 |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具（含 DSA-44/65/87 aiv+**cube** · KEM T23 多实例探针） |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |
@@ -165,42 +165,28 @@
 | [`verify-device-44` accept](../ascendc-tests/probe-f204-aiv-ntt-verify-device-44/) | **2102017** | 372.021 | `verify-device-44-sim.log` |
 | [`verify-device-44` reject](../ascendc-tests/probe-f204-aiv-ntt-verify-device-44/) | **2320635** | 436.393 | `verify-device-44-sim-reject.log` |
 
-### A3b. ML-DSA cube-ntt Device SIM（44/65/87 · 2026-10-05）
+### A3b. ML-DSA aiv vs cube · SIM Total tick（44/65/87 · 2026-10-06）
 
-> 口径：CAModel `Total tick` · **1 MIX = 1 用例** · `MIX_AIC_1_2` · 禁把本表外推 NPU µs。  
-> 证据：各 `probe-f204-cube-*-device-*/STATUS.md` · `/opt/cursor/artifacts/{sign*,cube-verify-*}` · 对照笔记 [`docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`](../docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md)。  
-> CT：`T-MLDSA-CUBE-{KEYGEN,SIGN,VERIFY}-WAVE` Stop · Reviewer PASS；**NPU ≥2026-10-08**。
+> 口径：CAModel `Total tick` · 同 ACVP 向量族 · **1 用例 1 launch**；cube=`MIX_AIC_1_2` · **1 MIX=1 用例**。禁外推 NPU µs。  
+> **aiv**=A3a 探针；**cube Write**=`examples/incubating/.../cube-ntt/exp-*` STATUS；**cube 探针**=`ascendc-tests/probe-f204-cube-*-device-*`（旁证，与 Write 差 ≤2%）。  
+> Δ = cube Write − aiv。笔记 [`docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`](../docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md)。NPU 仍 NA。
 
-#### 总表（cube）
+| 参数 | 算子 | aiv | cube Write | Δ tick | Δ% | cube 探针 |
+|------|------|----:|-----------:|-------:|-----:|----------:|
+| 44 | KeyGen | 1577075 | **1891996** | +314921 | +20.0% | 1929816 |
+| 44 | Sign | 6732003 | **7472430** | +740427 | +11.0% | 7468511 |
+| 44 | Verify accept | 2102017 | **2107661** | +5644 | +0.3% | 2106910 |
+| 44 | Verify reject | 2320635 | **2329200** | +8565 | +0.4% | 2329598 |
+| 65 | KeyGen | 2761251 | **3046128** | +284877 | +10.3% | 3045077 |
+| 65 | Sign | 4465110 | **4181115** | −283995 | −6.4% | 4187034 |
+| 65 | Verify accept | 3433926 | **2894607** | −539319 | −15.7% | 2897088 |
+| 65 | Verify reject | 3123639 | **2527874** | −595765 | −19.1% | 2530317 |
+| 87 | KeyGen | 4406339 | **4797697** | +391358 | +8.9% | 4796382 |
+| 87 | Sign | 6550017 | **5019356** | −1530661 | −23.4% | 5013436 |
+| 87 | Verify accept | 5061929 | **3547194** | −1514735 | −29.9% | 3548417 |
+| 87 | Verify reject | 4981324 | **3485506** | −1495818 | −30.0% | 3488891 |
 
-| 参数组 | KeyGen | Sign | Verify accept | Verify reject |
-|--------|-------:|-----:|--------------:|--------------:|
-| **ML-DSA-44** | **1929816** | **7468511** | **2106910** | **2329598** |
-| **ML-DSA-65** | **3045077** | **4187034** | **2897088** | **2530317** |
-| **ML-DSA-87** | **4796382** | **5013436** | **3548417** | **3488891** |
-
-#### aiv → cube（同参数组 · Δ%）
-
-| 算子 | 44 | 65 | 87 |
-|------|----:|----:|----:|
-| KeyGen | +22% | +10% | +9% |
-| Sign | +11% | **−6%** | **−23%** |
-| Verify accept | ≈0% | **−16%** | **−30%** |
-| Verify reject | ≈0% | **−19%** | **−30%** |
-
-#### 探针路径
-
-| 探针 | SIM tick | 备注 |
-|------|---------:|------|
-| [`cube-keygen-device-44`](../ascendc-tests/probe-f204-cube-keygen-device-44/) | **1929816** | ACVP tc0 |
-| [`cube-keygen-device-65`](../ascendc-tests/probe-f204-cube-keygen-device-65/) | **3045077** | ACVP tc0 |
-| [`cube-keygen-device-87`](../ascendc-tests/probe-f204-cube-keygen-device-87/) | **4796382** | ACVP tc0 |
-| [`cube-sign-device-44`](../ascendc-tests/probe-f204-cube-sign-device-44/) | **7468511** | tg8 tc106 |
-| [`cube-sign-device-65`](../ascendc-tests/probe-f204-cube-sign-device-65/) | **4187034** | tg10 tc136 · sk 分墙 |
-| [`cube-sign-device-87`](../ascendc-tests/probe-f204-cube-sign-device-87/) | **5013436** | tg12 tc166 |
-| [`cube-verify-device-44` accept/reject](../ascendc-tests/probe-f204-cube-verify-device-44/) | **2106910** / **2329598** | tg8 tc108 / tc106 |
-| [`cube-verify-device-65` accept/reject](../ascendc-tests/probe-f204-cube-verify-device-65/) | **2897088** / **2530317** | tg10 tc139 / tc136 |
-| [`cube-verify-device-87` accept/reject](../ascendc-tests/probe-f204-cube-verify-device-87/) | **3548417** / **3488891** | tg12 tc169 / tc166 |
+读数：KeyGen 三档 cube 均更高（壳开销）；Sign/Verify 在 65/87 上 cube 明显更低；44 Verify 基本打平。证据：`exp-*-cube-ntt-*/STATUS.md` · `/opt/cursor/artifacts/cube_*{44,65,87}_incubating_*.log` · 各 cube 探针 STATUS。
 
 # B. NPU Σ Task Duration
 
