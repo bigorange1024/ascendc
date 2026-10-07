@@ -26,7 +26,7 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-10-07）**：ML-KEM Ops12 stable（512/768/1024 · aiv+cube）已齐；ML-DSA **examples/ 顶层 27 算子 NPU 已齐**：stable AIV §5 · incubating Cube §5.1 · incubating AIV §5.2（各 18/18 lean 单核+满核）。**SLH-DSA 仅为实验、不计入交付**。**无现行 Write 刀**；余量：cube stable 晋级。本地有 incubating AIV PackSig 回灌 **未推送**（等用户指令）。
+**主线现状（2026-10-07）**：ML-DSA **cube-ntt stable 晋级完成**（9 算子 · CPU+SIM 24/24）；NPU 表 §5/§5.1/§5.2 仍有效。**SLH-DSA 仅为实验**。**无现行 Write 刀**。
 
 仍打开：同事向讲义 / 底层首用例月级耗时 / Decrypt hang 线 / SHA3hp 拍板 / T-WebViz；KEM 满核多实例实测已有（见 T23），多流 QPS 仍开。
 
@@ -128,6 +128,7 @@
 | **T7-mldsa-npu-lean** | ML-DSA 单实例 lean ΣTD×18（44/65/87 × KG/Sign/Ver × aiv+cube）：`MLDSA_LEAN_DONE pass=18 fail=0` · stamp `mldsa_npu_lean_20261007T112111Z` · 表入 §6（**禁 wall_sec**） | 2026-10-07 |
 | **T7-mldsa-aiv-fullchip** | ML-DSA AIV 满核 N=40 lean（44/65/87 × KG/Sign/Ver · stable）：表入 §5；Cube 满核未脚手架 | 2026-10-07 |
 | **T7-sign-mi-packsig** | Sign-44/65 满核 golden：`PackSig` 标量 GM 写 → 本地+`CopyWordsToGm`；复验 N=1/4/40 PASS；87 同修 | 2026-10-07 |
+| **T7-cube-stable** | ML-DSA cube-ntt → stable：9 树落盘 · CPU+SIM 24/24 · [`F204-ML-DSA-cube-ntt-stable晋级计划.md`](../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md) · artifacts `2026-10-07-mldsa-cube-stable-cpu-sim` | 2026-10-07 |
 | **T7-cube-inc** | ML-DSA cube-ntt incubating Write：44/65/87 × KeyGen/Sign/Verify 落树 · CPU+SIM ACVP · CT Stop；性能入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §2；**未**做 NPU / **未**晋级 stable | 2026-10-06 |
 | **T22-archive** | 旧 [`active_metrics_summary.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁 `docs/history/notes/`；现行唯一性能表 [`pqc_operators_perf.md`](pqc_operators_perf.md)（T22 改指此文件，持续维护） | 2026-10-06 |
 | **T2a** | 写 `docs/specs/fips203-mlkem1024-keygen-plan.md` | 2026-10-06（**不做**：Ops12 已交付，计划文过时） |

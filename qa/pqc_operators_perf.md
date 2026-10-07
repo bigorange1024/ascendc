@@ -16,7 +16,7 @@
 | 并行效率 | 单实例真机任务耗时 ÷ 满核真机任务耗时；越接近 1 越好（理想并行时墙时间几乎不随实例数变长） |
 | 满核实例数 | AIV 路线一次最多 **40** 路；Cube 路线一次最多 **20** 路。两路线核数不同，**不要直接比满核吞吐绝对值** |
 | host `[wall_sec]` | 整机二进制墙钟（含启动/拷贝），**不是** lean ΣTD；**禁止**填性能栏 |
-| ML-DSA 真机 | 只认 `examples/`：**stable AIV §5**；**incubating Cube §5.1**；**incubating AIV §5.2**；单实例 AIV↔Cube 对照 **§6**（均来自满核矩阵 N=1，非探针） |
+| ML-DSA 真机 | 只认 `examples/`：**stable AIV §5**；**Cube NPU §5.1**（incubating 树；stable cube 已落树+CPU/SIM）；**incubating AIV §5.2**；单实例对照 **§6** |
 
 ---
 
