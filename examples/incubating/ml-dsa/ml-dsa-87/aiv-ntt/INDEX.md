@@ -13,6 +13,6 @@
 **闭环**：[`scripts/incubating_mldsa_liboqs_roundtrip.sh`](../../../../../scripts/incubating_mldsa_liboqs_roundtrip.sh)  
 **registry**：[`fips204-mldsa87-aiv-ntt-baseline-registry.md`](../../../../../docs/specs/fips204-mldsa87-aiv-ntt-baseline-registry.md)  
 **门禁**：[`fips204-mldsa-incubating-liboqs-promotion-gate.md`](../../../../../docs/specs/fips204-mldsa-incubating-liboqs-promotion-gate.md)  
-**NPU liboqs RT**：待；**加压**：不做。stable 已有交付树（2026-09-30）。
+**NPU RT**：PASS（2026-10-07 · N=1/40 lean · §5.2）；**加压**：不做。stable 已有交付树。
 
 更新：2026-10-01

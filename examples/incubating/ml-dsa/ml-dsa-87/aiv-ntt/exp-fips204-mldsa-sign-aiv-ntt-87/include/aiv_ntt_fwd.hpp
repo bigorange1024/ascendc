@@ -250,6 +250,33 @@ public:
 
     __aicore__ inline bool Ready() const { return ready_; }
 
+    /**
+     * 本地 int32 字块经 UB→GM DataCopy 刷出（长度须 32B 对齐）。
+     * 背景：多 AIV 下标量 `__gm__ uint8` 写 σ 会丢 32B 颗粒（MULTI_INST≥4）；
+     * 与 KeyGen pk/sk / Sign-44/65 同修：业务输出改 MTE3 DataCopy。
+     */
+    __aicore__ inline void CopyWordsToGm(GM_ADDR dstGm, const int32_t *src, int nWords)
+    {
+        AscendC::GlobalTensor<int32_t> gt;
+        AscendC::LocalTensor<int32_t> ub = dataBuf.Get<int32_t>();
+        constexpr int kCap = 256; // dataBuf=1024B
+        int off = 0;
+        while (off < nWords) {
+            int n = nWords - off;
+            if (n > kCap) {
+                n = kCap;
+            }
+            for (int i = 0; i < n; ++i) {
+                ub.SetValue(i, src[off + i]);
+            }
+            gt.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(dstGm) + off, n);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            AscendC::DataCopy(gt, ub, n);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            off += n;
+        }
+    }
+
 private:
     __aicore__ inline void InttRunFromStack(int32_t a[kN], bool preReduce32,
                                            AscendC::LocalTensor<int32_t> &dataOut,

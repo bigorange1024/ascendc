@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
@@ -32,9 +33,19 @@ extern "C" void aiv_mldsa_sign_gm(GM_ADDR sk, GM_ADDR msg, GM_ADDR rnd, GM_ADDR 
 namespace {
 constexpr size_t kSkBytes = mldsa65_sign_device::kSecretKeyBytes;
 constexpr size_t kSigBytes = mldsa65_sign_device::kSigBytes;
+constexpr size_t kSigBytesAligned = mldsa65_sign_device::kSigBytesAligned;
 constexpr size_t kRndBytes = mldsa65_sign_device::kRndBytes;
 constexpr size_t kWsBytes = mldsa65_sign_device::kWorkspaceBytes;
 constexpr size_t kMaxMsg = mldsa65_sign_device::kMaxMsgBytes;
+
+/** 设备槽为 32B 对齐步长；写出 golden 布局时压回 kSigBytes/槽。 */
+void CompactSigSlots(uint8_t *dst, const uint8_t *srcAligned, uint32_t nInst)
+{
+    for (uint32_t i = 0; i < nInst; ++i) {
+        std::memcpy(dst + static_cast<size_t>(i) * kSigBytes,
+                    srcAligned + static_cast<size_t>(i) * kSigBytesAligned, kSigBytes);
+    }
+}
 
 uint32_t ParseU32Env(const char *name, uint32_t def, uint32_t lo, uint32_t hi)
 {
@@ -88,7 +99,7 @@ int32_t main()
     uint8_t *skBuf = (uint8_t *)AscendC::GmAlloc(kSkBytes * nInst);
     uint8_t *msgBuf = (uint8_t *)AscendC::GmAlloc(kMaxMsg * nInst);
     uint8_t *rndBuf = (uint8_t *)AscendC::GmAlloc(rndTotal);
-    uint8_t *sigBuf = (uint8_t *)AscendC::GmAlloc(kSigBytes * nInst);
+    uint8_t *sigBuf = (uint8_t *)AscendC::GmAlloc(kSigBytesAligned * nInst);
     uint8_t *wsBuf = (uint8_t *)AscendC::GmAlloc(kWsBytes * nInst);
     uint8_t *mlenBuf = (uint8_t *)AscendC::GmAlloc(4 * nInst);
 
@@ -123,15 +134,19 @@ int32_t main()
         }
     }
 
-    std::memset(sigBuf, 0, kSigBytes * nInst);
+    std::memset(sigBuf, 0, kSigBytesAligned * nInst);
     std::memset(wsBuf, 0, kWsBytes * nInst);
     for (uint32_t i = 0; i < nInst; ++i) {
         FillAivNttTables(wsBuf + i * kWsBytes);
     }
     ICPU_RUN_KF(aiv_mldsa_sign_gm, blockDim, skBuf, msgBuf, rndBuf, sigBuf, wsBuf, mlenBuf, nInst,
                 nIters);
-    if (!WriteFile("./output/sig.bin", sigBuf, kSigBytes * nInst)) {
-        return 2;
+    {
+        std::vector<uint8_t> compact(kSigBytes * nInst);
+        CompactSigSlots(compact.data(), sigBuf, nInst);
+        if (!WriteFile("./output/sig.bin", compact.data(), kSigBytes * nInst)) {
+            return 2;
+        }
     }
     AscendC::GmFree((void *)skBuf);
     AscendC::GmFree((void *)msgBuf);
@@ -153,7 +168,7 @@ int32_t main()
     CHECK_ACL(aclrtMallocHost((void **)&skH, kSkBytes * nInst));
     CHECK_ACL(aclrtMallocHost((void **)&msgH, kMaxMsg * nInst));
     CHECK_ACL(aclrtMallocHost((void **)&rndH, rndTotal));
-    CHECK_ACL(aclrtMallocHost((void **)&sigH, kSigBytes * nInst));
+    CHECK_ACL(aclrtMallocHost((void **)&sigH, kSigBytesAligned * nInst));
     CHECK_ACL(aclrtMallocHost((void **)&wsH, kWsBytes * nInst));
     CHECK_ACL(aclrtMallocHost((void **)&mlenH, 4 * nInst));
     size_t rs = 0;
@@ -178,7 +193,7 @@ int32_t main()
             std::memmove(msgH + i * kMaxMsg, msgH + i * mlen0, mlen0);
         }
     }
-    std::memset(sigH, 0, kSigBytes * nInst);
+    std::memset(sigH, 0, kSigBytesAligned * nInst);
     std::memset(wsH, 0, kWsBytes * nInst);
     for (uint32_t i = 0; i < nInst; ++i) {
         FillAivNttTables(wsH + i * kWsBytes);
@@ -186,7 +201,7 @@ int32_t main()
     CHECK_ACL(aclrtMalloc((void **)&skD, kSkBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&msgD, kMaxMsg * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&rndD, rndTotal, ACL_MEM_MALLOC_HUGE_FIRST));
-    CHECK_ACL(aclrtMalloc((void **)&sigD, kSigBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&sigD, kSigBytesAligned * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&wsD, kWsBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&mlenD, 4 * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMemcpy(skD, kSkBytes * nInst, skH, kSkBytes * nInst, ACL_MEMCPY_HOST_TO_DEVICE));
@@ -197,9 +212,14 @@ int32_t main()
     ACLRT_LAUNCH_KERNEL(aiv_mldsa_sign_gm)
     (blockDim, stream, skD, msgD, rndD, sigD, wsD, mlenD, nInst, nIters);
     CHECK_ACL(aclrtSynchronizeStream(stream));
-    CHECK_ACL(aclrtMemcpy(sigH, kSigBytes * nInst, sigD, kSigBytes * nInst, ACL_MEMCPY_DEVICE_TO_HOST));
-    if (!WriteFile("./output/sig.bin", sigH, kSigBytes * nInst)) {
-        return 2;
+    CHECK_ACL(aclrtMemcpy(sigH, kSigBytesAligned * nInst, sigD, kSigBytesAligned * nInst,
+                          ACL_MEMCPY_DEVICE_TO_HOST));
+    {
+        std::vector<uint8_t> compact(kSigBytes * nInst);
+        CompactSigSlots(compact.data(), sigH, nInst);
+        if (!WriteFile("./output/sig.bin", compact.data(), kSigBytes * nInst)) {
+            return 2;
+        }
     }
     CHECK_ACL(aclrtFree(skD));
     CHECK_ACL(aclrtFree(msgD));

@@ -394,14 +394,15 @@ __aicore__ inline int PolyChkNorm(const int32_t a[kN], int32_t B)
     return 0;
 }
 
-__aicore__ inline void PolyW1Pack(__gm__ uint8_t *r, const int32_t a[kN])
+/** 本地缓冲 pack（禁 MULTI_INST 标量写 GM）。 */
+__aicore__ inline void PolyW1Pack(uint8_t *r, const int32_t a[kN])
 {
     for (int i = 0; i < kN / 2; ++i) {
         r[i] = static_cast<uint8_t>(a[2 * i + 0] | (a[2 * i + 1] << 4));
     }
 }
 
-__aicore__ inline void PolyZPack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyZPack(uint8_t *r, const int32_t a[kN])
 {
     for (int i = 0; i < kN / 2; ++i) {
         uint32_t t0 = static_cast<uint32_t>(kGamma1 - a[2 * i + 0]);
@@ -415,12 +416,12 @@ __aicore__ inline void PolyZPack(__gm__ uint8_t *r, const int32_t a[kN])
 }
 
 /**
- * PackSig：σ = c̃ ‖ z ‖ h。c̃ 已在 sig[0..63]；写 z 与稀疏 hint。
- * hGm 为 0/1 系数（K 个 poly）。
+ * PackSig：σ = c̃ ‖ z ‖ h。c̃ 已在 sigLocal[0..47]；写 z 与稀疏 hint（本地）。
+ * 落盘由调用方 DataCopy。
  */
-__aicore__ inline void PackSig(__gm__ uint8_t *sig, __gm__ int32_t *zGm, __gm__ int32_t *hGm)
+__aicore__ inline void PackSig(uint8_t *sigLocal, __gm__ int32_t *zGm, __gm__ int32_t *hGm)
 {
-    __gm__ uint8_t *p = sig + kCtildeBytes;
+    uint8_t *p = sigLocal + kCtildeBytes;
     int32_t poly[kN];
     for (int i = 0; i < kL; ++i) {
         CopyGmToLocal(poly, zGm + i * kN);
@@ -568,21 +569,26 @@ rej:
         }
     }
 
-    // Pack w1 → sig（临时），H(mu‖w1packed) → c̃ 写回 sig 头
+    // Pack w1 → 本地；H(mu‖w1packed) → c̃。禁把 sig GM 当 w1 临时区。
+    uint8_t w1packed[kK * kPolyW1PackedBytes];
     for (int i = 0; i < kK; ++i) {
         CopyGmToLocal(poly, w1Gm + i * kN);
-        PolyW1Pack(sig + i * kPolyW1PackedBytes, poly);
+        PolyW1Pack(w1packed + i * kPolyW1PackedBytes, poly);
+    }
+    alignas(4) uint8_t sigLocal[kSigBytesAligned];
+    for (int i = 0; i < kSigBytesAligned; ++i) {
+        sigLocal[i] = 0;
     }
     {
         ShakeState st;
         Shake256Init(st);
         ShakeAbsorb(st, mu, kCrhBytes);
-        ShakeAbsorbGm(st, sig, static_cast<uint32_t>(kK * kPolyW1PackedBytes));
+        ShakeAbsorb(st, w1packed, static_cast<uint32_t>(kK * kPolyW1PackedBytes));
         ShakeFinalize(st);
         uint8_t ctilde[kCtildeBytes];
         ShakeSqueeze(st, ctilde, kCtildeBytes);
         for (int i = 0; i < kCtildeBytes; ++i) {
-            sig[i] = ctilde[i];
+            sigLocal[i] = ctilde[i];
         }
         PolyChallenge(cp, ctilde);
         NttInPlace(ops, cp);
@@ -666,7 +672,15 @@ rej:
         }
     }
 
-    PackSig(sig, zGm, hGm);
+    PackSig(sigLocal, zGm, hGm);
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+    ops.fwd->CopyWordsToGm(sigGm, reinterpret_cast<const int32_t *>(sigLocal),
+                           kSigBytesAligned / 4);
+#else
+    for (int i = 0; i < kSigBytes; ++i) {
+        sig[i] = sigLocal[i];
+    }
+#endif
 }
 
 } // namespace mldsa65_sign_device

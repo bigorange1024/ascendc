@@ -7,6 +7,6 @@
 | [exp-fips204-mldsa-verify-aiv-ntt-44](exp-fips204-mldsa-verify-aiv-ntt-44/) | Verify · MULTI_INST × RUN_ITERS | RT 绿 |
 
 **闭环**：[`incubating_mldsa_liboqs_roundtrip.sh`](../../../../../scripts/incubating_mldsa_liboqs_roundtrip.sh) · registry [`fips204-mldsa44-aiv-ntt-baseline-registry.md`](../../../../../docs/specs/fips204-mldsa44-aiv-ntt-baseline-registry.md)  
-**NPU RT**：待机；**加压**：不做。
+**NPU RT**：PASS（2026-10-07 · N=1/40 lean · §5.2）；**加压**：不做。
 
 更新：2026-10-01
