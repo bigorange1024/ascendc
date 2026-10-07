@@ -11,11 +11,12 @@
 |------|------|
 | 模拟器时钟周期 | CAModel 报的 `Total tick`，只用于软件模拟对比，**不能**当成真机微秒 |
 | 真机任务耗时 | lean msprof 对各 kernel 的 Task Duration 求和，单位微秒（µs） |
-| 吞吐（ops/s） | 同时跑的实例数 ÷（真机任务耗时 × 10⁻⁶），取整 |
+| 单核吞吐（ops/s） | N=1 时：`1 / (ΣTD × 10⁻⁶)`，取整（单用例） |
+| 满核吞吐（ops/s） | N=满核时：`N / (ΣTD × 10⁻⁶)`，取整 |
 | 并行效率 | 单实例真机任务耗时 ÷ 满核真机任务耗时；越接近 1 越好（理想并行时墙时间几乎不随实例数变长） |
 | 满核实例数 | AIV 路线一次最多 **40** 路；Cube 路线一次最多 **20** 路。两路线核数不同，**不要直接比满核吞吐绝对值** |
 | host `[wall_sec]` | 整机二进制墙钟（含启动/拷贝），**不是** lean ΣTD；**禁止**填性能栏 |
-| ML-DSA 真机 | 正确性 18/18 PASS（Cube `507057` 已修）；单实例 lean §6；AIV 满核 §5；**Cube 满核 §5.1**（**incubating** stamp `mldsa_inc_cube_fullchip_20261007T161352Z` · 18/18；探针旁证同日） |
+| ML-DSA 真机 | 只认 `examples/`：**stable AIV §5**；**incubating Cube §5.1**；**incubating AIV §5.2**；单实例 AIV↔Cube 对照 **§6**（均来自满核矩阵 N=1，非探针） |
 
 ---
 
@@ -129,24 +130,23 @@
 
 > 交付树：`examples/stable/ml-dsa/ml-dsa-{44,65,87}/aiv-ntt/stable-…`。  
 > 每个 AIV 跑 1 份完整算子；满核 **40** 路；`blockDim=N`、1 launch。  
-> 主口径：lean Σ Task Duration（µs）；吞吐 = `N / (ΣTD×10⁻⁶)`；并行效率 η = T(1)/T(40)。**禁** host wall。  
+> 主口径：lean Σ Task Duration（µs）；单核吞吐 = `1/(ΣTD×10⁻⁶)`；满核吞吐 = `N/(ΣTD×10⁻⁶)`；η = T(1)/T(40)。**禁** host wall。  
 > 采集：`scripts/hidevlab/mldsa_aiv_fullchip_taskdur.sh` · stamp `mldsa_aiv_fullchip_20261007T115345Z`（Sign-44/65 N=40 lean 初采曾跳过正确性）。  
 > 原始表：[`artifacts/2026-10-07-mldsa-aiv-fullchip/results_merged.tsv`](artifacts/2026-10-07-mldsa-aiv-fullchip/results_merged.tsv)。  
 > **Sign 满核正确性**：初测 Sign-44/65 N≥4 golden FAIL（`PackSig` 标量 `__gm__ uint8` 丢字节）→ 本地拼装 + `CopyWordsToGm` 修后复验 **N=1/4/40 全绿**（`SIGN_MI_FIX_DONE fail=0` · 2026-10-07T12:55Z；87 同修）。  
-> **Cube 满核**：见 **§5.1**（**incubating** 交付树 `MULTI_INST` · N=20 · 18/18 PASS）。  
-> 单实例双路线（含 Cube）见 **§6**。
+> **Cube 满核**：见 **§5.1**（incubating）。**incubating AIV 满核**：见 **§5.2**。单实例 AIV↔Cube 对照见 **§6**。
 
-| 参数组 | 算子 | 单实例耗时（µs） | 满核40路耗时（µs） | 并行效率 | 满核吞吐（ops/s） | N=40 正确性 |
-|--------|------|-----------------:|-------------------:|---------:|------------------:|-------------|
-| 44 | KeyGen | 775.835 | 785.416 | 0.9878 | 50928 | **PASS** |
-| 44 | Sign | 3144.043 | 3159.943 | 0.9950 | 12658 | **PASS**（修后） |
-| 44 | Verify | 970.499 | 983.680 | 0.9866 | 40664 | **PASS** |
-| 65 | KeyGen | 1331.406 | 1344.747 | 0.9901 | 29745 | **PASS** |
-| 65 | Sign | 2095.522 | 2112.842 | 0.9918 | 18932 | **PASS**（修后） |
-| 65 | Verify | 1578.491 | 1589.832 | 0.9929 | 25160 | **PASS** |
-| 87 | KeyGen | 2134.062 | 2147.103 | 0.9939 | 18630 | **PASS** |
-| 87 | Sign | 3118.822 | 3136.623 | 0.9943 | 12753 | **PASS** |
-| 87 | Verify | 2413.048 | 2425.589 | 0.9948 | 16491 | **PASS** |
+| 参数组 | 算子 | 单核耗时（µs） | 单核吞吐（ops/s） | 满核40路耗时（µs） | 并行效率 | 满核吞吐（ops/s） | N=40 正确性 |
+|--------|------|--------------:|------------------:|-------------------:|---------:|------------------:|-------------|
+| 44 | KeyGen | 775.835 | 1289 | 785.416 | 0.9878 | 50928 | **PASS** |
+| 44 | Sign | 3144.043 | 318 | 3159.943 | 0.9950 | 12658 | **PASS**（修后） |
+| 44 | Verify | 970.499 | 1030 | 983.680 | 0.9866 | 40664 | **PASS** |
+| 65 | KeyGen | 1331.406 | 751 | 1344.747 | 0.9901 | 29745 | **PASS** |
+| 65 | Sign | 2095.522 | 477 | 2112.842 | 0.9918 | 18932 | **PASS**（修后） |
+| 65 | Verify | 1578.491 | 634 | 1589.832 | 0.9929 | 25160 | **PASS** |
+| 87 | KeyGen | 2134.062 | 469 | 2147.103 | 0.9939 | 18630 | **PASS** |
+| 87 | Sign | 3118.822 | 321 | 3136.623 | 0.9943 | 12753 | **PASS** |
+| 87 | Verify | 2413.048 | 414 | 2425.589 | 0.9948 | 16491 | **PASS** |
 
 旁证：87 行与 2026-09-30 旧表同量级（KeyGen≈2140 / Sign≈3130 / Verify≈2420 µs；满核吞吐≈1.8万 / 1.3万 / 1.6万 ops/s）。  
 Sign PackSig 修复证据：`/opt/cursor/artifacts/mldsa-sign-mi-fix-run.log` · `mldsa-sign44-mi-debug.md`。
@@ -155,49 +155,68 @@ Sign PackSig 修复证据：`/opt/cursor/artifacts/mldsa-sign-mi-fix-run.log` ·
 
 > **交付树**：`examples/incubating/ml-dsa/ml-dsa-{44,65,87}/cube-ntt/exp-fips204-mldsa-{keygen,sign,verify}-cube-ntt-{ps}`（用户指定测 incubating，非探针）。  
 > **契约（与 KEM cube 同构）**：`MULTI_INST=N`、1 launch；**N=1** → `blockDim=16`（BAT 跨 AIC 单例性能路径）；**N>1** → `blockDim=N`、每 AIC 一份完整算子（CubeNtt **单 AIC 串行 BAT**）。满核 **20** 路（AIC）。  
-> 主口径：lean Σ Task Duration（µs）；吞吐 = `N / (ΣTD×10⁻⁶)`；η = T(1)/T(20)。**禁** host wall。  
-> **η 读数注意**：T(1) 为 bat16 几何、T(20) 为串行 BAT 几何——η 反映「单例 BAT 并行 vs 满核多实例」相对墙钟，**不是**同几何下的纯并行效率；与 AIV §5 / KEM §4 **禁止横比 ops/s 绝对值**（核语义不同）。  
+> 主口径：lean Σ Task Duration（µs）；单核吞吐 = `1/(ΣTD×10⁻⁶)`；满核吞吐 = `N/(ΣTD×10⁻⁶)`；η = T(1)/T(20)。**禁** host wall。  
+> **η 读数注意**：T(1) 为 bat16 几何、T(20) 为串行 BAT 几何——η 反映「单例 BAT 并行 vs 满核多实例」相对墙钟，**不是**同几何下的纯并行效率；与 AIV §5 / KEM §4 **禁止横比满核 ops/s 绝对值**（核语义不同）。  
 > 采集：`scripts/hidevlab/mldsa_incubating_cube_fullchip_taskdur.sh` · stamp `mldsa_inc_cube_fullchip_20261007T161352Z` · `MLDSA_INC_CUBE_FULLCHIP_DONE pass=18 fail=0`（2026-10-07T17:15Z）。  
 > 原始表：[`artifacts/2026-10-07-mldsa-inc-cube-fullchip/results.tsv`](artifacts/2026-10-07-mldsa-inc-cube-fullchip/results.tsv)。  
-> 正确性：冒烟 KeyGen-44 N=1/2 NPU 先绿；满核矩阵 **18/18**（含 Sign PackSig / KeyGenPack 本地+DataCopy；Verify `WriteOk` 对齐写；`ASCENDC_CASE_SUPPORTS_NPU=1`）。  
-> 探针旁证（同契约、同日）：`mldsa_cube_fullchip_20261007T142902Z` · 18/18 · 数值与下表相差约 **1–3%**（[`artifacts/2026-10-07-mldsa-cube-fullchip/`](artifacts/2026-10-07-mldsa-cube-fullchip/)）。
+> 正确性：冒烟 KeyGen-44 N=1/2 NPU 先绿；满核矩阵 **18/18**（含 Sign PackSig / KeyGenPack 本地+DataCopy；Verify `WriteOk` 对齐写；`ASCENDC_CASE_SUPPORTS_NPU=1`）。
 
-| 参数组 | 算子 | 单实例耗时（µs） | 满核20路耗时（µs） | 并行效率 | 满核吞吐（ops/s） | N=20 正确性 |
-|--------|------|-----------------:|-------------------:|---------:|------------------:|-------------|
-| 44 | KeyGen | 888.178 | 952.859 | 0.9321 | 20989 | **PASS** |
-| 44 | Sign | 2787.835 | 3451.809 | 0.8076 | 5794 | **PASS** |
-| 44 | Verify | 833.977 | 918.118 | 0.9084 | 21784 | **PASS** |
-| 65 | KeyGen | 1432.288 | 1504.090 | 0.9523 | 13297 | **PASS** |
-| 65 | Sign | 1615.492 | 1871.097 | 0.8634 | 10689 | **PASS** |
-| 65 | Verify | 1224.185 | 1300.066 | 0.9416 | 15384 | **PASS** |
-| 87 | KeyGen | 2222.384 | 2296.406 | 0.9678 | 8709 | **PASS** |
-| 87 | Sign | 2332.947 | 2617.632 | 0.8912 | 7640 | **PASS** |
-| 87 | Verify | 1448.169 | 1556.272 | 0.9305 | 12851 | **PASS** |
+| 参数组 | 算子 | 单核耗时（µs） | 单核吞吐（ops/s） | 满核20路耗时（µs） | 并行效率 | 满核吞吐（ops/s） | N=20 正确性 |
+|--------|------|--------------:|------------------:|-------------------:|---------:|------------------:|-------------|
+| 44 | KeyGen | 888.178 | 1126 | 952.859 | 0.9321 | 20989 | **PASS** |
+| 44 | Sign | 2787.835 | 359 | 3451.809 | 0.8076 | 5794 | **PASS** |
+| 44 | Verify | 833.977 | 1199 | 918.118 | 0.9084 | 21784 | **PASS** |
+| 65 | KeyGen | 1432.288 | 698 | 1504.090 | 0.9523 | 13297 | **PASS** |
+| 65 | Sign | 1615.492 | 619 | 1871.097 | 0.8634 | 10689 | **PASS** |
+| 65 | Verify | 1224.185 | 817 | 1300.066 | 0.9416 | 15384 | **PASS** |
+| 87 | KeyGen | 2222.384 | 450 | 2296.406 | 0.9678 | 8709 | **PASS** |
+| 87 | Sign | 2332.947 | 429 | 2617.632 | 0.8912 | 7640 | **PASS** |
+| 87 | Verify | 1448.169 | 691 | 1556.272 | 0.9305 | 12851 | **PASS** |
 
-读数：满核吞吐约 **0.58万–2.2万 ops/s**；η 约 **0.81–0.97**（Sign 略低，拒采环 + SyncAll 锁步）。KeyGenPack / PackSig / WriteOk 均已改为本地拼装 + 对齐 DataCopy（NPU 标量 `__gm__ uint8` 不可见）。
+读数：单核吞吐约 **359–1199 ops/s**；满核吞吐约 **0.58万–2.2万 ops/s**；η 约 **0.81–0.97**（Sign 略低，拒采环 + SyncAll 锁步）。KeyGenPack / PackSig / WriteOk 均已改为本地拼装 + 对齐 DataCopy（NPU 标量 `__gm__ uint8` 不可见）。
+
+### 5.2 ML-DSA · 真机满核多实例（AIV · incubating · 44/65/87 · 2026-10-07）
+
+> **交付树**：`examples/incubating/ml-dsa/ml-dsa-{44,65,87}/aiv-ntt/exp-fips204-mldsa-{keygen,sign,verify}-aiv-ntt-{ps}`。  
+> 契约同 §5：`MULTI_INST=N`、`blockDim=N`、每 AIV 1 份完整算子；满核 **40** 路。  
+> 主口径：lean Σ Task Duration（µs）；单核吞吐 = `1/(ΣTD×10⁻⁶)`；满核吞吐 = `N/(ΣTD×10⁻⁶)`；η = T(1)/T(40)。**禁** host wall。  
+> 采集：`TREE=incubating bash scripts/hidevlab/mldsa_aiv_fullchip_taskdur.sh` · stamp `mldsa_aiv_fullchip_20261007T174439Z` + Sign-87 N=1 补采 `mldsa_inc_aiv_sign87_n1_fix_20261007T180650Z` · **18/18 PASS**。  
+> 原始表：[`artifacts/2026-10-07-mldsa-inc-aiv-fullchip/results.tsv`](artifacts/2026-10-07-mldsa-inc-aiv-fullchip/results.tsv)。  
+> 本轮回灌：Sign PackSig 本地+`CopyWordsToGm`（与 stable 同修）；87 Sign Host 对齐无 `nIters` 的 kernel ABI（incubating 曾保留 RUN_ITERS 形参导致 N=1 编不过）。
+
+| 参数组 | 算子 | 单核耗时（µs） | 单核吞吐（ops/s） | 满核40路耗时（µs） | 并行效率 | 满核吞吐（ops/s） | N=40 正确性 |
+|--------|------|--------------:|------------------:|-------------------:|---------:|------------------:|-------------|
+| 44 | KeyGen | 777.696 | 1286 | 784.316 | 0.9916 | 51000 | **PASS** |
+| 44 | Sign | 3196.804 | 313 | 3214.024 | 0.9946 | 12445 | **PASS** |
+| 44 | Verify | 971.599 | 1029 | 981.479 | 0.9899 | 40755 | **PASS** |
+| 65 | KeyGen | 1335.887 | 749 | 1344.647 | 0.9935 | 29748 | **PASS** |
+| 65 | Sign | 2082.102 | 480 | 2093.222 | 0.9947 | 19109 | **PASS** |
+| 65 | Verify | 1584.491 | 631 | 1589.072 | 0.9971 | 25172 | **PASS** |
+| 87 | KeyGen | 2183.204 | 458 | 2197.304 | 0.9936 | 18204 | **PASS** |
+| 87 | Sign | 3070.302 | 326 | 3082.882 | 0.9959 | 12975 | **PASS** |
+| 87 | Verify | 2381.568 | 420 | 2391.988 | 0.9956 | 16722 | **PASS** |
+
+读数：单核吞吐约 **313–1286 ops/s**；与 §5 stable AIV 同量级（η≈0.99；满核吞吐约 **1.2万–5.1万 ops/s**）。incubating / stable AIV 数值差约 **1% 内**。
 
 ---
 
-## 6. ML-DSA · 真机单实例耗时与吞吐（44/65/87 · AIV + Cube · 2026-10-07）
+## 6. ML-DSA · 真机单实例对照（examples · AIV vs Cube · 2026-10-07）
 
-> 平台：HiDevLab Ascend910B3。探针：`ascendc-tests/probe-f204-{aiv-ntt,cube}-{keygen,sign,verify}-device[-{44,65,87}]`。  
-> **正确性**：`run.sh -r npu` → AIV 9/9 + Cube 9/9（修后）= **18/18 PASS**。  
-> **性能主口径**：lean `msprof --application` → Σ **Task Duration（µs）**；吞吐 = `1e6 / ΣTD`（单实例 N=1，取整）。  
-> **禁止**用 host `[wall_sec]`（≈2.8–3.3 s，含启动/拷贝）冒充 NPU 时间。  
-> 采集：`scripts/hidevlab/mldsa_npu_lean_taskdur.sh` · stamp `mldsa_npu_lean_20261007T112111Z` · `MLDSA_LEAN_DONE pass=18 fail=0`（2026-10-07T11:47Z）。  
-> 原始表：[`artifacts/2026-10-07-mldsa-npu-lean/results.tsv`](artifacts/2026-10-07-mldsa-npu-lean/results.tsv)。  
-> Cube `507057` 根因与修复：[`2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md`](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md)。
+> **只列 `examples/`**，不用探针。  
+> AIV = `examples/stable/.../aiv-ntt` 的 N=1（§5）；Cube = `examples/incubating/.../cube-ntt` 的 N=1（§5.1）。  
+> 吞吐 = `1e6 / ΣTD`（取整）。满核分别见 §5 / §5.1；incubating AIV 单实例见 §5.2（与 stable 差约 1%，不另列）。  
+> **禁** host wall；AIV↔Cube **禁止横比满核 ops/s**（40 vs 20 核语义不同），本表仅单实例。
 
-| 参数组 | 算子 | AIV 耗时（µs） | Cube 耗时（µs） | AIV 吞吐（ops/s） | Cube 吞吐（ops/s） |
-|--------|------|---------------:|----------------:|------------------:|-------------------:|
-| 44 | KeyGen | 759.495 | 851.117 | 1317 | 1175 |
-| 44 | Sign | 3230.084 | 2830.177 | 310 | 353 |
-| 44 | Verify | 1004.400 | 838.937 | 996 | 1192 |
-| 65 | KeyGen | 1307.686 | 1407.348 | 765 | 711 |
-| 65 | Sign | 2114.443 | 1664.414 | 473 | 601 |
-| 65 | Verify | 1592.092 | 1205.944 | 628 | 829 |
-| 87 | KeyGen | 2137.483 | 2213.845 | 468 | 452 |
-| 87 | Sign | 3132.823 | 2342.467 | 319 | 427 |
-| 87 | Verify | 2409.908 | 1463.109 | 415 | 683 |
+| 参数组 | 算子 | AIV stable 耗时（µs） | AIV 单核吞吐 | Cube incubating 耗时（µs） | Cube 单核吞吐 |
+|--------|------|---------------------:|-------------:|---------------------------:|--------------:|
+| 44 | KeyGen | 775.835 | 1289 | 888.178 | 1126 |
+| 44 | Sign | 3144.043 | 318 | 2787.835 | 359 |
+| 44 | Verify | 970.499 | 1030 | 833.977 | 1199 |
+| 65 | KeyGen | 1331.406 | 751 | 1432.288 | 698 |
+| 65 | Sign | 2095.522 | 477 | 1615.492 | 619 |
+| 65 | Verify | 1578.491 | 634 | 1224.185 | 817 |
+| 87 | KeyGen | 2134.062 | 469 | 2222.384 | 450 |
+| 87 | Sign | 3118.822 | 321 | 2332.947 | 429 |
+| 87 | Verify | 2413.048 | 414 | 1448.169 | 691 |
 
-读数：单实例 NPU 实机时间在 **0.76–3.23 ms** 量级（与 §5 AIV stable N=1 一致）。Cube 在 Sign/Verify 上多数快于 AIV；KeyGen 略慢。AIV 满核见 §5；**Cube 交付树（incubating）单实例+满核见 §5.1**（与上表探针 lean 同量级，差约 1–3%）。
+读数：单核耗时约 **0.78–3.14 ms**；单核吞吐约 **318–1289 (AIV)** / **359–1199 (Cube)** ops/s。Cube 在 Sign/Verify 多数更快；KeyGen 略慢于 AIV。

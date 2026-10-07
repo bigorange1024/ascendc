@@ -26,7 +26,7 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-10-07）**：ML-KEM Ops12 stable（512/768/1024 · aiv+cube）已齐；ML-DSA **aiv-ntt** 多参数组 + **cube-ntt incubating Write**（CPU+SIM）均 **Stop**。NPU：正确性 **18/18 PASS**；单实例 lean §6 **18/18**；AIV 满核 §5（N=40）；**Cube 满核 §5.1**（探针 `MULTI_INST` · N=20 · **18/18**）。**SLH-DSA 仅为实验、不计入交付**。**无现行 Write 刀**；余量：cube stable 晋级。
+**主线现状（2026-10-07）**：ML-KEM Ops12 stable（512/768/1024 · aiv+cube）已齐；ML-DSA **examples/ 顶层 27 算子 NPU 已齐**：stable AIV §5 · incubating Cube §5.1 · incubating AIV §5.2（各 18/18 lean 单核+满核）。**SLH-DSA 仅为实验、不计入交付**。**无现行 Write 刀**；余量：cube stable 晋级。本地有 incubating AIV PackSig 回灌 **未推送**（等用户指令）。
 
 仍打开：同事向讲义 / 底层首用例月级耗时 / Decrypt hang 线 / SHA3hp 拍板 / T-WebViz；KEM 满核多实例实测已有（见 T23），多流 QPS 仍开。
 

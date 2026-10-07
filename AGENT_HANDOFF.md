@@ -1,28 +1,18 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-07  
-**分支**：`main`  
-**机时**：**不用了**（incubating Cube 单核+满核 18/18 已采齐并写回）
+**分支**：`main`（本地未推送改动：incubating AIV PackSig 回灌 + §5.2）  
+**机时**：**不用了**（incubating AIV/Cube 与 stable AIV 顶层 NPU 矩阵均已采齐）
 
 ## ★ 当前真相
 
-- **incubating Cube NPU MULTI_INST**：44/65/87 × KeyGen/Sign/Verify × N=1/20 = **18/18 PASS**
-  - stamp：`mldsa_inc_cube_fullchip_20261007T161352Z`
-  - 脚本：`scripts/hidevlab/mldsa_incubating_cube_fullchip_taskdur.sh`
-  - 性能表：**§5.1** [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md)
-  - 原始：[`qa/artifacts/2026-10-07-mldsa-inc-cube-fullchip/`](qa/artifacts/2026-10-07-mldsa-inc-cube-fullchip/)
-- 修复已回灌 incubating：PackSig / KeyGenPack / WriteOk 本地+DataCopy；`ASCENDC_CASE_SUPPORTS_NPU=1`；`MULTI_INST` Host/device
-- 探针 Cube 满核旁证：`mldsa_cube_fullchip_20261007T142902Z` · 18/18（与 incubating 差约 1–3%）
-- AIV stable 满核 §5 · 探针 lean §6 仍有效
-
-## 满核吞吐快览（incubating Cube · N=20 · ops/s）
-
-| ps | KeyGen | Sign | Verify |
-|----|-------:|-----:|-------:|
-| 44 | 20989 | 5794 | 21784 |
-| 65 | 13297 | 10689 | 15384 |
-| 87 | 8709 | 7640 | 12851 |
+- **examples/ 顶层算子 27/27 NPU 测完**
+  - stable AIV §5 · N=1/40
+  - incubating Cube §5.1 · N=1/20
+  - incubating AIV §5.2 · N=1/40（stamp `mldsa_aiv_fullchip_20261007T174439Z` + sign87 N=1 fix）
+- incubating AIV Sign：PackSig 本地+`CopyWordsToGm` 已回灌（与 stable 同修）；**未 commit/push**（用户禁擅自推送）
+- 探针积木用例不在本轮交付矩阵
 
 ## 下一任务
 
-待用户新命题（stable 晋级 / 其它）。
+待用户指令（是否提交推送 / cube stable 晋级 / 其它）。
