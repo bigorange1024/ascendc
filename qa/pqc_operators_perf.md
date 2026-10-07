@@ -148,7 +148,7 @@
 > **正确性**口径：`run.sh -r npu` → `[SUCCESS]` / golden 比对。  
 > **`[wall_sec]`** 仅作主机墙钟旁证，**不是** §3/§5 的 lean ΣTD；44/65 AIV 与 Cube lean µs **仍未采**。  
 > Cube 初测 9/9 FAIL（`507057`）根因与修复见 [`2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md`](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md)。  
-> 下表 Cube 列为 **修复后** wall（KeyGen/Sign 已齐；Verify 以远端 `CUBE_FIX_DONE` 为准刷新）。
+> 下表 Cube 列为 **修复后** wall（`CUBE_FIX_DONE pass=9 fail=0` · 2026-10-07T11:08Z）。
 
 | 参数组 | 算子 | AIV 路线 | Cube 路线（修后） | AIV wall_sec | Cube wall_sec |
 |--------|------|----------|-------------------|-------------:|--------------:|
@@ -160,6 +160,6 @@
 | 65 | Verify | **PASS** | **PASS** | 3.067 | 2.867 |
 | 87 | KeyGen | **PASS** | **PASS** | 2.866 | 2.871 |
 | 87 | Sign | **PASS** | **PASS** | 2.868 | 3.271 |
-| 87 | Verify | **PASS** | （复验中） | 2.862 | — |
+| 87 | Verify | **PASS** | **PASS** | 2.862 | 3.269 |
 
-读数：AIV **9/9 PASS**。Cube 病根为 KernelLaunch 直调未 `SetSysWorkspaceForce` → `GetUserWorkspace` 落到 `0x1000000` → MTE OOB → `507057`；加一行登记后 KeyGen/Sign/Verify-44 已绿。
+读数：AIV **9/9 PASS**。Cube 病根为 KernelLaunch 直调未 `SetSysWorkspaceForce` → `GetUserWorkspace` 落到 `0x1000000` → MTE OOB → `507057`；加一行登记后 Cube **9/9 PASS**（与 AIV 合计 18/18）。
