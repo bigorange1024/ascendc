@@ -37,13 +37,9 @@ done
 
 # shellcheck source=/dev/null
 source "${REPO_ROOT}/scripts/runtime_env.sh"
-export ASCENDC_CASE_SUPPORTS_NPU=0
+export ASCENDC_CASE_SUPPORTS_NPU=1
 runtime_env_dispatch "${BASH_SOURCE[0]}" "${_ORIG_ARGS[@]}"
 
-if [ "${RUN_MODE}" = "npu" ]; then
-  echo "[ERROR] 本 bring-up 暂禁 -r npu" >&2
-  exit 2
-fi
 
 set +e
 # shellcheck source=/dev/null
