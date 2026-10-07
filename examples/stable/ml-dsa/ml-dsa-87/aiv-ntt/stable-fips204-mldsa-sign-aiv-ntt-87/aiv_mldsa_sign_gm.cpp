@@ -25,7 +25,7 @@ extern "C" __global__ __aicore__ void aiv_mldsa_sign_gm(GM_ADDR sk, GM_ADDR msg,
     GM_ADDR skI = sk + u * mldsa87_sign_device::kSecretKeyBytes;
     GM_ADDR msgI = msg + u * mldsa87_sign_device::kMaxMsgBytes;
     GM_ADDR rndI = rnd + u * mldsa87_sign_device::kRndBytes;
-    GM_ADDR sigI = sig + u * mldsa87_sign_device::kSigBytes;
+    GM_ADDR sigI = sig + u * mldsa87_sign_device::kSigBytesAligned;
     GM_ADDR wsI = workspace + u * mldsa87_sign_device::kWorkspaceBytes;
     GM_ADDR mlenI = mlen_buf + u * 4u;
 

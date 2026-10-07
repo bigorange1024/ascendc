@@ -11,7 +11,7 @@
 | Sign | [stable-fips204-mldsa-sign-aiv-ntt-65](stable-fips204-mldsa-sign-aiv-ntt-65/) | 同上 | 同上 |
 | Verify | [stable-fips204-mldsa-verify-aiv-ntt-65](stable-fips204-mldsa-verify-aiv-ntt-65/) | 同上 | 同上 |
 
-写出审计（2026-10-02）：KeyGen pk/sk Local+DataCopy ✓；Verify WriteOk+stride ✓；Sign PackSig 标量写保留（另立命题）。
+写出审计（2026-10-02）：KeyGen pk/sk Local+DataCopy ✓；Verify WriteOk+stride ✓；Sign PackSig 标量写曾保留 → **2026-10-07 已修**（本地+`CopyWordsToGm`；N=1/4/40 NPU PASS）。
 
 ```bash
 MULTI_INST=1 bash run.sh -r cpu -v Ascend910B4

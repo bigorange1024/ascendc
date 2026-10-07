@@ -23,3 +23,9 @@ MULTI_INST=40 bash run.sh -r npu -v Ascend910B3
 ```
 
 更新：2026-09-30
+
+## NPU MULTI_INST PackSig（2026-10-07）
+
+- 病根：`PackSig`/w1 标量 `__gm__ uint8` 写在 N≥4 丢颗粒（同 KeyGen pk）。
+- 修法：本地 `sigLocal`/`w1packed` + `CopyWordsToGm`；Host `kSigBytesAligned` 步长。
+- 复验：HiDevLab Ascend910B3 · `MULTI_INST=1/4/40` · `SIGN_NTT=aiv` · **PASS**。

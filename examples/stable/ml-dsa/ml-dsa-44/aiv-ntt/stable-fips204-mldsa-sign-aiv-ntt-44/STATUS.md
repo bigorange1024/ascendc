@@ -19,3 +19,9 @@ MULTI_INST=2 RUN_ITERS=1 bash run.sh -r cpu -v Ascend910B4
 ```
 
 更新：2026-10-02（D2 CPU RT 绿）
+
+## NPU MULTI_INST PackSig（2026-10-07）
+
+- 病根：`PackSig`/w1 标量 `__gm__ uint8` 写在 N≥4 丢颗粒（同 KeyGen pk）。
+- 修法：本地 `sigLocal`/`w1packed` + `CopyWordsToGm`；Host `kSigBytesAligned` 步长。
+- 复验：HiDevLab Ascend910B3 · `MULTI_INST=1/4/40` · `SIGN_NTT=aiv` · **PASS**。

@@ -40,6 +40,8 @@ constexpr int kPolyHPackedBytes = kOmega + kK; // 84
 constexpr int kSecretKeyBytes = 2 * kSeedBytes + kTrBytes + kL * kPolyEtaPackedBytes +
                                 kK * kPolyEtaPackedBytes + kK * kPolyT0PackedBytes; // 2560
 constexpr int kSigBytes = kCtildeBytes + kL * kPolyZPackedBytes + kPolyHPackedBytes; // 2420
+/** GM 写出步长：DataCopy 须 32B 对齐；禁 MULTI_INST 下标量尾丢失踩下一槽。 */
+constexpr int kSigBytesAligned = (kSigBytes + 31) & ~31; // 2432
 
 /** M' 上限（ACVP / 工程缓冲）；实际 mlen 由 host 传入。 */
 constexpr int kMaxMsgBytes = 8192;
