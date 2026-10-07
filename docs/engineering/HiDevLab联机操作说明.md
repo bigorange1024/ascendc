@@ -2,10 +2,19 @@
 
 > **Agent 唯一入口**：根目录 [`AGENTS.md`](../../AGENTS.md) 顶部的 **HiDevLab** 一行 → 打开本文。  
 > 其它文件（HANDOFF、`scripts/hidevlab/README`、WebIDE 手册、INDEX）**不得**再充当联机入口或复述全套步骤。  
-> **读者**：Cursor Agent + 上机开门的人。正文覆盖联机 / 上传 / 测试 / 拉结果。  
+> **读者**：Cursor Agent + 上机开门的人。正文覆盖：日常联机、**新干净主机装机**、上传 / 测试 / 拉结果。  
 > **最后验证**：2026-10-07 — READY（`hidevlab-npu`=`100.66.15.100`）→ `CONNECT_OK` → `add_custom` NPU `[SUCCESS]`。  
 > **脚本分支**：`cursor/hidevlab-connect-min-9099`（PR #24；合入 `main` 前从该分支取脚本）。  
 > **Git**：无用户当次指令，禁止擅自开分支 / commit / push。
+
+**Agent 分流（读完本行再往下）**：
+
+| 用户情况 | Agent 动作 |
+|----------|------------|
+| 已有配好的主机，贴了 READY / `ts_ip` | → **§3–§4** 日常联机 |
+| **新申请 / 重建 / 干净云主机**，还不能 READY | → **§9** 指导用户装机，装完再走 §3–§4 |
+| 只要短时救急 | → **§8**（约 5 分钟，不可长期） |
+
 ---
 
 ## 0. 两条通道怎么选（先读）
@@ -76,23 +85,10 @@ ts_ip=100.x.x.x
 
 或直接粘贴终端里的 `===== READY =====` 到 `webide_start done` 那一段。
 
-### 3.2 一次性准备（仅 bin/脚本缺失时）
+### 3.2 脚本或 bin 缺失
 
-```bash
-# bin 是否在持久盘
-ls -la /workspace/user_data/tailscale/bin/tailscale \
-      /workspace/user_data/tailscale/bin/tailscaled
-
-# 脚本是否含 /tmp socket（必须有 SOCK_DIR）
-grep -n 'SOCK_DIR\|tmp/hidevlab' /workspace/user_data/hidevlab_ts.sh | head -5
-```
-
-- **无 bin**：在能扛下载的环境装一次到 `/workspace/user_data/tailscale/bin/`（或本机下好 `tailscale_latest_arm64.tgz` 再拷入解压）。**不要**装到 `/workspace/tailscale`（overlay，重启易丢）。  
-- **无 SOCK_DIR**：用 9099 仓库版覆盖 `hidevlab_ts.sh`，或对旧脚本把  
-  `SOCK="$TS_HOME/run/tailscaled.sock"`  
-  改成  
-  `SOCK_DIR="${TS_SOCK_DIR:-/tmp/hidevlab-ts}"` + `SOCK="$SOCK_DIR/tailscaled.sock"`，  
-  并保证 `mkdir` 含 `"$SOCK_DIR"`。
+若只是旧主机丢了文件：按 **§9.3–§9.5** 补脚本 / 静态包后重跑 §3.1。  
+整机是新申请的干净环境：从 **§9** 完整走一遍。
 
 ### 3.3 人侧不要做的事
 
@@ -252,6 +248,8 @@ bash "$AC/agent_connect.sh" --exec 'cd /path && tar czf - output result.log' \
 
 ## 5. 端到端检查清单
 
+**已有配好主机**（日常）：
+
 | # | 谁 | 动作 | 通过标准 |
 |---|----|------|----------|
 | 1 | 人 | §3.1 `webide_start` | `skip download` + `ts_ip=100.x` + READY |
@@ -261,6 +259,7 @@ bash "$AC/agent_connect.sh" --exec 'cd /path && tar czf - output result.log' \
 | 5 | Agent | §4.6 跑测 | 任务约定关键字（如 `[SUCCESS]`） |
 | 6 | Agent | §4.7 拉结果 | `/opt/cursor/artifacts/...` 有文件并可展示 |
 
+**新干净主机**：先完成 **§9.7**，再走本表 1–6。
 ---
 
 ## 6. 故障速查（现行）
@@ -347,3 +346,194 @@ ssh -J 'jt_<id>:<token>@<跳板>:2234' root@<容器IP>
 | 鉴权 | 跳板 token（~5min）+ 连接密码 | `CANNLAB_SSH_KEY`（materialize） |
 | Agent 脚本 | 无专用脚本；粘贴即用 | `agent_connect.sh` |
 | 日常 | **否** | **是** |
+
+---
+
+## 9. 新干净云主机：装机与配置（让通道 A 仍可用）
+
+用户新申请 / 重建了一台 **空的** HiDevLab 开发环境时，Agent **不得**假设 `user_data` 里已有脚本或 Tailscale bin。  
+目标：在新主机上装到与现网相同的联机面，之后仍用 §3（人 READY）+ §4（`agent_connect`）。
+
+### 9.0 Agent 何时进入本节
+
+用户出现任一表述即走本节（**先于**空转 `agent_connect`）：
+
+- 「新申请了环境 / 新主机 / 干净镜像 / 重建 DevEnv」  
+- WebIDE 里没有 `/workspace/user_data/webide_start.sh`  
+- 首次跑 `webide_start` 因下载失败 / 终端被拖死  
+
+Agent 职责：**逐步给出可粘贴命令** → 核对用户回传日志 → 全部勾选后再按 §4 联机。  
+**不要**一次甩出整章；按 9.1 → 9.7 分步，每步等用户回贴关键输出。
+
+### 9.1 创建环境（人 · 控制台，一次性）
+
+指导用户在 https://hidevlab.huawei.com/ **在线开发 → 创建环境**，锁定：
+
+| 项 | 选择 |
+|----|------|
+| 算力 | **A2** |
+| 镜像 | **CANN 9.1.0, ubuntu**（要 `ccec`；勿选 Torch/Triton 专用镜像） |
+| 规格 | **1 NPU · 算子调测** |
+| 状态 | **运行中** 后再进 **连接 → WebIDE** |
+
+说明给用户：空闲约 1h 会关机；`/workspace` 有容量上限；联机脚本与 Tailscale bin 必须落在 **`/workspace/user_data/`**（持久），勿只放 `/workspace/` overlay。
+
+### 9.2 Cloud 侧通常不用改（Agent 自检）
+
+| 项 | 说明 |
+|----|------|
+| `TAILSCALE_AUTHKEY` | 须为 **reusable**；新旧主机共用同一把即可 |
+| `CANNLAB_SSH_KEY` | 与 `hidevlab_ts.sh` 写入的 `authorized_keys` 公钥配对；**一般不必换** |
+| Agent 本机脚本 | 仍用仓内 `scripts/hidevlab/agent_connect.sh`（或 §4.2 从 9099 取出） |
+
+若 AuthKey 是一次性且已被旧机用尽 → 请用户在 Tailscale Admin 新开 **reusable** key，更新 Secret / 人侧 `TS_AUTHKEY`，再继续。
+
+### 9.3 把联机脚本落到新主机（人 · WebIDE）
+
+新机常 **无本仓、且访问不了 github.com**。按可用性选一条路（Agent 按用户反馈选）：
+
+**路径 G（git 可用）** — 用户回贴 `git ls-remote` 或 clone 成功时用：
+
+```bash
+mkdir -p /workspace/user_data
+cd /workspace
+# 分支以仓内已有为准；合入 main 前常用：
+git clone --branch cursor/hidevlab-connect-min-9099 --single-branch \
+  https://github.com/bigorange1024/ascendc.git ascendc
+cp -f /workspace/ascendc/scripts/hidevlab/{webide_start,hidevlab_ts,webide_boot,materialize_ssh_key}.sh \
+  /workspace/user_data/
+chmod +x /workspace/user_data/*.sh
+grep -n SOCK_DIR /workspace/user_data/hidevlab_ts.sh | head -3
+```
+
+**路径 P（无 git · 推荐）** — Agent 在 Cloud 上打包脚本，经 **§8 平台 SSH直连（5 分钟内做完）** 或让用户用 WebIDE 上传：
+
+```bash
+# —— Agent 本机执行 ——
+mkdir -p /tmp/hidevlab-bootstrap
+git fetch origin cursor/hidevlab-connect-min-9099
+for f in webide_start.sh hidevlab_ts.sh webide_boot.sh materialize_ssh_key.sh; do
+  git show "origin/cursor/hidevlab-connect-min-9099:scripts/hidevlab/$f" \
+    > "/tmp/hidevlab-bootstrap/$f"
+done
+chmod +x /tmp/hidevlab-bootstrap/*.sh
+tar czf /tmp/hidevlab-bootstrap.tgz -C /tmp/hidevlab-bootstrap .
+# 再：平台 SSH 5min 内 scp 到盒子，或把 base64 贴给用户解码
+```
+
+用户在 WebIDE（或短时 SSH）落盘：
+
+```bash
+mkdir -p /workspace/user_data
+# 若收到 tgz：
+tar xzf hidevlab-bootstrap.tgz -C /workspace/user_data
+chmod +x /workspace/user_data/*.sh
+# 验收：必须能看到 SOCK_DIR=/tmp/hidevlab-ts
+grep -n 'SOCK_DIR\|tmp/hidevlab' /workspace/user_data/hidevlab_ts.sh | head -5
+```
+
+**通过标准**：`/workspace/user_data/` 下四个 `.sh` 可执行，且 `hidevlab_ts.sh` 含 `SOCK_DIR`（socket 在 `/tmp`，不是 `user_data`）。
+
+### 9.4 预装 Tailscale 静态包（人 · 强烈建议）
+
+新机若现场 `curl pkgs.tailscale.com`，WebIDE 终端极易卡死重启。Agent 应优先指导 **预放包**：
+
+```bash
+# 在能上网的机器（笔记本 / Agent 若出网正常）：
+arch=arm64   # HiDevLab A2 常见 aarch64；若 uname -m 为 x86_64 则用 amd64
+curl -fL -o tailscale_latest_${arch}.tgz \
+  "https://pkgs.tailscale.com/stable/tailscale_latest_${arch}.tgz"
+# 拷到盒子：/workspace/user_data/tailscale_latest_${arch}.tgz
+```
+
+用户在 WebIDE 确认：
+
+```bash
+uname -m
+ls -la /workspace/user_data/tailscale_latest_*.tgz \
+      /workspace/user_data/tailscale/bin/tailscale \
+      /workspace/user_data/tailscale/bin/tailscaled 2>/dev/null || true
+```
+
+有 tgz 即可；首次 `webide_start` 会解压到 `/workspace/user_data/tailscale/bin/`。  
+**禁止**只装到 `/workspace/tailscale`（重启易丢）。
+
+### 9.5 首次开门（人 · 必须出 READY）
+
+```bash
+HIDEVLAB_TS_LOG=/tmp/hidevlab_ts.log \
+TS_AUTHKEY='tskey-auth-……' \
+  bash /workspace/user_data/webide_start.sh
+```
+
+可选（首次想顺带体检 CANN / NPU）：
+
+```bash
+BOOT=1 HIDEVLAB_TS_LOG=/tmp/hidevlab_ts.log \
+TS_AUTHKEY='tskey-auth-……' \
+  bash /workspace/user_data/webide_start.sh
+```
+
+**成功标准（与 §3.1 相同）**：`skip download` 或成功 extract → `tailscaled ok (sock=/tmp/...)` → `ts_ip=100.x` → `===== READY =====`。  
+用户把 READY 摘要贴回聊天（**勿贴 TS_AUTHKEY**）。
+
+**hostname 冲突**：默认 `TS_HOSTNAME=hidevlab-npu`。若旧主机仍在线占用同名，指导用户二选一：
+
+1. 关掉旧环境再开新机；或  
+2. 新机用  
+   `TS_HOSTNAME=hidevlab-npu2 TS_AUTHKEY='…' bash /workspace/user_data/webide_start.sh`  
+   并告诉 Agent：之后 `HIDEVLAB_HOST=hidevlab-npu2`。
+
+### 9.6 工程树与跑测依赖（人 / Agent）
+
+| 目标 | 做法 |
+|------|------|
+| 代码在 `/workspace/ascendc` | git 可用则 clone（§9.3 路径 G）；否则 §4 联机成功后由 Agent **scp/rsync 上传** |
+| CANN / 设备号 | 镜像自带 toolkit；跑测前 `ASCEND_DEVICE_ID=0`；`-v` 以 `npu-smi` Name 为准（常见 `Ascend910B3`） |
+| numpy | 若 `gen_data` 报缺：按 §4.6 `get-pip.py --user` + `pip install --user numpy`（落在 `/root/.local`，同实例可复用） |
+
+Agent 在新机第一次联机成功后，建议立刻跑冒烟：
+
+```bash
+# CONNECT_OK 之后
+HIDEVLAB_HOST="${HIDEVLAB_HOST:-hidevlab-npu}" \
+  bash scripts/hidevlab/agent_connect.sh --exec '
+set +u
+export PATH="/root/.local/bin:$PATH"
+export PYTHONPATH="/root/.local/lib/python3.10/site-packages:${PYTHONPATH:-}"
+export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
+source /usr/local/Ascend/cann/set_env.sh
+export ASCEND_DEVICE_ID=0
+cd /workspace/ascendc/ascendc-tests/add_custom && bash run.sh -r npu -v Ascend910B3
+'
+```
+
+（若代码尚未上传：先 §4.5 推 `add_custom` 最小树，再跑。）
+
+### 9.7 新机验收清单（Agent 勾选）
+
+| # | 检查 | 通过 |
+|---|------|------|
+| 1 | 控制台环境运行中 + WebIDE 可开终端 | 是 |
+| 2 | `/workspace/user_data/{webide_start,hidevlab_ts}.sh` 且含 `SOCK_DIR` | 是 |
+| 3 | `tailscale/bin` 或预放 `tailscale_latest_*.tgz` | 是 |
+| 4 | 人侧 READY + `ts_ip=100.x` 已贴聊天 | 是 |
+| 5 | Agent `agent_connect` → `CONNECT_OK` | 是 |
+| 6 | （建议）`add_custom` NPU `[SUCCESS]` | 是 |
+
+全部勾选后，该新机与旧机一样走 **§3 日常开门 + §4 联机干活**；无需改 Agent 连接协议。
+
+### 9.8 Agent 对用户的话术模板（可直接贴）
+
+```text
+你这台是新/干净主机，需要先装联机面（一次），之后还是：你跑 webide_start → 贴 READY → 我 agent_connect。
+
+请按顺序做，每步把终端关键输出贴回来（不要贴 TS_AUTHKEY）：
+1) 确认 WebIDE 已开；uname -m；ls /workspace/user_data
+2) 按我给你的命令把 4 个 hidevlab 脚本放到 /workspace/user_data/（并 grep SOCK_DIR）
+3) 把 tailscale_latest_<arch>.tgz 放到 /workspace/user_data/（避免现场大下载）
+4) HIDEVLAB_TS_LOG=/tmp/hidevlab_ts.log TS_AUTHKEY='你的key' bash /workspace/user_data/webide_start.sh
+5) 看到 ===== READY ===== 后，把 ts_hostname / ts_ip 贴回来
+
+若旧机还在用 hidevlab-npu，请先关机，或新机用 TS_HOSTNAME=hidevlab-npu2。
+```
