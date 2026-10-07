@@ -1,11 +1,11 @@
-# HiDevLab 联机操作说明（现行唯一权威）
+# HiDevLab 联机操作说明
 
-> **读者**：后续 Cursor Cloud / 本地 Agent，以及需要上机开门的人。  
-> **范围**：HiDevLab **联机 / 上传 / 测试 / 拉结果** 只认本文；勿再维护第二份「Agent连接」类文档。  
-> **最后验证**：2026-10-07 — 人侧 READY（`hidevlab-npu`=`100.66.15.100`）→ Agent `CONNECT_OK` → `add_custom` NPU `[SUCCESS]`。  
-> **仓库脚本分支**：`cursor/hidevlab-connect-min-9099`（PR #24；合入 `main` 前 Agent 须从该分支取脚本）。  
-> **Git 门禁**：无用户当次指令，禁止擅自开分支 / commit / push。
-
+> **Agent 唯一入口**：根目录 [`AGENTS.md`](../../AGENTS.md) 顶部的 **HiDevLab** 一行 → 打开本文。  
+> 其它文件（HANDOFF、`scripts/hidevlab/README`、WebIDE 手册、INDEX）**不得**再充当联机入口或复述全套步骤。  
+> **读者**：Cursor Agent + 上机开门的人。正文覆盖联机 / 上传 / 测试 / 拉结果。  
+> **最后验证**：2026-10-07 — READY（`hidevlab-npu`=`100.66.15.100`）→ `CONNECT_OK` → `add_custom` NPU `[SUCCESS]`。  
+> **脚本分支**：`cursor/hidevlab-connect-min-9099`（PR #24；合入 `main` 前从该分支取脚本）。  
+> **Git**：无用户当次指令，禁止擅自开分支 / commit / push。
 ---
 
 ## 0. 两条通道怎么选（先读）
@@ -284,14 +284,11 @@ bash "$AC/agent_connect.sh" --exec 'cd /path && tar czf - output result.log' \
 
 | 路径 | 用途 |
 |------|------|
-| **本文件** | **联机唯一权威说明**（勿再拆第二份联机 md） |
-| `scripts/hidevlab/webide_start.sh` | 人侧一键开门 |
-| `scripts/hidevlab/hidevlab_ts.sh` | userspace Tailscale + sshd + serve |
-| `scripts/hidevlab/agent_connect.sh` | Agent 联机 / `--exec` |
-| `scripts/hidevlab/materialize_ssh_key.sh` | 私钥格式兜底 |
+| [`AGENTS.md`](../../AGENTS.md) | **唯一联机入口**（指向本文） |
+| **本文件** | 联机正文 |
+| `scripts/hidevlab/*.sh` | 实现脚本（目录 README 非入口） |
 
-环境/配额/WebIDE 配方背景见 [`HiDevLab-WebIDE操作手册.md`](HiDevLab-WebIDE操作手册.md)（**不**替代本文联机步骤；其中 SSH直连细节以本文 §8 为准）。
-
+WebIDE 配额/镜像等背景：[`HiDevLab-WebIDE操作手册.md`](HiDevLab-WebIDE操作手册.md)（非联机入口；SSH 以本文 §8 为准）。
 ---
 
 ## 8. 平台「SSH直连」（约 5 分钟 · 仅短时救急）

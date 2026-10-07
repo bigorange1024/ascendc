@@ -1,16 +1,9 @@
 #!/usr/bin/env bash
-# HiDevLab WebIDE —— 每次开机只跑这一条（人侧）。
+# HiDevLab WebIDE —— 人侧每次开机（实现脚本；联机入口见仓库根 AGENTS.md → HiDevLab）。
 #
 #   TS_AUTHKEY='tskey-…' bash /workspace/user_data/webide_start.sh
-#   # 首次若只有仓库副本：
-#   TS_AUTHKEY='tskey-…' bash /workspace/ascendc/scripts/hidevlab/webide_start.sh
-#
-# 默认 SKIP_BOOT=1（只起 tailnet/sshd，避免 npu-smi/set_env 拖慢）。
-# 需要顺带配 CANN 时：BOOT=1 TS_AUTHKEY='…' bash …/webide_start.sh
-#
-# 若「停住不动」：几乎都是首次下载 pkgs.tailscale.com 被墙/超时。
-#   看日志逐步输出；90s 内下不下来会报错退出（不再死等）。
-#   预放包：把 tailscale_latest_<arch>.tgz 放到 /workspace/user_data/ 再跑。
+#   # 首次：TS_AUTHKEY='…' bash /workspace/ascendc/scripts/hidevlab/webide_start.sh
+# 默认 SKIP_BOOT=1；要配 CANN：BOOT=1 …。停住多为首次下载 tailscale 包——须先有 user_data/bin。
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

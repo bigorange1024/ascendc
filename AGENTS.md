@@ -6,11 +6,10 @@
 > **Cloud VM 环境细节**：[`Cursor-Cloud环境说明.md`](Cursor-Cloud环境说明.md)（非 WSL 启动/运行坑与 SIM 绕过）  
 > **三环境 / 真机**：[`docs/engineering/NPU真机环境说明.md`](docs/engineering/NPU真机环境说明.md) · [`scripts/runtime_env.sh`](scripts/runtime_env.sh)
 > **GitCode CANNLab 真机远程驱动**：[`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md)（Tailscale 免密 + `scripts/cannlab/`；`ASCEND_DEVICE_ID=0`；容器停机 SIGTERM→tini/控制台）  
-> **HiDevLab 联机（唯一权威）**：[`docs/engineering/HiDevLab联机操作说明.md`](docs/engineering/HiDevLab联机操作说明.md)（Tailscale 日常；平台 SSH直连 ~5min 仅救急；人 READY → Agent 上传/测试/拉结果）  
-> **HiDevLab WebIDE / 配方**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（不替代联机说明）  
+> **HiDevLab（联机唯一入口）**：[`docs/engineering/HiDevLab联机操作说明.md`](docs/engineering/HiDevLab联机操作说明.md) — Agent **只从本行进入**；勿再从 README / HANDOFF / WebIDE 手册另开联机入口  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-10-07（联机说明补 §8 平台 SSH ~5min；删旧 Agent连接/CONNECT.md）
+**最后刷新**：2026-10-07（HiDevLab 联机入口收束为 AGENTS.md 单行）
 
 
 ---
