@@ -15,9 +15,9 @@
 | add_custom NPU | **`[SUCCESS] output matches golden (Ascend910B3)`**（装了 user-site numpy 2.2.6） |
 | NPU | 910B3 Health OK；`ASCEND_DEVICE_ID=0` |
 
-**Agent 应对（强制）**：用户贴 READY / `ts_ip` / env 摘要后，**立刻**按  
-[`docs/engineering/HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md) **§0.1** 跑 `agent_connect.sh`，再 `--exec` 用户要的命令。  
-短入口：[`scripts/hidevlab/CONNECT.md`](scripts/hidevlab/CONNECT.md)。
+**Agent 应对（强制）**：用户贴 READY / `ts_ip` 后，严格按  
+**[`docs/engineering/HiDevLab联机操作说明.md`](docs/engineering/HiDevLab联机操作说明.md)**  
+联机、上传、测试、拉结果（§4）。
 
 **人侧每次开机（轻量）**：
 
@@ -34,7 +34,7 @@ TS_AUTHKEY='…' bash /workspace/user_data/webide_start.sh
 | 环境 | 主路径 | 文档 |
 |------|--------|------|
 | **GitCode CANNLab** | Tailscale + `scripts/cannlab/` | [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) |
-| **HiDevLab** | 人 `webide_start` → 贴 READY；Agent `agent_connect` | **[`HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md)** |
+| **HiDevLab** | 人 `webide_start` → 贴 READY；Agent `agent_connect` | **[`HiDevLab联机操作说明.md`](docs/engineering/HiDevLab联机操作说明.md)** |
 
 HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。  
 **分支**：只认 `cursor/hidevlab-connect-min-9099` → main；**无用户指令禁止再开分支**。

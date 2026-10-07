@@ -1,4 +1,4 @@
-**Agent（人贴 READY 后）**：见 [`../../docs/engineering/HiDevLab-Agent连接.md`](../../docs/engineering/HiDevLab-Agent连接.md) §0.1 · [`CONNECT.md`](CONNECT.md)
+**联机唯一权威**：[`../../docs/engineering/HiDevLab联机操作说明.md`](../../docs/engineering/HiDevLab联机操作说明.md)
 
 # scripts/hidevlab — HiDevLab（昇腾在线开发）辅助
 
