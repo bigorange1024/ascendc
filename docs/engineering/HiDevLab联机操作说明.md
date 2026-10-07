@@ -155,32 +155,32 @@ eval "$(HIDEVLAB_HOST=hidevlab-npu bash "$AC/agent_connect.sh" --export)"
 
 ### 4.5 上传代码到盒子
 
-盒子常无 git。Agent 在**本机已改好并保存**后，用 scp/ssh 推文件（经同一 SOCKS）：
+**顺序**：§4.3 `CONNECT_OK` 之后再推码。通道用 Tailscale SSH（`agent_connect`；本机无 SOCKS 时脚本会回退 `tailscale nc`）。**不要**用平台 5 分钟 SSH 做整仓同步。
+
+**推荐（增量子树）**：
 
 ```bash
-# 私钥与 SOCKS 与 agent_connect 一致
-KEY="${HIDEVLAB_KEY_FILE:-$HOME/.ssh/hidevlab}"
-SOCKS="${HIDEVLAB_SOCKS:-127.0.0.1:1055}"
-HOST="${HIDEVLAB_HOST:-hidevlab-npu}"
-PROXY="nc -X 5 -x ${SOCKS} %h %p"
+# 冒烟所需最小集
+bash scripts/hidevlab/sync_paths.sh --smoke-add-custom
 
-# 单文件
-scp -o ProxyCommand="$PROXY" -o IdentitiesOnly=yes -i "$KEY" -P 2222 \
-  本地路径 root@${HOST}:/workspace/ascendc/相对路径
-
-# 或 ssh + 管道
-ssh -o ProxyCommand="$PROXY" -o IdentitiesOnly=yes -i "$KEY" -p 2222 root@${HOST} \
-  'cat > /workspace/ascendc/path/to/file' < 本地文件
-
-# 整目录（示例）
-scp -o ProxyCommand="$PROXY" -o IdentitiesOnly=yes -i "$KEY" -P 2222 -r \
-  本地目录 root@${HOST}:/workspace/ascendc/目标父目录/
+# 或显式路径
+bash scripts/hidevlab/sync_paths.sh ascendc-tests/某探针 scripts/hidevlab
 ```
+
+**可选（git bundle，远端对齐 tip）**：
+
+```bash
+bash scripts/hidevlab/sync_repo_via_bundle.sh
+# 成功判据：远端 git rev-parse HEAD == 本地 tip → SYNC_OK=<sha>
+```
+
+底层仍可用同一 ProxyCommand 手推单文件（`eval "$(bash scripts/hidevlab/agent_connect.sh --export)"` 后 `"${HIDEVLAB_SSH[@]}"` / scp）。
 
 约定：
 
-- 远端工程根：**`/workspace/ascendc`**（不要写进仅 overlay、重启即丢的路径当唯一副本）。  
-- 大产物（`build/`、`OPPROF_*`）优先留在远端；需要时再按 §4.7 拉取。  
+- 远端工程根：**`/workspace/ascendc`**（不要把 overlay 当唯一副本；bundle 落盘可用 `/workspace/user_data/sync/`）。  
+- **禁止整仓硬推**；排除 `build/`、`OPPROF_*`、`input/`/`output/` 大 bin、`thirdparty/`、**本机 x86 host 二进制**（盒子 aarch64，见 `lib_ssh.sh` 排除表）。  
+- 同步后先对关键文件 `sha256sum`（或 `git rev-parse HEAD`）再跑测。  
 - **禁止**把 Secret / 私钥写入远端仓库树。
 
 ### 4.6 远端编译与测试（真机配方骨架）

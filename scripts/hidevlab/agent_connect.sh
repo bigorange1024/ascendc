@@ -50,15 +50,15 @@ bash "$SCRIPT_DIR/materialize_ssh_key.sh" "$KEY_OUT" >/tmp/materialize_hidevlab.
   cat /tmp/materialize_hidevlab.log >&2
   exit 3
 }
-# 只回显校验行
-grep -E 'materialize|ssh-ed25519|校验' /tmp/materialize_hidevlab.log || true
+# 只回显校验行（stderr，避免弄脏 --export）
+grep -E 'materialize|ssh-ed25519|校验' /tmp/materialize_hidevlab.log >&2 || true
 
 # ----- 2) 本机 userspace tailscaled -----
 need_start=0
 if ! pgrep -x tailscaled >/dev/null 2>&1; then need_start=1; fi
 if [ ! -S "$TS_SOCK" ]; then need_start=1; fi
 if [ "$need_start" = 1 ]; then
-  echo "[agent] start local userspace tailscaled ..."
+  echo "[agent] start local userspace tailscaled ..." >&2
   if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
     sudo mkdir -p "$(dirname "$TS_SOCK")" "$(dirname "$TS_STATE")"
     sudo setsid nohup tailscaled \
@@ -95,14 +95,24 @@ ts() {
 
 # 已在网则跳过；否则 up
 if ! ts status --self 2>/dev/null | grep -q '100\.'; then
-  echo "[agent] tailscale up hostname=$AGENT_HOSTNAME ..."
+  echo "[agent] tailscale up hostname=$AGENT_HOSTNAME ..." >&2
   ts up --authkey="$TS_AUTHKEY" --hostname="$AGENT_HOSTNAME" --accept-dns=false || \
     ts up --reset --authkey="$TS_AUTHKEY" --hostname="$AGENT_HOSTNAME" --accept-dns=false
 fi
 
+# ProxyCommand：优先 SOCKS；若本机已有无 SOCKS 的系统 tailscaled（常见 Cloud VM），
+# 回退到 `tailscale nc`（经同一 TS_SOCK，不依赖 127.0.0.1:1055）。
+PROXY_CMD="nc -X 5 -x ${SOCKS} %h %p"
+PROXY_MODE=socks
+if ! (echo >/dev/tcp/${SOCKS%:*}/${SOCKS##*:}) 2>/dev/null; then
+  PROXY_CMD="tailscale --socket=${TS_SOCK} nc %h %p"
+  PROXY_MODE=tailscale-nc
+  echo "[agent] SOCKS ${SOCKS} 不可用 → ProxyCommand=tailscale nc (sock=${TS_SOCK})" >&2
+fi
+
 SSH_BASE=(
   ssh
-  -o "ProxyCommand=nc -X 5 -x ${SOCKS} %h %p"
+  -o "ProxyCommand=${PROXY_CMD}"
   -o StrictHostKeyChecking=accept-new
   -o IdentitiesOnly=yes
   -i "$KEY_OUT"
@@ -119,8 +129,9 @@ case "$MODE" in
     printf "export HIDEVLAB_HOST=%q\n" "$HOST"
     printf "export HIDEVLAB_KEY_FILE=%q\n" "$KEY_OUT"
     printf "export HIDEVLAB_SOCKS=%q\n" "$SOCKS"
-    printf "HIDEVLAB_SSH=(ssh -o ProxyCommand=\"nc -X 5 -x %s %%h %%p\" -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes -i %q -o ConnectTimeout=25 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -p %q root@%q)\n" \
-      "$SOCKS" "$KEY_OUT" "$PORT" "$HOST"
+    printf "export HIDEVLAB_PROXY_MODE=%q\n" "$PROXY_MODE"
+    printf "HIDEVLAB_SSH=(ssh -o ProxyCommand=%q -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes -i %q -o ConnectTimeout=25 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -p %q root@%q)\n" \
+      "$PROXY_CMD" "$KEY_OUT" "$PORT" "$HOST"
     echo "# 用法: \"\${HIDEVLAB_SSH[@]}\" 'echo OK'"
     ;;
   exec)
@@ -133,7 +144,7 @@ case "$MODE" in
     [ "$ok" = 1 ] || exit 5
     ;;
   probe|*)
-    echo "[agent] probe root@${HOST}:${PORT} via socks ${SOCKS} ..."
+    echo "[agent] probe root@${HOST}:${PORT} via ${PROXY_MODE} ..."
     ok=0
     for a in 1 2 3 4 5; do
       if out="$("${SSH_BASE[@]}" 'echo CONNECT_OK; hostname; date -Is' 2>/tmp/hidevlab_ssh.err)"; then
@@ -141,7 +152,7 @@ case "$MODE" in
         ok=1
         break
       fi
-      echo "[agent] ssh retry $a ..."; sleep 4
+      echo "[agent] ssh retry $a ..." >&2; sleep 4
     done
     if [ "$ok" != 1 ]; then
       echo "!! 连不上 ${HOST}:${PORT}" >&2
