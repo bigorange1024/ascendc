@@ -10,9 +10,10 @@
 | CPU | accept **PASS**（wall≈12.5s）· reject **PASS**（wall≈12.0s） |
 | SIM accept | tick **3433926** **PASS**（wall≈692s） |
 | SIM reject | tick **3123639** **PASS**（wall≈548s） |
+| NPU accept | **PASS** · HiDevLab Ascend910B3 · host wall_sec **3.067**（2026-10-07；非 lean ΣTD） |
 | 升 Γ / incubating | **否** |
 | CT | `T-MLDSA-65-VERIFY` · Device 探针 |
 | 禁 | 改 `probe-f204-aiv-ntt-verify-device/`（87）；改参冒充 |
 | 日志 | `/opt/cursor/artifacts/verify-device-65-cpu.log` · `verify-device-65-sim.log` |
 
-更新：2026-09-30
+更新：2026-10-07

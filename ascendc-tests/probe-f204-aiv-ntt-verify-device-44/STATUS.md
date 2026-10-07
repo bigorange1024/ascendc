@@ -12,9 +12,10 @@
 | CPU reject | **PASS**（wall≈8.9s · tc106） |
 | SIM accept | tick **2102017** **PASS**（wall≈372s） |
 | SIM reject | tick **2320635** **PASS**（wall≈436s） |
+| NPU accept | **PASS** · HiDevLab Ascend910B3 · host wall_sec **3.267**（2026-10-07；非 lean ΣTD） |
 | 升 Γ / incubating | **否** |
 | CT | `T-MLDSA-44-VERIFY` · Device 探针 |
 | 禁 | 改 `probe-f204-aiv-ntt-verify-device/`（87）与 `-65`；硬套 Wire V2 /32 Decompose；改参冒充 |
 | 日志 | `/opt/cursor/artifacts/verify-device-44-cpu.log` · `verify-device-44-cpu-reject.log` · `verify-device-44-sim.log` · `verify-device-44-sim-reject.log` |
 
-更新：2026-09-30
+更新：2026-10-07

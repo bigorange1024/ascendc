@@ -38,4 +38,5 @@
 
 - 2026-09-29：**NPU 上板** Wire V2 ACVP+msprof PASS（3119.080 µs）
 
-更新：2026-09-29
+更新：2026-10-07
+- 2026-10-07：HiDevLab NPU 正确性复跑 **PASS**（host wall_sec **2.868**；非 lean ΣTD）

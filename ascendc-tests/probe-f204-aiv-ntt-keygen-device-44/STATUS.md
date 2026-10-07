@@ -7,8 +7,8 @@
 | 路线 | aiv-ntt Gather · 1-launch AIV |
 | Host CPU | **PASS**（ACVP tc0 · 2026-09-30） |
 | SIM | **PASS** · Total tick **1577075** |
-| NPU | 未测（本刀未要机） |
+| NPU | **PASS** · HiDevLab Ascend910B3 · ACVP tc0 · host wall_sec **3.266**（2026-10-07；非 lean ΣTD） |
 | 升 Γ | 否 |
 | 禁令 | 未改 87 keygen-device |
 
-更新：2026-09-30
+更新：2026-10-07

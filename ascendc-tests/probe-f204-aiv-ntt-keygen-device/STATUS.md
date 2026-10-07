@@ -20,4 +20,5 @@
 - 2026-09-29：试融 INTT 出口 Add+Caddq+Power2Round → SIM **4478937**（+1.6% vs Wire V1）→ **REJECT**；保持标量 Power2Round；回退后 CPU ACVP 复绿（本波未重跑 SIM）
 - 2026-09-29：**NPU 上板** Wire V1 路径 ACVP+msprof PASS（2136.080 µs）
 
-更新：2026-09-29
+更新：2026-10-07
+- 2026-10-07：HiDevLab NPU 正确性复跑 **PASS**（host wall_sec **2.866**；非 lean ΣTD）

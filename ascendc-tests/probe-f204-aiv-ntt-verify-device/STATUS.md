@@ -37,4 +37,5 @@ VERIFY_TC=reject VERIFY_EXP=baseline bash run.sh -r npu -v Ascend910B3
 证据：`/opt/cursor/artifacts/verify-sim-matrix-results.txt` · `verify-e-*-sim.log` · `verify-v3b-sim-*.log`。  
 矩阵文：`docs/notes/F204-ML-DSA-87-Verify_internal-单核优化SIM矩阵.md`。
 
-更新：2026-09-29
+更新：2026-10-07
+- 2026-10-07：HiDevLab NPU 正确性复跑 **PASS**（host wall_sec **2.862**；非 lean ΣTD）
