@@ -1,13 +1,14 @@
 /**
  * @file main.cpp
- * @brief Host：ML-DSA-65 KeyGen · 1-launch MIX fuse（cube-ntt；禁 aiv-ntt）。
- * INTT = 同 NTT 流水线换 inverse LUT。禁 Host mid-sync 当设备屏障。
+ * @brief Host：ML-DSA-65 KeyGen · cube-ntt MIX fuse · MULTI_INST。
+ * nInst==1：blockDim=16（BAT 跨 AIC）；nInst>1：blockDim=N（每 AIC 一份，串行 BAT）。
  */
 #include "data_utils.h"
 #include "host_cube_util.hpp"
 #include "params.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -21,7 +22,7 @@
 #endif
 extern "C" void kg_fused_1(GM_ADDR seed, GM_ADDR pk, GM_ADDR sk, GM_ADDR kg_ws, GM_ADDR cube_x, GM_ADDR cube_z,
                            GM_ADDR matrix_fwd, GM_ADDR matrix_inv, GM_ADDR twiddle, GM_ADDR cube_workspace,
-                           GM_ADDR tiling);
+                           GM_ADDR tiling, uint32_t nInst);
 #endif
 
 namespace {
@@ -29,12 +30,34 @@ namespace {
 using namespace mldsa65_cube;
 constexpr size_t kMinGm = 1024;
 constexpr size_t kSystemWorkspaceBytes = 16UL * 1024UL * 1024UL;
-constexpr int32_t kMaxLaunchBlockDim = 16;
+constexpr int32_t kBatLaunchBlockDim = 16;
+constexpr uint32_t kMaxMultiInst = 20U;
+
+uint32_t ParseMultiInst()
+{
+    const char *e = std::getenv("MULTI_INST");
+    if (e == nullptr || e[0] == '\0') {
+        return 1U;
+    }
+    char *end = nullptr;
+    unsigned long v = std::strtoul(e, &end, 10);
+    if (end == e || v == 0UL || v > static_cast<unsigned long>(kMaxMultiInst)) {
+        std::printf("[FATAL] MULTI_INST invalid: %s (want 1..%u; cube full-chip ≤20)\n", e, kMaxMultiInst);
+        std::exit(9);
+    }
+    return static_cast<uint32_t>(v);
+}
+
+size_t MaxAlloc(size_t n)
+{
+    return n > kMinGm ? n : kMinGm;
+}
 
 } // namespace
 
 int32_t main()
 {
+    const uint32_t nInst = ParseMultiInst();
     std::vector<NttTilingData> tilingVector;
     std::vector<int8_t> matrixFwdRaw, matrixInvRaw;
     std::vector<int32_t> twiddle;
@@ -50,43 +73,51 @@ int32_t main()
         std::printf("FAIL: tiling mismatch\n");
         return 2;
     }
-    const int32_t launchBlockDim = tiling_one::LaunchBlockDim(tiling);
-    if (launchBlockDim <= 0 || launchBlockDim > kMaxLaunchBlockDim) {
+    const int32_t batDim = tiling_one::LaunchBlockDim(tiling);
+    if (batDim != kBatLaunchBlockDim) {
+        std::printf("FAIL: expected tiling launchDim=%d got %d\n", kBatLaunchBlockDim, batDim);
         return 3;
     }
+    // N=1：保留 16-AIC BAT 并行；N>1：blockDim=N，每 AIC 串行 BAT
+    const int32_t launchBlockDim = (nInst == 1U) ? batDim : static_cast<int32_t>(nInst);
+    std::printf("[MULTI_INST] N=%u blockDim=%d mode=%s\n", nInst, launchBlockDim,
+                (nInst == 1U) ? "bat16-parallel" : "serial-bat-per-aic");
+
     std::vector<int8_t> matrixFwd =
         PrepackBatMatricesToB1Nz(matrixFwdRaw, static_cast<size_t>(tiling.phase1KernelN));
     std::vector<int8_t> matrixInv =
         PrepackBatMatricesToB1Nz(matrixInvRaw, static_cast<size_t>(tiling.phase1KernelN));
     const FourStepWorkspaceLayout layout = tiling_fourstep::MakeWorkspaceLayout(tiling);
 
-    const size_t seedBytes = kSeedBytes;
-    const size_t pkBytes = kPublicKeyBytes;
-    const size_t skBytes = kSecretKeyBytes;
-    const size_t kgWsBytes = kWorkspaceBytes;
-    const size_t cubeXBytes = static_cast<size_t>(kCubeBatch) * kN * sizeof(int32_t);
+    const size_t seedBytes = static_cast<size_t>(kSeedBytes) * nInst;
+    const size_t pkBytes = static_cast<size_t>(kPublicKeyBytes) * nInst;
+    const size_t skBytes = static_cast<size_t>(kSecretKeyBytes) * nInst;
+    const size_t kgWsBytes = static_cast<size_t>(kWorkspaceBytes) * nInst;
+    const size_t cubeXZOne = static_cast<size_t>(kCubeBatch) * kN * sizeof(int32_t);
+    const size_t cubeXBytes = cubeXZOne * nInst;
     const size_t cubeZBytes = cubeXBytes;
     const size_t mBytes = matrixFwd.size() * sizeof(int8_t);
     const size_t twBytes = twiddle.size() * sizeof(int32_t);
     const size_t tilingBytes = sizeof(NttTilingData);
-    // system + fwd user + inv user（INTT 独立 scratch，避免设备 memset）
-    const size_t cubeWsBytes = kSystemWorkspaceBytes + 2UL * layout.totalBytes;
+    const size_t cubeWsOne = kSystemWorkspaceBytes + 2UL * layout.totalBytes;
+    const size_t cubeWsBytes = cubeWsOne * nInst;
 
 #ifdef ASCENDC_CPU_DEBUG
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
-    uint8_t *seedBuf = (uint8_t *)AscendC::GmAlloc(std::max(seedBytes, kMinGm));
-    uint8_t *pkBuf = (uint8_t *)AscendC::GmAlloc(std::max(pkBytes, kMinGm));
-    uint8_t *skBuf = (uint8_t *)AscendC::GmAlloc(std::max(skBytes, kMinGm));
-    uint8_t *kgWs = (uint8_t *)AscendC::GmAlloc(std::max(kgWsBytes, kMinGm));
-    uint8_t *xBuf = (uint8_t *)AscendC::GmAlloc(std::max(cubeXBytes, kMinGm));
-    uint8_t *zBuf = (uint8_t *)AscendC::GmAlloc(std::max(cubeZBytes, kMinGm));
-    uint8_t *mFwdBuf = (uint8_t *)AscendC::GmAlloc(std::max(mBytes, kMinGm));
-    uint8_t *mInvBuf = (uint8_t *)AscendC::GmAlloc(std::max(mBytes, kMinGm));
-    uint8_t *twBuf = (uint8_t *)AscendC::GmAlloc(std::max(twBytes, kMinGm));
-    uint8_t *cubeWs = (uint8_t *)AscendC::GmAlloc(std::max(cubeWsBytes, kMinGm));
-    uint8_t *tilingBuf = (uint8_t *)AscendC::GmAlloc(std::max(tilingBytes, kMinGm));
+    uint8_t *seedBuf = (uint8_t *)AscendC::GmAlloc(MaxAlloc(seedBytes));
+    uint8_t *pkBuf = (uint8_t *)AscendC::GmAlloc(MaxAlloc(pkBytes));
+    uint8_t *skBuf = (uint8_t *)AscendC::GmAlloc(MaxAlloc(skBytes));
+    uint8_t *kgWs = (uint8_t *)AscendC::GmAlloc(MaxAlloc(kgWsBytes));
+    uint8_t *xBuf = (uint8_t *)AscendC::GmAlloc(MaxAlloc(cubeXBytes));
+    uint8_t *zBuf = (uint8_t *)AscendC::GmAlloc(MaxAlloc(cubeZBytes));
+    uint8_t *mFwdBuf = (uint8_t *)AscendC::GmAlloc(MaxAlloc(mBytes));
+    uint8_t *mInvBuf = (uint8_t *)AscendC::GmAlloc(MaxAlloc(mBytes));
+    uint8_t *twBuf = (uint8_t *)AscendC::GmAlloc(MaxAlloc(twBytes));
+    uint8_t *cubeWs = (uint8_t *)AscendC::GmAlloc(MaxAlloc(cubeWsBytes));
+    uint8_t *tilingBuf = (uint8_t *)AscendC::GmAlloc(MaxAlloc(tilingBytes));
     size_t rs = 0;
     if (!ReadFile("./input/seed.bin", rs, seedBuf, seedBytes) || rs != seedBytes) {
+        std::printf("FAIL: seed.bin want %zu B\n", seedBytes);
         return 10;
     }
     std::memset(kgWs, 0, kgWsBytes);
@@ -99,7 +130,7 @@ int32_t main()
     std::memcpy(mInvBuf, matrixInv.data(), mBytes);
 
     ICPU_RUN_KF(kg_fused_1, launchBlockDim, seedBuf, pkBuf, skBuf, kgWs, xBuf, zBuf, mFwdBuf, mInvBuf, twBuf, cubeWs,
-                tilingBuf);
+                tilingBuf, nInst);
 
     if (!WriteFile("./output/pk.bin", pkBuf, pkBytes) || !WriteFile("./output/sk.bin", skBuf, skBytes)) {
         return 11;
@@ -118,6 +149,9 @@ int32_t main()
 #else
     CHECK_ACL(aclInit(nullptr));
     int32_t deviceId = 0;
+    if (const char *envDev = std::getenv("ASCEND_DEVICE_ID")) {
+        deviceId = static_cast<int32_t>(std::atoi(envDev));
+    }
     CHECK_ACL(aclrtSetDevice(deviceId));
     aclrtStream stream = nullptr;
     CHECK_ACL(aclrtCreateStream(&stream));
@@ -141,6 +175,7 @@ int32_t main()
     CHECK_ACL(aclrtMallocHost((void **)(&tilingHost), tilingBytes));
     size_t rs = 0;
     if (!ReadFile("./input/seed.bin", rs, seedHost, seedBytes) || rs != seedBytes) {
+        std::printf("FAIL: seed.bin want %zu B\n", seedBytes);
         return 10;
     }
     std::memset(kgHost, 0, kgWsBytes);
@@ -174,7 +209,8 @@ int32_t main()
     CHECK_ACL(aclrtMemset(cubeWsDev, cubeWsBytes, 0, cubeWsBytes));
 
     ACLRT_LAUNCH_KERNEL(kg_fused_1)
-    (launchBlockDim, stream, seedDev, pkDev, skDev, kgDev, xDev, zDev, mFwdDev, mInvDev, twDev, cubeWsDev, tilingDev);
+    (launchBlockDim, stream, seedDev, pkDev, skDev, kgDev, xDev, zDev, mFwdDev, mInvDev, twDev, cubeWsDev, tilingDev,
+     nInst);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(pkHost, pkBytes, pkDev, pkBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(skHost, skBytes, skDev, skBytes, ACL_MEMCPY_DEVICE_TO_HOST));
@@ -207,6 +243,6 @@ int32_t main()
     CHECK_ACL(aclrtResetDevice(deviceId));
     CHECK_ACL(aclFinalize());
 #endif
-    std::printf("[OK] cube-keygen-65 1-launch MIX fuse finished\n");
+    std::printf("[OK] cube-keygen-65 MULTI_INST=%u finished\n", nInst);
     return 0;
 }

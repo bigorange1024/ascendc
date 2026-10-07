@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # ML-DSA-65 KeyGen · cube-ntt 1-launch MIX fuse（禁 aiv-ntt）· cpu 优先
+# MULTI_INST：默认 1（blockDim=16 BAT 并行）；N>1 → blockDim=N（每 AIC 串行 BAT，满核≤20）
+#   MULTI_INST=2 bash run.sh -r cpu
 set -euo pipefail
+: "${MULTI_INST:=1}"
+export MULTI_INST
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
 REPO_ROOT="$(cd "${CURRENT_DIR}/../.." && pwd)"

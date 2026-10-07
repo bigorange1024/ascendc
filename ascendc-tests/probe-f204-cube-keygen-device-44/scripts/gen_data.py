@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
-"""从 ACVP ML-DSA-44 首向量写出 seed / golden pk / sk。"""
+"""ACVP ML-DSA-44 KeyGen → seed/pk/sk；MULTI_INST=N 时 seed/golden 各复制 N 份。"""
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 ACVP = REPO / "thirdparty/liboqs/tests/ACVP_Vectors/ML-DSA-keyGen-FIPS204/internalProjection.json"
+SEED, PK, SK = 32, 1312, 2560
 
 
 def main() -> int:
+    n = int(os.environ.get("MULTI_INST", "1"))
+    if not (1 <= n <= 20):
+        print("FAIL: MULTI_INST want 1..20", file=sys.stderr)
+        return 2
     if not ACVP.is_file():
         print(f"NEED ACVP: {ACVP}", file=sys.stderr)
         return 2
     data = json.loads(ACVP.read_text())
     seed = pk = sk = None
-    # ACVP 结构：testGroups[].tests[]；找 parameterSet=ML-DSA-44
     for tg in data.get("testGroups", []):
         if tg.get("parameterSet") != "ML-DSA-44":
             continue
@@ -28,16 +33,15 @@ def main() -> int:
             break
         if seed is not None:
             break
-    if seed is None or len(seed) != 32 or len(pk) != 1312 or len(sk) != 2560:
+    if seed is None or len(seed) != SEED or len(pk) != PK or len(sk) != SK:
         print("FAIL: parse ML-DSA-44 ACVP vector", file=sys.stderr)
         return 1
     inp = ROOT / "input"
-    gold = ROOT / "input"
     inp.mkdir(parents=True, exist_ok=True)
-    (inp / "seed.bin").write_bytes(seed)
-    (gold / "pk_golden.bin").write_bytes(pk)
-    (gold / "sk_golden.bin").write_bytes(sk)
-    print(f"gen_data: ACVP ML-DSA-44 tc0 seed={seed.hex()[:16]}… pk={len(pk)} sk={len(sk)}")
+    (inp / "seed.bin").write_bytes(seed * n)
+    (inp / "pk_golden.bin").write_bytes(pk * n)
+    (inp / "sk_golden.bin").write_bytes(sk * n)
+    print(f"gen_data: ACVP ML-DSA-44 MULTI_INST={n} seed={seed.hex()[:16]}… pk={PK*n} sk={SK*n}")
     return 0
 
 

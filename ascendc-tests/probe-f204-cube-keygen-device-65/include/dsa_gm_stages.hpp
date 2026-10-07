@@ -85,10 +85,13 @@ __aicore__ inline void KeyGenMatvecReduce(GM_ADDR wsGm)
 }
 
 /** t 已在 kWsT（INTT 后）；做 Power2Round + pk/sk pack。 */
+/**
+ * Pack pk/sk：本地拼装 + DataCopy。
+ * 背景：NPU MULTI_INST 下标量 `__gm__ uint8` 写 pk 可留在核内 DCache——
+ * 同核读得到（tr 正确 → sk 绿）但 Host D2H 见 0（pk 槽空）。
+ */
 __aicore__ inline void KeyGenPack(GM_ADDR pkGm, GM_ADDR skGm, GM_ADDR wsGm)
 {
-    __gm__ uint8_t *pk = reinterpret_cast<__gm__ uint8_t *>(pkGm);
-    __gm__ uint8_t *sk = reinterpret_cast<__gm__ uint8_t *>(skGm);
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
     __gm__ uint8_t *wsBytes = reinterpret_cast<__gm__ uint8_t *>(wsGm);
     __gm__ int32_t *s1 = ws + kWsS1;
@@ -121,12 +124,16 @@ __aicore__ inline void KeyGenPack(GM_ADDR pkGm, GM_ADDR skGm, GM_ADDR wsGm)
         CopyLocalToGm(t0Gm + i * kN, t0Local);
     }
 
+    alignas(4) uint8_t pkLocal[kPublicKeyBytesAligned];
+    for (int i = 0; i < kPublicKeyBytesAligned; ++i) {
+        pkLocal[i] = 0;
+    }
     for (int i = 0; i < kSeedBytes; ++i) {
-        pk[i] = rho[i];
+        pkLocal[i] = rho[i];
     }
     for (int i = 0; i < kK; ++i) {
         CopyGmToLocal(poly, tGm + i * kN);
-        PolyT1Pack(pk + kSeedBytes + i * kPolyT1PackedBytes, poly);
+        PolyT1Pack(pkLocal + kSeedBytes + i * kPolyT1PackedBytes, poly);
     }
 
     ShakeState st;
@@ -137,7 +144,7 @@ __aicore__ inline void KeyGenPack(GM_ADDR pkGm, GM_ADDR skGm, GM_ADDR wsGm)
     uint8_t block[kShake256Rate];
     while (off + kShake256Rate <= pkLen) {
         for (uint32_t bi = 0; bi < kShake256Rate; ++bi) {
-            block[bi] = pk[off + bi];
+            block[bi] = pkLocal[off + bi];
         }
         XorBytes(st.a, block, kShake256Rate);
         KeccakF1600Kernel::PermuteChain(st.a);
@@ -145,7 +152,7 @@ __aicore__ inline void KeyGenPack(GM_ADDR pkGm, GM_ADDR skGm, GM_ADDR wsGm)
     }
     const uint32_t rem = pkLen - off;
     for (uint32_t bi = 0; bi < rem; ++bi) {
-        block[bi] = pk[off + bi];
+        block[bi] = pkLocal[off + bi];
     }
     XorBytes(st.a, block, rem);
     st.pos = rem;
@@ -153,7 +160,11 @@ __aicore__ inline void KeyGenPack(GM_ADDR pkGm, GM_ADDR skGm, GM_ADDR wsGm)
     uint8_t tr[64];
     ShakeSqueeze(st, tr, 64);
 
-    __gm__ uint8_t *p = sk;
+    alignas(4) uint8_t skLocal[kSecretKeyBytesAligned];
+    for (int i = 0; i < kSecretKeyBytesAligned; ++i) {
+        skLocal[i] = 0;
+    }
+    uint8_t *p = skLocal;
     for (int i = 0; i < kSeedBytes; ++i) {
         p[i] = rho[i];
     }
@@ -180,6 +191,9 @@ __aicore__ inline void KeyGenPack(GM_ADDR pkGm, GM_ADDR skGm, GM_ADDR wsGm)
         CopyGmToLocal(poly, t0Gm + i * kN);
         PolyT0Pack(p + i * kPolyT0PackedBytes, poly);
     }
+
+    CopyAlignedBytesToGm(pkGm, pkLocal, kPublicKeyBytesAligned);
+    CopyAlignedBytesToGm(skGm, skLocal, kSecretKeyBytesAligned);
 }
 
 } // namespace mldsa65_cube

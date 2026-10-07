@@ -8,6 +8,8 @@
 # 调试（非默认）:
 #   KERNEL_COMPUTE_BUDGET_SEC=… bash run.sh -r sim …
 #   SIG_FUSE_DIAG=1|2|3|4 bash run.sh -r sim …   # SIM 挂死二分；非 0 跳过 ACVP verify
+# MULTI_INST：默认 1（blockDim=16 BAT 并行）；N>1 → blockDim=N（每 AIC 串行 BAT，满核≤20）
+#   MULTI_INST=2 bash run.sh -r cpu
 set -euo pipefail
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
@@ -18,6 +20,8 @@ INSTALL_PREFIX="${CURRENT_DIR}/out"
 SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 SIG_FUSE_DIAG="${SIG_FUSE_DIAG:-0}"
+: "${MULTI_INST:=1}"
+export MULTI_INST
 
 SHORT=r:,v:,i:,b:,p:
 LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
@@ -72,7 +76,7 @@ if [ "${RUN_MODE}" = "sim" ]; then
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} SIG_FUSE_DIAG=${SIG_FUSE_DIAG} CANN=${_ASCEND_INSTALL_PATH}"
 
 cd "${CURRENT_DIR}"
 rm -rf build out
@@ -131,8 +135,8 @@ ok = len(b) >= 4 and b[0] == 0x65 and b[1] == 0x47 and b[3] == 0x65
 print(f"[diag] sigBytes={len(b)} marker={b[:4].hex() if len(b)>=4 else 'missing'} ok={ok}")
 raise SystemExit(0 if ok else 2)
 PY
-  echo "[SUCCESS] probe-f204-cube-sign-device-65 (${RUN_MODE}) SIG_FUSE_DIAG=${SIG_FUSE_DIAG}"
+  echo "[SUCCESS] probe-f204-cube-sign-device-65 (${RUN_MODE}) MULTI_INST=${MULTI_INST} SIG_FUSE_DIAG=${SIG_FUSE_DIAG}"
 else
   python3 "${CURRENT_DIR}/scripts/verify_result.py"
-  echo "[SUCCESS] probe-f204-cube-sign-device-65 (${RUN_MODE})"
+  echo "[SUCCESS] probe-f204-cube-sign-device-65 (${RUN_MODE}) MULTI_INST=${MULTI_INST}"
 fi

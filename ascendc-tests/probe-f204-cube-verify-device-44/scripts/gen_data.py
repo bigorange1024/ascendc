@@ -7,10 +7,10 @@
 
 额外：Host 预扩 Â（ρ←pk[0:32]）→ input/A_expand.bin（承 Sign cube：禁设备 ExpandA）。
 
-写出：
+写出（MULTI_INST=N 时各复制 N 份）：
   input/{pk,sig,msg,mlen}.bin
-  input/expect_ok.bin  — 4B LE：0=accept，1=reject
-  input/A_expand.bin
+  input/expect_ok.bin  — 4B LE×N：0=accept，1=reject
+  input/A_expand.bin   — 单份 Â（Host 灌入每实例 ver_ws）
 """
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ N = 256
 Q = 8380417
 K = 4
 L = 4
+MULTI_INST_MAX = 20
 
 
 def rej_uniform(buf: bytes, want: int) -> list[int]:
@@ -80,18 +81,20 @@ def _pick_mode(argv_mode: str | None) -> str:
     return env
 
 
-def _write_bins(pk: bytes, sig: bytes, msg: bytes, expect_ok: int, tg_id, tc_id, mode: str) -> int:
+def _write_bins(
+    pk: bytes, sig: bytes, msg: bytes, expect_ok: int, tg_id, tc_id, mode: str, n_inst: int
+) -> int:
     if len(pk) != PK_BYTES or len(sig) != SIG_BYTES:
         print(f"FAIL: pk={len(pk)} sig={len(sig)} want {PK_BYTES}/{SIG_BYTES}", file=sys.stderr)
         return 1
     mlen = len(msg)
     inp = ROOT / "input"
     inp.mkdir(parents=True, exist_ok=True)
-    (inp / "pk.bin").write_bytes(pk)
-    (inp / "sig.bin").write_bytes(sig)
-    (inp / "msg.bin").write_bytes(msg)
-    (inp / "mlen.bin").write_bytes(struct.pack("<I", mlen))
-    (inp / "expect_ok.bin").write_bytes(struct.pack("<I", expect_ok))
+    (inp / "pk.bin").write_bytes(pk * n_inst)
+    (inp / "sig.bin").write_bytes(sig * n_inst)
+    (inp / "msg.bin").write_bytes(msg * n_inst)
+    (inp / "mlen.bin").write_bytes(struct.pack("<I", mlen) * n_inst)
+    (inp / "expect_ok.bin").write_bytes(struct.pack("<I", expect_ok) * n_inst)
 
     rho = pk[:32]
     a_bin = expand_a(rho)
@@ -104,12 +107,12 @@ def _write_bins(pk: bytes, sig: bytes, msg: bytes, expect_ok: int, tg_id, tc_id,
     print(
         f"gen_data: ACVP tg{tg_id} tcId={tc_id} mode={mode} "
         f"passed={expect_ok == 0} expect_ok={expect_ok} mlen={mlen} "
-        f"pk={len(pk)} sig={len(sig)} A_expand={len(a_bin)}"
+        f"pk={PK_BYTES * n_inst} sig={SIG_BYTES * n_inst} A_expand={len(a_bin)} MULTI_INST={n_inst}"
     )
     return 0
 
 
-def _from_acvp(mode: str) -> int | None:
+def _from_acvp(mode: str, n_inst: int) -> int | None:
     if not ACVP.is_file():
         return None
     data = json.loads(ACVP.read_text(encoding="utf-8"))
@@ -148,10 +151,10 @@ def _from_acvp(mode: str) -> int | None:
     msg = bytes.fromhex(chosen["message"])
     sig = bytes.fromhex(chosen["signature"])
     passed = bool(chosen.get("testPassed", False))
-    return _write_bins(pk, sig, msg, 0 if passed else 1, tg_id, chosen.get("tcId"), mode)
+    return _write_bins(pk, sig, msg, 0 if passed else 1, tg_id, chosen.get("tcId"), mode, n_inst)
 
 
-def _from_host_vec(mode: str) -> int:
+def _from_host_vec(mode: str, n_inst: int) -> int:
     if not HOST_VEC.is_file():
         print(f"NEED ACVP or host vectors: {ACVP} / {HOST_VEC}", file=sys.stderr)
         return 2
@@ -184,12 +187,17 @@ def _from_host_vec(mode: str) -> int:
         if len(msg) != mlen:
             print(f"FAIL: host vec mlen mismatch {len(msg)}!={mlen}", file=sys.stderr)
             return 1
-        return _write_bins(pk, sig, msg, expect_ok, tg_id, tc_id, mode)
+        return _write_bins(pk, sig, msg, expect_ok, tg_id, tc_id, mode, n_inst)
     print(f"FAIL: no host vector for mode={mode!r}", file=sys.stderr)
     return 1
 
 
 def main() -> int:
+    n_inst = int(os.environ.get("MULTI_INST", "1"))
+    if not (1 <= n_inst <= MULTI_INST_MAX):
+        print(f"FAIL: MULTI_INST want 1..{MULTI_INST_MAX}", file=sys.stderr)
+        return 2
+
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--accept", action="store_true", help="首个 accept（默认）")
     ap.add_argument("--reject", action="store_true", help="首个 reject")
@@ -204,10 +212,10 @@ def main() -> int:
     elif args.tc is not None:
         mode = str(args.tc)
 
-    rc = _from_acvp(mode)
+    rc = _from_acvp(mode, n_inst)
     if rc is None:
         print(f"WARN: ACVP miss for mode={mode!r}; fallback host vectors", file=sys.stderr)
-        return _from_host_vec(mode)
+        return _from_host_vec(mode, n_inst)
     return rc
 
 

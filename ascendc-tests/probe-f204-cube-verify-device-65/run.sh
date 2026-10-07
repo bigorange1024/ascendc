@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # ML-DSA-65 Verify_internal · cube-ntt 1-launch MIX fuse（禁 aiv-ntt）· cpu 优先
+# MULTI_INST：默认 1（blockDim=16 BAT 并行）；N>1 → blockDim=N（每 AIC 串行 BAT，满核≤20）
+#   MULTI_INST=2 VERIFY_TC=accept bash run.sh -r cpu
 #
 # Usage（默认 = ACVP tg8 accept）:
 #   bash run.sh -r cpu -v Ascend910B4
@@ -10,6 +12,8 @@
 #   KERNEL_COMPUTE_BUDGET_SEC=… bash run.sh -r sim …
 #   VER_FUSE_DIAG=1|2|3|4 bash run.sh -r sim …   # SIM 挂死二分；非 0 跳过 ACVP verify
 set -euo pipefail
+: "${MULTI_INST:=1}"
+export MULTI_INST
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
 REPO_ROOT="$(cd "${CURRENT_DIR}/../.." && pwd)"
@@ -73,7 +77,7 @@ if [ "${RUN_MODE}" = "sim" ]; then
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} VERIFY_TC=${VERIFY_TC:-accept} VER_FUSE_DIAG=${VER_FUSE_DIAG} CANN=${_ASCEND_INSTALL_PATH}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} VERIFY_TC=${VERIFY_TC:-accept} VER_FUSE_DIAG=${VER_FUSE_DIAG} CANN=${_ASCEND_INSTALL_PATH}"
 
 cd "${CURRENT_DIR}"
 rm -rf build out
@@ -128,8 +132,8 @@ ok = len(b) >= 4 and b[0] == 0x44 and b[1] == 0x47 and b[3] == 0x44
 print(f"[diag] okBytes={len(b)} marker={b[:4].hex() if len(b)>=4 else 'missing'} ok={ok}")
 raise SystemExit(0 if ok else 2)
 PY
-  echo "[SUCCESS] probe-f204-cube-verify-device-65 (${RUN_MODE}) VER_FUSE_DIAG=${VER_FUSE_DIAG} VERIFY_TC=${VERIFY_TC:-accept}"
+  echo "[SUCCESS] probe-f204-cube-verify-device-65 (${RUN_MODE}) MULTI_INST=${MULTI_INST} VER_FUSE_DIAG=${VER_FUSE_DIAG} VERIFY_TC=${VERIFY_TC:-accept}"
 else
   python3 "${CURRENT_DIR}/scripts/verify_result.py"
-  echo "[SUCCESS] probe-f204-cube-verify-device-65 (${RUN_MODE}) VERIFY_TC=${VERIFY_TC:-accept}"
+  echo "[SUCCESS] probe-f204-cube-verify-device-65 (${RUN_MODE}) MULTI_INST=${MULTI_INST} VERIFY_TC=${VERIFY_TC:-accept}"
 fi

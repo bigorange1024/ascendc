@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # ML-DSA-44 Sign_internal · cube-ntt 1-launch MIX fuse（禁 aiv-ntt）· cpu 优先
+# MULTI_INST：默认 1（blockDim=16 BAT 并行）；N>1 → blockDim=N（每 AIC 串行 BAT，满核≤20）
+#   MULTI_INST=2 bash run.sh -r cpu
 #
-# Usage（默认 = 全量生产路径）:
+# Usage（默认 = 全量生产路径 · MULTI_INST=1）:
 #   bash run.sh -r cpu -v Ascend910B4
 #   bash run.sh -r sim -v Ascend910B4
 #
@@ -18,6 +20,8 @@ INSTALL_PREFIX="${CURRENT_DIR}/out"
 SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 SIG_FUSE_DIAG="${SIG_FUSE_DIAG:-0}"
+: "${MULTI_INST:=1}"
+export MULTI_INST
 
 SHORT=r:,v:,i:,b:,p:
 LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
@@ -72,7 +76,7 @@ if [ "${RUN_MODE}" = "sim" ]; then
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} SIG_FUSE_DIAG=${SIG_FUSE_DIAG} CANN=${_ASCEND_INSTALL_PATH}"
 
 cd "${CURRENT_DIR}"
 rm -rf build out
@@ -131,8 +135,8 @@ ok = len(b) >= 4 and b[0] == 0x44 and b[1] == 0x47 and b[3] == 0x44
 print(f"[diag] sigBytes={len(b)} marker={b[:4].hex() if len(b)>=4 else 'missing'} ok={ok}")
 raise SystemExit(0 if ok else 2)
 PY
-  echo "[SUCCESS] probe-f204-cube-sign-device-44 (${RUN_MODE}) SIG_FUSE_DIAG=${SIG_FUSE_DIAG}"
+  echo "[SUCCESS] probe-f204-cube-sign-device-44 (${RUN_MODE}) MULTI_INST=${MULTI_INST} SIG_FUSE_DIAG=${SIG_FUSE_DIAG}"
 else
   python3 "${CURRENT_DIR}/scripts/verify_result.py"
-  echo "[SUCCESS] probe-f204-cube-sign-device-44 (${RUN_MODE})"
+  echo "[SUCCESS] probe-f204-cube-sign-device-44 (${RUN_MODE}) MULTI_INST=${MULTI_INST}"
 fi

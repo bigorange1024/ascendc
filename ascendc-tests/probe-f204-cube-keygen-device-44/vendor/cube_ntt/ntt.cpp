@@ -571,21 +571,31 @@ class CubeNtt {
 public:
     __aicore__ inline void Init(
         GM_ADDR x, GM_ADDR z, GM_ADDR workspace, GM_ADDR matrixPhase1, GM_ADDR matrixPhase2, GM_ADDR twiddlePhase12,
-        const NttTilingData& tiling)
+        const NttTilingData& tiling, bool serialBat = false)
     {
         tiling_ = tiling;
         isAic_ = (g_coreType == AscendC::AIC);
         subBlockId_ = static_cast<int32_t>(AscendC::GetSubBlockIdx());
         rnsChannels_ = EffectiveRnsChannels(tiling_);
         channelBlock_ = EffectiveChannelBlock(tiling_);
-        logicalBlockCount_ = tiling_.blockDim;
-        aivCoreCount_ = logicalBlockCount_ * kMixAivPerAic;
-        const int32_t globalLogicalBlockId = isAic_ ? static_cast<int32_t>(AscendC::GetBlockIdx()) :
-                                                      static_cast<int32_t>(AscendC::GetBlockIdx() / kMixAivPerAic);
-        // Map the launch dimension as [channel lane][per-channel local block].
-        channelLaneId_ = globalLogicalBlockId / logicalBlockCount_;
-        logicalBlockId_ = globalLogicalBlockId - channelLaneId_ * logicalBlockCount_;
-        active_ = channelLaneId_ < channelBlock_ && logicalBlockId_ < logicalBlockCount_;
+        // serialBat：MULTI_INST 路径——每 AIC 串行吃掉全部 BAT tile（logicalBlockCount=1）。
+        // 单例路径仍用 tiling.blockDim(=16) 跨 AIC 切分 tile。
+        if (serialBat) {
+            logicalBlockCount_ = 1;
+            logicalBlockId_ = 0;
+            channelLaneId_ = 0;
+            aivCoreCount_ = kMixAivPerAic;
+            active_ = channelLaneId_ < channelBlock_;
+        } else {
+            logicalBlockCount_ = tiling_.blockDim;
+            aivCoreCount_ = logicalBlockCount_ * kMixAivPerAic;
+            const int32_t globalLogicalBlockId = isAic_ ? static_cast<int32_t>(AscendC::GetBlockIdx()) :
+                                                          static_cast<int32_t>(AscendC::GetBlockIdx() / kMixAivPerAic);
+            // Map the launch dimension as [channel lane][per-channel local block].
+            channelLaneId_ = globalLogicalBlockId / logicalBlockCount_;
+            logicalBlockId_ = globalLogicalBlockId - channelLaneId_ * logicalBlockCount_;
+            active_ = channelLaneId_ < channelBlock_ && logicalBlockId_ < logicalBlockCount_;
+        }
         if (!active_) {
             return;
         }
@@ -2282,114 +2292,134 @@ __aicore__ inline void FlushAivEntireDataCache(__gm__ int32_t *anyGm)
 }
 
 __aicore__ inline void RunCubeNttPhase(GM_ADDR x, GM_ADDR z, GM_ADDR userWs, GM_ADDR matrix,
-                                       GM_ADDR twiddle, const NttTilingData &tilingData)
+                                       GM_ADDR twiddle, const NttTilingData &tilingData,
+                                       bool serialBat = false)
 {
     CubeNtt op;
-    op.Init(x, z, userWs, matrix, matrix, twiddle, tilingData);
+    op.Init(x, z, userWs, matrix, matrix, twiddle, tilingData, serialBat);
     op.Process();
 }
 
 /**
  * ML-DSA-44 KeyGen · 1-launch MIX fuse（禁 aiv-ntt；INTT=换 inverse LUT）。
  *
- *   AIV0@block0: Sample
- *   ALL: SyncAll → pad s1 → CubeNTT(fwd) → SyncAll
- *   AIV0@block0: copy ŝ1 + MatvecReduce
- *   ALL: SyncAll → pad acc → CubeINTT(inv) → SyncAll
- *   AIV0@block0: copy t + Pack
- *
- * Host: 单 ACLRT_LAUNCH；H2D seed+LUT；D2H pk/sk。cube_workspace 含 system + 2×user（fwd/inv）。
+ * nInst==1：blockDim=16（BAT tile 跨 AIC）；业务仅 AIV0@logical-block0。
+ * nInst>1 ：blockDim=N；每 AIC 一份完整 KeyGen（CubeNtt 单 AIC 串行 BAT）。
+ * 禁在 SyncAll 前 return（空核早退 → 死锁）。
  */
 extern "C" __global__ __aicore__ void kg_fused_1(
     GM_ADDR seed, GM_ADDR pk, GM_ADDR sk, GM_ADDR kg_ws, GM_ADDR cube_x, GM_ADDR cube_z,
-    GM_ADDR matrix_fwd, GM_ADDR matrix_inv, GM_ADDR twiddle, GM_ADDR cube_workspace, GM_ADDR tiling)
+    GM_ADDR matrix_fwd, GM_ADDR matrix_inv, GM_ADDR twiddle, GM_ADDR cube_workspace, GM_ADDR tiling,
+    uint32_t nInst)
 {
     REGISTER_TILING_DEFAULT(NttTilingData);
     GET_TILING_DATA_WITH_STRUCT(NttTilingData, tilingData, tiling);
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
-    if (cube_workspace == nullptr) {
-        return;
-    }
-    // KernelLaunch 直调：dav_c220 上 GetUserWorkspace 丢弃入参、读 kfc+16MB；
-    // 须先 SetSysWorkspaceForce，否则用户区落到 0x1000000 → MTE OOB → aclError 507057。
-    AscendC::SetSysWorkspaceForce(cube_workspace);
-    GM_ADDR userWorkspace = AscendC::GetUserWorkspace(cube_workspace);
-    if (userWorkspace == nullptr) {
-        return;
-    }
 
     const bool AIC = AscendC::GetSubBlockNum() == 1;
     const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
-    // blockDim=16（BAT tile）；业务仅 AIV0@logical-block0（兼容 flat / logical GetBlockIdx）
     const int32_t rawBlock = static_cast<int32_t>(AscendC::GetBlockIdx());
-    const int32_t logicalBlock = AIC ? rawBlock : (rawBlock / kMixAivPerAic);
-    const bool leadAiv = !AIC && subBlockID == 0 && logicalBlock == 0;
+    const int32_t aicIdx = AIC ? rawBlock : (rawBlock / kMixAivPerAic);
+    const bool multiInst = (nInst > 1U);
+    const bool instActive = multiInst ? (aicIdx >= 0 && static_cast<uint32_t>(aicIdx) < nInst) : true;
+    const uint32_t u = (multiInst && instActive) ? static_cast<uint32_t>(aicIdx) : 0U;
+    const bool serialBat = multiInst;
+    // 单例：仅 logical-block0 的 AIV0；多实例：每 AIC 自己的 AIV0
+    const bool leadAiv = instActive && !AIC && subBlockID == 0 && (multiInst || aicIdx == 0);
 
     const FourStepWorkspaceLayout layout = MakeWorkspaceLayoutDevice(tilingData);
-    GM_ADDR userWsFwd = userWorkspace;
-    GM_ADDR userWsInv = userWorkspace + layout.totalBytes;
+    constexpr size_t kSysWs = 16UL * 1024UL * 1024UL;
+    const size_t cubeWsStride = kSysWs + 2UL * layout.totalBytes;
+    const size_t cubeXZBytes =
+        static_cast<size_t>(mldsa44_cube::kCubeBatch) * static_cast<size_t>(mldsa44_cube::kN) * sizeof(int32_t);
 
-    __gm__ int32_t *kgI32 = reinterpret_cast<__gm__ int32_t *>(kg_ws);
-    __gm__ int32_t *xI32 = reinterpret_cast<__gm__ int32_t *>(cube_x);
-    __gm__ int32_t *zI32 = reinterpret_cast<__gm__ int32_t *>(cube_z);
+    GM_ADDR seedI = seed + u * static_cast<size_t>(mldsa44_cube::kSeedBytes);
+    GM_ADDR pkI = pk + u * static_cast<size_t>(mldsa44_cube::kPublicKeyBytes);
+    GM_ADDR skI = sk + u * static_cast<size_t>(mldsa44_cube::kSecretKeyBytes);
+    GM_ADDR kgI = kg_ws + u * static_cast<size_t>(mldsa44_cube::kWorkspaceBytes);
+    GM_ADDR xI = cube_x + u * cubeXZBytes;
+    GM_ADDR zI = cube_z + u * cubeXZBytes;
+    GM_ADDR cubeWsI = cube_workspace + u * cubeWsStride;
+
+    if (cubeWsI != nullptr) {
+        // KernelLaunch 直调：dav_c220 上 GetUserWorkspace 丢弃入参、读 kfc+16MB；
+        // 须先 SetSysWorkspaceForce，否则用户区落到 0x1000000 → MTE OOB → aclError 507057。
+        AscendC::SetSysWorkspaceForce(cubeWsI);
+    }
+    GM_ADDR userWorkspace = (cubeWsI != nullptr) ? AscendC::GetUserWorkspace(cubeWsI) : nullptr;
+    GM_ADDR userWsFwd = userWorkspace;
+    GM_ADDR userWsInv = (userWorkspace != nullptr) ? (userWorkspace + layout.totalBytes) : nullptr;
+
+    __gm__ int32_t *kgI32 = reinterpret_cast<__gm__ int32_t *>(kgI);
+    __gm__ int32_t *xI32 = reinterpret_cast<__gm__ int32_t *>(xI);
+    __gm__ int32_t *zI32 = reinterpret_cast<__gm__ int32_t *>(zI);
     const int32_t cubeWords = mldsa44_cube::kCubeBatch * mldsa44_cube::kN;
 
-    // -------- Phase0：Sample（AIV0@b0）；AIC/其余 AIV 空转 --------
-    if (leadAiv) {
-        mldsa44_cube::KeyGenSample(seed, kg_ws);
+    // -------- Phase0：Sample（每实例 AIV0）；其余核空转至 SyncAll --------
+    if (leadAiv && userWorkspace != nullptr) {
+        mldsa44_cube::KeyGenSample(seedI, kgI);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
     AscendC::SyncAll();
 
     // -------- Cube NTT(s1→ŝ1, forward LUT) --------
-    if (leadAiv) {
+    if (leadAiv && userWorkspace != nullptr) {
         CopyPolysPad16(xI32, kgI32 + mldsa44_cube::kWsS1, mldsa44_cube::kL);
         AscendC::PipeBarrier<PIPE_ALL>();
-        // 标量 pad→cube_x：DCCI 后 SyncAll，CubeNtt DataCopy 才能看见
         FlushGmInt32Entire(xI32, cubeWords);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
     AscendC::SyncAll();
-    // 读者核 Invalid：避免仍持有旧 cube_x 的 DCache 行干扰后续向量/标量读
-    FlushAivEntireDataCache(xI32);
+    if (instActive) {
+        FlushAivEntireDataCache(xI32);
+    }
     AscendC::PipeBarrier<PIPE_ALL>();
     AscendC::SyncAll();
-    RunCubeNttPhase(cube_x, cube_z, userWsFwd, matrix_fwd, twiddle, tilingData);
+    if (instActive && userWsFwd != nullptr) {
+        RunCubeNttPhase(xI, zI, userWsFwd, matrix_fwd, twiddle, tilingData, serialBat);
+    }
     AscendC::SyncAll();
-    FlushAivEntireDataCache(zI32);
+    if (instActive) {
+        FlushAivEntireDataCache(zI32);
+    }
     AscendC::PipeBarrier<PIPE_ALL>();
     AscendC::SyncAll();
-    if (leadAiv) {
-        // CubeNtt MTE 写 z 后：DCCI 再标量 CopyPolysOut
+    if (leadAiv && userWorkspace != nullptr) {
         FlushGmInt32Entire(zI32, cubeWords);
         AscendC::PipeBarrier<PIPE_ALL>();
         CopyPolysOut(kgI32 + mldsa44_cube::kWsS1Hat, zI32, mldsa44_cube::kL);
-        mldsa44_cube::KeyGenMatvecReduce(kg_ws);
+        mldsa44_cube::KeyGenMatvecReduce(kgI);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
     AscendC::SyncAll();
 
     // -------- Cube INTT(acc→t, inverse LUT) --------
-    if (leadAiv) {
+    if (leadAiv && userWorkspace != nullptr) {
         CopyPolysPad16(xI32, kgI32 + mldsa44_cube::kWsAcc, mldsa44_cube::kK);
         AscendC::PipeBarrier<PIPE_ALL>();
         FlushGmInt32Entire(xI32, cubeWords);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
     AscendC::SyncAll();
-    FlushAivEntireDataCache(xI32);
+    if (instActive) {
+        FlushAivEntireDataCache(xI32);
+    }
     AscendC::PipeBarrier<PIPE_ALL>();
     AscendC::SyncAll();
-    RunCubeNttPhase(cube_x, cube_z, userWsInv, matrix_inv, twiddle, tilingData);
+    if (instActive && userWsInv != nullptr) {
+        RunCubeNttPhase(xI, zI, userWsInv, matrix_inv, twiddle, tilingData, serialBat);
+    }
     AscendC::SyncAll();
-    FlushAivEntireDataCache(zI32);
+    if (instActive) {
+        FlushAivEntireDataCache(zI32);
+    }
     AscendC::PipeBarrier<PIPE_ALL>();
     AscendC::SyncAll();
-    if (leadAiv) {
+    if (leadAiv && userWorkspace != nullptr) {
         FlushGmInt32Entire(zI32, cubeWords);
         AscendC::PipeBarrier<PIPE_ALL>();
         CopyPolysOut(kgI32 + mldsa44_cube::kWsT, zI32, mldsa44_cube::kK);
-        mldsa44_cube::KeyGenPack(pk, sk, kg_ws);
+        mldsa44_cube::KeyGenPack(pkI, skI, kgI);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
 }
