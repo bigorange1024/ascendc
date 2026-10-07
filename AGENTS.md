@@ -7,10 +7,10 @@
 > **三环境 / 真机**：[`docs/engineering/NPU真机环境说明.md`](docs/engineering/NPU真机环境说明.md) · [`scripts/runtime_env.sh`](scripts/runtime_env.sh)
 > **GitCode CANNLab 真机远程驱动**：[`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md)（Tailscale 免密 + `scripts/cannlab/`；`ASCEND_DEVICE_ID=0`；容器停机 SIGTERM→tini/控制台）  
 > **HiDevLab 真机（WebIDE 主路径）**：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md)（**独立维护**；开机 `bash scripts/hidevlab/webide_boot.sh`；配方 `scripts/hidevlab/webide_recipe.sh`；勿把 SSH直连当 Agent 长连接）  
-> **HiDevLab · 其他 Agent 怎么连服务器**：[`docs/engineering/HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md)（Cursor：`git pull` + `agent_connect.sh`；WebIDE 常无 git：人侧 `/workspace/user_data/webide_start.sh`）  
+> **HiDevLab · Agent 联机**：[`docs/engineering/HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md)（**人贴 READY → Agent 立刻 `agent_connect.sh`**；短入口 [`scripts/hidevlab/CONNECT.md`](scripts/hidevlab/CONNECT.md)）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-09-21（合入 HiDevLab Agent 连接最小集：webide_start / agent_connect）
+**最后刷新**：2026-10-07（HiDevLab：人 READY 后 Agent 应对写进 Agent连接 §0.1；add_custom NPU 冒烟已通）
 
 
 ---

@@ -1,29 +1,31 @@
 # AGENT_HANDOFF
 
-**日期**：2026-09-21  
+**日期**：2026-10-07  
 **分支**：`cursor/hidevlab-connect-min-9099`（HiDevLab 连接；PR #24 → main）
 
 ---
 
-## ★ HiDevLab 连接（本会话 P0）
+## ★ HiDevLab 连接（已通 + 冒烟绿）
 
-| 侧 | 状态（2026-09-21 探活） |
-|----|-------------------------|
-| Agent Secrets | `TAILSCALE_AUTHKEY` + `CANNLAB_SSH_KEY` **有**；`materialize` 公钥校验 OK |
-| Agent Tailscale | `cursor-agent` 已入网（userspace + SOCKS `1055`） |
-| 对端 `hidevlab-npu` | **不在** `tailscale status` → 人侧 WebIDE **尚未**跑通 `webide_start.sh` / 节点离线 |
-| `bash scripts/hidevlab/agent_connect.sh` | exit 5：`!! 连不上 hidevlab-npu:2222`（重试 5 次） |
+| 侧 | 状态（2026-10-07） |
+|----|-------------------|
+| 人侧 `webide_start` | **READY**；`hidevlab-npu` = `100.66.15.100`；`skip download`（bin 在 `user_data`） |
+| socket | `/tmp/hidevlab-ts/`（勿放 `user_data`） |
+| Agent `agent_connect` | **CONNECT_OK** → `7b86f6eeb79b` |
+| add_custom NPU | **`[SUCCESS] output matches golden (Ascend910B3)`**（装了 user-site numpy 2.2.6） |
+| NPU | 910B3 Health OK；`ASCEND_DEVICE_ID=0` |
 
-**人侧下一刀（WebIDE，无 git）**：
+**Agent 应对（强制）**：用户贴 READY / `ts_ip` / env 摘要后，**立刻**按  
+[`docs/engineering/HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md) **§0.1** 跑 `agent_connect.sh`，再 `--exec` 用户要的命令。  
+短入口：[`scripts/hidevlab/CONNECT.md`](scripts/hidevlab/CONNECT.md)。
+
+**人侧每次开机（轻量）**：
 
 ```bash
-# 须用含 /tmp socket 的新脚本（见 connect-min）；旧脚本 socket 放 user_data 会假死
 TS_AUTHKEY='…' bash /workspace/user_data/webide_start.sh
-# 成功：===== READY ===== 且 ts_ip=100.…
-# 把 /workspace/user_data/hidevlab_tailscale.env 摘要贴回 Agent（勿贴 key）
+# 须见 step1: binaries present, skip download
+# 日志可：HIDEVLAB_TS_LOG=/tmp/hidevlab_ts.log …
 ```
-
-假死排查：[`docs/engineering/HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md) §4（socket 必须 `/tmp/hidevlab-ts/`；下载 90s 超时）。
 
 ---
 
@@ -31,50 +33,16 @@ TS_AUTHKEY='…' bash /workspace/user_data/webide_start.sh
 
 | 环境 | 主路径 | 文档 |
 |------|--------|------|
-| **GitCode CANNLab** | Tailscale + `scripts/cannlab/`（Agent 远程驱动） | [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) |
-| **HiDevLab** | 人：`webide_start.sh`；Agent：`agent_connect.sh`（WebIDE 常无 git） | **[`docs/engineering/HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md)** · [`HiDevLab-WebIDE操作手册.md`](docs/engineering/HiDevLab-WebIDE操作手册.md) |
+| **GitCode CANNLab** | Tailscale + `scripts/cannlab/` | [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) |
+| **HiDevLab** | 人 `webide_start` → 贴 READY；Agent `agent_connect` | **[`HiDevLab-Agent连接.md`](docs/engineering/HiDevLab-Agent连接.md)** |
 
 HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。  
-**分支收口（HiDevLab）**：`ffc6` 已并入 `cursor/hidevlab-connect-min-9099`（`/tmp` socket + 下载超时）；勿再开第二根。合入后只认 **9099 → main**。
+**分支**：只认 `cursor/hidevlab-connect-min-9099` → main；**无用户指令禁止再开分支**。
 
 ---
 
-## ★ 定位
+## ★ 下一刀（可选）
 
-**stable Ops12 1024/768/512**：SIM + NPU 正确性/RT 已绿（hang=0）；中文注释已在 `main`。  
-指标：[`qa/active_metrics_summary.md`](qa/active_metrics_summary.md)。吞吐加压仍见 **T-npu-throughput**。
-
-**分支收口**：`cursor/kem-2launch-sticky-1534` 任务完成 — PR [#18](https://github.com/bigorange1024/ascendc/pull/18) 已合入；远程/本地分支已删（2026-09-21）。后续只在 **`main`** 工作。
-
----
-
-## ★ 已完成
-
-| 项 | 证据 |
-|----|------|
-| 1024/768/512 Ops12 NPU + RT | `qa/artifacts/stable-ops12-*` · 纪要 09-17/09-18 |
-| 512/768 AscendC 中文注释 | `0b204468` / `d24a256` on `main` |
-| sticky 收口 | PR #18 MERGED；`origin/cursor/kem-2launch-sticky-1534` 已删 |
-
----
-
-## ★ 下一刀
-
-| 优先级 | 项 |
-|--------|-----|
-| P0 | **SHA3 R4 已回灌 shared**（CPU 绿）；待用户授权 **NPU** 正确性 + ΣTD + **T-npu-throughput**（跳过 SIM） |
-| P1 | 回灌证据：`tmp/sha3-opt-extract/REVIEW_GM_SYNC.md` · `/opt/cursor/artifacts/sha3-opt-cpu-tests.log` |
-
----
-
-## ★ 入口
-
-| 项 | 路径 |
-|----|------|
-| 1024 Ops12 stable | `examples/stable/ml-kem/ml-kem-1024/{cube-ntt,aiv-ntt}/` |
-| 512/768 Ops12 stable | `examples/stable/ml-kem/ml-kem-{512,768}/{cube-ntt,aiv-ntt}/` |
-| 512/768 冻结旧树（只读） | `examples/frozen/frozen-exp-mlkem-{512,768}-incubating/` |
-| SHA3 优化包（本地） | `thirdparty/sha3-ascendc-opt/` · 提取/分析 `tmp/sha3-opt-extract/` |
-| 指标 | `qa/active_metrics_summary.md` |
-| CANNLab / HiDevLab | `scripts/cannlab/` · `scripts/hidevlab/` |
-| TODO | `qa/TODO.md` |
+- 合入 PR #24 到 `main`，让所有 Agent 默认有脚本  
+- 盒子镜像固化 numpy / 文档注明 get-pip 路径  
+- 其它 stable 用例按需上板（串行、`ASCEND_DEVICE_ID=0`）

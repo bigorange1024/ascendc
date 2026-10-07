@@ -68,7 +68,7 @@ export TS_AUTHKEY
 export TS_HOME="${TS_HOME:-$PERSIST_DIR/tailscale}"
 export TS_HOSTNAME="${TS_HOSTNAME:-hidevlab-npu}"
 export WORKSPACE_ROOT="${WORKSPACE_ROOT:-/workspace}"
-export HIDEVLAB_TS_LOG="${HIDEVLAB_TS_LOG:-$PERSIST_DIR/hidevlab_ts.log}"
+export HIDEVLAB_TS_LOG="${HIDEVLAB_TS_LOG:-/tmp/hidevlab_ts.log}"
 export HIDEVLAB_TS_ENV="${HIDEVLAB_TS_ENV:-$PERSIST_DIR/hidevlab_tailscale.env}"
 export HIDEVLAB_PERSIST_DIR="$PERSIST_DIR"
 

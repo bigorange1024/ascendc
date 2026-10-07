@@ -3,7 +3,7 @@
 > **给 Cloud / 本地 Cursor Agent 读的短文**。HiDevLab **WebIDE 里常无可用 git**，人侧不靠 `git pull`；  
 > **Agent 侧在 Cursor 机器上可以 `git pull` / `git fetch` 本仓库拿到脚本。**  
 > 完整背景见 [`HiDevLab-WebIDE操作手册.md`](HiDevLab-WebIDE操作手册.md) §7.1。  
-> **最后刷新**：2026-09-11
+> **最后刷新**：2026-10-07（增补「用户反馈 READY 后 Agent 应对」；add_custom NPU 冒烟已通）
 
 ---
 
@@ -11,8 +11,8 @@
 
 | 谁 | 在哪 | 做什么 |
 |----|------|--------|
-| **人** | HiDevLab **WebIDE 终端** | 每次开机跑 `webide_start.sh`（盒子常 **不能 git**，脚本应在 `/workspace/user_data/`） |
-| **Agent** | Cursor Cloud / 本机（本仓库） | `git pull` 后跑 `scripts/hidevlab/agent_connect.sh` 经 Tailscale 连盒子 |
+| **人** | HiDevLab **WebIDE 终端** | 每次开机跑 `webide_start.sh`（盒子常 **不能 git**，脚本应在 `/workspace/user_data/`）→ 把 **READY / env 摘要**贴回聊天 |
+| **Agent** | Cursor Cloud / 本机（本仓库） | 见到 READY 后**自动** `agent_connect.sh` 联机，再跑用户要的远程命令；**不要**让人再下 Tailscale 大包 |
 
 两套 Secret（Dashboard，**reusable**）：
 
@@ -22,6 +22,59 @@
 | `CANNLAB_SSH_KEY` | **仅 Agent** SSH 私钥（缺头尾 / 被压成单行也没关系，脚本会重建） |
 
 默认节点名：`hidevlab-npu` · 端口：`2222` · 用户：`root`
+
+---
+
+## 0.1 用户反馈「服务器已连上 / READY」时 —— Agent 必做（强制）
+
+人侧成功标志（任一即可当作「门已开」）：
+
+- 聊天里出现 `===== READY =====` 且 `ts_ip=100.…`
+- 贴了 `hidevlab_tailscale.env`（含 `ts_hostname` / `ts_ip`）
+- 口头说「已上线 / webide_start 好了」并给出 `ts_ip` 或 hostname
+
+**Agent 收到后立刻：**
+
+```bash
+# 1) 确保本仓有连接脚本（未合入 main 时）
+git fetch origin cursor/hidevlab-connect-min-9099
+# 已在该分支则跳过 checkout；无用户开分支指令时可用 git show 落到 /tmp 再跑（见下）
+
+# 2) 联机探活（默认 hidevlab-npu；人以给了别的 ts_hostname 则导出 HIDEVLAB_HOST）
+bash scripts/hidevlab/agent_connect.sh
+# 或（不切分支时）：
+#   git show origin/cursor/hidevlab-connect-min-9099:scripts/hidevlab/agent_connect.sh > /tmp/agent_connect.sh
+#   git show origin/cursor/hidevlab-connect-min-9099:scripts/hidevlab/materialize_ssh_key.sh > /tmp/materialize_ssh_key.sh
+#   chmod +x /tmp/agent_connect.sh /tmp/materialize_ssh_key.sh
+#   # 把 materialize 与 agent_connect 放同目录后：
+#   HIDEVLAB_HOST=hidevlab-npu bash /tmp/agent_connect.sh
+
+# 3) 用户若要跑用例，再 --exec（示例：add_custom 冒烟）
+bash scripts/hidevlab/agent_connect.sh --exec '
+  set +u
+  export PATH="/root/.local/bin:$PATH"
+  export PYTHONPATH="/root/.local/lib/python3.10/site-packages:${PYTHONPATH:-}"
+  export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
+  source /usr/local/Ascend/cann/set_env.sh
+  export ASCEND_DEVICE_ID=0 CANNLAB=1 CMAKE_BUILD_JOBS=8
+  cd /workspace/ascendc/ascendc-tests/add_custom
+  bash run.sh -r npu -v Ascend910B3
+'
+```
+
+**Agent 禁止：**
+
+- 让人再跑「首次下载 Tailscale」流程（bin 应已在 `/workspace/user_data/tailscale/bin/`；应见 `skip download`）
+- 把 Unix socket 指回 `user_data`（必 `/tmp/hidevlab-ts/`）
+- 未开门（无 READY）就报「连不上」而不先核对人侧是否跑了 `webide_start`
+- 真机用例用物理卡号当 `ASCEND_DEVICE_ID`（单卡实例必须 `0`）
+
+**通过标准：**
+
+| 步 | 标准 |
+|----|------|
+| 探活 | `CONNECT_OK` + 远端 hostname |
+| add_custom 冒烟 | `[SUCCESS] output matches golden (Ascend910B3)`（2026-10-07 已通；缺 numpy 时先 `get-pip.py --user` + `pip install --user numpy`） |
 
 ---
 

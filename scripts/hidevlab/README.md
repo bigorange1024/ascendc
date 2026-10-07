@@ -1,4 +1,4 @@
-**Agent 连服务器（先读）**：[`../../docs/engineering/HiDevLab-Agent连接.md`](../../docs/engineering/HiDevLab-Agent连接.md) · 短入口 [`CONNECT.md`](CONNECT.md)
+**Agent（人贴 READY 后）**：见 [`../../docs/engineering/HiDevLab-Agent连接.md`](../../docs/engineering/HiDevLab-Agent连接.md) §0.1 · [`CONNECT.md`](CONNECT.md)
 
 # scripts/hidevlab — HiDevLab（昇腾在线开发）辅助
 

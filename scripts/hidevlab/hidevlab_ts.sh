@@ -27,7 +27,7 @@ TS_HOME="${TS_HOME:-$PERSIST/tailscale}"
 # 必须用本地盘；bin/state 仍可在 user_data 持久化
 SOCK_DIR="${TS_SOCK_DIR:-/tmp/hidevlab-ts}"
 SOCK="$SOCK_DIR/tailscaled.sock"
-LOG="${HIDEVLAB_TS_LOG:-$PERSIST/hidevlab_ts.log}"
+LOG="${HIDEVLAB_TS_LOG:-/tmp/hidevlab_ts.log}"
 ENV_OUT="${HIDEVLAB_TS_ENV:-$PERSIST/hidevlab_tailscale.env}"
 CURL_MAX="${TS_CURL_MAX_SEC:-90}"
 UP_MAX="${TS_UP_MAX_SEC:-60}"
