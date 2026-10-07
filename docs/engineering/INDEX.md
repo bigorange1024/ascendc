@@ -15,9 +15,8 @@
 | [Encrypt卡死重写-实机操作卡.md](Encrypt卡死重写-实机操作卡.md) | **明天上机照着做**（测什么 / 一条命令 / 只打字 TYPE_BACK） |
 | [Encrypt卡死重写-实机一次测清单.md](Encrypt卡死重写-实机一次测清单.md) | Encrypt 卡死一次测详版：`npu_hang_rewrite_one_trip.sh`（N0–N10）；**只打字反馈** |
 | [Encrypt卡死重写-sync清单.txt](Encrypt卡死重写-sync清单.txt) | 上机最小 sync 路径列表（toys + stable 1024 四档 + 脚本） |
-| [HiDevLab-WebIDE操作手册.md](HiDevLab-WebIDE操作手册.md) | **HiDevLab 真机主路径**：WebIDE + Git 配方（**独立维护**）；开机 `bash scripts/hidevlab/webide_boot.sh`；A2/CANN；`ASCEND_DEVICE_ID=0`；SSH直连仅救急（~5min）；脚本 `scripts/hidevlab/` |
-| [HiDevLab联机操作说明.md](HiDevLab联机操作说明.md) | **HiDevLab 联机唯一权威**：人侧开门 / Agent 见 READY 后联机、上传、测试、拉结果（2026-10-07 验证） |
-| [HiDevLab-Agent连接.md](HiDevLab-Agent连接.md) | 已合并 → [HiDevLab联机操作说明.md](HiDevLab联机操作说明.md) |
+| [HiDevLab-WebIDE操作手册.md](HiDevLab-WebIDE操作手册.md) | HiDevLab WebIDE / 配额 / 配方（**独立维护**）；联机步骤以 [HiDevLab联机操作说明.md](HiDevLab联机操作说明.md) 为准 |
+| [HiDevLab联机操作说明.md](HiDevLab联机操作说明.md) | **HiDevLab 联机唯一权威**：通道 A Tailscale / 通道 B 平台 SSH直连（~5min 仅救急）；人 READY → Agent 上传/测试/拉结果 |
 | [../notes/AscendC多环境运行纪要.md](../notes/AscendC多环境运行纪要.md) | 多环境**原理纪要**（不变量、Clang/`sim_env`、门禁纪律） |
 
 ---

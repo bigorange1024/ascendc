@@ -240,7 +240,7 @@ bash scripts/hidevlab/webide_recipe.sh --branch cursor/hidevlab-cloud-npu-9099 -
 
 ## 7.1 Tailscale 驱动 Agent 访问（可选 · 让 Cloud Agent 免密连进来）
 
-> **其他 Agent 连服务器的短文（优先读）**：[`HiDevLab-Agent连接.md`](HiDevLab-Agent连接.md)  
+> **联机唯一权威（优先读）**：[`HiDevLab联机操作说明.md`](HiDevLab联机操作说明.md)  
 > （WebIDE 常无 git；Cursor Agent 在本仓 `git pull` 后跑 `agent_connect.sh`。）
 
 
@@ -290,23 +290,11 @@ bash scripts/hidevlab/agent_connect.sh --exec 'npu-smi info | head'
 | SOCKS 偶发失败 | DERP 冷启动 | `agent_connect.sh` 已内置重试 |
 | `/workspace/*.sh` 重启后没了 | overlay 易失；持久盘只有 `user_data` | 用 `webide_start.sh`（自动拷到 `/workspace/user_data/`） |
 
-## 8. SSH直连（非主路径 · 仅说明）
+## 8. SSH直连（已迁出）
 
-平台「连接 → SSH直连」会给出：
-
-```text
-ssh -J jt_<id>:<短时token>@<跳板>:2234 root@<容器IP>
-连接密码: <密码>
-```
-
-| 事实 | 处置 |
-|------|------|
-| 跳板命令约 **5 分钟**有效 | 不当 Agent 主通道 |
-| 超期 → `platform authorization denied` | 重新点「SSH直连」 |
-| 连接密码寿命通常长于跳板 token | 仍勿入库 |
-
-Agent **默认不**维护长期 `~/.ssh/hidevlab_*` 依赖；若临时用过，密钥/密码只放本机、不进 Git。
-
+平台「SSH直连」约 **5 分钟**临时票、短时救急用法、与 Tailscale 通道对照 —— **全部以**  
+[`HiDevLab联机操作说明.md`](HiDevLab联机操作说明.md) **§0 / §8** 为准。  
+本文不再维护第二份 SSH 流程。
 ---
 
 ## 9. 故障速查

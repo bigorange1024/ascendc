@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # HiDevLab Tailscale 一键入网（人在 WebIDE 终端跑；也可被 webide_start.sh 调用）。
-# 权威说明：docs/engineering/HiDevLab-Agent连接.md
+# 权威说明：docs/engineering/HiDevLab联机操作说明.md
 #
 #   TS_AUTHKEY='tskey-…' bash scripts/hidevlab/hidevlab_ts.sh
 #

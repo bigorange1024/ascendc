@@ -1,10 +1,21 @@
 # HiDevLab 联机操作说明（现行唯一权威）
 
 > **读者**：后续 Cursor Cloud / 本地 Agent，以及需要上机开门的人。  
-> **范围**：只保留**当前可用**的联机方式与分工；历史踩坑只写「必须避开」的结论。  
+> **范围**：HiDevLab **联机 / 上传 / 测试 / 拉结果** 只认本文；勿再维护第二份「Agent连接」类文档。  
 > **最后验证**：2026-10-07 — 人侧 READY（`hidevlab-npu`=`100.66.15.100`）→ Agent `CONNECT_OK` → `add_custom` NPU `[SUCCESS]`。  
 > **仓库脚本分支**：`cursor/hidevlab-connect-min-9099`（PR #24；合入 `main` 前 Agent 须从该分支取脚本）。  
 > **Git 门禁**：无用户当次指令，禁止擅自开分支 / commit / push。
+
+---
+
+## 0. 两条通道怎么选（先读）
+
+| 通道 | 寿命 | 用途 | Agent 默认 |
+|------|------|------|------------|
+| **A. Tailscale + 盒子内 sshd:2222**（本文 §3–§4） | 人侧 READY 后可持续到实例关机 / `tailscaled` 退出 | 日常联机、上传、长测、拉结果 | **是** |
+| **B. 平台「SSH直连」**（本文 §8） | 跳板命令约 **5 分钟**有效；超时即废 | 人/Agent **短时救急**（改一把脚本、看一眼环境）；**不可长期使用** | **否**（仅用户当场贴出新命令时考虑） |
+
+**硬规则**：不要把平台 SSH直连当 Agent 长会话或日常主通道；需要可重复上机干活 → 走通道 A。
 
 ---
 
@@ -19,9 +30,7 @@ Cursor Agent：本机 userspace Tailscale + SOCKS5 → SSH root@hidevlab-npu:222
 
 - 盒子 **无 `CAP_NET_ADMIN`** → 只能 `--tun=userspace-networking`。  
 - Unix socket **不能**放在 `/workspace/user_data`（Gluster/NFS → `bind: permission denied`）→ 必须 `/tmp/hidevlab-ts/`。  
-- Tailscale 静态包约 34MB：**只装一次到持久盘**；每次开机应 `skip download`，否则 WebIDE 终端易被拖死重启。  
-- 平台「SSH直连」约 5 分钟失效 → **不是**日常主通道。
-
+- Tailscale 静态包约 34MB：**只装一次到持久盘**；每次开机应 `skip download`，否则 WebIDE 终端易被拖死重启。
 ---
 
 ## 2. 前置条件
@@ -266,6 +275,8 @@ bash "$AC/agent_connect.sh" --exec 'cd /path && tar czf - output result.log' \
 | `ModuleNotFoundError: numpy` | 镜像无 numpy | §4.6 get-pip + pip --user |
 | `aclrtSetDevice` / 无效设备 | 用了物理卡号 | `ASCEND_DEVICE_ID=0` |
 | SOCKS 偶发失败 | DERP 冷启动 | `agent_connect` 已重试；再跑一次 |
+| `platform authorization denied` | 平台 SSH直连跳板票过期（~5min） | 重新点「SSH直连」拿新命令，或改走 §3 Tailscale |
+| 平台 SSH 连上后过一会儿又断 | 跳板 token 过期，非会话空闲策略单独问题 | **勿依赖**；改走通道 A |
 
 ---
 
@@ -273,11 +284,69 @@ bash "$AC/agent_connect.sh" --exec 'cd /path && tar czf - output result.log' \
 
 | 路径 | 用途 |
 |------|------|
-| **本文件** | **联机唯一权威说明** |
+| **本文件** | **联机唯一权威说明**（勿再拆第二份联机 md） |
 | `scripts/hidevlab/webide_start.sh` | 人侧一键开门 |
 | `scripts/hidevlab/hidevlab_ts.sh` | userspace Tailscale + sshd + serve |
 | `scripts/hidevlab/agent_connect.sh` | Agent 联机 / `--exec` |
 | `scripts/hidevlab/materialize_ssh_key.sh` | 私钥格式兜底 |
-| `scripts/hidevlab/CONNECT.md` | 超短入口指针 |
 
-更长的环境/配额/WebIDE 配方背景见 `docs/engineering/HiDevLab-WebIDE操作手册.md`（不替代本文件的联机步骤）。
+环境/配额/WebIDE 配方背景见 [`HiDevLab-WebIDE操作手册.md`](HiDevLab-WebIDE操作手册.md)（**不**替代本文联机步骤；其中 SSH直连细节以本文 §8 为准）。
+
+---
+
+## 8. 平台「SSH直连」（约 5 分钟 · 仅短时救急）
+
+HiDevLab 控制台 **连接 → SSH直连** 会给出类似：
+
+```text
+ssh -J jt_<id>:<短时token>@<跳板主机>:2234 root@<容器IP>
+连接密码: <密码>
+```
+
+### 8.1 性质（必须记住）
+
+| 事实 | 含义 |
+|------|------|
+| 跳板命令约 **5 分钟**有效 | **临时性**，不可当作长期 / 可复用连接 |
+| 超时常见报错 | `platform authorization denied` |
+| 连接密码寿命通常长于跳板 token | 仍须每次用**新** `-J …` 命令；密码**禁止**写入 Git / Secret 仓库树 |
+| 与通道 A 的关系 | 这是**另一条路**：不经 Tailscale、不经 `agent_connect.sh`；**不能**代替 READY 后的日常联机 |
+
+**适用**：人要立刻改盒子上某个文件、Agent 在 Tailscale 未开门时做一次极短探活、排障看一眼 `npu-smi`。  
+**不适用**：长测、反复 scp、Cloud Agent 默认工作流、指望「连上一次用一小时」。
+
+### 8.2 人侧怎么开
+
+1. 控制台确认实例已启动，进入 **连接 → SSH直连**。  
+2. 复制平台给出的 **完整** `ssh -J …` 与「连接密码」（若有）。  
+3. 若给 Agent 用：把**整条 ssh 命令**贴进聊天（可打码跳板 host 中部，但须保证可执行）；**不要**把密码提交进仓库。  
+4. 用完即弃；需要再连 → **重新点 SSH直连**拿新命令（旧命令过期作废）。
+
+### 8.3 Agent / 本机短时用法
+
+仅当用户**当场**贴出未过期的 `ssh -J …` 时再执行；接到命令后应尽快用完。
+
+```bash
+# 交互（本机终端；密码按平台提示输入，勿回显进日志仓库）
+ssh -J 'jt_<id>:<token>@<跳板>:2234' root@<容器IP>
+
+# 非交互跑一条（密码若必需，用 SSHPASS 仅内存、不写文件；优先请用户改用通道 A）
+# ssh -J '…' root@<容器IP> 'hostname; npu-smi info | head'
+```
+
+注意：
+
+- **不要**把跳板 token / 连接密码写入 `~/.ssh/config` 当长期条目，也**不要**固化成仓库脚本默认。  
+- Agent **默认不**维护 `~/.ssh/hidevlab_jump_*` 一类长期依赖。  
+- 若 5 分钟内做不完：停手，请用户跑 §3.1 开 Tailscale（通道 A），再按 §4 联机。  
+- 通道 A 的 SSH（`root@hidevlab-npu:2222` + SOCKS）**不是**本节约 5 分钟的平台票；二者勿混称「SSH直连」。
+
+### 8.4 与通道 A 对照
+
+| | 平台 SSH直连（§8） | Tailscale sshd（§3–§4） |
+|--|-------------------|-------------------------|
+| 入口 | 控制台临时 `-J` 命令 | `webide_start` → READY |
+| 端口/目标 | 跳板 → 容器公网/集群 IP，平台定 | `hidevlab-npu:2222`（tailnet） |
+| 鉴权 | 跳板 token（~5min）+ 连接密码 | `CANNLAB_SSH_KEY`（materialize） |
+| Agent 脚本 | 无专用脚本；粘贴即用 | `agent_connect.sh` |
+| 日常 | **否** | **是** |

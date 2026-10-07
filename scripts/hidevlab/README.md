@@ -13,7 +13,8 @@
 | [`materialize_ssh_key.sh`](materialize_ssh_key.sh) | 从 `CANNLAB_SSH_KEY`（可缺头尾/被压成单行）重建合法私钥并自证 |
 | [`agent_connect.sh`](agent_connect.sh) | **Agent 侧**一键：materialize 私钥 + 本机 userspace tailscale + 探活/执行远程命令 |
 
-权威操作手册：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](../../docs/engineering/HiDevLab-WebIDE操作手册.md)。
+联机唯一权威：[`docs/engineering/HiDevLab联机操作说明.md`](../../docs/engineering/HiDevLab联机操作说明.md)（含平台 SSH直连 ~5min）。  
+WebIDE / 配方背景：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](../../docs/engineering/HiDevLab-WebIDE操作手册.md)。
 
 ## 人侧（WebIDE 终端，每次开机）
 

@@ -36,7 +36,7 @@ TS_AUTHKEY='…' bash /workspace/user_data/webide_start.sh
 | **GitCode CANNLab** | Tailscale + `scripts/cannlab/` | [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) |
 | **HiDevLab** | 人 `webide_start` → 贴 READY；Agent `agent_connect` | **[`HiDevLab联机操作说明.md`](docs/engineering/HiDevLab联机操作说明.md)** |
 
-HiDevLab SSH直连约 5 分钟票 → **非** Agent 主通道。  
+HiDevLab 平台 SSH直连约 5 分钟票 → **仅短时救急**，非 Agent 主通道（见联机说明 §8）。  
 **分支**：只认 `cursor/hidevlab-connect-min-9099` → main；**无用户指令禁止再开分支**。
 
 ---
