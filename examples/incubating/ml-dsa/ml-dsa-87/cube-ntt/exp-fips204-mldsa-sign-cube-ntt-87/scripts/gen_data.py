@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """从 ACVP ML-DSA-sigGen 取 ML-DSA-87 internal·det 首向量（tg8），写设备输入与 golden。
 
-额外：Host 预扩 Â（ρ←sk[0:32]）→ input/A_expand.bin，避免设备侧 ExpandA
-在 CAModel 上拖死（diag4 实证：ExpandA 可达时首 Cube 墙即 dump 冻结）。
+额外：Host 预扩 Â（ρ←sk[0:32]）→ input/A_expand.bin。
+
+写出（MULTI_INST=N 时 sk/msg/rnd/mlen/sig_golden 各复制 N 份；A_expand 单份）：
+  同种子×N → 各实例拒采路径一致，SyncAll 对齐。
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
 import struct
 import sys
@@ -23,6 +26,7 @@ N = 256
 Q = 8380417
 K = 8
 L = 7
+MULTI_INST_MAX = 20
 
 
 def rej_uniform(buf: bytes, want: int) -> list[int]:
@@ -40,7 +44,6 @@ def rej_uniform(buf: bytes, want: int) -> list[int]:
 def poly_uniform(rho: bytes, nonce: int) -> list[int]:
     """FIPS 204 ExpandA column：SHAKE128(ρ‖nonce) → rej_uniform → N coeffs."""
     ext = rho + bytes((nonce & 0xFF, (nonce >> 8) & 0xFF))
-    # 连续 XOF：一次取够大，按 SHAKE128 rate=168 分块 rej（同设备 PolyUniform）
     need = 168 * 8
     raw = hashlib.shake_128(ext).digest(need)
     coeffs: list[int] = []
@@ -66,13 +69,16 @@ def expand_a(rho: bytes) -> bytes:
 
 
 def main() -> int:
+    n_inst = int(os.environ.get("MULTI_INST", "1"))
+    if not (1 <= n_inst <= MULTI_INST_MAX):
+        print(f"FAIL: MULTI_INST want 1..{MULTI_INST_MAX}", file=sys.stderr)
+        return 1
     if not ACVP.is_file():
         print(f"NEED ACVP: {ACVP}", file=sys.stderr)
         return 2
     data = json.loads(ACVP.read_text(encoding="utf-8"))
     sk = msg = sig = None
     tg_id = tc_id = None
-    # 首个 ML-DSA-87 · internal · externalMu=false · deterministic（tg8）
     for tg in data.get("testGroups", []):
         if tg.get("parameterSet") != "ML-DSA-87":
             continue
@@ -103,11 +109,11 @@ def main() -> int:
     mlen = len(msg)
     inp = ROOT / "input"
     inp.mkdir(parents=True, exist_ok=True)
-    (inp / "sk.bin").write_bytes(sk)
-    (inp / "msg.bin").write_bytes(msg)
-    (inp / "rnd.bin").write_bytes(rnd)
-    (inp / "mlen.bin").write_bytes(struct.pack("<I", mlen))
-    (inp / "sig_golden.bin").write_bytes(sig)
+    (inp / "sk.bin").write_bytes(sk * n_inst)
+    (inp / "msg.bin").write_bytes(msg * n_inst)
+    (inp / "rnd.bin").write_bytes(rnd * n_inst)
+    (inp / "mlen.bin").write_bytes(struct.pack("<I", mlen) * n_inst)
+    (inp / "sig_golden.bin").write_bytes(sig * n_inst)
 
     rho = sk[:32]
     a_bin = expand_a(rho)
@@ -119,7 +125,8 @@ def main() -> int:
 
     print(
         f"gen_data: ACVP tg{tg_id} tcId={tc_id} mlen={mlen} "
-        f"sk={len(sk)} sig_golden={len(sig)} rnd=0 A_expand={len(a_bin)}"
+        f"sk={SK_BYTES * n_inst} sig_golden={SIG_BYTES * n_inst} rnd=0 "
+        f"A_expand={len(a_bin)} MULTI_INST={n_inst}"
     )
     return 0
 

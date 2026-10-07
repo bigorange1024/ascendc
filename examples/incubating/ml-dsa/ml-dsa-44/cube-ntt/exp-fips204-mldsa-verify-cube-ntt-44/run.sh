@@ -10,6 +10,9 @@
 #   KERNEL_COMPUTE_BUDGET_SEC=… bash run.sh -r sim …
 #   VER_FUSE_DIAG=1|2|3|4 bash run.sh -r sim …   # SIM 挂死二分；非 0 跳过 ACVP verify
 set -euo pipefail
+# MULTI_INST：默认 1（blockDim=16 BAT）；N>1 → blockDim=N 串行 BAT（满核≤20）
+: "${MULTI_INST:=1}"
+export MULTI_INST
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
 REPO_ROOT="$(cd "${CURRENT_DIR}/../../../../../.." && pwd)"
@@ -38,13 +41,9 @@ done
 
 # shellcheck source=/dev/null
 source "${REPO_ROOT}/scripts/runtime_env.sh"
-export ASCENDC_CASE_SUPPORTS_NPU=0
+export ASCENDC_CASE_SUPPORTS_NPU=1
 runtime_env_dispatch "${BASH_SOURCE[0]}" "${_ORIG_ARGS[@]}"
 
-if [ "${RUN_MODE}" = "npu" ]; then
-  echo "[ERROR] 本 bring-up 暂禁 -r npu" >&2
-  exit 2
-fi
 
 set +e
 # shellcheck source=/dev/null

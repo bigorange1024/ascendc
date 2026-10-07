@@ -20,6 +20,9 @@ constexpr int kPolyT0PackedBytes = 416;
 constexpr int kPublicKeyBytes = kSeedBytes + kK * kPolyT1PackedBytes; // 1312
 constexpr int kSecretKeyBytes = 2 * kSeedBytes + kTrBytes + kL * kPolyEtaPackedBytes +
                                 kK * kPolyEtaPackedBytes + kK * kPolyT0PackedBytes; // 2560
+/** MULTI_INST：pk/sk DataCopy 落盘对齐（标量 __gm__ uint8 写后 Host 可能读到 0）。 */
+constexpr int kPublicKeyBytesAligned = (kPublicKeyBytes + 31) & ~31; // 1312
+constexpr int kSecretKeyBytesAligned = (kSecretKeyBytes + 31) & ~31; // 2560
 constexpr int32_t kQinv = 58728449;
 constexpr int kCubeBatch = 16;
 

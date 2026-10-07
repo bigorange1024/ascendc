@@ -137,7 +137,7 @@ __aicore__ inline void PolyUniformEta(int32_t a[kN], const uint8_t rhoprime[64],
     }
 }
 
-__aicore__ inline void PolyEtaPack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyEtaPack(uint8_t *r, const int32_t a[kN])
 {
     for (int i = 0; i < kN / 8; ++i) {
         uint8_t t[8];
@@ -151,7 +151,7 @@ __aicore__ inline void PolyEtaPack(__gm__ uint8_t *r, const int32_t a[kN])
     }
 }
 
-__aicore__ inline void PolyT1Pack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyT1Pack(uint8_t *r, const int32_t a[kN])
 {
     for (int i = 0; i < kN / 4; ++i) {
         r[5 * i + 0] = static_cast<uint8_t>(a[4 * i + 0] >> 0);
@@ -162,7 +162,7 @@ __aicore__ inline void PolyT1Pack(__gm__ uint8_t *r, const int32_t a[kN])
     }
 }
 
-__aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
+__aicore__ inline void PolyT0Pack(uint8_t *r, const int32_t a[kN])
 {
     const uint32_t half = 1u << (kD - 1);
     for (int i = 0; i < kN / 8; ++i) {
@@ -190,6 +190,35 @@ __aicore__ inline void PolyT0Pack(__gm__ uint8_t *r, const int32_t a[kN])
         r[13 * i + 11] = static_cast<uint8_t>(t[6] >> 10);
         r[13 * i + 11] |= static_cast<uint8_t>(t[7] << 3);
         r[13 * i + 12] = static_cast<uint8_t>(t[7] >> 5);
+    }
+}
+
+/** 本地对齐字节块 → GM（UB DataCopy；禁依赖标量 __gm__ uint8 可见性）。 */
+__aicore__ inline void CopyAlignedBytesToGm(GM_ADDR dstGm, const uint8_t *src, int nBytesAligned)
+{
+    const int nWords = nBytesAligned / static_cast<int>(sizeof(int32_t));
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> buf;
+    constexpr int kCapBytes = 1024;
+    pipe.InitBuffer(buf, kCapBytes);
+    AscendC::LocalTensor<int32_t> ub = buf.Get<int32_t>();
+    constexpr int kCapWords = kCapBytes / static_cast<int>(sizeof(int32_t));
+    int off = 0;
+    while (off < nWords) {
+        int n = nWords - off;
+        if (n > kCapWords) {
+            n = kCapWords;
+        }
+        const int32_t *srcW = reinterpret_cast<const int32_t *>(src) + off;
+        for (int i = 0; i < n; ++i) {
+            ub.SetValue(i, srcW[i]);
+        }
+        AscendC::GlobalTensor<int32_t> gt;
+        gt.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(dstGm) + off, n);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        AscendC::DataCopy(gt, ub, n);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        off += n;
     }
 }
 

@@ -425,16 +425,16 @@ __aicore__ inline int PolyChkNormGm(const __gm__ int32_t *a, int32_t B)
     return 0;
 }
 
-/** polyw1_pack：γ₂=/32 · 4bit×2 → GM。 */
-__aicore__ inline void PolyW1PackGm(__gm__ uint8_t *r, const __gm__ int32_t *a)
+/** polyw1_pack：γ₂=/32 · 4bit×2 → 本地。 */
+__aicore__ inline void PolyW1PackLocal(uint8_t *r, const __gm__ int32_t *a)
 {
     for (int i = 0; i < kN / 2; ++i) {
         r[i] = static_cast<uint8_t>(a[2 * i + 0] | (a[2 * i + 1] << 4));
     }
 }
 
-/** polyz_pack：γ₁=2¹⁹ · 5B×128 → GM。 */
-__aicore__ inline void PolyZPackGm(__gm__ uint8_t *r, const __gm__ int32_t *a)
+/** polyz_pack：γ₁=2¹⁹ · 5B×128 → 本地。 */
+__aicore__ inline void PolyZPackLocal(uint8_t *r, const __gm__ int32_t *a)
 {
     for (int i = 0; i < kN / 2; ++i) {
         uint32_t t0 = static_cast<uint32_t>(kGamma1 - a[2 * i + 0]);
@@ -447,16 +447,48 @@ __aicore__ inline void PolyZPackGm(__gm__ uint8_t *r, const __gm__ int32_t *a)
     }
 }
 
-__aicore__ ASCENDC_NOINLINE void PackSig(GM_ADDR sigGm, GM_ADDR wsGm)
+/** 本地字节块 → GM（32B 对齐 DataCopy；禁标量 __gm__ uint8）。 */
+__aicore__ inline void CopyAlignedBytesToGm(GM_ADDR dstGm, const uint8_t *src, int nBytesAligned)
 {
-    __gm__ uint8_t *sig = reinterpret_cast<__gm__ uint8_t *>(sigGm);
+    const int nWords = nBytesAligned / static_cast<int>(sizeof(int32_t));
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> buf;
+    constexpr int kCapBytes = 1024;
+    pipe.InitBuffer(buf, kCapBytes);
+    AscendC::LocalTensor<int32_t> ub = buf.Get<int32_t>();
+    constexpr int kCapWords = kCapBytes / static_cast<int>(sizeof(int32_t));
+    int off = 0;
+    while (off < nWords) {
+        int n = nWords - off;
+        if (n > kCapWords) {
+            n = kCapWords;
+        }
+        const int32_t *srcW = reinterpret_cast<const int32_t *>(src) + off;
+        for (int i = 0; i < n; ++i) {
+            ub.SetValue(i, srcW[i]);
+        }
+        AscendC::GlobalTensor<int32_t> gt;
+        gt.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(dstGm) + off, n);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        AscendC::DataCopy(gt, ub, n);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        off += n;
+    }
+}
+
+/**
+ * PackSig：σ = c̃ ‖ z ‖ h 装本地再 DataCopy。
+ * c̃ 已在 sigLocal[0..kCtildeBytes)；禁把 sig GM 当 w1 临时区。
+ */
+__aicore__ ASCENDC_NOINLINE void PackSigLocal(uint8_t *sigLocal, GM_ADDR wsGm)
+{
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
     __gm__ int32_t *zGm = ws + kWsZ;
     __gm__ int32_t *hGm = ws + kWsH;
 
-    __gm__ uint8_t *p = sig + kCtildeBytes;
+    uint8_t *p = sigLocal + kCtildeBytes;
     for (int i = 0; i < kL; ++i) {
-        PolyZPackGm(p + i * kPolyZPackedBytes, zGm + i * kN);
+        PolyZPackLocal(p + i * kPolyZPackedBytes, zGm + i * kN);
     }
     p += kL * kPolyZPackedBytes;
 
@@ -483,10 +515,12 @@ __aicore__ inline void PolyPointwiseMontgomeryGm(__gm__ int32_t *c, const __gm__
     }
 }
 
-/** Decompose/32 + H + SampleInBall；逐系数写 w0/w1，无双 poly 栈。 */
-__aicore__ ASCENDC_NOINLINE void SignDecomposeChallenge(GM_ADDR sigGm, GM_ADDR wsGm)
+/**
+ * Decompose/32 + H + SampleInBall。
+ * w1packed / c̃ 走本地；c̃ 暂存 sigLocal[0..kCtildeBytes)。
+ */
+__aicore__ ASCENDC_NOINLINE void SignDecomposeChallenge(uint8_t *sigLocal, GM_ADDR wsGm)
 {
-    __gm__ uint8_t *sig = reinterpret_cast<__gm__ uint8_t *>(sigGm);
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
     __gm__ uint8_t *wsBytes = reinterpret_cast<__gm__ uint8_t *>(wsGm);
     __gm__ int32_t *accGm = ws + kWsAcc;
@@ -506,8 +540,9 @@ __aicore__ ASCENDC_NOINLINE void SignDecomposeChallenge(GM_ADDR sigGm, GM_ADDR w
         }
     }
 
+    uint8_t w1packed[kK * kPolyW1PackedBytes];
     for (int i = 0; i < kK; ++i) {
-        PolyW1PackGm(sig + i * kPolyW1PackedBytes, w1Gm + i * kN);
+        PolyW1PackLocal(w1packed + i * kPolyW1PackedBytes, w1Gm + i * kN);
     }
 
     uint8_t mu[kCrhBytes];
@@ -518,12 +553,12 @@ __aicore__ ASCENDC_NOINLINE void SignDecomposeChallenge(GM_ADDR sigGm, GM_ADDR w
         ShakeState st;
         Shake256Init(st);
         ShakeAbsorb(st, mu, kCrhBytes);
-        ShakeAbsorbGm(st, sig, static_cast<uint32_t>(kK * kPolyW1PackedBytes));
+        ShakeAbsorb(st, w1packed, static_cast<uint32_t>(kK * kPolyW1PackedBytes));
         ShakeFinalize(st);
         uint8_t ctilde[kCtildeBytes];
         ShakeSqueeze(st, ctilde, kCtildeBytes);
         for (int i = 0; i < kCtildeBytes; ++i) {
-            sig[i] = ctilde[i];
+            sigLocal[i] = ctilde[i];
         }
         PolyChallengeGm(cGm, ctilde);
     }
@@ -604,7 +639,7 @@ __aicore__ ASCENDC_NOINLINE void SignPointwiseCt0(GM_ADDR wsGm)
     }
 }
 
-__aicore__ ASCENDC_NOINLINE int SignFinishHintPack(GM_ADDR sigGm, GM_ADDR wsGm)
+__aicore__ ASCENDC_NOINLINE int SignFinishHintPack(GM_ADDR sigGm, uint8_t *sigLocal, GM_ADDR wsGm)
 {
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
     __gm__ int32_t *bufGm = ws + kWsBuf;
@@ -636,7 +671,11 @@ __aicore__ ASCENDC_NOINLINE int SignFinishHintPack(GM_ADDR sigGm, GM_ADDR wsGm)
         ws[kWsCtrl] = 1;
         return 1;
     }
-    PackSig(sigGm, wsGm);
+    for (int i = kCtildeBytes; i < kSigBytesAligned; ++i) {
+        sigLocal[i] = 0;
+    }
+    PackSigLocal(sigLocal, wsGm);
+    CopyAlignedBytesToGm(sigGm, sigLocal, kSigBytesAligned);
     ws[kWsCtrl] = 0;
     return 0;
 }

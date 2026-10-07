@@ -43,13 +43,26 @@ __aicore__ inline int32_t Caddq(int32_t a)
     return a;
 }
 
-/** 写 ok.bin（4B LE）：0=accept，1=reject。 */
+/**
+ * 写 ok 状态到 32B 对齐槽（UB→GM DataCopy）；Host 落盘压成 4B LE/实例。
+ * 0=accept，1=reject。禁标量 `__gm__ uint8` 写（MULTI_INST/NPU 丢字节）。
+ */
 __aicore__ inline void WriteOk(__gm__ uint8_t *okGm, uint32_t code)
 {
-    okGm[0] = static_cast<uint8_t>(code & 0xffU);
-    okGm[1] = static_cast<uint8_t>((code >> 8) & 0xffU);
-    okGm[2] = static_cast<uint8_t>((code >> 16) & 0xffU);
-    okGm[3] = static_cast<uint8_t>((code >> 24) & 0xffU);
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> buf;
+    pipe.InitBuffer(buf, kOkBytesAligned);
+    AscendC::LocalTensor<int32_t> ub = buf.Get<int32_t>();
+    constexpr int kWords = kOkBytesAligned / static_cast<int>(sizeof(int32_t)); // 8
+    for (int i = 0; i < kWords; ++i) {
+        ub.SetValue(i, 0);
+    }
+    ub.SetValue(0, static_cast<int32_t>(code));
+    AscendC::GlobalTensor<int32_t> gt;
+    gt.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(okGm), kWords);
+    AscendC::PipeBarrier<PIPE_ALL>();
+    AscendC::DataCopy(gt, ub, kWords);
+    AscendC::PipeBarrier<PIPE_ALL>();
 }
 
 /** polyt1_unpack（10-bit 系数）。 */

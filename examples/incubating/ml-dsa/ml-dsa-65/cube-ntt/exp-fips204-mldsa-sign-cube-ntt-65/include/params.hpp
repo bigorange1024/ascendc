@@ -41,6 +41,8 @@ constexpr int kPolyHPackedBytes = kOmega + kK; // 61
 constexpr int kSecretKeyBytes = 2 * kSeedBytes + kTrBytes + kL * kPolyEtaPackedBytes +
                                 kK * kPolyEtaPackedBytes + kK * kPolyT0PackedBytes; // 4032
 constexpr int kSigBytes = kCtildeBytes + kL * kPolyZPackedBytes + kPolyHPackedBytes; // 3309
+/** MULTI_INST：σ 经 DataCopy 落盘须 32B 对齐（标量 __gm__ uint8 会丢颗粒）。 */
+constexpr int kSigBytesAligned = (kSigBytes + 31) & ~31; // 3328
 
 /** M' 上限（ACVP / 工程缓冲）；实际 mlen 由 host 传入。 */
 constexpr int kMaxMsgBytes = 8192;

@@ -40,6 +40,8 @@ constexpr int kPolyHPackedBytes = kOmega + kK; // 83
 constexpr int kSecretKeyBytes = 2 * kSeedBytes + kTrBytes + kL * kPolyEtaPackedBytes +
                                 kK * kPolyEtaPackedBytes + kK * kPolyT0PackedBytes; // 4896
 constexpr int kSigBytes = kCtildeBytes + kL * kPolyZPackedBytes + kPolyHPackedBytes; // 4627
+/** MULTI_INST：σ 经 DataCopy 落盘须 32B 对齐（标量 __gm__ uint8 会丢颗粒）。 */
+constexpr int kSigBytesAligned = (kSigBytes + 31) & ~31; // 4640
 
 constexpr int kMaxMsgBytes = 8192;
 constexpr int32_t kQinv = 58728449;

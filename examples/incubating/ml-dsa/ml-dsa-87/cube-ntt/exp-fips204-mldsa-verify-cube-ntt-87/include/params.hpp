@@ -70,6 +70,12 @@ constexpr int kWsMuOff = kWsRhoOff + kSeedBytes;
 constexpr int kWsCtildeOff = kWsMuOff + kCrhBytes;
 constexpr int kWorkspaceBytes = kWsCtildeOff + kCtildeBytes + 4096;
 
+/** ok 逻辑值：uint32 LE；0=accept，1=reject。 */
 constexpr int kOkBytes = 4;
+/**
+ * 设备 ok 槽步长（DataCopy 对齐 32B）；Host 落盘压成 kOkBytes/实例。
+ * MULTI_INST 下禁标量 `__gm__ uint8` 写（NPU/SIM 会丢）。
+ */
+constexpr int kOkBytesAligned = 32;
 
 } // namespace mldsa87_cube_verify
