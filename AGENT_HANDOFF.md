@@ -1,23 +1,28 @@
 # AGENT_HANDOFF
 
-**日期**：2026-10-06  
-**分支**：`main`（与 `origin/main` 同步）  
-**机时**：**不用了**
+**日期**：2026-10-07  
+**分支**：`main`  
+**机时**：**不用了**（incubating Cube 单核+满核 18/18 已采齐并写回）
 
 ## ★ 当前真相
 
-- **cube-ntt incubating 三参数组全齐**（44 / 65 / 87 · KeyGen+Sign+Verify · CPU+SIM）
-- CT 均 **Stop**；禁 stable / 禁 NPU 门禁
-- **无现行 Write 刀**（待用户新命题：如 NPU / stable 晋级）
-- **性能表**：现行唯一 [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md)；旧全量台账在 [`docs/history/notes/qa-active-metrics-summary-2026-10.md`](docs/history/notes/qa-active-metrics-summary-2026-10.md)
-- **TODO**：已刷；待定/待开工项（T2a/T3/T4/T12/T10/T13* 等）用户确认 **不做**
+- **incubating Cube NPU MULTI_INST**：44/65/87 × KeyGen/Sign/Verify × N=1/20 = **18/18 PASS**
+  - stamp：`mldsa_inc_cube_fullchip_20261007T161352Z`
+  - 脚本：`scripts/hidevlab/mldsa_incubating_cube_fullchip_taskdur.sh`
+  - 性能表：**§5.1** [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md)
+  - 原始：[`qa/artifacts/2026-10-07-mldsa-inc-cube-fullchip/`](qa/artifacts/2026-10-07-mldsa-inc-cube-fullchip/)
+- 修复已回灌 incubating：PackSig / KeyGenPack / WriteOk 本地+DataCopy；`ASCENDC_CASE_SUPPORTS_NPU=1`；`MULTI_INST` Host/device
+- 探针 Cube 满核旁证：`mldsa_cube_fullchip_20261007T142902Z` · 18/18（与 incubating 差约 1–3%）
+- AIV stable 满核 §5 · 探针 lean §6 仍有效
 
-## 87 证据
+## 满核吞吐快览（incubating Cube · N=20 · ops/s）
 
-| 算子 | SIM tick |
-|------|----------|
-| KeyGen | **4797697** |
-| Sign | **5019356** |
-| Verify | accept **3547194** / reject **3485506** |
+| ps | KeyGen | Sign | Verify |
+|----|-------:|-----:|-------:|
+| 44 | 20989 | 5794 | 21784 |
+| 65 | 13297 | 10689 | 15384 |
+| 87 | 8709 | 7640 | 12851 |
 
-`/opt/cursor/artifacts/cube_*87_incubating_*.log`
+## 下一任务
+
+待用户新命题（stable 晋级 / 其它）。
