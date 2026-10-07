@@ -18,7 +18,6 @@
 | [HiDevLab-WebIDE操作手册.md](HiDevLab-WebIDE操作手册.md) | **HiDevLab 真机主路径**：WebIDE + Git 配方（**独立维护**）；开机 `bash scripts/hidevlab/webide_boot.sh`；A2/CANN；`ASCEND_DEVICE_ID=0`；SSH直连仅救急（~5min）；脚本 `scripts/hidevlab/` |
 | [HiDevLab联机操作说明.md](HiDevLab联机操作说明.md) | **HiDevLab 联机唯一权威**：人侧开门 / Agent 见 READY 后联机、上传、测试、拉结果（2026-10-07 验证） |
 | [HiDevLab-Agent连接.md](HiDevLab-Agent连接.md) | 已合并 → [HiDevLab联机操作说明.md](HiDevLab联机操作说明.md) |
-| [HiDevLab联机操作说明.md](HiDevLab联机操作说明.md) | **HiDevLab 联机唯一权威**：人侧开门 / Agent 见 READY 后联机、上传、测试、拉结果（2026-10-07 验证） |
 | [../notes/AscendC多环境运行纪要.md](../notes/AscendC多环境运行纪要.md) | 多环境**原理纪要**（不变量、Clang/`sim_env`、门禁纪律） |
 
 ---
