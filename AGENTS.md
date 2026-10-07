@@ -6,11 +6,64 @@
 > **Cloud VM 环境细节**：[`Cursor-Cloud环境说明.md`](Cursor-Cloud环境说明.md)（非 WSL 启动/运行坑与 SIM 绕过）  
 > **三环境 / 真机**：[`docs/engineering/NPU真机环境说明.md`](docs/engineering/NPU真机环境说明.md) · [`scripts/runtime_env.sh`](scripts/runtime_env.sh)
 > **GitCode CANNLab 真机远程驱动**：[`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md)（Tailscale 免密 + `scripts/cannlab/`；`ASCEND_DEVICE_ID=0`；容器停机 SIGTERM→tini/控制台）  
-> **HiDevLab（联机唯一入口）**：[`docs/engineering/HiDevLab联机操作说明.md`](docs/engineering/HiDevLab联机操作说明.md) — Agent **只从本行进入**；勿再从 README / HANDOFF / WebIDE 手册另开联机入口  
+> **HiDevLab（联机唯一入口）**：[`docs/engineering/HiDevLab联机操作说明.md`](docs/engineering/HiDevLab联机操作说明.md) — Agent **只从本行进入**联机/装机/上传/测试；WebIDE 配额背景见同目录操作手册（非联机入口）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-10-07（HiDevLab 联机入口收束为 AGENTS.md 单行）
+**最后刷新**：2026-10-07（HiDevLab 联机入口改为联机操作说明；其余同 2026-09-30）
 
+
+---
+
+## 0. CANNLab 开机铁律（2026-09-25 用户钉死）
+
+> 真机容器 **无 GitHub 凭据**，`git pull`/`git fetch` **必挂**。  
+> **禁止**启动后几十分钟反复纠结连接 / 重试 pull；通了就测。  
+> **测完禁止**挂 `agent_link_keepalive`（空转心跳浪费卡时）。
+
+| 禁止 | 正确做法 |
+|------|----------|
+| 在 CANNLab 上 `git pull` / `git fetch` | Cursor 侧 `bash scripts/cannlab/sync_repo_via_bundle.sh` |
+| SSH 长退避空等、不汇报 | `cannlab_ssh_try`≤2；不通立刻说「连不上」 |
+| 连上了还不交测 / 空转 keepalive | 立刻 `bash scripts/cannlab/sync_then_run_from_agent.sh`（默认 **①DSA KeyGen→②KEM满核**） |
+| 测完仍挂心跳占卡 | 任务内心跳随 `remote_job` 结束即杀；**勿**再启 `agent_link_keepalive` |
+
+**实机测试顺序（强制）**：① ML-DSA KeyGen 正确性+性能 → ② ML-KEM **512+768+1024** 满核时间与吞吐（禁只测 1024）。  
+DSA Sign / Verify：**已拍板 NPU=`Sign_internal` / `Verify_internal`**。87/65/44 三算子探针链：**Stop**（44-Verify SIM accept **2102017** / reject **2320635**）。队列完结；待用户新命题。规矩 [`docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md`](docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md)。
+
+一键：[`scripts/cannlab/sync_then_run_from_agent.sh`](scripts/cannlab/sync_then_run_from_agent.sh)（默认 `dsa-then-kem` → `kem_fullchip_all_params_taskdur.sh`）。详文 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) 文首。
+
+机时「要用 / 不用了」答复纪律见下方 **Cursor Cloud specific instructions**。
+
+---
+
+## 0.1 ML-DSA 多参数组（44/65）强制规矩（2026-09-30 用户钉死）
+
+> 详文：[`docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md`](docs/notes/F204-ML-DSA-多参数组-aiv-ntt-工作模式.md)
+
+| 硬规则 | 含义 |
+|--------|------|
+| **一算子一刀** | 同时只推进一张现行 CT；禁一次开 44+65 或 KeyGen+Sign+Verify |
+| **Skill 三联** | `formal-method` + `thirdparty/reasoning-graph-skill` + `thirdparty/cannbot-skills`；缺 RG skill **停工** |
+| **先参数影响分析** | 编码/改共享库前必须交对照表：可复用 / 须重证 / 须新开；**禁**把 87 代码改常量硬套 |
+| **图谱有界推理** | Missing 只来自 `graph.yaml` 已登记 id；战役 RG `rg_validate`；KB 回写 `docs/notes/` |
+| **自动机** | `Init→Expand→Probe*→Certify→Write→Stop`；越界 REJECT |
+| **Methodology Reviewer** | 每阶段结束前独立 Task 审 G1–G8；未 PASS 禁宣称完成/开下一队首 |
+
+**现行 \(T\)**：无（多参数组队列 **完结**：44/65 KeyGen+Sign/Verify Stop）。**只在 main**；无授权禁 commit/push。
+
+---
+
+## Cursor Cloud specific instructions
+
+### CANNLab 机时二元答复（2026-09-30 用户钉死）
+
+用户问「还要不要用机 / 是否可以关机 / 服务器是否不用了」时：
+
+1. **第一句就必须答**：只能是 **「要用」** 或 **「不用了」**。禁止「空闲」「先关着」「暂时没事」等中间态。
+2. **先答后干**：不得先跑 SSH/作业/长工具再拖几分钟才开口；用户等不及会直接关机。
+3. **要用** = 正确性或 lean/ΣTD/吞吐等**约定交付尚未采齐或尚未写回**（含 `qa/pqc_operators_perf.md` 等性能表缺口为 NA）。
+4. **不用了** = 该采的都采完、该写回的都落盘、无残留远端作业；且**禁止**再挂 `agent_link_keepalive`。
+5. 未采齐却说「不用了」= 违规（2026-09-30 已踩坑：Sign/Verify N=40 lean 未采就暗示可关）。
 
 ---
 
@@ -61,7 +114,9 @@ bash scripts/clone-thirdparty.sh
 | Rule/Skill | `.cursor/rules/`、`.cursor/skills/` 变更须用户当次确认 |
 | 验收声称 | 同用例目录须 **CPU + `SIM_DIRECT=1` sim** 双过；用例根无 stray dump |
 | thirdparty | **先** `clone-thirdparty.sh`（含 liboqs **build**）；缺库时 golden/KAT 会挂 |
+| **CANNLab 同步** | **禁止** CANNLab 上 `git pull`/`git fetch`（无凭据）。只用 Cursor 侧 `sync_repo_via_bundle.sh`；开机优先 `sync_then_run_from_agent.sh` |
 | **CANNLab 连通** | **禁止傻等/空等** SSH；**禁止**长退避无限重连却不汇报。短超时探测（≤12s），`cannlab_ssh_try`≤2 次；失败立刻说「连不上」+ 证据。详 [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) §5.1 |
+| **CANNLab 卡时** | **禁止**启动 `agent_link_keepalive.sh`（及同类空转心跳）拖住实例。长任务只用 `remote_job.sh`（**仅任务中**心跳，结束后杀掉）；**测完勿再挂心跳**。空闲关机前须已说 **「不用了」**（见 **Cursor Cloud specific instructions**）。2026-09-30 钉：问机状态须**首句**二元答复 |
 
 Skill 符号冲突（同句 `【】` 与 `#…#`）→ **告警、禁止仓库操作**。
 
@@ -72,7 +127,10 @@ Skill 符号冲突（同句 `【】` 与 `#…#`）→ **告警、禁止仓库�
 ## 4. 环境与常用命令
 
 ```bash
-git pull
+# Cloud / 本仓：正常 git pull 即可。CANNLab 真机侧禁止 git pull——用 bundle：
+#   bash scripts/cannlab/sync_repo_via_bundle.sh
+# 或一键 sync→交测：
+#   bash scripts/cannlab/sync_then_run_from_agent.sh   # 默认 ①DSA KeyGen→②KEM满核；测完禁 keepalive
 bash scripts/clone-thirdparty.sh          # 缺依赖则装；已装则 skip；默认 build liboqs
 bash ~/ascendc/scripts/verify-cann.sh     # CANN 冒烟（Cloud 若无 CANN：标阻塞）
 
@@ -83,6 +141,9 @@ bash run.sh -r sim -v Ascend910B4          # 默认 SIM_DIRECT=1；WSL/Cloud 勿
 
 # stable KEM 三件套 ↔ liboqs（办公室回归；先 urandom→liboqs，再同字节喂 AscendC；CPU+SIM 都绿才算数）
 bash scripts/stable_kem_liboqs_roundtrip.sh
+
+# incubating ML-DSA 三件套 ↔ liboqs（同 I/O：seed/msg/rnd → pk/sk/sig/ok；须逐字节一致）
+# MLDSA_PARAMS="87 65 44" CPU_TRIALS=1 SIM_TRIALS=1 bash scripts/incubating_mldsa_liboqs_roundtrip.sh
 
 # 一期试点另支持（见 NPU真机环境说明 / runtime_env.sh）：
 # bash run.sh -r auto -v Ascend910B4     # 单档最优 npu>sim>cpu
@@ -141,6 +202,7 @@ Cloud VM（非 WSL）的完整启动/运行坑与 SIM 绕过见 [`Cursor-Cloud�
 - **下一刀**：借入机 `SKIP_L18_RISK=0 bash scripts/npu_kem_textbook_perf.sh`（教材 14 档，分卡 1→2→3）；stable-512 / stable-768 须用户 `#交付#` 
 - **办公室 KEM 回归（1024）**：[`scripts/stable_kem_liboqs_roundtrip.sh`](scripts/stable_kem_liboqs_roundtrip.sh)  
 - **512 / 768 RT**：[`scripts/exp_kem512_liboqs_roundtrip.sh`](scripts/exp_kem512_liboqs_roundtrip.sh) · [`scripts/exp_kem768_liboqs_roundtrip.sh`](scripts/exp_kem768_liboqs_roundtrip.sh)
+- **incubating ML-DSA ↔ liboqs**：[`scripts/incubating_mldsa_liboqs_roundtrip.sh`](scripts/incubating_mldsa_liboqs_roundtrip.sh)（`liboqs_mldsa_ref`；44/65/87；CPU 已绿，SIM 晋级门禁）
 
 ---
 

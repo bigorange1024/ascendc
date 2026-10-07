@@ -5,7 +5,7 @@
 > **不**与 GitCode CANNLab / Tailscale 手册混用：那条线见 [`CANNLab接入与远程驱动.md`](CANNLab接入与远程驱动.md)。  
 > **平台**：https://hidevlab.huawei.com/ · 用户指南 IDE 节：https://hidevlab.huawei.com/support/userGuide?currentKey=ide  
 
-**最后刷新**：2026-09-11（§7.1 入口改为 `webide_start.sh` 一键开机；新增 `agent_connect.sh` + `materialize_ssh_key.sh` 私钥兜底，无需改 Dashboard）
+**最后刷新**：2026-09-10（§1.1 对齐平台官方配额/路径原文）
 
 ---
 
@@ -231,17 +231,29 @@ bash scripts/hidevlab/webide_recipe.sh --branch cursor/hidevlab-cloud-npu-9099 -
 |------|--------|------|
 | **本手册 · WebIDE** | HiDevLab + Cloud Agent 协作真机（**默认**） | 本文 |
 | openLibing + 本机 Cursor/VS Code | 人在本机 IDE 改 HiDevLab 上的文件 | 平台用户指南 IDE 节 |
-| SSH直连 / Tailscale 联机 | 见 **AGENTS.md → HiDevLab** | 非本文入口 |
+| SSH直连 | 仅救急（§8） | 本文 §8 |
 | GitCode CANNLab + Tailscale | 旧真机线；**另一套环境** | [`CANNLab接入与远程驱动.md`](CANNLab接入与远程驱动.md) |
 
 **禁止**：把 CANNLab 的 `cannlab-npu` / 旧 IP 写进本手册当 HiDevLab 默认；两套并行时以**当前任务指定的环境**为准。
 
 ---
 
-## 7.1 / 8. 联机与 SSH（已收束 · 非入口）
+## 8. SSH直连（非主路径 · 仅说明）
 
-Tailscale 联机、平台 SSH直连（~5min）、上传/测试/拉结果 —— **不要从本文进入**。  
-**唯一入口**：根目录 [`AGENTS.md`](../../AGENTS.md) → **HiDevLab**。
+平台「连接 → SSH直连」会给出：
+
+```text
+ssh -J jt_<id>:<短时token>@<跳板>:2234 root@<容器IP>
+连接密码: <密码>
+```
+
+| 事实 | 处置 |
+|------|------|
+| 跳板命令约 **5 分钟**有效 | 不当 Agent 主通道 |
+| 超期 → `platform authorization denied` | 重新点「SSH直连」 |
+| 连接密码寿命通常长于跳板 token | 仍勿入库 |
+
+Agent **默认不**维护长期 `~/.ssh/hidevlab_*` 依赖；若临时用过，密钥/密码只放本机、不进 Git。
 
 ---
 
@@ -262,7 +274,7 @@ Tailscale 联机、平台 SSH直连（~5min）、上传/测试/拉结果 —— 
 
 1. **本文独立维护**：HiDevLab 行为变更（配额、空闲、镜像名、设备号）只改本文 + `scripts/hidevlab/`，**不要**塞进 `CANNLab接入与远程驱动.md`。  
 2. 改默认分支 / 冒烟用例 / `-v` SoC 时，同步改 §2 基线表与 `webide_recipe.sh` 默认值。  
-3. 联机变更只改联机操作说明；Agent 入口只保留 [`AGENTS.md`](../../AGENTS.md) 的 HiDevLab 一行。登记见 [`INDEX.md`](INDEX.md)。  
+3. 登记：[`docs/engineering/INDEX.md`](INDEX.md)、根 [`AGENTS.md`](../../AGENTS.md) 入口链。  
 4. 当日决策写入 `qa/YYYY-MM/YYYY-MM-DD-….md`。
 
 ---

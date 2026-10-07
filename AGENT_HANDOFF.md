@@ -1,35 +1,23 @@
 # AGENT_HANDOFF
 
-**日期**：2026-10-07  
-**分支**：`cursor/hidevlab-connect-min-9099`（HiDevLab 连接；PR #24 → main）
+**日期**：2026-10-06  
+**分支**：`main`（与 `origin/main` 同步）  
+**机时**：**不用了**
 
----
+## ★ 当前真相
 
-## ★ HiDevLab（状态摘要 · 非联机入口）
+- **cube-ntt incubating 三参数组全齐**（44 / 65 / 87 · KeyGen+Sign+Verify · CPU+SIM）
+- CT 均 **Stop**；禁 stable / 禁 NPU 门禁
+- **无现行 Write 刀**（待用户新命题：如 NPU / stable 晋级）
+- **性能表**：现行唯一 [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md)；旧全量台账在 [`docs/history/notes/qa-active-metrics-summary-2026-10.md`](docs/history/notes/qa-active-metrics-summary-2026-10.md)
+- **TODO**：已刷；待定/待开工项（T2a/T3/T4/T12/T10/T13* 等）用户确认 **不做**
 
-| 项 | 2026-10-07 |
-|----|------------|
-| 人侧 READY | `hidevlab-npu` = `100.66.15.100`；bin `skip download` |
-| Agent | `CONNECT_OK`；`add_custom` NPU `[SUCCESS]`（Ascend910B3） |
-| 设备 | `ASCEND_DEVICE_ID=0` |
+## 87 证据
 
-**联机怎么做**：只看根目录 [`AGENTS.md`](AGENTS.md) 的 **HiDevLab** 那一行（进联机操作说明）。本文不重复步骤。
-
----
-
-## ★ 真机分流
-
-| 环境 | 文档入口 |
+| 算子 | SIM tick |
 |------|----------|
-| **HiDevLab** | **仅** [`AGENTS.md`](AGENTS.md) → HiDevLab |
-| **GitCode CANNLab** | [`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md) |
+| KeyGen | **4797697** |
+| Sign | **5019356** |
+| Verify | accept **3547194** / reject **3485506** |
 
-**分支**：只认 `cursor/hidevlab-connect-min-9099` → main；**无用户指令禁止再开分支**。
-
----
-
-## ★ 下一刀（可选）
-
-- 合入 PR #24 到 `main`
-- 盒子镜像固化 numpy
-- 其它用例按需上板（串行、`ASCEND_DEVICE_ID=0`）
+`/opt/cursor/artifacts/cube_*87_incubating_*.log`
