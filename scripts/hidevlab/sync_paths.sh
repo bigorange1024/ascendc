@@ -87,8 +87,12 @@ for rel in "${PATHS[@]}"; do
   if [ -f "${REPO_ROOT}/${rel}" ]; then
     files=("${rel}")
   else
-    # up to 5 regular files under tree
-    mapfile -t files < <(cd "${REPO_ROOT}" && find "${rel}" -type f ! -path '*/build/*' | head -5)
+    # up to 5 regular files under tree（避开 rsync 排除的产物目录）
+    mapfile -t files < <(cd "${REPO_ROOT}" && find "${rel}" -type f \
+      ! -path '*/build/*' ! -path '*/build_*/*' ! -path '*/sim_log/*' \
+      ! -path '*/npuchk/*' ! -path '*/cceprint/*' ! -path '*/OPPROF_*/*' \
+      ! -path '*/input/*' ! -path '*/output/*' ! -path '*/__pycache__/*' \
+      ! -name '*.o' ! -name '*.so' ! -name '*.bin' | head -5)
   fi
   for f in "${files[@]}"; do
     local_h="$(sha256sum "${REPO_ROOT}/${f}" | awk '{print $1}')"
