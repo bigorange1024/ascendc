@@ -1,0 +1,4 @@
+# SELF_CONTAINED — stable-fips204-mldsa-sign-cube-ntt-87
+
+本目录自包含 + `library/shared/keccak_f1600_kernel`；禁链 `ascendc-tests/` / aiv-ntt。
+一次性 vendor：`probe-f204-cube-sign-device-87` + `gen_pqc_data.py`。

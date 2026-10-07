@@ -6,7 +6,7 @@
 
 ---
 
-## 目录结构（2026-10-02）
+## 目录结构（2026-10-07）
 
 ```text
 examples/stable/
@@ -16,9 +16,10 @@ examples/stable/
 │   ├── ml-kem-512/    # Ops12 ×12（2026-09-18 晋级）
 │   └── INDEX.md
 ├── ml-dsa/
-│   ├── ml-dsa-44/aiv-ntt/   # KeyGen/Sign/Verify · MULTI_INST（2026-10-02）
-│   ├── ml-dsa-65/aiv-ntt/   # 同上
-│   └── ml-dsa-87/aiv-ntt/   # KeyGen/Sign/Verify · MULTI_INST
+│   ├── ml-dsa-44/{aiv,cube}-ntt/   # ×3 各路线
+│   ├── ml-dsa-65/{aiv,cube}-ntt/
+│   ├── ml-dsa-87/{aiv,cube}-ntt/
+│   └── INDEX.md
 └── INDEX.md
 ```
 
@@ -29,12 +30,15 @@ examples/stable/
 | [ml-kem/ml-kem-768/](ml-kem/ml-kem-768/INDEX.md) | **现行**：12× Ops12 `stable-*`（SIM；NPU 延后） |
 | [ml-kem/ml-kem-512/](ml-kem/ml-kem-512/INDEX.md) | **现行**：12× Ops12 `stable-*`（SIM；NPU 延后） |
 | [ml-dsa/](ml-dsa/INDEX.md) | ML-DSA 定型按参数组 |
-| [ml-dsa/ml-dsa-44/aiv-ntt/](ml-dsa/ml-dsa-44/aiv-ntt/INDEX.md) | **现行**：ML-DSA-44 aiv-ntt ×3 · CPU RT 绿；NPU 待 |
-| [ml-dsa/ml-dsa-65/aiv-ntt/](ml-dsa/ml-dsa-65/aiv-ntt/INDEX.md) | **现行**：ML-DSA-65 aiv-ntt ×3 · CPU RT 绿；NPU 待 |
-| [ml-dsa/ml-dsa-87/aiv-ntt/](ml-dsa/ml-dsa-87/aiv-ntt/INDEX.md) | **现行**：ML-DSA-87 aiv-ntt ×3 · `MULTI_INST` 单核/满核 |
+| [ml-dsa/ml-dsa-44/aiv-ntt/](ml-dsa/ml-dsa-44/aiv-ntt/INDEX.md) | **现行**：ML-DSA-44 aiv-ntt ×3 |
+| [ml-dsa/ml-dsa-44/cube-ntt/](ml-dsa/ml-dsa-44/cube-ntt/INDEX.md) | **现行**：ML-DSA-44 cube-ntt ×3 · CPU+SIM PASS（2026-10-07） |
+| [ml-dsa/ml-dsa-65/aiv-ntt/](ml-dsa/ml-dsa-65/aiv-ntt/INDEX.md) | **现行**：ML-DSA-65 aiv-ntt ×3 |
+| [ml-dsa/ml-dsa-65/cube-ntt/](ml-dsa/ml-dsa-65/cube-ntt/INDEX.md) | **现行**：ML-DSA-65 cube-ntt ×3 · CPU+SIM PASS（2026-10-07） |
+| [ml-dsa/ml-dsa-87/aiv-ntt/](ml-dsa/ml-dsa-87/aiv-ntt/INDEX.md) | **现行**：ML-DSA-87 aiv-ntt ×3 |
+| [ml-dsa/ml-dsa-87/cube-ntt/](ml-dsa/ml-dsa-87/cube-ntt/INDEX.md) | **现行**：ML-DSA-87 cube-ntt ×3 · CPU+SIM PASS（2026-10-07） |
 
 对照预研：[`../incubating/ml-kem/`](../incubating/ml-kem/INDEX.md) · [`../incubating/ml-dsa/`](../incubating/ml-dsa/INDEX.md)。  
-44/65 晋级计划：[docs/notes/F204-ML-DSA-44-65-stable晋级计划.md](../docs/notes/F204-ML-DSA-44-65-stable晋级计划.md)。
+Cube 晋级计划：[docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md](../../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md)。
 
 ---
 

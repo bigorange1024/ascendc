@@ -2,13 +2,14 @@
 
 上级：[../INDEX.md](../INDEX.md)
 
-| 参数组 | 路径 | stable CPU liboqs RT | NPU |
-|--------|------|----------------------|-----|
-| ML-DSA-44 | [ml-dsa-44/](ml-dsa-44/INDEX.md) | PASS MI=1/2（2026-10-02） | 待 |
-| ML-DSA-65 | [ml-dsa-65/](ml-dsa-65/INDEX.md) | PASS MI=1/2（2026-10-02） | 待 |
-| ML-DSA-87 | [ml-dsa-87/](ml-dsa-87/INDEX.md) | PASS（历史+写出回灌） | 历史有；本轮无卡 |
+| 参数组 | 路径 | aiv-ntt | cube-ntt |
+|--------|------|---------|----------|
+| ML-DSA-44 | [ml-dsa-44/](ml-dsa-44/INDEX.md) | stable | **CPU+SIM PASS（2026-10-07）** |
+| ML-DSA-65 | [ml-dsa-65/](ml-dsa-65/INDEX.md) | stable | **CPU+SIM PASS（2026-10-07）** |
+| ML-DSA-87 | [ml-dsa-87/](ml-dsa-87/INDEX.md) | stable | **CPU+SIM PASS（2026-10-07）** |
 
-**晋级计划**：[docs/notes/F204-ML-DSA-44-65-stable晋级计划.md](../../../docs/notes/F204-ML-DSA-44-65-stable晋级计划.md)  
-**口径**：落树 + CPU RT = 可维护 stable 源；**不得**在 NPU 未绿时写「真机交付齐」。
+**晋级计划**：[docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md](../../../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md)  
+**CPU+SIM 矩阵**：[`qa/artifacts/2026-10-07-mldsa-cube-stable-cpu-sim/`](../../../qa/artifacts/2026-10-07-mldsa-cube-stable-cpu-sim/) · **24/24 PASS**  
+**NPU**：满核数字仍见 incubating [`qa/pqc_operators_perf.md`](../../../qa/pqc_operators_perf.md) §5.1（待在 stable 树复采）。
 
-更新：2026-10-02（44/65 自 incubating 复制晋级；CPU RT 绿；未 push）
+更新：2026-10-07
