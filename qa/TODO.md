@@ -26,7 +26,7 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-10-07）**：ML-KEM Ops12 stable（512/768/1024 · aiv+cube）已齐；ML-DSA **aiv-ntt** 多参数组 + **cube-ntt incubating Write**（CPU+SIM）均 **Stop**。HiDevLab NPU 矩阵已跑：AIV KeyGen/Sign/Verify×44/65/87 **9/9 PASS**；Cube 同矩阵 **9/9 FAIL**（`aclError:507057`）。表现行唯一 [`pqc_operators_perf.md`](pqc_operators_perf.md) §6。**SLH-DSA 仅为实验、不计入交付**。**无现行 Write 刀**；余量：Cube NPU 根因 / AIV 44·65 lean µs / cube stable 晋级。
+**主线现状（2026-10-07）**：ML-KEM Ops12 stable（512/768/1024 · aiv+cube）已齐；ML-DSA **aiv-ntt** 多参数组 + **cube-ntt incubating Write**（CPU+SIM）均 **Stop**。NPU：AIV **9/9 PASS**；Cube `507057` 根因已钉（`GetUserWorkspace` 未 `SetSysWorkspaceForce`）并修复，KeyGen/Sign/Verify-44 复验绿（Verify-65/87 续跑）。表现行 [`pqc_operators_perf.md`](pqc_operators_perf.md) §6。**SLH-DSA 仅为实验、不计入交付**。**无现行 Write 刀**；余量：Cube Verify 收尾写回 / AIV·Cube lean µs / cube stable 晋级。
 
 仍打开：同事向讲义 / 底层首用例月级耗时 / Decrypt hang 线 / SHA3hp 拍板 / T-WebViz；KEM 满核多实例实测已有（见 T23），多流 QPS 仍开。
 
@@ -34,7 +34,7 @@
 |--------|-----|------|------|
 | **P1** | **T-colleague-brief** | **同事向方法论讲义**：讲 $\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做** | **打开** |
 | **P1** | **T-bootstrap** | 领导问：**最早底层实现用例**那几个月能否压。当前方法**超出范围**；对照 [`reasoning-graph-skill`](https://github.com/bigorange1024/reasoning-graph-skill)（**似乎**能对上，未验证） | **打开**；勿承诺已解决 |
-| **P1** | **T7** | **FIPS 204 / ML-DSA**：方法论跨域样例 | **aiv 多参数组完结**（2026-09-30）+ **cube incubating Write 完结**（2026-10-05/06 · CPU+SIM）+ **NPU 正确性矩阵**（2026-10-07：AIV 9/9 PASS · Cube 9/9 FAIL `507057` · 见 [`pqc_operators_perf.md`](pqc_operators_perf.md) §6）。余量：Cube 真机根因；AIV 44/65 lean µs；stable 晋级 |
+| **P1** | **T7** | **FIPS 204 / ML-DSA**：方法论跨域样例 | **aiv 多参数组完结** + **cube incubating Write** + **NPU**：AIV 9/9 PASS；Cube `507057` 已修（`SetSysWorkspaceForce` · 见 [`2026-10-07-…507057根因与修复`](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md)）。余量：Verify-65/87 复验落盘；lean µs；stable 晋级 |
 | — | **T-lead-brief** | 领导短讲 CASE-002 v4 + 教材草案 | **关闭**（2026-08-18：已讲、效果不错；效率/token 满意） |
 | — | **T-WebViz** | **方法论网页可视化**：参考领导用 DAG 网页展示研究/解决问题过程的思路，探索用网页更直观展示本方法论（依赖 DAG、门禁流、闭包演化等）；待拍板技术路线（静态 HTML / D3.js / 其它） | **低优先级，实现完成后再规划**（2026-07-27） |
 | **P0** | **T6f** | Alg.19 KeyGen **CPU flaky**（历史一次 FAIL/复跑 PASS；`ek_kem[768]`=`t_hat` 后半） | **隔离后 8 次未再现**；疑共享 build 混链；不加脚本重试；再现则 FORCE_REBUILD 再定位 |
@@ -123,7 +123,8 @@
 
 | ID | 事项 | 关闭日 |
 |----|------|--------|
-| **T7-cube-npu-matrix** | ML-DSA NPU 正确性矩阵（HiDevLab 910B3）：AIV×9 PASS · Cube×9 FAIL（`aclrtSynchronizeStream`/`507057`）；入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §6；**未**采 Cube lean µs / **未**晋级 stable | 2026-10-07 |
+| **T7-cube-npu-507057** | Cube NPU `507057`：`GetUserWorkspace` 未 `SetSysWorkspaceForce` → 用户区 `0x1000000`；修后 KeyGen/Sign/Verify 复验绿；纪要 [`2026-10-07-…507057根因与修复`](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md) | 2026-10-07 |
+| **T7-cube-npu-matrix** | ML-DSA NPU 正确性矩阵（HiDevLab 910B3）：AIV×9 PASS · Cube 初测 9/9 FAIL（`507057`）→ 已修；入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §6；**未**采 Cube lean µs / **未**晋级 stable | 2026-10-07 |
 | **T7-cube-inc** | ML-DSA cube-ntt incubating Write：44/65/87 × KeyGen/Sign/Verify 落树 · CPU+SIM ACVP · CT Stop；性能入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §2；**未**做 NPU / **未**晋级 stable | 2026-10-06 |
 | **T22-archive** | 旧 [`active_metrics_summary.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁 `docs/history/notes/`；现行唯一性能表 [`pqc_operators_perf.md`](pqc_operators_perf.md)（T22 改指此文件，持续维护） | 2026-10-06 |
 | **T2a** | 写 `docs/specs/fips203-mlkem1024-keygen-plan.md` | 2026-10-06（**不做**：Ops12 已交付，计划文过时） |

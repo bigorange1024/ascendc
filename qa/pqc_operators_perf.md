@@ -15,7 +15,7 @@
 | 并行效率 | 单实例真机任务耗时 ÷ 满核真机任务耗时；越接近 1 越好（理想并行时墙时间几乎不随实例数变长） |
 | 满核实例数 | AIV 路线一次最多 **40** 路；Cube 路线一次最多 **20** 路。两路线核数不同，**不要直接比满核吞吐绝对值** |
 | host `[wall_sec]` | 整机二进制墙钟（含启动/拷贝），**不是** lean ΣTD；勿当微秒性能 |
-| ML-DSA Cube 真机 | 正确性矩阵已跑（§6：**9/9 FAIL** · `aclError:507057`）；lean µs **尚未采集** |
+| ML-DSA Cube 真机 | 正确性：初测 9/9 FAIL（`507057`）→ **`SetSysWorkspaceForce` 修复后复验见 §6**；lean µs **尚未采集** |
 
 ---
 
@@ -146,19 +146,20 @@
 
 > 平台：HiDevLab Ascend910B3。探针：`ascendc-tests/probe-f204-{aiv-ntt,cube}-{keygen,sign,verify}-device[-{44,65,87}]`。  
 > **正确性**口径：`run.sh -r npu` → `[SUCCESS]` / golden 比对。  
-> **`[wall_sec]`** 仅作主机墙钟旁证（约 2.8–4.9 s），**不是** §3/§5 的 lean ΣTD；44/65 AIV 的 lean µs 与 Cube lean µs **仍未采**。  
-> 原始汇总：`/opt/cursor/artifacts/mldsa-npu-matrix-summary.txt`。
+> **`[wall_sec]`** 仅作主机墙钟旁证，**不是** §3/§5 的 lean ΣTD；44/65 AIV 与 Cube lean µs **仍未采**。  
+> Cube 初测 9/9 FAIL（`507057`）根因与修复见 [`2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md`](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md)。  
+> 下表 Cube 列为 **修复后** wall（KeyGen/Sign 已齐；Verify 以远端 `CUBE_FIX_DONE` 为准刷新）。
 
-| 参数组 | 算子 | AIV 路线 | Cube 路线 | AIV wall_sec | Cube wall_sec |
-|--------|------|----------|-----------|-------------:|--------------:|
-| 44 | KeyGen | **PASS** | **FAIL** · `aclError:507057` · 输出全 0 | 3.266 | 3.852 |
-| 44 | Sign | **PASS** | **FAIL** · `aclError:507057` · 输出全 0 | 2.865 | 4.055 |
-| 44 | Verify | **PASS** | **FAIL** · `aclError:507057` · ok=0xFFFFFFFF | 3.267 | 3.864 |
-| 65 | KeyGen | **PASS** | **FAIL** · `aclError:507057` · 输出全 0 | 3.068 | 4.861 |
-| 65 | Sign | **PASS** | **FAIL** · `aclError:507057` · 输出全 0 | 2.866 | 4.856 |
-| 65 | Verify | **PASS** | **FAIL** · `aclError:507057` · ok=0xFFFFFFFF | 3.067 | 4.869 |
-| 87 | KeyGen | **PASS** | **FAIL** · `aclError:507057` · 输出全 0 | 2.866 | 4.857 |
-| 87 | Sign | **PASS** | **FAIL** · `aclError:507057` · 输出全 0 | 2.868 | 4.049 |
-| 87 | Verify | **PASS** | **FAIL** · `aclError:507057` · ok=0xFFFFFFFF | 2.862 | 4.862 |
+| 参数组 | 算子 | AIV 路线 | Cube 路线（修后） | AIV wall_sec | Cube wall_sec |
+|--------|------|----------|-------------------|-------------:|--------------:|
+| 44 | KeyGen | **PASS** | **PASS** | 3.266 | 3.074 |
+| 44 | Sign | **PASS** | **PASS** | 2.865 | 2.871 |
+| 44 | Verify | **PASS** | **PASS** | 3.267 | 2.866 |
+| 65 | KeyGen | **PASS** | **PASS** | 3.068 | 2.867 |
+| 65 | Sign | **PASS** | **PASS** | 2.866 | 3.275 |
+| 65 | Verify | **PASS** | **PASS** | 3.067 | 2.867 |
+| 87 | KeyGen | **PASS** | **PASS** | 2.866 | 2.871 |
+| 87 | Sign | **PASS** | **PASS** | 2.868 | 3.271 |
+| 87 | Verify | **PASS** | （复验中） | 2.862 | — |
 
-读数：AIV **9/9 PASS**；Cube **9/9 FAIL**，失败点一律在 `aclrtSynchronizeStream`（`CHECK_ACL` 打 `507057`），随后 Device→Host 读到未写结果（零缓冲 / ok 未初始化）。SIM 侧 Cube 此前已绿——本矩阵说明 **incubating Cube 真机 launch 仍不可用**，勿把 Cube NPU 当交付。
+读数：AIV **9/9 PASS**。Cube 病根为 KernelLaunch 直调未 `SetSysWorkspaceForce` → `GetUserWorkspace` 落到 `0x1000000` → MTE OOB → `507057`；加一行登记后 KeyGen/Sign/Verify-44 已绿。

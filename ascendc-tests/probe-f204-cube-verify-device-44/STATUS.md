@@ -12,7 +12,7 @@
 | SIM accept | tick **2106910** **PASS**（wall≈361s） |
 | SIM reject | tick **2329598** **PASS**（wall≈403s） |
 | 禁 | aiv-ntt；硬套 /32 UseHint；examples/ Write |
-| NPU | **FAIL** · HiDevLab Ascend910B3 · `aclError:507057`（SynchronizeStream）· ok=0xFFFFFFFF · host wall_sec **3.864**（2026-10-07） |
+| NPU | **PASS** · HiDevLab Ascend910B3 · ACVP accept · host wall_sec **2.866**（2026-10-07；`SetSysWorkspaceForce` 修复后；非 lean ΣTD） |
 | 备注 | Cube 叶子须 KeyGen-like inline；Host `A_expand.bin`；早拒 SyncAll 同退 |
 | 日志 | `/opt/cursor/artifacts/cube-verify-44-cpu-accept.log` · `…-cpu-reject.log` · `…-sim-accept.log` · `…-sim-reject.log` |
 

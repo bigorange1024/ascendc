@@ -2438,6 +2438,8 @@ extern "C" __global__ __aicore__ void ver_fused_1(
     if (cube_workspace == nullptr) {
         return;
     }
+    // Kernel 直调：dav_c220 上 GetUserWorkspace 丢弃入参，读 kfc+16MB；须先登记系统区，否则 NPU 得 0x1000000 → aclError 507057。
+    AscendC::SetSysWorkspaceForce(cube_workspace);
     GM_ADDR userWorkspace = AscendC::GetUserWorkspace(cube_workspace);
     if (userWorkspace == nullptr) {
         return;

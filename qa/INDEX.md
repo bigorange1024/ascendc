@@ -13,8 +13,11 @@
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
 关键字：**现行唯一性能表** · PKE/KEM/DSA · 模拟器+真机 · 矢量/Cube · 512/768/1024 · 44/65/87；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
+### 2026-10-07 — [ML-DSA cube NPU 507057 根因与修复](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md)
+关键字：**GetUserWorkspace** · **SetSysWorkspaceForce** · `0x1000000` · cannbot · suspect remote error · 修后 KeyGen/Sign 绿
+
 ### 2026-10-07 — [ML-DSA NPU 正确性矩阵](2026-10/2026-10-07-ML-DSA-NPU正确性矩阵.md)
-关键字：**AIV 9/9 PASS** · **Cube 9/9 FAIL** · `aclError:507057` · HiDevLab 910B3 · SLH 不交付 · [`pqc_operators_perf.md`](pqc_operators_perf.md) §6
+关键字：**AIV 9/9 PASS** · Cube 初测 9/9 FAIL→根因见上 · HiDevLab 910B3 · SLH 不交付 · [`pqc_operators_perf.md`](pqc_operators_perf.md) §6
 
 ### 2026-10-06 — [SLH-DSA-SHAKE-128 冷启动实验（墙钟/token）](2026-10/2026-10-06-SLH-DSA-SHAKE-128-冷启动实验日志.md)
 关键字：**FIPS 205** · AscendC 实验算子 · KeyGen CPU · WOTS SIM tick **3365080** · 非交付 · token 配额 Agent 不可读
