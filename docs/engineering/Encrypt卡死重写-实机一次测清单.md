@@ -3,7 +3,7 @@
 > **目标**：一次搬码，跑完对照 + toys + 生产 Encrypt/Encaps。  
 > **反馈硬约束**：**不能回传任何文件**；只能在聊天里**打字**报「ID + 状态 + 编号」。  
 > **非目标**：本趟不对拍 liboqs。  
-> **入口**：[`scripts/npu_hang_rewrite_one_trip.sh`](../../scripts/npu_hang_rewrite_one_trip.sh)
+> **入口（已归档）**：[`scripts/_retired/root/npu_hang_rewrite_one_trip.sh`](../../scripts/_retired/root/npu_hang_rewrite_one_trip.sh)
 
 ---
 
@@ -22,7 +22,7 @@
 ```bash
 cd <repo>
 unset ASCEND_DEVICE_ID
-NPU_HANG_MANIFEST=1 bash scripts/npu_hang_rewrite_one_trip.sh
+NPU_HANG_MANIFEST=1 bash scripts/_retired/root/npu_hang_rewrite_one_trip.sh
 ```
 
 应看到 N0–N10，toys → device **3**，stable → device **1**，并打印 TYPE_BACK 骨架。
@@ -35,7 +35,7 @@ NPU_HANG_MANIFEST=1 bash scripts/npu_hang_rewrite_one_trip.sh
 cd <repo>
 unset ASCEND_DEVICE_ID
 export SOC_VERSION=Ascend910B4
-bash scripts/npu_hang_rewrite_one_trip.sh
+bash scripts/_retired/root/npu_hang_rewrite_one_trip.sh
 ```
 
 默认：`F203_L18_TRACE=1`、每例强制 rebuild、toys 180s / 生产 600s timeout、失败继续。

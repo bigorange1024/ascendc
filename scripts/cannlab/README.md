@@ -1,0 +1,27 @@
+# scripts/cannlab — GitCode CANNLab 远程驱动
+
+与 HiDevLab（`scripts/hidevlab/`）**分开**。仓库地图：[`../README.md`](../README.md)。
+
+**入口文档**：[`docs/engineering/CANNLab接入与远程驱动.md`](../../docs/engineering/CANNLab接入与远程驱动.md) · 根 [`AGENTS.md`](../../AGENTS.md) §0。
+
+## 主路径（勿另开平行包装）
+
+```bash
+# Cursor 侧，CANNLab 已 bootstrap
+bash scripts/cannlab/sync_then_run_from_agent.sh          # 默认 dsa-then-kem
+bash scripts/cannlab/sync_repo_via_bundle.sh               # 仅同步
+```
+
+| 文件 | 作用 |
+|------|------|
+| `lib_ssh.sh` · `which_npu.sh` | SSH / SOCKS / 选机 |
+| `agent_bootstrap.sh` · `agent_watchdog.sh` | 远端入网、空闲停机 |
+| `agent_link_keepalive.sh` | **默认拒绝**（省卡时） |
+| `sync_repo_via_bundle.sh` · `sync_then_run_from_agent.sh` | tip 同步 + 交测 |
+| `remote_job.sh` · `run_npu_ab_nohup.sh` | 远端作业 |
+| `kem_*` · `dsa87_*` · `dsa_cube_*` · `stable_ops12_*` · `ops12_npu30_*` | 现行 payload |
+| `run_mldsa_liboqs_rt_from_agent.sh` | ML-DSA liboqs RT |
+
+历史 hang / 旧 `run_*_from_agent` / incubating ops12 晋级脚本 → [`../_retired/cannlab/`](../_retired/cannlab/)。
+
+**铁律**：远端禁止 `git pull`；测完禁止挂 keepalive。

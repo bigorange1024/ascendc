@@ -181,7 +181,7 @@ echo "===== HANG_OBSERVE_DONE ====="
 R
 ```
 
-也可一键：`bash scripts/cannlab/hang_observe_encaps_decaps.sh`（须已能 `ssh cannlab-npu`）。
+也可一键：`bash scripts/_retired/cannlab/hang_observe_encaps_decaps.sh`（历史 hang 观察；须已能 `ssh cannlab-npu`。现行交测用 `sync_then_run_from_agent.sh`）。
 
 ## 5.1 Agent 连通性纪律（强制 · 2026-09-12 用户钉死）
 

@@ -29,7 +29,7 @@ git fetch && git checkout cursor/cann-ntt-operator-refactor-fe53 && git pull
 cd <仓库根>
 unset ASCEND_DEVICE_ID
 export SOC_VERSION=Ascend910B4
-bash scripts/npu_hang_rewrite_one_trip.sh
+bash scripts/_retired/root/npu_hang_rewrite_one_trip.sh
 ```
 
 等它跑完（单例挂了会超时并继续下一项）。
@@ -55,5 +55,5 @@ N9 挂 空
 
 若上次只看到 FAIL：先 `git pull` 再只跑 N0：
 ```bash
-NPU_HANG_SKIP_TOYS=1 NPU_HANG_SKIP_PROD=1 bash scripts/npu_hang_rewrite_one_trip.sh
+NPU_HANG_SKIP_TOYS=1 NPU_HANG_SKIP_PROD=1 bash scripts/_retired/root/npu_hang_rewrite_one_trip.sh
 ```

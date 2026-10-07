@@ -6,8 +6,8 @@
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 stub_src="${repo_root}/scripts/stub_libascend_dump.c"
-redirect_src="${repo_root}/scripts/sim_install_redirect.c"
-redirect_so="${repo_root}/scripts/libsim_install_redirect.so"
+redirect_src="${repo_root}/scripts/_retired/root/sim_install_redirect.c"
+redirect_so="${repo_root}/scripts/_retired/root/libsim_install_redirect.so"
 local_install_info="${repo_root}/scripts/local_etc/ascend_install.info"
 
 sim_wsl_filter_ld_no_driver() {
