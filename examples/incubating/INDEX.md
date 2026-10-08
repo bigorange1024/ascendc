@@ -27,7 +27,7 @@ examples/incubating/
 | 路径 | 角色 |
 |------|------|
 | [ml-kem/](ml-kem/INDEX.md) | ML-KEM 预研按参数组 |
-| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | Ops12 已交付预研 |
+| [ml-kem/ml-kem-1024/](ml-kem/ml-kem-1024/INDEX.md) | Ops12 预研（仅 aiv-ntt/cube-ntt；积木已闲置） |
 | [ml-kem/ml-kem-512/](ml-kem/ml-kem-512/INDEX.md) | Ops12 派生中（k=2） |
 | [ml-kem/ml-kem-768/](ml-kem/ml-kem-768/INDEX.md) | Ops12 派生中（k=3） |
 | [ml-dsa/](ml-dsa/INDEX.md) | ML-DSA 预研按参数组 |
