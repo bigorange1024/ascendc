@@ -3,7 +3,7 @@
 **日期**：2026-10-08  
 **分支**：`main`  
 **基线**：**`v1.0`**（见 [`docs/notes/v1.0-baseline.md`](docs/notes/v1.0-baseline.md)）  
-**机时**：HiDevLab **仍开着**（DSA hang×30 + SLH 正确性 + **SLH lean ΣTD** 均已跑完）
+**机时**：HiDevLab **已关机**（用户 2026-10-08；DSA hang×30 + SLH 正确性/ΣTD 已跑完）
 
 ## ★ 当前真相
 
