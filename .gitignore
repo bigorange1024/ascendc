@@ -74,7 +74,9 @@ qa/artifacts/ops12-cleanup.log
 qa/artifacts/sim-pipe-encaps/
 
 # v1.0 之后主线不收录（本地可留作考古；见 docs/notes/v1.0-baseline.md）
-/ascendc-tests/
 /graph-tests/
 /examples/history/
 /examples/frozen/
+/ascendc-tests/history/
+/ascendc-tests/frozen/
+# ascendc-tests/ 本层仅保留 SHA3 / SLH-DSA 相关用例（见该目录 INDEX）

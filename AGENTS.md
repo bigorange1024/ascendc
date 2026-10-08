@@ -107,7 +107,7 @@ bash scripts/clone-thirdparty.sh
 | **Git 提交/推送** | **无用户明确指令或授权 → 禁止** `commit` / `push` / 开关 PR；改完先汇报，等用户说「提交/推送」再执行 |
 | `examples/` 写码 | 须有活跃 `*-customspec.*`（非 frozen）；`$…$`→规格，`【】`→预研，`#…#`→交付 |
 | incubating / stable | 研究只写 `exp-*`；stable **只能从活跃 exp 复制晋级**；未压测绿 **禁止** 建/推 stable |
-| frozen | 禁止把已迁出主线的 frozen/history/ascendc-tests/graph-tests 源码抄进活跃树（回溯用 tag v1.0） |
+| frozen | 禁止把 `*/frozen/`、`*/history/`、`graph-tests/` 源码抄进活跃树；`ascendc-tests/` 本层仅 SHA3/SLH（回溯用 tag v1.0） |
 | golden | 只验 **I/O 等价**（`run.sh` + cmp）；禁止以「与参考源码同构」验收 |
 | AscendC API | 用前查查阅索引；无记录则查 PDF 并**同轮写回索引** |
 | 自研注释 | Python/C/AscendC **与实现同轮**写详细中文注释 |

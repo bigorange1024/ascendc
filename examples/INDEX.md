@@ -11,11 +11,13 @@
 | [stable/](stable/INDEX.md) | **定型交付**：ML-KEM Ops12 + ML-DSA 44/65/87 × aiv/cube |
 | [incubating/](incubating/INDEX.md) | 研究中：`exp-<简述>/`；预研代码只写这里 |
 | [add_custom/](add_custom/INDEX.md) | CANN/NPU **环境冒烟**（非 PQC 交付） |
+| [../ascendc-tests/](../ascendc-tests/INDEX.md) | **实验**：仅 SHA3 / SLH-DSA 相关（其余已进该树 `history/`，不推） |
 
-**不再纳入远程主线**（本地可留作考古；见 [`../docs/notes/v1.0-baseline.md`](../docs/notes/v1.0-baseline.md)）：
+**不再纳入远程主线**（本地可留；见 [`../docs/notes/v1.0-baseline.md`](../docs/notes/v1.0-baseline.md)）：
 
 - `examples/history/` · `examples/frozen/`
-- 仓库根 `ascendc-tests/` · `graph-tests/`
+- `graph-tests/`
+- `ascendc-tests/history/` · `ascendc-tests/frozen/`
 
 回溯请用 git tag **`v1.0`**。
 
@@ -29,4 +31,4 @@
 
 ## 维护
 
-新增 `exp-*` → `incubating/`；晋级 → `stable/`。勿把探针/graph 试验重新推入主线。
+新增 `exp-*` → `incubating/`；晋级 → `stable/`。SHA3/SLH 实验 → `ascendc-tests/` 本层；KEM/DSA 探针勿再推主线。
