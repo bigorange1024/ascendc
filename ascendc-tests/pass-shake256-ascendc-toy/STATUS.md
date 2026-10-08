@@ -6,6 +6,7 @@
 | **设备代码** | `library/shared/shake_xof_kernel` + `library/shared/keccak_f1600_kernel` |
 | **CPU 孪生** | **PASS**（abc、prf_sigma_n0） |
 | **SIM** | **PASS**（abc；**12285** tick，2026-06-24 全 UB 自检） |
+| **NPU（HiDevLab）** | **PASS**（2026-10-08 · wall_sec≈2.85 · case=abc） |
 
 ## 共享核
 
