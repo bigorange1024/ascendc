@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-10-08（打开项仅 T-pipeline + T-colleague-brief；T9/T22 移出 TODO · hang/l18 等不再做 · **main only**）
+**最近刷新**：2026-10-08（**v1.0 基线** tag · 打开项仅 T-pipeline + T-colleague-brief · **main only**）
 
 ---
 
@@ -26,7 +26,7 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-10-08）**：KEM Ops12 + ML-DSA aiv/cube **stable 交付完成**（CPU/SIM/NPU；性能表 stable-only §1–§6）。**SLH-DSA 仅为实验**。**无现行 Write 刀**。
+**主线现状（2026-10-08）**：**v1.0 基线**（tag `v1.0` · [`v1.0-baseline.md`](../docs/notes/v1.0-baseline.md)）：KEM Ops12 + ML-DSA aiv/cube **stable 交付完成**（CPU/SIM/NPU；性能表 stable-only §1–§6）。**SLH-DSA 仅为实验**。**无现行 Write 刀**。下一步：清理远程仓（v1.0 后不宜再推的内容）。
 
 **用户钉（2026-10-08）**：打开项只留两类——(1) **单核多用例/流水**（待研究，暂无思路）；(2) **方法论文档化 / 讲义**（待定）。其余原打开项一律迁「已关闭 / 不再做」。
 
@@ -39,7 +39,8 @@
 
 - **已完成、勿混进本项**：满核多实例 ΣTD（每核 1 路完整算子）——见 perf §4/§6 / 原 T23。  
 - **本项才是缺口**：单核内多用例重叠、流水线、或 Host 多流系统级 QPS——**尚无设计**。  
-- 原 **T-npu-throughput**「多流 QPS」并入本项；有思路前不拆刀、不上机。
+- 原 **T-npu-throughput**「多流 QPS」并入本项；有思路前不拆刀、不上机。  
+- **非本项、短期也不做**：Cube Sign 满核 η（约 0.83–0.89）——拒采环 + SyncAll 锁步 + N>1 串行 BAT，**短期无可抠办法**（2026-10-08 用户钉）。
 
 ---
 
