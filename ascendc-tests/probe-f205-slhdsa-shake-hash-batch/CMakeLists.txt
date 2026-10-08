@@ -25,8 +25,16 @@ endif()
 if(NOT DEFINED run_mode)
   set(run_mode "cpu")
 endif()
+if(NOT DEFINED slh_probe)
+  set(slh_probe "bridge")
+endif()
 
 set(SMOKE_NAME "slh_hash_batch")
+set(SLH_PROBE_DEFS "")
+if(slh_probe STREQUAL "wots_leaf0")
+  list(APPEND SLH_PROBE_DEFS SLH_PROBE_WOTS)
+endif()
+message(STATUS "slh_probe=${slh_probe} defs=${SLH_PROBE_DEFS}")
 set(REPO_ROOT "${CMAKE_SOURCE_DIR}/../..")
 set(KERNEL_ENTRY "${CMAKE_SOURCE_DIR}/slh_hash_batch_entry.cpp")
 set(SHAKE_XOF_INC "${CMAKE_SOURCE_DIR}/../../library/shared/shake_xof_kernel")
@@ -60,14 +68,14 @@ if(run_mode STREQUAL "cpu")
   add_library(slh_hash_batch_kernel_cpu SHARED ${KERNEL_ENTRY})
   target_include_directories(slh_hash_batch_kernel_cpu PRIVATE ${SHAKE_XOF_INC} ${KECCAK_INC} ${CMAKE_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/auto_gen ${install_path}/include)
-  target_compile_definitions(slh_hash_batch_kernel_cpu PRIVATE ASCENDC_CPU_DEBUG)
+  target_compile_definitions(slh_hash_batch_kernel_cpu PRIVATE ASCENDC_CPU_DEBUG ${SLH_PROBE_DEFS})
   target_compile_options(slh_hash_batch_kernel_cpu PRIVATE -g -O0 -std=c++17)
   target_link_libraries(slh_hash_batch_kernel_cpu PUBLIC tikicpulib::${product_type})
 
   add_executable(${SMOKE_NAME}_cpu ${CMAKE_SOURCE_DIR}/main.cpp)
   target_include_directories(${SMOKE_NAME}_cpu PRIVATE ${SHAKE_XOF_INC} ${KECCAK_INC} ${CMAKE_SOURCE_DIR}
     ${install_path}/include)
-  target_compile_definitions(${SMOKE_NAME}_cpu PRIVATE ASCENDC_CPU_DEBUG)
+  target_compile_definitions(${SMOKE_NAME}_cpu PRIVATE ASCENDC_CPU_DEBUG ${SLH_PROBE_DEFS})
   target_compile_options(${SMOKE_NAME}_cpu PRIVATE -g -std=c++17)
   target_link_libraries(${SMOKE_NAME}_cpu PRIVATE slh_hash_batch_kernel_cpu ascendcl tikicpulib::${product_type})
   set_target_properties(${SMOKE_NAME}_cpu PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -84,15 +92,21 @@ else()
     )
   endif()
 
+  set(SLH_PROBE_CCEC_DEFS "")
+  if(slh_probe STREQUAL "wots_leaf0")
+    set(SLH_PROBE_CCEC_DEFS "-DSLH_PROBE_WOTS")
+  endif()
+
   add_custom_target(${SMOKE_NAME}_npu ALL
     COMMAND ccec -x cce ${KERNEL_ENTRY} -x c++ ${CMAKE_SOURCE_DIR}/main.cpp
       ${ASCENDC_INC_LIST}
+      ${SLH_PROBE_CCEC_DEFS}
       "-O2" "-std=c++17" ${CCEC_RUNTIME_OPTS}
       "-L${install_path}/lib64" "-lascendcl" "-lerror_manager" "-lstdc++"
       "--cce-aicore-arch=${ccec_aicore_arch}"
       "-L${install_path}/tools/tikicpulib/lib/${tikicpu_lib_device}"
       "-o" ${CMAKE_SOURCE_DIR}/${SMOKE_NAME}_npu
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "Building ${SMOKE_NAME}_npu (${run_mode})"
+    COMMENT "Building ${SMOKE_NAME}_npu (${run_mode}, ${slh_probe})"
   )
 endif()

@@ -9,7 +9,9 @@
 #   SLH_BATCH=35 bash run.sh -r sim -v Ascend910B4
 #
 # 环境变量：
-#   SLH_BATCH — batch 条数（默认 35；验收矩阵 {1,8,35}）
+#   SLH_BATCH — bridge 模式 batch 条数（默认 35；{1,8,35} + 扫线）
+#   SLH_PROBE — bridge（默认）| wots_leaf0
+#   SLH_PARAM — wots_leaf0 时 128f|128s（默认 128f）
 # =============================================================================
 CURRENT_DIR=$(
     cd $(dirname ${BASH_SOURCE:-$0})
@@ -63,8 +65,10 @@ export ASCEND_TOOLKIT_HOME=${_ASCEND_INSTALL_PATH}
 export ASCEND_HOME_PATH=${_ASCEND_INSTALL_PATH}
 export CANN_HOME="${CANN_HOME:-${_ASCEND_INSTALL_PATH}}"
 export SLH_BATCH="${SLH_BATCH:-35}"
+export SLH_PROBE="${SLH_PROBE:-bridge}"
+export SLH_PARAM="${SLH_PARAM:-128f}"
 
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_BATCH=${SLH_BATCH}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PROBE=${SLH_PROBE} SLH_BATCH=${SLH_BATCH} SLH_PARAM=${SLH_PARAM}"
 
 if [ -f "${HOME}/ascendc/scripts/env.sh" ]; then
     # shellcheck source=/dev/null
@@ -97,11 +101,17 @@ cmake -S "${CURRENT_DIR}" -B build \
     -Dtikicpu_lib_device="${SOC_VERSION}" \
     -Dccec_aicore_arch="${CCEC_ARCH}" \
     -Drun_mode="${RUN_MODE}" \
+    -Dslh_probe="${SLH_PROBE}" \
     -Dinstall_path="${_ASCEND_INSTALL_PATH}"
 cmake --build build -j
 
 if [ "${RUN_MODE}" = "sim" ]; then
-    export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-120}"
+    # WOTS leaf0 ≈ 16×batch35；给足预算（标量 WOTS SIM ~15min）
+    if [ "${SLH_PROBE}" = "wots_leaf0" ]; then
+        export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-3600}"
+    else
+        export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-120}"
+    fi
     # shellcheck source=/dev/null
     source "${REPO_ROOT}/scripts/sim_env.sh"
     sim_env_export "${CURRENT_DIR}" "${REPO_ROOT}"
@@ -127,4 +137,4 @@ if [ "${RUN_MODE}" = "sim" ]; then
 fi
 
 python3 "${CURRENT_DIR}/verify_result.py"
-echo "[SUCCESS] probe-f205-slhdsa-shake-hash-batch (${RUN_MODE}, SLH_BATCH=${SLH_BATCH})"
+echo "[SUCCESS] probe-f205-slhdsa-shake-hash-batch (${RUN_MODE}, probe=${SLH_PROBE}, batch=${SLH_BATCH}, param=${SLH_PARAM})"

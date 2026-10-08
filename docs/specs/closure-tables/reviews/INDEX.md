@@ -4,6 +4,7 @@ Skill：`.cursor/skills/formal-method/references/stage-gate-review.md`
 
 | 记录 | 阶段 | 结论 |
 |------|------|------|
+| [`T-SLHDSA-SHAKE-VEC-Probe-E2-20261008.md`](T-SLHDSA-SHAKE-VEC-Probe-E2-20261008.md) | Probe E2/E3（WOTS-BATCH · tick 3322365） | **PASS**（r1 FAIL→r2；队首→FORS-BATCH-SIM） |
 | [`T-SLHDSA-SHAKE-VEC-Probe-E1-20261008.md`](T-SLHDSA-SHAKE-VEC-Probe-E1-20261008.md) | Probe E1（BATCH-BRIDGE · CPU+SIM） | **PASS**（r1 FAIL→r2；队首→WOTS-BATCH-SIM） |
 | [`T-SLHDSA-SHAKE-VEC-Expand-20261008.md`](T-SLHDSA-SHAKE-VEC-Expand-20261008.md) | Expand（SLH 批哈希向量化 · SIM 优先） | **PASS**（r1 FAIL→r2；批准队首 BATCH-BRIDGE） |
 | [`T-SLHDSA-SHAKE-128-HOST-Probe-20261006.md`](T-SLHDSA-SHAKE-128-HOST-Probe-20261006.md) | Probe→Stop（SLH-DSA-SHAKE-128s/f Host smoke） | **PASS**（1 minor：PENDING_CERT 已补） |

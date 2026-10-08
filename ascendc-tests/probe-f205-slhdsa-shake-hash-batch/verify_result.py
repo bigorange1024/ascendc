@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # coding=utf-8
-"""对拍：设备 UB 自检 device_pass + Host golden（tiny_sha3 / Python）。"""
+"""对拍：device_pass + Host golden（bridge: tiny_sha3/Python；wots: Python leaf0）。"""
+from __future__ import annotations
+
 import hashlib
+import json
+import os
 import struct
 import subprocess
 import sys
@@ -10,20 +14,13 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from wots_leaf0_golden import wots_pkgen_leaf0  # noqa: E402
 
 
 def load_meta() -> tuple[int, int, int]:
     buf = (ROOT / "input" / "meta.bin").read_bytes()
     return struct.unpack("<III", buf)
-
-
-def python_shake_batch(x: bytes, lengths: list[int], max_msg_len: int, out_len: int) -> bytes:
-    batch = len(lengths)
-    golden = bytearray()
-    for i in range(batch):
-        msg = x[i * max_msg_len : i * max_msg_len + lengths[i]]
-        golden.extend(hashlib.shake_256(msg).digest(out_len))
-    return bytes(golden)
 
 
 def check_bytes(label: str, got: np.ndarray, ref: np.ndarray) -> int:
@@ -40,6 +37,19 @@ def check_bytes(label: str, got: np.ndarray, ref: np.ndarray) -> int:
         )
         return 1
     print(f"[SUCCESS] {label} max_abs_diff=0")
+    return 0
+
+
+def verify_device_pass() -> int:
+    pass_path = ROOT / "output" / "device_pass.bin"
+    if not pass_path.is_file():
+        print("[FAIL] missing output/device_pass.bin")
+        return 1
+    device_pass = struct.unpack("<I", pass_path.read_bytes())[0]
+    if device_pass != 1:
+        print(f"[FAIL] device UB self-check device_pass={device_pass}")
+        return 1
+    print("[SUCCESS] device UB self-check device_pass=1")
     return 0
 
 
@@ -93,33 +103,63 @@ def tiny_sha3_batch() -> np.ndarray:
     return out
 
 
-def main() -> int:
-    rc = 0
-    pass_path = ROOT / "output" / "device_pass.bin"
-    if not pass_path.is_file():
-        print("[FAIL] missing output/device_pass.bin")
-        return 1
-    device_pass = struct.unpack("<I", pass_path.read_bytes())[0]
-    if device_pass != 1:
-        print(f"[FAIL] device UB self-check device_pass={device_pass}")
-        rc |= 1
-    else:
-        print("[SUCCESS] device UB self-check device_pass=1")
-
+def verify_bridge() -> int:
+    rc = verify_device_pass()
     batch, max_msg_len, out_len = load_meta()
     golden = np.fromfile(ROOT / "output" / "golden_y.bin", dtype=np.uint8)
-
     tiny = tiny_sha3_batch()
     rc |= check_bytes("Host tiny_sha3 vs Python golden_y", tiny, golden)
-
     x = (ROOT / "input" / "x.bin").read_bytes()
     lengths = list(struct.unpack(f"<{batch}I", (ROOT / "input" / "lengths.bin").read_bytes()))
-    py = np.frombuffer(python_shake_batch(x, lengths, max_msg_len, out_len), dtype=np.uint8)
-    rc |= check_bytes("Host inline Python vs golden_y", py, golden)
-
+    py = bytearray()
+    for i in range(batch):
+        msg = x[i * max_msg_len : i * max_msg_len + lengths[i]]
+        py.extend(hashlib.shake_256(msg).digest(out_len))
+    rc |= check_bytes("Host inline Python vs golden_y", np.frombuffer(bytes(py), dtype=np.uint8), golden)
     if rc == 0:
-        print(f"[verify] PASS batch={batch} maxMsgLen={max_msg_len} outLen={out_len}")
+        print(f"[verify] PASS bridge batch={batch}")
     return rc
+
+
+def verify_wots() -> int:
+    rc = verify_device_pass()
+    param = os.environ.get("SLH_PARAM", "128f")
+    seed3 = bytes((i * 17 + 3) & 0xFF for i in range(48))
+    expect = wots_pkgen_leaf0(seed3, param=param)
+    # 优先 output/，回落 input/（SIM 后置清理/并发跑可能只留 input）
+    got_path = ROOT / "output" / "golden_pk.bin"
+    if not got_path.is_file():
+        got_path = ROOT / "input" / "golden_pk.bin"
+    if got_path.is_file():
+        got = got_path.read_bytes()
+        rc |= check_bytes(
+            "gen_data golden_pk vs Python leaf0",
+            np.frombuffer(got, dtype=np.uint8),
+            np.frombuffer(expect, dtype=np.uint8),
+        )
+    else:
+        print("[warn] golden_pk.bin missing on disk; device_pass already vs embedded golden")
+    device_golden = ROOT.parent / "probe-f205-slhdsa-shake-device" / "input" / "golden_pk.bin"
+    if device_golden.is_file() and len(device_golden.read_bytes()) >= 16:
+        dg = device_golden.read_bytes()[:16]
+        rc |= check_bytes(
+            "Python leaf0 vs device-probe liboqs golden_pk",
+            np.frombuffer(expect, dtype=np.uint8),
+            np.frombuffer(dg, dtype=np.uint8),
+        )
+    if rc == 0:
+        print(f"[verify] PASS wots_leaf0 param={param} pk={expect.hex()}")
+    return rc
+
+
+def main() -> int:
+    probe = os.environ.get("SLH_PROBE")
+    if not probe and (ROOT / "manifest.json").is_file():
+        probe = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8")).get("probe", "bridge")
+    probe = probe or "bridge"
+    if probe == "wots_leaf0":
+        return verify_wots()
+    return verify_bridge()
 
 
 if __name__ == "__main__":

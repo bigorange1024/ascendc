@@ -3636,8 +3636,14 @@ nodes:
   statement: >-
     len 路独立 chain 的 SHAKE 收批；leaf0 / 中间摘要 = 标量；
     记录 SIM Total tick vs 标量 WOTS 基线。
-  tests_ok: false
-  evidence: []
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f205-slhdsa-shake-hash-batch/
+    note: 'SLH_PROBE=wots_leaf0'
+  - type: qa
+    path: qa/2026-10/2026-10-08-SLH-DSA-E2-WOTS批与E1扫线.md
+    note: 'CPU+SIM PASS · tick 3322365 vs 标量 3365080 · clean log · 2026-10-08'
   kind: capability
   status: candidate
   gamma: false

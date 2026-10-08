@@ -108,9 +108,9 @@ nodes:
 
 - id: J-MINIMAL-FILL
   kind: inference
-  title: MinimalFill = V0→V1→V2(已绿)→V3(队首)→V4→V5
+  title: MinimalFill = V0→V1→V2→V3(已绿)→V4(队首)→V5
   statement: >-
-    V2 BATCH-BRIDGE tests_ok；现行队首 C-SLHDSA-WOTS-BATCH-SIM（SIM）；
+    V2/V3 tests_ok；现行队首 C-SLHDSA-FORS-BATCH-SIM（SIM）；
     PermitCode=DENIED 直至本 T M_probe 收束。
   deps: [D-SIM-BATCH-FIRST, J-NEED-VEC-IDS]
   status: verified
@@ -120,7 +120,7 @@ nodes:
   kind: fact
   title: SIM 实验序列 E1–E5
   statement: >-
-    E1 Bridge PASS · E2 WOTS 一步批 · E3 WOTS leaf0 · E4 FORS 同层 · E5 Sign 挂接；
+    E1 Bridge PASS · E2/E3 WOTS leaf0 PASS · E4 FORS 同层 · E5 Sign 挂接；
     砖块目录 probe-f205-slhdsa-shake-hash-batch。
   evidence: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
   deps: [J-MINIMAL-FILL]
@@ -142,21 +142,34 @@ nodes:
   kind: fact
   title: E1 Bridge CPU+SIM PASS
   statement: >-
-    probe-f205-slhdsa-shake-hash-batch · SLH_BATCH∈{1,8,35} ·
-    SIM Total tick 12220/63591/245253 · 三方对拍绿。
+    probe-f205-slhdsa-shake-hash-batch · SLH_BATCH∈{1,8,35}+扫线至64 ·
+    摊销至约 1.77× vs 多次 b=1。
   evidence: qa/2026-10/2026-10-08-SLH-DSA-E1-Bridge-Probe.md
   deps: [F-EXPERIMENT-SERIES]
   status: verified
   basis: stated
 
+- id: F-E2-WOTS-PASS
+  kind: fact
+  title: E2/E3 WOTS leaf0 批 CPU+SIM PASS
+  statement: >-
+    SLH_PROBE=wots_leaf0 · tick 3322365 vs 标量 3365080（约 +1.3%）；干净 SIM 日志。
+  evidence: qa/2026-10/2026-10-08-SLH-DSA-E2-WOTS批与E1扫线.md
+  deps: [F-E1-BRIDGE-PASS]
+  status: verified
+  basis: stated
+
 - id: Q-NEXT
   kind: question
-  title: E1 之后下一动作？
-  statement: 开 E2/E3 WOTS 批 SHAKE（C-SLHDSA-WOTS-BATCH-SIM）？
-  deps: [F-E1-BRIDGE-PASS, F-CANNBOT-POLICY]
+  title: E3 之后下一动作？
+  statement: 开 E4 FORS 同层批（C-SLHDSA-FORS-BATCH-SIM）？
+  deps: [F-E2-WOTS-PASS, F-CANNBOT-POLICY]
   status: open
 
 changelog:
+  - date: '2026-10-08'
+    change: >-
+      E2/E3 WOTS PASS；队首前移 FORS-BATCH-SIM；E1 扫线至 batch=64。
   - date: '2026-10-08'
     change: >-
       E1 Bridge PASS；队首前移 WOTS-BATCH-SIM；Q-NEXT 更新。

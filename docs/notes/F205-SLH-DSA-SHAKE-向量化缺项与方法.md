@@ -45,8 +45,8 @@ Sign/KeyGen 内 SHAKE 调用分两类：
 | V0 | `C-SLHDSA-SHAKE-SCALAR-DEVICE` | 登记标量基线（已有证据） |
 | V1 | `C-SLHDSA-HASH-INDEP-SCHED` | 独立哈希作业表 / 禁串行批（笔记+RG） |
 | V2 | `C-SLHDSA-SHAKE-BATCH-BRIDGE` | **已绿** E1：`probe-f205-slhdsa-shake-hash-batch` CPU+SIM · batch 1/8/35 |
-| V3 | `C-SLHDSA-WOTS-BATCH-SIM` | **现行队首**：WOTS leaf0 批 SHAKE · SIM tick vs 标量 |
-| V4 | `C-SLHDSA-FORS-BATCH-SIM` | FORS 同层批 · SIM |
+| V3 | `C-SLHDSA-WOTS-BATCH-SIM` | **已绿** E2/E3：tick 3322365 vs 标量 3365080（+1.3%） |
+| V4 | `C-SLHDSA-FORS-BATCH-SIM` | **现行队首**：FORS 同层批 · SIM |
 | V5 | `C-SLHDSA-SIGN-VEC-SIM` | Sign 路径挂批调度 · SIM（后置） |
 
 NPU lean ΣTD **不进本 T 队首**（机已关；SIM 绿后再开）。
@@ -67,8 +67,8 @@ NPU lean ΣTD **不进本 T 队首**（机已关；SIM 绿后再开）。
 | 实验 | 目标 | 入口（拟） | 成功判据 |
 |------|------|------------|----------|
 | **E1** | Bridge：固定 `batch∈{1,8,35}` 短消息 SHAKE256→n | `probe-f205-slhdsa-shake-hash-batch` | **PASS** CPU+SIM（tick 12220/63591/245253 · 2026-10-08） |
-| **E2** | WOTS：`len` 路同一步 F/PRF 一批 | `SLH_MODE` 扩展或 `…-hash-batch` | leaf0 / 中间向量 = 标量；记 SIM tick |
-| **E3** | WOTS leaf0 全量批调度 | 同上 | vs 标量 WOTS SIM tick（基线 ~3.36e6） |
+| **E2** | WOTS：`len` 路同一步 F/PRF 一批 | `SLH_PROBE=wots_leaf0` | **含于 E3** |
+| **E3** | WOTS leaf0 全量批调度 | `probe-f205-slhdsa-shake-hash-batch` | **PASS** tick **3322365** vs 标量 3365080 |
 | **E4** | FORS：k 路同层批 | 同上 | 节点摘要 = 标量；tick |
 | **E5** | Sign 挂接（128f 优先，k 大） | `probe-f205-slhdsa-shake-device` | CPU+SIM accept vs liboqs；tick 对照 |
 

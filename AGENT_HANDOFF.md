@@ -8,12 +8,12 @@
 ## ★ 当前真相
 
 - KEM + ML-DSA **stable 交付齐**；性能表 [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md)
-- **SLH 标量 device**：NPU 正确性+ΣTD 6/6；探针 `probe-f205-slhdsa-shake-device`；Host smoke → `history/`
-- **E1 Bridge**：`probe-f205-slhdsa-shake-hash-batch` CPU+SIM PASS（batch 1/8/35；tick 12220/63591/245253）
-- **现行 CT**：[`T-SLHDSA-SHAKE-VEC`](docs/specs/closure-tables/T-SLHDSA-SHAKE-VEC.yaml) · `next=Probe` · `missing_probe` 队首 **`C-SLHDSA-WOTS-BATCH-SIM`**（BATCH-BRIDGE 仍∈`missing`/M_cert）
-- RG：[`docs/rg-slhdsa-shake-vec.yaml`](docs/rg-slhdsa-shake-vec.yaml) · 缺项 [`docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md`](docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md)
-- **TODO 打开项**：T-pipeline · T-colleague-brief（另册）
+- **SLH 标量 device**：NPU 正确性+ΣTD 6/6；探针 `probe-f205-slhdsa-shake-device`
+- **E1 Bridge**：batch 扫线至 64 · 摊销至 ~1.77× vs 多次 b=1
+- **E2/E3 WOTS leaf0 批**：CPU+SIM PASS · tick **3322365** vs 标量 **3365080**（**+1.3%**）
+- **现行 CT**：[`T-SLHDSA-SHAKE-VEC`](docs/specs/closure-tables/T-SLHDSA-SHAKE-VEC.yaml) · `next=Probe` · `missing_probe` 队首 **`C-SLHDSA-FORS-BATCH-SIM`**
+- 过夜工程纪要：[`qa/2026-10/2026-10-08-SLH-DSA-E2-WOTS批与E1扫线.md`](qa/2026-10/2026-10-08-SLH-DSA-E2-WOTS批与E1扫线.md)
 
 ## 下一任务
 
-**Probe E2/E3**：WOTS leaf0 / 同一步 F/PRF 批 SHAKE（`C-SLHDSA-WOTS-BATCH-SIM`）；SIM tick 对照标量。未 push。
+**Probe E4**：FORS 同层批 SHAKE（`C-SLHDSA-FORS-BATCH-SIM`，128f k=33 优先）。未 push。

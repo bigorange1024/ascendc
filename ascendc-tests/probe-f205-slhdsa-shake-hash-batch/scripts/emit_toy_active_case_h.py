@@ -7,7 +7,15 @@ import struct
 from pathlib import Path
 
 
-def emit_toy_active_case_h(case_dir: Path, out_h: Path, ns: str = "Shake256ToyActive") -> None:
+def _bytes_array(name: str, data: bytes) -> list[str]:
+    return [
+        f"constexpr uint8_t {name}[{len(data)}] = {{",
+        ", ".join(f"0x{b:02x}U" for b in data),
+        "};",
+    ]
+
+
+def emit_bridge_case_h(case_dir: Path, out_h: Path, ns: str = "SlhHashBatchActive") -> None:
     meta = struct.unpack("<III", (case_dir / "meta.bin").read_bytes())
     batch, max_msg_len, out_len = meta
     x = (case_dir / "x.bin").read_bytes()
@@ -26,6 +34,7 @@ def emit_toy_active_case_h(case_dir: Path, out_h: Path, ns: str = "Shake256ToyAc
         "",
         f"namespace {ns} {{",
         "",
+        "constexpr uint32_t kProbeKind = 0U;  // bridge",
         f"constexpr uint32_t kBatch = {batch}U;",
         f"constexpr uint32_t kMaxMsgLen = {max_msg_len}U;",
         f"constexpr uint32_t kOutLen = {out_len}U;",
@@ -36,15 +45,46 @@ def emit_toy_active_case_h(case_dir: Path, out_h: Path, ns: str = "Shake256ToyAc
         ", ".join(f"{v}U" for v in lengths),
         "};",
         "",
-        f"constexpr uint8_t kX[{len(x)}] = {{",
-        ", ".join(f"0x{b:02x}U" for b in x),
-        "};",
+        *_bytes_array("kX", x),
         "",
-        f"constexpr uint8_t kGoldenY[{len(golden)}] = {{",
-        ", ".join(f"0x{b:02x}U" for b in golden),
-        "};",
+        *_bytes_array("kGoldenY", golden),
         "",
         f"}}  // namespace {ns}",
         "",
     ]
     out_h.write_text("\n".join(lines), encoding="utf-8")
+
+
+def emit_wots_case_h(case_dir: Path, out_h: Path, ns: str = "SlhWotsActive") -> None:
+    sk = (case_dir / "sk_seed.bin").read_bytes()
+    pk = (case_dir / "pk_seed.bin").read_bytes()
+    golden = (case_dir / "golden_pk.bin").read_bytes()
+    layer = struct.unpack("<I", (case_dir / "layer.bin").read_bytes())[0]
+    if len(sk) != 16 or len(pk) != 16 or len(golden) != 16:
+        raise SystemExit("wots seed/golden size mismatch")
+
+    out_h.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "#pragma once",
+        "#include <cstdint>",
+        "",
+        f"namespace {ns} {{",
+        "",
+        "constexpr uint32_t kProbeKind = 1U;  // wots_leaf0",
+        f"constexpr uint32_t kLayer = {layer}U;",
+        "",
+        *_bytes_array("kSkSeed", sk),
+        "",
+        *_bytes_array("kPkSeed", pk),
+        "",
+        *_bytes_array("kGoldenPk", golden),
+        "",
+        f"}}  // namespace {ns}",
+        "",
+    ]
+    out_h.write_text("\n".join(lines), encoding="utf-8")
+
+
+# backward-compatible alias
+def emit_toy_active_case_h(case_dir: Path, out_h: Path, ns: str = "Shake256ToyActive") -> None:
+    emit_bridge_case_h(case_dir, out_h, ns=ns)
