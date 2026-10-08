@@ -1,46 +1,38 @@
-# 2026-10-08 — SLH-DSA + SHAKE toys NPU 正确性矩阵
+# 2026-10-08 — SLH-DSA NPU 正确性 + lean Σ Task Duration
 
-关键字：**SLH-DSA-SHAKE-128s/f** · **NPU 6/6 PASS** · SHAKE toys 2/2 · HiDevLab · **非交付**
+关键字：**SLH-DSA-SHAKE-128s/f** · **正确性 6/6** · **lean ΣTD 6/6** · HiDevLab · **非交付** · **禁 wall_sec**
 
 ## 范围
 
-| 用例 | 矩阵 |
-|------|------|
-| `probe-f205-slhdsa-shake128-keygen-device` | 128f/128s × keygen/sign/verify（`ASCENDC_CASE_SUPPORTS_NPU=1`） |
-| `pass-shake128-ops-math-toy` / `pass-shake256-ascendc-toy` | `-r npu` |
-| `probe-f205-slhdsa-shake128-host` | **SKIP**（盒子无 `liboqs.so`；设备侧 golden 走探针内 `vendor_slh`） |
+| 项 | 内容 |
+|----|------|
+| 探针 | `probe-f205-slhdsa-shake128-keygen-device` |
+| 矩阵 | 128f/128s × keygen/sign/verify |
+| 平台 | HiDevLab · `SOC=Ascend910B3` · `ASCEND_DEVICE_ID=0` |
+| 采集 | [`scripts/hidevlab/slhdsa_npu_lean_taskdur.sh`](../../scripts/hidevlab/slhdsa_npu_lean_taskdur.sh) |
+| stamp | `slhdsa_npu_lean_20261008T094652Z` · `SLHDSA_LEAN_DONE pass=6 fail=0` |
 
-平台：HiDevLab `hidevlab-npu` · `SOC=Ascend910B3` · `ASCEND_DEVICE_ID=0`。  
-stamp：`20261008T085901Z`。
+**主口径**：`msprof --application` → `op_summary*.csv` 的 **Σ Task Duration（µs）**；吞吐 = `1e6 / ΣTD`（N=1）。**不用** host `[wall_sec]`。
 
-## 结果
+## 正确性
 
-### SLH device（vs liboqs golden）
+6/6 PASS（vs liboqs golden；`ASCENDC_CASE_SUPPORTS_NPU=1`）。同日另有 SHAKE toys NPU 2/2（环境修好后）。
 
-| 参数 | 模式 | 结果 | wall_sec |
-|------|------|------|---------:|
-| 128f | keygen | **PASS** | 3.253 |
-| 128f | sign | **PASS** | 3.055 |
-| 128f | verify | **PASS** | 2.853 |
-| 128s | keygen | **PASS** | 3.843 |
-| 128s | sign | **PASS** | 9.792 |
-| 128s | verify | **PASS** | 3.255 |
+## lean Σ Task Duration（单实例）
 
-**device_matrix pass=6/6 fail=0**
+| param | mode | status | ΣTD (µs) | ops/s |
+|-------|------|--------|---------:|------:|
+| 128f | keygen | PASS | 13166.823 | 75.948 |
+| 128f | sign | PASS | 311788.270 | 3.207 |
+| 128f | verify | PASS | 18308.606 | 54.619 |
+| 128s | keygen | PASS | 842089.245 | 1.188 |
+| 128s | sign | PASS | 6482019.070 | 0.154 |
+| 128s | verify | PASS | 6454.429 | 154.932 |
 
-### SHAKE toys
-
-| 用例 | 结果 | wall_sec | 备注 |
-|------|------|---------:|------|
-| shake128 | **PASS** | 2.857 | 首轮因 PATH=py3.12 + PYTHONPATH=py3.10 numpy 失败；装齐 py3.12 numpy 后重跑绿 |
-| shake256 | **PASS** | 2.849 | 同上 |
+**解读（实验探针，非交付）**：标量 SHAKE 路径下 Sign 最重（128s ≈ 6.48 s 设备 Task Duration）；Verify 相对轻。不计入 `pqc_operators_perf.md` stable 表。
 
 ## 证据
 
-- 远端日志：`/tmp/slhdsa_npu_20261008T085901Z.log` · `/tmp/slhdsa_npu_runs_20261008T085901Z/`
-- 本地：[`../artifacts/2026-10-08-slhdsa-npu/`](../artifacts/2026-10-08-slhdsa-npu/) · `/opt/cursor/artifacts/slhdsa-npu-20261008T085901Z/`
+- 远端：`/workspace/user_data/slhdsa_npu_lean_20261008T094652Z/`
+- 本地：[`../artifacts/2026-10-08-slhdsa-npu-lean/`](../artifacts/2026-10-08-slhdsa-npu-lean/) · `/opt/cursor/artifacts/slhdsa-npu-lean-20261008T094652Z/`
 - 探针 STATUS：[`../../ascendc-tests/probe-f205-slhdsa-shake128-keygen-device/STATUS.md`](../../ascendc-tests/probe-f205-slhdsa-shake128-keygen-device/STATUS.md)
-
-## 结论
-
-SLH-DSA AscendC 实验算子在真机 NPU 上 **KeyGen/Sign/Verify × 128s/f 全绿**（秒级墙钟）；仍为实验探针，**不计入 stable 交付**。与 2026-10-07 同矩阵结果一致（当日亦 6/6）。

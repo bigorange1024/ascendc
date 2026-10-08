@@ -15,14 +15,14 @@
 | 2026-10-06 | verify | 128s | CPU | **PASS** | accept · 核墙钟 **≈0.21s** |
 | 2026-10-06 | verify | 128f | SIM | **PASS** | tick **34962909** · wall≈**7685s**（≈2.1h） |
 | 2026-10-06 | verify | 128s | SIM | **PASS** | tick **12299918** · wall≈**3346s**（≈56min） |
-| 2026-10-08 | keygen | 128f | NPU | **PASS** | wall_sec **3.253** · HiDevLab |
-| 2026-10-08 | sign | 128f | NPU | **PASS** | wall_sec **3.055** |
-| 2026-10-08 | verify | 128f | NPU | **PASS** | wall_sec **2.853** |
-| 2026-10-08 | keygen | 128s | NPU | **PASS** | wall_sec **3.843** |
-| 2026-10-08 | sign | 128s | NPU | **PASS** | wall_sec **9.792** |
-| 2026-10-08 | verify | 128s | NPU | **PASS** | wall_sec **3.255** |
+| 2026-10-08 | keygen | 128f | NPU | **PASS** | ΣTD **13166.823** µs · ops/s≈75.9 |
+| 2026-10-08 | sign | 128f | NPU | **PASS** | ΣTD **311788.270** µs · ops/s≈3.21 |
+| 2026-10-08 | verify | 128f | NPU | **PASS** | ΣTD **18308.606** µs · ops/s≈54.6 |
+| 2026-10-08 | keygen | 128s | NPU | **PASS** | ΣTD **842089.245** µs · ops/s≈1.19 |
+| 2026-10-08 | sign | 128s | NPU | **PASS** | ΣTD **6482019.070** µs · ops/s≈0.154 |
+| 2026-10-08 | verify | 128s | NPU | **PASS** | ΣTD **6454.429** µs · ops/s≈154.9 |
 
-证据：`/opt/cursor/artifacts/slhdsa_{keygen,wots,sign,verify}_128{f,s}_{cpu,sim}.log` · `slhdsa_cpu_kernel_wall.log` · NPU：[`../../../qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md`](../../../qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md) · `qa/artifacts/2026-10-08-slhdsa-npu/`
+证据：CPU/SIM 见既有 artifacts；NPU lean ΣTD：[`../../../qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md`](../../../qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md) · stamp `slhdsa_npu_lean_20261008T094652Z`（**禁 wall_sec**）
 
 ### SIM 尺度（相对 WOTS leaf0）
 

@@ -13,8 +13,8 @@
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
 关键字：**现行唯一性能表** · **仅 stable** · PKE/KEM/DSA · §1–2 模拟器 · §3/§5 真机单实例 · §4/§6 真机满核（AIV+Cube 同表）· 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
-### 2026-10-08 — [SLH-DSA NPU 正确性矩阵](2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md)
-关键字：**SLH 128s/f × KG/Sign/Ver 6/6 PASS** · SHAKE toys 2/2 · HiDevLab · 非交付 · [`artifacts/2026-10-08-slhdsa-npu/`](artifacts/2026-10-08-slhdsa-npu/)
+### 2026-10-08 — [SLH-DSA NPU 正确性 + lean ΣTD](2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md)
+关键字：**正确性 6/6** · **lean ΣTD 6/6** · msprof op_summary · 禁 wall_sec · 非交付 · [`artifacts/2026-10-08-slhdsa-npu-lean/`](artifacts/2026-10-08-slhdsa-npu-lean/)
 
 ### 2026-10-07 — [ML-DSA cube NPU 507057 根因与修复](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md)
 关键字：**GetUserWorkspace** · **SetSysWorkspaceForce** · `0x1000000` · cannbot · suspect remote error · 修后 KeyGen/Sign 绿
