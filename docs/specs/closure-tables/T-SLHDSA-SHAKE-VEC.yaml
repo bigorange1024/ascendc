@@ -14,7 +14,7 @@ gamma_source: docs/specs/capability-graph/graph.yaml
 parameter_card: docs/specs/fips205-slhdsa-shake128-parameter-card.md
 impact_analysis: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
 campaign_rg: docs/rg-slhdsa-shake-vec.yaml
-experiment_log: qa/2026-10/2026-10-08-SLH-DSA-批哈希向量化Expand.md
+experiment_log: qa/2026-10/2026-10-08-SLH-DSA-E1-Bridge-Probe.md
 gamma_policy: retrospective
 
 dep_star:
@@ -29,6 +29,7 @@ dep_star:
   - C-SLHDSA-FORS-BATCH-SIM
   - C-SLHDSA-SIGN-VEC-SIM
 
+# missing = M_cert = Dep*∖Γ（candidate 未升 Γ 仍在内）
 missing:
   - C-SLHDSA-SHAKE128-PARAM-CARD
   - C-SLHDSA-SHAKE-SCALAR-DEVICE
@@ -38,8 +39,8 @@ missing:
   - C-SLHDSA-FORS-BATCH-SIM
   - C-SLHDSA-SIGN-VEC-SIM
 
+# missing_probe = {id∈Dep* : ¬tests_ok}；队首取首项
 missing_probe:
-  - C-SLHDSA-SHAKE-BATCH-BRIDGE
   - C-SLHDSA-WOTS-BATCH-SIM
   - C-SLHDSA-FORS-BATCH-SIM
   - C-SLHDSA-SIGN-VEC-SIM
@@ -52,12 +53,14 @@ forbidden_hit: []
 warn:
   - 用户命题：批哈希 / 向量化调度；先 SIM；机时已关勿空转 NPU
   - 标量 device 已 NPU 绿，仅作基线 candidate，不升 Γ
+  - E1 Bridge CPU+SIM 已绿（batch 1/8/35）；BATCH-BRIDGE 仅移出 missing_probe（仍在 missing/M_cert）
+  - 队首 = missing_probe 首项 WOTS-BATCH-SIM；|M_cert|≠|M_probe|
   - 禁止跨 WOTS chain 深度 / Merkle 层间假 batch（X-NO-BATCH-SERIAL-HASH-CHAIN）
   - 禁止写 examples/；gamma_policy=retrospective
   - Host smoke 已 history，不进本 T
 permit: DENIED
 next_action: Probe
-minimal_fill_head: C-SLHDSA-SHAKE-BATCH-BRIDGE
+minimal_fill_head: C-SLHDSA-WOTS-BATCH-SIM
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -83,21 +86,22 @@ infer_from_tests_ok:
   - C-SLHDSA-SHAKE128-PARAM-CARD
   - C-SLHDSA-SHAKE-SCALAR-DEVICE
   - C-SLHDSA-HASH-INDEP-SCHED
+  - C-SLHDSA-SHAKE-BATCH-BRIDGE
 
 cannbot:
   required_ops:
     - ascendc-sync-audit
-  status: pending_device_probe
+  status: skipped_single_aiv
   note: >-
-    砖块/批哈希单 AIV 为主；内嵌须 ProcessInline。
-    Expand 阶段未写核；首刀 SIM Probe 前补 sync-audit 或如实 skipped_single_aiv。
+    E1 Bridge 单 AIV UB 自检；内嵌 ProcessInline / RunKernelShakeGeneralUb。
+    sync-audit 简化跳过（与 SHAKE toy 同构）；WOTS 挂接刀再评估。
 
 stage_review:
-  stage: Expand
+  stage: Probe
   verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-SLHDSA-SHAKE-VEC-Expand-20261008.md
+  review_path: docs/specs/closure-tables/reviews/T-SLHDSA-SHAKE-VEC-Probe-E1-20261008.md
   reviewed_at: '2026-10-08'
 
 stage_notes: >-
-  Expand：RG/CT/缺项笔记/候选入库；MinimalFill V0–V5；队首 V2 Bridge SIM。
-  旧 CT T-SLHDSA-SHAKE-128-HOST 保持 Stop（Host 战役已收）。
+  Probe E1 PASS：probe-f205-slhdsa-shake-hash-batch CPU+SIM（batch 1/8/35）。
+  BATCH-BRIDGE tests_ok（仍∈missing/M_cert）；missing_probe 队首 → WOTS-BATCH-SIM。

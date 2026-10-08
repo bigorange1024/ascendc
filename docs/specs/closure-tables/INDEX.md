@@ -7,7 +7,7 @@ Skill：`.cursor/skills/formal-method/` · 说明：`docs/research/method-math-S
 
 | 文件 | 角色 | 处置 |
 |------|------|------|
-| [`T-SLHDSA-SHAKE-VEC.yaml`](T-SLHDSA-SHAKE-VEC.yaml) | SLH-DSA-SHAKE · **批哈希向量化**（SIM 优先 · 非交付） | **现行**（Expand · `next=Probe` · 队首 `BATCH-BRIDGE` · 2026-10-08） |
+| [`T-SLHDSA-SHAKE-VEC.yaml`](T-SLHDSA-SHAKE-VEC.yaml) | SLH-DSA-SHAKE · **批哈希向量化**（SIM 优先 · 非交付） | **现行**（Probe · `next=Probe` · 队首 `WOTS-BATCH-SIM` · E1 Bridge 绿 · 2026-10-08） |
 | [`T-SLHDSA-SHAKE-128-HOST.yaml`](T-SLHDSA-SHAKE-128-HOST.yaml) | FIPS 205 SLH-DSA-SHAKE-128s/f · Host 冷启动（非交付） | **Stop**（Host→history · 2026-10-08） |
 | [`T-MLDSA-CUBE-87-INCUBATING.yaml`](T-MLDSA-CUBE-87-INCUBATING.yaml) | ML-DSA-87 cube incubating Write | **Write-prep**（`permit=GRANTED` · customspec×3 · 未写码 · 2026-10-05） |
 | [`T-MLDSA-CUBE-65-INCUBATING.yaml`](T-MLDSA-CUBE-65-INCUBATING.yaml) | ML-DSA-65 cube incubating Write | **Write-prep**（同上） |

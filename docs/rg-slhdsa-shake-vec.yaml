@@ -108,9 +108,9 @@ nodes:
 
 - id: J-MINIMAL-FILL
   kind: inference
-  title: MinimalFill = V0→V1→V2(队首)→V3→V4→V5
+  title: MinimalFill = V0→V1→V2(已绿)→V3(队首)→V4→V5
   statement: >-
-    队首 C-SLHDSA-SHAKE-BATCH-BRIDGE（SIM）；
+    V2 BATCH-BRIDGE tests_ok；现行队首 C-SLHDSA-WOTS-BATCH-SIM（SIM）；
     PermitCode=DENIED 直至本 T M_probe 收束。
   deps: [D-SIM-BATCH-FIRST, J-NEED-VEC-IDS]
   status: verified
@@ -120,8 +120,8 @@ nodes:
   kind: fact
   title: SIM 实验序列 E1–E5
   statement: >-
-    E1 Bridge · E2 WOTS 一步批 · E3 WOTS leaf0 · E4 FORS 同层 · E5 Sign 挂接；
-    砖块目录拟 probe-f205-slhdsa-shake-hash-batch。
+    E1 Bridge PASS · E2 WOTS 一步批 · E3 WOTS leaf0 · E4 FORS 同层 · E5 Sign 挂接；
+    砖块目录 probe-f205-slhdsa-shake-hash-batch。
   evidence: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
   deps: [J-MINIMAL-FILL]
   status: verified
@@ -129,23 +129,37 @@ nodes:
 
 - id: F-CANNBOT-POLICY
   kind: fact
-  title: cannbot 本刀策略（Expand）
+  title: cannbot 本刀策略
   statement: >-
-    Expand 不写核；首刀 SIM 砖块单 AIV 为主；
-    CT.cannbot 如实 pending→skipped_single_aiv 或跑 sync-audit，禁止假装已审计。
+    E1 单 AIV UB 自检 → CT.cannbot=skipped_single_aiv；
+    WOTS 挂接刀再评估 sync-audit，禁止假装已审计。
   evidence: docs/specs/closure-tables/T-SLHDSA-SHAKE-VEC.yaml
   deps: [F-EXPERIMENT-SERIES, D-SIM-BATCH-FIRST]
   status: verified
   basis: stated
 
+- id: F-E1-BRIDGE-PASS
+  kind: fact
+  title: E1 Bridge CPU+SIM PASS
+  statement: >-
+    probe-f205-slhdsa-shake-hash-batch · SLH_BATCH∈{1,8,35} ·
+    SIM Total tick 12220/63591/245253 · 三方对拍绿。
+  evidence: qa/2026-10/2026-10-08-SLH-DSA-E1-Bridge-Probe.md
+  deps: [F-EXPERIMENT-SERIES]
+  status: verified
+  basis: stated
+
 - id: Q-NEXT
   kind: question
-  title: Expand 之后下一动作？
-  statement: 开 E1 Bridge SIM 探针（C-SLHDSA-SHAKE-BATCH-BRIDGE）？
-  deps: [F-EXPERIMENT-SERIES, F-CANNBOT-POLICY]
+  title: E1 之后下一动作？
+  statement: 开 E2/E3 WOTS 批 SHAKE（C-SLHDSA-WOTS-BATCH-SIM）？
+  deps: [F-E1-BRIDGE-PASS, F-CANNBOT-POLICY]
   status: open
 
 changelog:
+  - date: '2026-10-08'
+    change: >-
+      E1 Bridge PASS；队首前移 WOTS-BATCH-SIM；Q-NEXT 更新。
   - date: '2026-10-08'
     change: >-
       自 Host RG + 标量 device/NPU 基线提炼：批哈希合法切面、Forbidden、

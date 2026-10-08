@@ -3609,8 +3609,13 @@ nodes:
   statement: >-
     ADRS/域分离行拼成 [batch,maxMsgLen]，经 ProcessInline/Process，
     输出 [batch,outLen=n] 与标量 Shake256OneShotSafe 逐字节一致（先 SIM）。
-  tests_ok: false
-  evidence: []
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f205-slhdsa-shake-hash-batch/
+  - type: qa
+    path: qa/2026-10/2026-10-08-SLH-DSA-E1-Bridge-Probe.md
+    note: 'CPU+SIM PASS · batch∈{1,8,35} · tick 12220/63591/245253 · 2026-10-08'
   kind: capability
   status: candidate
   gamma: false
@@ -3624,7 +3629,6 @@ nodes:
   - shake-batch
   - bridge
   - sim
-  - missing-blocking
 - id: C-SLHDSA-WOTS-BATCH-SIM
   wave: W2
   domain: sig-op

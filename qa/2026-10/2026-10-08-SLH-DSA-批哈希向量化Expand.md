@@ -26,11 +26,11 @@
 | V4 | FORS-BATCH-SIM | E4 | SIM |
 | V5 | SIGN-VEC-SIM | E5 | SIM（后置） |
 
-砖块目录拟：`ascendc-tests/probe-f205-slhdsa-shake-hash-batch/`（未建，等 Probe）。
+砖块目录：`ascendc-tests/probe-f205-slhdsa-shake-hash-batch/`（**E1 Probe 已建且 CPU+SIM 绿**；见 [`2026-10-08-SLH-DSA-E1-Bridge-Probe.md`](2026-10-08-SLH-DSA-E1-Bridge-Probe.md)）。
 
 ## 门禁
 
-- `permit=DENIED` · `next=Probe` · `minimal_fill_head=C-SLHDSA-SHAKE-BATCH-BRIDGE`
+- `permit=DENIED` · `next=Probe` · 队首已前移 `C-SLHDSA-WOTS-BATCH-SIM`（E1 Bridge `tests_ok`）
 - `gamma_policy=retrospective` · 不升 Γ · 不写 examples/
 - HiDevLab **已关机**；本阶段不跑 NPU
 

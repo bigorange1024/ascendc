@@ -1,0 +1,14 @@
+/build/
+/build_ref/
+/input/
+/output/
+/cases/
+/auto_gen/
+/sim_log/
+/npuchk/
+/cceprint/
+/stub_reg.log
+/slh_hash_batch_cpu
+/slh_hash_batch_npu
+/libslh_hash_batch_kernel_cpu.so
+/manifest.json
