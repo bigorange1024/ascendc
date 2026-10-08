@@ -2,6 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
+| 08 | [TODO 收束：打开项只留流水与讲义](2026-10-08-TODO收束-打开项只留流水与讲义.md) · stable Cube NPU / 性能表 stable-only（见 `pqc_operators_perf` §5/§6） |
 | 07 | [ML-DSA NPU 正确性矩阵 + lean ΣTD + AIV/Cube 满核](2026-10-07-ML-DSA-NPU正确性矩阵.md) · [cube 507057 根因与修复](2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md) |
 | 06 | [ML-DSA cube 性能登记 · TODO 刷新 · 性能表迁档](2026-10-06-ML-DSA-cube-incubating-Write性能登记.md) · [SLH 冷启动实验](2026-10-06-SLH-DSA-SHAKE-128-冷启动实验日志.md) |
 | 05 | [cube 升 Γ · incubating Write-prep](2026-10-05-cube-升Γ与incubating-Write-prep.md) |

@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-10-08（`pqc_operators_perf.md` 收束为 stable-only · DSA §5 单实例 / §6 满核与 KEM 同构 · **main only**）
+**最近刷新**：2026-10-08（用户钉：打开项只留「单核多用例/流水」研究 + 方法论讲义待定；Decrypt/l18/SHA3hp 等其余迁关闭 · **main only**）
 
 ---
 
@@ -26,87 +26,26 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-10-08）**：ML-DSA **cube-ntt stable 晋级 + NPU 复采完成**（9 算子 · CPU+SIM 24/24 · NPU N=1/20 lean **18/18**）。性能表已收束为 **stable-only**（§5 单实例 / §6 满核，与 KEM §3/§4 同构）。**SLH-DSA 仅为实验**。**无现行 Write 刀**。
+**主线现状（2026-10-08）**：KEM Ops12 + ML-DSA aiv/cube **stable 交付完成**（CPU/SIM/NPU；性能表 stable-only §1–§6）。**SLH-DSA 仅为实验**。**无现行 Write 刀**。
 
-仍打开：同事向讲义 / 底层首用例月级耗时 / Decrypt hang 线 / SHA3hp 拍板 / T-WebViz；KEM 满核多实例实测已有（见 T23），多流 QPS 仍开。
+**用户钉（2026-10-08）**：打开项只留两类——(1) **单核多用例/流水**（待研究，暂无思路）；(2) **方法论文档化 / 讲义**（待定）。其余原打开项一律迁「已关闭 / 不再做」。
 
 | 优先级 | ID | 事项 | 状态 |
 |--------|-----|------|------|
-| **P1** | **T-colleague-brief** | **同事向方法论讲义**：讲 $\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做** | **打开** |
-| **P1** | **T-bootstrap** | 领导问：**最早底层实现用例**那几个月能否压。当前方法**超出范围**；对照 [`reasoning-graph-skill`](https://github.com/bigorange1024/reasoning-graph-skill)（**似乎**能对上，未验证） | **打开**；勿承诺已解决 |
-| **P1** | **T7** | **FIPS 204 / ML-DSA**：方法论跨域样例 | **完结**：aiv/cube stable（CPU/SIM/NPU）。性能：[`pqc_operators_perf.md`](pqc_operators_perf.md) §5 单实例 · §6 满核 |
-| — | **T-lead-brief** | 领导短讲 CASE-002 v4 + 教材草案 | **关闭**（2026-08-18：已讲、效果不错；效率/token 满意） |
-| — | **T-WebViz** | **方法论网页可视化**：参考领导用 DAG 网页展示研究/解决问题过程的思路，探索用网页更直观展示本方法论（依赖 DAG、门禁流、闭包演化等）；待拍板技术路线（静态 HTML / D3.js / 其它） | **低优先级，实现完成后再规划**（2026-07-27） |
-| **P0** | **T6f** | Alg.19 KeyGen **CPU flaky**（历史一次 FAIL/复跑 PASS；`ek_kem[768]`=`t_hat` 后半） | **隔离后 8 次未再现**；疑共享 build 混链；不加脚本重试；再现则 FORCE_REBUILD 再定位 |
-| **P0** | **T512** | ML-KEM-512：**一口气**按 1024 Ops12 模板派生（勿解冻旧树当默认）；SIM Part A/B → NPU → `#交付#` stable-512 | **关闭**（2026-09-18：stable `#交付#` + SIM 24/24+RT4/4 + NPU 24/24+RT4/4） |
-| **P0** | **T768** | ML-KEM-768：与 T512 **同构并行**（规格→派生→SIM→NPU→stable-768）；旧 **T768-post** 并入本项 | **关闭**（2026-09-18：同 T512） |
-| **P1** | **T768-post** | （历史）device KAT / PKE RT / stable-768 | **并入 T768**；保留行避免断链 |
-| **P1** | **T23** | **实验**：多 **AI Core / AIV** 并行跑算子实例（每核/每 AIV **1 份完整算子**）。契约 [`docs/notes/ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md) | **部分完成**：KEM §4 + DSA §6（stable AIV N=40 + Cube N=20 · 2026-10-08）。余量：多流系统级 QPS |
-| **P1** | **T21** | **调研**：能否用 [`thirdparty/SHA3hp`](../thirdparty/SHA3hp/) 把设备侧 **SHA3-256/512**（现 `library/shared/keccak_f1600_kernel` 标量）改成 AscendC 实现；范围含 KEM 尾 `H(ek)`/`z` 与 KeyGen prep `G(d‖k)` | **初步结论（2026-07-13）**：SHA3hp≠现成 SHA3-256/512；与既有 SHAKE **同系**；permute 已在用；详见当日纪要 §6；**待用户拍板** |
-| **P0** | **T-decrypt-hang** | PKE Decrypt fused 实机卡死：单独图谱 `docs/history/reasoning-graphs/rg-kem-decrypt-hang.yaml`；toy 沉 SoftSync/GATE；**未沉机制不上机** | **打开**（2026-09-03 W0 + TASK-009） |
-| **P0** | **T-decrypt-fused-hang** | stable decrypt prod input-only 卡死：独立图谱 [`docs/history/reasoning-graphs/rg-decrypt-fused.yaml`](../docs/history/reasoning-graphs/rg-decrypt-fused.yaml)；DGT-1..4 toy SIM 未挂；**禁**以催上机替代更近生产体量实验 | **打开**（2026-09-03） |
-| **P0** | **T2-npu-l18** | Encaps/Decaps 实机卡在 `l18_l19` SynchronizeStream：按 [2026-08-05 纪要](2026-08/2026-08-05-l18卡死初步诊断与实机最小实验.md) E0–E2（`F203_L18_TRACE`）收证据；**未读 trace 禁改 FSM** | **诊断已冻结**；实机跑 [`scripts/npu_kem_real_machine_suite.sh`](../scripts/npu_kem_real_machine_suite.sh)（`SKIP_L18_RISK=0` + `PHASE=e1`）；**Decrypt hang 另线** |
-| **P1** | **T2-npu** | PKE/KEM **NPU 实机**验收（原 T2 中 NPU 段） | Ops12 / 满核多实例大部已采；残留挂死线见 T2-npu-l18 / Decrypt hang |
-| **P1** | **T-npu-throughput** | **吞吐**：与 Σ Task Duration 并列。单实例 ops/s + 满核 ops/s 已入 [`pqc_operators_perf.md`](pqc_operators_perf.md)。**勿**把 host_wall / 压力环 ops/s 当主口径。全 Ops12 多流 / 系统级 QPS 仍未做 | **部分完成**；多流仍开 |
-| **P1** | **T2-npu-env** | 实机 env 适配（`env.sh` 回写 CANN_HOME、`run.sh` REPO_ROOT、`ASCEND_DEVICE_ID`） | **已合入** 1024 探针×7+stable×7；**08-18** 分卡 1/2/3；**08-19** 教材 14 档 + incubating/frozen `run.sh` 对齐 `npu_case_env` + `MSPROF_MODE=app`（[`npu_kem_textbook_perf.sh`](../scripts/npu_kem_textbook_perf.sh)） |
-| **P2** | **T2-npu-link** | 512 / 768 / incubating 用例 `run.sh` 里 12 处 `ln -sfn` 仍写**绝对**路径（git 存的多为 Cloud `/workspace/…`），跑一次就把工作区弄脏 | **不做**（2026-10-06：用户确认；1024 已相对化，其余不单开刀） |
-| — | **T2b / T5** | PKE/KEM 各算子 `*-baseline-registry` | **2026-07-20 关闭**：六表齐（补 PKE KeyGen/Decrypt + Decaps）；晋级硬卡点见 ascendc-delivery Skill |
+| **P1** | **T-pipeline** | **单核多用例 / 流水**：在同一 AI Core 或 AIV 上重叠多份算子（或系统多流 QPS），相对现行「1 launch × MULTI_INST、每核 1 份完整算子」的满核模型。契约底见 [`ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md)（满核 ΣTD 已采：KEM §4 · DSA §6）。**当前无可行思路**；禁把「单核时间×N」当吞吐，禁空转上机硬抠。 | **打开 · 待研究** |
+| **P1** | **T-colleague-brief** | **方法论文档化 / 同事向讲义**：$\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做**。含原 **T-bootstrap**（底层首用例月级耗时能否压——方法外，勿承诺）。 | **待定** |
 
-### T19 — KEM device-k4 ↔ stable PKE 布局对齐（拆分）
+### T-pipeline — 备注（非执行清单）
 
-**背景**：`*-correctness-k4` 已冻结（vendor 拼装）；**实现改在 `*-device-k4`**。alg20/21 `vendor_sync` **不能** drop-in stable——见各 `FROZEN.md`。
-
-| 子项 | 范围 | 验收 |
-|------|------|------|
-| **T19a** | **[`pass-fix-f203-alg20-kem-encaps-device-k4`](../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/)**：改接 [`stable-…-encrypt-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-pke-encrypt-k4/) | **PASS**（CPU+SIM max=0；tick **721010**）；liboqs KAT **CPU×10+SIM×3 PASS** |
-| **T19b** | **[`pass-fix-f203-alg21-kem-decaps-device-k4`](../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-k4/) Phase-E**（交付） | **PASS**（2026-07-17；CPU+SIM `K` max=0）；E3 可选 |
-| **T19b-ct** | **[`pass-fix-…-decaps-device-ct-k4`](../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg21-kem-decaps-device-ct-k4/) Phase-E**（CT 专题） | **PASS**（第7章 CT；SIM `decaps_2session`） |
-| **T19c** | **交付 device-k4 Phase-D**：stable Decrypt fused + D→E | **PASS** → **`pass-fix-…-decaps-device-k4`**（2026-07-18） |
-| **T19c-ct** | **CT device-k4 Phase-D** | **PASS**（并入 T19b-ct） |
-| **T19d** | **[`pass-fix-f203-alg19-kem-keygen-device-k4`](../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg19-kem-keygen-device-k4/)** | **PASS**（2026-07-10）；2 launch；P1 后 SIM tick 均值 **~713k** |
-| **T19e** | **`scripts/` KeyGen/Encaps/Decaps 默认** | Encaps→stable（07-15）；**Decaps→[`stable-…-kem-decaps-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-k4/)（无 `-ct`）**（07-20 `#交付#`）；KeyGen→pass-fix device |
-| **T19f** | incubating KeyGen 重写 → `#交付#` [`stable-…-kem-keygen-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-keygen-k4/) | **完成** → 已关闭表 |
-| **T19g** | incubating Encaps → `#验收#` [`stable-…-kem-encaps-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-encaps-k4/) | **完成** → 已关闭表 |
-| **T19h** | incubating Decaps → `#交付#` [`stable-…-kem-decaps-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-k4/)（**无 `-ct`**） | **完成**（tick **1032762**；KAT 10+3；roundtrip ✓）→ 已关闭表 |
-| **T19h-ct** | CT 专题 Decaps → [`stable-…-decaps-ct-k4`](../examples/stable/ml-kem/ml-kem-1024/stable-fips203-mlkem-kem-decaps-ct-k4/) | **完成**（KAT 10+3；roundtrip CPU+SIM；**NPU 未跑**；**非** scripts 默认） |
-| **T19i** | Decaps `fo_only`→`l18_l19`（SIM 4→3；**交付树**） | **完成**（stable `#修改#` 2026-07-20） |
-| **T13b / T11** | vec-k4-v3 探针包装 / 裸 2s1e stable 晋级 | **已关闭**（见已关闭表；能力已在 KeyGen stable） |
-
-**禁止**：未改接线前把 `SRC` 指回 stable 强行 sync；从 frozen **抄码改写**冒充新实现（rsync 拼装快照除外，直至 T19e 关闭）。
-
-### T21 — SHA3hp / 设备 SHA3-256·512 AscendC 替换（分析）
-
-**背景**：当前设备哈希走 `library/shared/keccak_f1600_kernel`（`F203SeDeviceKeccak::Sha3OneShot` 标量）。仓库已 clone [`thirdparty/SHA3hp`](../thirdparty/SHA3hp/)。用户要求**先分析可行性**，再决定是否替换。
-
-| 检查点 | 说明 |
-|--------|------|
-| API 契约 | `__aicore__` one-shot；mdlen=32（KEM 尾）与 64（prep `G`） |
-| 调用点 | `kem/f203_kem_kg_*.hpp`（256）；KeyGen prep HashG（512）；Encrypt/其它若共用 |
-| 验收 | 替换后 `exp-…-kem-keygen-k4` / stable PKE KeyGen CPU+SIM + golden max=0；SIM tick 对比 |
-| 非目标 | 本项**仅分析**；未拍板前不改生产默认路径 |
-
-### T23 — 多 AI Core / 多 AIV 并行跑算子实例
-
-**目标**：验证「**一颗 AI Core（cube）或一颗 AIV（aiv-ntt）= 一路独立的完整算子实例**」；有多少槽就有多少路并行。与单算子内部 **双 AIV 分片**（如 KeyGen prep Â）不是同一层。
-
-**禁读（2026-09-25 钉死）**：禁止把满卡理解成「1 个核上串行跑 20/40 次」；单核时间×N 只是乐观上界。
-
-| 项 | 说明 |
-|----|------|
-| **首刀** | **aiv-ntt** KEM-1024 KeyGen：`MULTI_INST=2` 门禁 → 实机 `≤40` |
-| **探针** | [`ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/`](../ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen/) |
-| **脚本** | [`scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh`](../scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh) |
-| **契约** | [`docs/notes/ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md) |
-| **进阶** | cube `blockDim≤20` 同构；每核 round-trip |
-| **已采（2026-09-29）** | KEM KeyGen/Encaps/Decaps ×512/768/1024 ×aiv(N=40)+cube(N=20) 满核 ΣTD/并行效率/吞吐 → [`pqc_operators_perf.md`](pqc_operators_perf.md) §4 |
-| **非目标** | 不改现有 stable 默认单实例路径 |
-| **验收草案** | N 路 I/O 各自与 golden/`cmp` 一致；并行效率=单实例耗时/满核耗时；profile 显示 N 路同时占用 |
+- **已完成、勿混进本项**：满核多实例 ΣTD（每核 1 路完整算子）——见 perf §4/§6 / 原 T23。  
+- **本项才是缺口**：单核内多用例重叠、流水线、或 Host 多流系统级 QPS——**尚无设计**。  
+- 原 **T-npu-throughput**「多流 QPS」并入本项；有思路前不拆刀、不上机。
 
 ---
 
 ## 暂缓 / 待拍板
 
-> **2026-10-06**：下列历史微优化 / 待定项用户确认 **不再做**，已迁「已关闭」。本节清空。
+> 空。SHA3hp（原 T21）等已迁关闭「不再做」。
 
 ---
 
@@ -115,7 +54,7 @@
 | ID | 事项 |
 |----|------|
 | **T9** | [`CANN-AscendC算子开发接口参考-查阅索引.md`](../library/documents/CANN-AscendC算子开发接口参考-查阅索引.md) — 写 AscendC 前追加查阅记录 |
-| **T22** | [`pqc_operators_perf.md`](pqc_operators_perf.md) — **现行唯一** PKE/KEM/DSA 性能表（模拟器周期 + 真机耗时/吞吐）；验收通过后刷新对应行。旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)；日后吞吐扩展见 **T-npu-throughput** |
+| **T22** | [`pqc_operators_perf.md`](pqc_operators_perf.md) — **现行唯一** PKE/KEM/DSA 性能表；验收通过后刷新对应行。吞吐扩展（若有）归 **T-pipeline**，勿另开刀 |
 
 ---
 
@@ -123,6 +62,20 @@
 
 | ID | 事项 | 关闭日 |
 |----|------|--------|
+| **T-decrypt-hang** | PKE Decrypt fused 实机卡死线 | 2026-10-08（**不再做**） |
+| **T-decrypt-fused-hang** | stable decrypt prod input-only 卡死线 | 2026-10-08（**不再做**） |
+| **T2-npu-l18** | Encaps/Decaps `l18_l19` SynchronizeStream | 2026-10-08（**不再做**；诊断已冻） |
+| **T2-npu** | PKE/KEM NPU 实机验收残留 | 2026-10-08（**不再做**；Ops12/满核已采；hang 线同上） |
+| **T6f** | Alg.19 KeyGen CPU flaky | 2026-10-08（**不再做**；隔离后未再现） |
+| **T21** | SHA3hp → 设备 SHA3-256/512 AscendC | 2026-10-08（**不再做**；分析结论已有，不拍板替换） |
+| **T-WebViz** | 方法论网页可视化 | 2026-10-08（**不再做**；讲义/文档化见打开项 T-colleague-brief） |
+| **T-bootstrap** | 底层首用例月级耗时 | 2026-10-08（**并入** T-colleague-brief 待定；勿承诺） |
+| **T23** | 满核多实例（每核 1 路）ΣTD | 2026-10-08（**完成**：KEM §4 + DSA §6；单核流水余量 → **T-pipeline**） |
+| **T-npu-throughput** | 单实例/满核 ops/s 表 | 2026-10-08（**完成**入 perf；多流 → **T-pipeline**） |
+| **T7** | FIPS 204 / ML-DSA 跨域样例 | 2026-10-08（**完结**：aiv/cube stable CPU/SIM/NPU） |
+| **T512** / **T768** | ML-KEM-512/768 Ops12 stable | 2026-09-18（已关闭；表内保留断链行意 → 见下历史） |
+| **T-lead-brief** | 领导短讲 CASE-002 v4 | 2026-08-18 |
+| **T2-npu-env** | 实机 env 适配 | 2026-08-19（已合入） |
 | **T7-cube-npu-507057** | Cube NPU `507057`：`GetUserWorkspace` 未 `SetSysWorkspaceForce` → 用户区 `0x1000000`；修后 KeyGen/Sign/Verify 复验绿；纪要 [`2026-10-07-…507057根因与修复`](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md) | 2026-10-07 |
 | **T7-cube-npu-matrix** | ML-DSA NPU 正确性矩阵（HiDevLab 910B3）：AIV×9 PASS · Cube 初测 9/9 FAIL（`507057`）→ 已修 9/9；入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §6；**未**晋级 stable | 2026-10-07 |
 | **T7-mldsa-npu-lean** | ML-DSA 单实例 lean ΣTD×18（44/65/87 × KG/Sign/Ver × aiv+cube）：`MLDSA_LEAN_DONE pass=18 fail=0` · stamp `mldsa_npu_lean_20261007T112111Z` · 表入 §6（**禁 wall_sec**） | 2026-10-07 |
