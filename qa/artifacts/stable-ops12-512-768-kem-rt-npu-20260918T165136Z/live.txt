@@ -1,9 +1,0 @@
-[START] 768-cube NPU_TRIALS=1 16:51:36Z
-[DONE] 768-cube status=PASS wall=122s rc=0
-[START] 768-aiv NPU_TRIALS=1 16:53:38Z
-[DONE] 768-aiv status=PASS wall=15s rc=0
-[START] 512-cube NPU_TRIALS=1 16:53:53Z
-[DONE] 512-cube status=PASS wall=16s rc=0
-[START] 512-aiv NPU_TRIALS=1 16:54:09Z
-[DONE] 512-aiv status=PASS wall=16s rc=0
-DONE pass=4 fail=0 hang=0

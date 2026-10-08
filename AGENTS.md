@@ -7,10 +7,10 @@
 > **三环境 / 真机**：[`docs/engineering/NPU真机环境说明.md`](docs/engineering/NPU真机环境说明.md) · [`scripts/runtime_env.sh`](scripts/runtime_env.sh)
 > **GitCode CANNLab 真机远程驱动**：[`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md)（Tailscale 免密 + `scripts/cannlab/`；`ASCEND_DEVICE_ID=0`；容器停机 SIGTERM→tini/控制台）  
 > **HiDevLab（联机唯一入口）**：[`docs/engineering/HiDevLab联机操作说明.md`](docs/engineering/HiDevLab联机操作说明.md) — Agent **只从本行进入**联机/装机/上传/测试；WebIDE 配额背景见同目录操作手册（非联机入口）  
-> **脚本目录地图**：[`scripts/README.md`](scripts/README.md)（活跃入口；一次性/弃用在 `scripts/_retired/`；禁止再堆平行脚本）  
+> **脚本目录地图**：[`scripts/README.md`](scripts/README.md)（活跃入口；战役脚本用完即删；禁止再堆平行脚本）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-10-07（`scripts/` 全目录清理：活跃地图 + `_retired/`；HiDevLab 联机入口同前）
+**最后刷新**：2026-10-08（v1.0 后：停推 artifacts/history/frozen/graph-tests；scripts 清历史关联；HiDevLab 联机入口同前）
 
 
 ---
@@ -199,8 +199,7 @@ Cloud VM（非 WSL）的完整启动/运行坑与 SIM 绕过见 [`Cursor-Cloud�
 - **512 状态**：**有条件完成至 incubating** — W0–W4+glue 全绿（含 liboqs-512 Encaps `c`/`K`）；glue-c：`r←η1=3`；见 [`AGENT_HANDOFF.md`](AGENT_HANDOFF.md) 
 - **768 状态**：**有条件完成至 incubating** — 探针 W0–W3 + incubating W4 + AscendC-only RT 全绿 
 - **1024 Encaps**：默认 `m=urandom`（禁默认可全 0） 
-- **1024 上机（2026-07-31 / 08-18）**：7 探针 + 7 stable 走 `${REPO_ROOT}/scripts/env.sh`；npu **按树分卡**（[`npu_device_map.sh`](scripts/npu_device_map.sh)：stable=**1** / examples=**2** / tests=**3**；SIM 强制 0）。入口 [`npu_kem_real_machine_suite.sh`](scripts/npu_kem_real_machine_suite.sh)。`msprof_run.sh` 默认不采集；**无 thirdparty 亦可跑**。详见 [`docs/engineering/NPU真机环境说明.md`](docs/engineering/NPU真机环境说明.md) §4.1–4.5 
-- **下一刀**：借入机 `SKIP_L18_RISK=0 bash scripts/npu_kem_textbook_perf.sh`（教材 14 档，分卡 1→2→3）；stable-512 / stable-768 须用户 `#交付#` 
+- **1024 上机**：走 `examples/stable/` + `${REPO_ROOT}/scripts/env.sh`；npu **按树分卡**（[`npu_device_map.sh`](scripts/npu_device_map.sh)：stable=**1** / examples=**2** / tests=**3**；SIM 强制 0）。办公室闭环：[`stable_kem_liboqs_roundtrip.sh`](scripts/stable_kem_liboqs_roundtrip.sh) / [`roundtrip_kem_keygen_encaps_decaps.sh`](scripts/roundtrip_kem_keygen_encaps_decaps.sh)。详见 [`docs/engineering/NPU真机环境说明.md`](docs/engineering/NPU真机环境说明.md)  
 - **办公室 KEM 回归（1024）**：[`scripts/stable_kem_liboqs_roundtrip.sh`](scripts/stable_kem_liboqs_roundtrip.sh)  
 - **512 / 768 RT**：[`scripts/exp_kem512_liboqs_roundtrip.sh`](scripts/exp_kem512_liboqs_roundtrip.sh) · [`scripts/exp_kem768_liboqs_roundtrip.sh`](scripts/exp_kem768_liboqs_roundtrip.sh)
 - **incubating ML-DSA ↔ liboqs**：[`scripts/incubating_mldsa_liboqs_roundtrip.sh`](scripts/incubating_mldsa_liboqs_roundtrip.sh)（`liboqs_mldsa_ref`；44/65/87；CPU 已绿，SIM 晋级门禁）

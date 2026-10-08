@@ -16,4 +16,4 @@
 
 ## 下一任务
 
-主线清理已在本地落地（待你授权再 push）：`add_custom`→`examples/`；停推 `graph-tests/`、`examples/{history,frozen}`、`ascendc-tests/{history,frozen}`；`ascendc-tests/` 本层**仅留 SHA3/SLH**；incubating 保留 Ops12/DSA，`ml-kem-1024` 下 6 个残留积木 `exp-*` 已迁 `examples/history/`。
+主线清理已在本地落地（待你授权再 push）：`add_custom`→`examples/`；停推 `graph-tests/`、`examples/{history,frozen}`、`ascendc-tests/{history,frozen}`、`qa/artifacts/`；`ascendc-tests/` 本层**仅留 SHA3/SLH**；incubating 保留 Ops12/DSA（1024 残留积木已迁 history）；`scripts/` 已删历史关联并改默认到 stable。

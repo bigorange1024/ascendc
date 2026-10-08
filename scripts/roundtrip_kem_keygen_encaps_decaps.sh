@@ -14,7 +14,7 @@
 #   bash scripts/roundtrip_kem_keygen_encaps_decaps.sh -r cpu -v Ascend910B4
 #   SIM_DIRECT=1 bash scripts/roundtrip_kem_keygen_encaps_decaps.sh -r sim -v Ascend910B4
 #   bash scripts/roundtrip_kem_keygen_encaps_decaps.sh -r npu -v Ascend910B4   # 实机；跑前 npu_card_guard preflight
-#   推荐经套件：NPU_SUITE_PHASE=roundtrip bash scripts/npu_kem_real_machine_suite.sh
+# 默认算子：ml-kem-1024 cube-ntt stable（可用 KEYGEN_DIR/ENCAPS_DIR/DECAPS_DIR 覆盖）
 #
 # 环境（可选）：
 #   SEED_D                       默认 20260619
@@ -25,9 +25,9 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-KEYGEN_DIR="${KEYGEN_DIR:-${REPO_ROOT}/ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg19-kem-keygen-device-k4}"
-ENCAPS_DIR="${ENCAPS_DIR:-${REPO_ROOT}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4}"
-DECAPS_DIR="${DECAPS_DIR:-${REPO_ROOT}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-decaps-k4}"
+KEYGEN_DIR="${KEYGEN_DIR:-${REPO_ROOT}/examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-keygen-cube-ntt-k4}"
+ENCAPS_DIR="${ENCAPS_DIR:-${REPO_ROOT}/examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k4}"
+DECAPS_DIR="${DECAPS_DIR:-${REPO_ROOT}/examples/stable/ml-kem/ml-kem-1024/cube-ntt/stable-fips203-mlkem-kem-decaps-cube-ntt-k4}"
 
 RUN_MODE="cpu"
 SOC_VERSION="Ascend910B4"

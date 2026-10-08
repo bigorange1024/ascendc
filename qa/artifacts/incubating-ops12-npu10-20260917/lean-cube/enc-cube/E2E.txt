@@ -1,7 +1,0 @@
-source=op_summary_20260917110550.csv
-E2E_COMPUTE_US=574.352  # Σ Task Duration 主指标
-E2E_SPAN_US=574.352
-n_kernels=1
-task_dur_us=574.352
-task_span_us=574.352
-k0=enc_fused_1 duration_us=574.352 wait_us=0.000

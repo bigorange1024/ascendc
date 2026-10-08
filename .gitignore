@@ -65,13 +65,9 @@ scripts/liboqs_mldsa_ref
 **/slhdsa_shake128_keygen_cpu
 **/slhdsa_shake128_keygen_npu
 
-# qa/artifacts 临时跑批垃圾（权威数字在 active_metrics_summary.md；矩阵正式产物用带 stamp 的子目录）
-qa/artifacts/ops12-live*
-qa/artifacts/ops12-npu-live/
-qa/artifacts/ops12-*-waiter*
-qa/artifacts/ops12-waiter.*
-qa/artifacts/ops12-cleanup.log
-qa/artifacts/sim-pipe-encaps/
+# 跑批证据本地可留，不推远程（权威数字在 qa/pqc_operators_perf.md）
+/qa/artifacts/
+/artifacts/
 
 # v1.0 之后主线不收录（本地可留作考古；见 docs/notes/v1.0-baseline.md）
 /graph-tests/

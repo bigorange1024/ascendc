@@ -256,7 +256,7 @@ done
   echo "MLDSA_AIV_FULLCHIP_DONE pass=${pass} fail=${fail} $(date -Is)"
   echo "OUT=${OUT}"
   echo
-  echo "> Cube 满核：见 scripts/hidevlab/mldsa_cube_fullchip_taskdur.sh（probe-f204-cube-* · N≤20）。"
+  echo "> Cube 满核：见 scripts/hidevlab/mldsa_stable_cube_fullchip_taskdur.sh（stable cube · N≤20）。"
 } >>"$SUMMARY"
 
 echo "MLDSA_AIV_FULLCHIP_DONE pass=${pass} fail=${fail} OUT=${OUT} $(date -Is)"

@@ -1,23 +1,19 @@
 #!/usr/bin/env bash
 # sync_then_run_from_agent.sh — 开机一键：探测 → bundle sync → 立刻提交 NPU 作业
 #
-# 用户钉死（2026-09-25 / 2026-09-29）：
+# 用户钉死（2026-09-25 / 2026-10-08）：
 #   - CANNLab **无** GitHub 凭据 → **禁止** git pull / fetch
 #   - **禁止**启动后几十分钟反复纠结连接；ssh_try≤2，不通立刻退出
 #   - 通了就 sync_repo_via_bundle → 马上交测
-#   - **测试顺序**：① ML-DSA KeyGen+Sign Wire V2 NPU 复测 → ② ML-KEM **512+768+1024 KeyGen** 满核（禁只测 1024）
-#   - KEM 满核范围 = **KEM.KeyGen** multi-inst（Encaps/Decaps 满核探针尚未齐）
-#   - **测完禁止**挂 `agent_link_keepalive`（及同类空转心跳），省卡时；任务内心跳仅在 remote_job 包内、结束后即杀
+#   - 默认：① ML-DSA-87 stable/incubating MULTI_INST → ② ML-KEM 满核（512+768+1024）
+#   - **测完禁止**挂 `agent_link_keepalive`；任务内心跳仅在 remote_job 包内、结束后即杀
+#   - 旧 probe-f204 / graph-tests / WireV2 A/B JOB 已删（v1.0 后主线清理）
 #
 # 用法（Cursor 侧，CANNLab 已 bootstrap）：
 #   bash scripts/cannlab/sync_then_run_from_agent.sh              # 默认 dsa-then-kem
-#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-then-kem
-#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-mi       # incubating+stable 单核/满核（推荐上机）
-#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-wire     # 仅向量 Wire V2（旧）
-#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-sv       # 标量+向量 Sign A/B + KeyGen
-#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-ab
+#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-mi       # 仅 DSA MULTI_INST
 #   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip
-#   bash scripts/cannlab/sync_then_run_from_agent.sh probe-cube
+#   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip-ae-cube
 #   SKIP_SYNC=1 POLL=0 bash ...
 #
 # 成功判据：SUBMITTED +（POLL=1）FINAL STATUS=DONE|FAIL；末尾打印 NO_KEEPALIVE
@@ -42,7 +38,7 @@ JOB="${1:-${JOB:-dsa-then-kem}}"
 exec > >(tee -a "${LOG}") 2>&1
 
 echo "[sync-then-run] stamp=${STAMP} job=${JOB} skip_sync=${SKIP_SYNC}"
-echo "[sync-then-run] 铁律: 禁 pull · ssh≤2 · ①DSA WireV2→②KEM KeyGen满核512+768+1024 · 测完禁 keepalive"
+echo "[sync-then-run] 铁律: 禁 pull · ssh≤2 · ①DSA MI→②KEM满核512+768+1024 · 测完禁 keepalive"
 
 kill_keepalive_remote() {
   # 测完 / 失败收尾：杀掉空转心跳；禁止再启 agent_link_keepalive
@@ -81,7 +77,7 @@ case "${JOB}" in
     JOB_NAME="str_dsa_then_kem"
     cat >"${PAYLOAD}" <<'PL'
 #!/usr/bin/env bash
-# ① ML-DSA-87 KeyGen+Sign Wire V2 NPU 复测 → ② ML-KEM KeyGen 满核 512+768+1024 → 禁挂 keepalive
+# ① ML-DSA-87 stable/incubating MULTI_INST → ② ML-KEM 满核 512+768+1024 → 禁挂 keepalive
 set -uo pipefail
 cd /mnt/workspace/ascendc
 export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
@@ -90,17 +86,19 @@ set +u
 source /home/developer/Ascend/ascend-toolkit/set_env.sh 2>/dev/null || true
 set -u
 
-echo "===== PHASE1 DSA Wire V2 KeyGen+Sign NPU $(date -Iseconds) ====="
-chmod +x scripts/cannlab/dsa87_wire_v2_npu_retest.sh scripts/cannlab/dsa87_keygen_ub_gm_ab.sh
-bash scripts/cannlab/dsa87_wire_v2_npu_retest.sh
+echo "===== PHASE1 DSA MULTI_INST $(date -Iseconds) ====="
+export FULLCHIP_N="${FULLCHIP_N:-40}"
+export NS="${NS:-1 ${FULLCHIP_N}}"
+chmod +x scripts/cannlab/dsa87_stable_incubating_multi_inst_npu.sh
+bash scripts/cannlab/dsa87_stable_incubating_multi_inst_npu.sh
 rc1=$?
-echo "DSA_WIRE_V2_DONE rc=${rc1}"
+echo "DSA87_MI_NPU_DONE rc=${rc1}"
 
-echo "===== PHASE2 KEM fullchip OPS=keygen encaps decaps × 512+768+1024 $(date -Iseconds) ====="
+echo "===== PHASE2 KEM fullchip × 512+768+1024 $(date -Iseconds) ====="
 export OPS="${OPS:-keygen encaps decaps}"
 export PARAMS="${PARAMS:-512 768 1024}"
 export ROUTES_KEYGEN="${ROUTES_KEYGEN:-aiv cube}"
-export ROUTES_AE="${ROUTES_AE:-aiv}"
+export ROUTES_AE="${ROUTES_AE:-aiv cube}"
 export NS_AIV="${NS_AIV:-1 2 40}"
 export NS_CUBE="${NS_CUBE:-1 2 20}"
 chmod +x scripts/cannlab/kem_fullchip_all_params_taskdur.sh \
@@ -108,9 +106,7 @@ chmod +x scripts/cannlab/kem_fullchip_all_params_taskdur.sh \
 bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 rc2=$?
 echo "FULLCHIP_ALL_DONE rc=${rc2} OPS=${OPS}"
-echo "NOTE: Encaps/Decaps cube multi-inst not scaffolded yet (aiv only)"
 
-# 测完：杀独立 keepalive；禁止再挂
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
 echo "NO_KEEPALIVE after_tests=$(date -Iseconds)"
 
@@ -139,44 +135,11 @@ echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
     ;;
-  dsa-wire|dsa_wire|wire-v2)
-    JOB_NAME="str_dsa_wire"
-    cat >"${PAYLOAD}" <<'PL'
-#!/usr/bin/env bash
-set -uo pipefail
-cd /mnt/workspace/ascendc
-export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
-chmod +x scripts/cannlab/dsa87_wire_v2_npu_retest.sh
-bash scripts/cannlab/dsa87_wire_v2_npu_retest.sh
-rc=$?
-pkill -f 'agent_link_keepalive' 2>/dev/null || true
-echo "DSA_WIRE_V2_DONE rc=${rc}"
-echo "NO_KEEPALIVE"
-exit "${rc}"
-PL
-    ;;
-  dsa-sv|dsa_sv|dsa-scalar-vector|scalar-vector)
-    JOB_NAME="str_dsa_sv"
-    cat >"${PAYLOAD}" <<'PL'
-#!/usr/bin/env bash
-# ML-DSA KeyGen(vector) + Sign aiv + Sign scalar · NPU ACVP+msprof
-set -uo pipefail
-cd /mnt/workspace/ascendc
-export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
-chmod +x scripts/cannlab/dsa87_scalar_vector_npu_ab.sh
-bash scripts/cannlab/dsa87_scalar_vector_npu_ab.sh
-rc=$?
-pkill -f 'agent_link_keepalive' 2>/dev/null || true
-echo "DSA_SCALAR_VECTOR_DONE rc=${rc}"
-echo "NO_KEEPALIVE"
-exit "${rc}"
-PL
-    ;;
   fullchip)
     JOB_NAME="str_kem_fullchip"
     cat >"${PAYLOAD}" <<'PL'
 #!/usr/bin/env bash
-# KEM 全家桶：KeyGen(aiv+cube) + Encaps(aiv) + Decaps(aiv) × 512/768/1024
+# KEM 全家桶：KeyGen/Encaps/Decaps × aiv+cube × 512/768/1024
 set -uo pipefail
 cd /mnt/workspace/ascendc
 export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
@@ -192,7 +155,6 @@ bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 rc=$?
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
 echo "FULLCHIP_ALL_DONE rc=${rc} OPS=${OPS} PARAMS=${PARAMS}"
-echo "NOTE: Encaps/Decaps cube multi-inst probes included when present"
 echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
@@ -221,62 +183,8 @@ echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
     ;;
-  dsa-ab|dsa_ab)
-    JOB_NAME="str_dsa_ab"
-    cat >"${PAYLOAD}" <<'PL'
-#!/usr/bin/env bash
-set -uo pipefail
-cd /mnt/workspace/ascendc
-export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
-chmod +x scripts/cannlab/dsa87_keygen_ub_gm_ab.sh
-bash scripts/cannlab/dsa87_keygen_ub_gm_ab.sh
-rc=$?
-pkill -f 'agent_link_keepalive' 2>/dev/null || true
-echo "DSA_AB_DONE rc=${rc}"
-echo "NO_KEEPALIVE"
-exit "${rc}"
-PL
-    ;;
-  probe-cube|cube-smoke)
-    JOB_NAME="str_probe_cube"
-    cat >"${PAYLOAD}" <<'PL'
-#!/usr/bin/env bash
-set -uo pipefail
-cd /mnt/workspace/ascendc/ascendc-tests/probe-f203-cube-multi-inst-kem-keygen
-export ASCEND_DEVICE_ID=0 CANNLAB=1 MULTI_INST="${MULTI_INST:-2}"
-export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
-set +u
-source /home/developer/Ascend/ascend-toolkit/set_env.sh 2>/dev/null || true
-set -u
-timeout "${BUDGET:-900}" bash run.sh -r npu -v Ascend910B3
-rc=$?
-pkill -f 'agent_link_keepalive' 2>/dev/null || true
-echo "PROBE_CUBE_DONE rc=${rc} MULTI_INST=${MULTI_INST}"
-echo "NO_KEEPALIVE"
-exit "${rc}"
-PL
-    ;;
-  probe-aiv|aiv-smoke)
-    JOB_NAME="str_probe_aiv"
-    cat >"${PAYLOAD}" <<'PL'
-#!/usr/bin/env bash
-set -uo pipefail
-cd /mnt/workspace/ascendc/ascendc-tests/probe-f203-aiv-multi-inst-kem-keygen
-export ASCEND_DEVICE_ID=0 CANNLAB=1 MULTI_INST="${MULTI_INST:-2}"
-export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
-set +u
-source /home/developer/Ascend/ascend-toolkit/set_env.sh 2>/dev/null || true
-set -u
-timeout "${BUDGET:-900}" bash run.sh -r npu -v Ascend910B3
-rc=$?
-pkill -f 'agent_link_keepalive' 2>/dev/null || true
-echo "PROBE_AIV_DONE rc=${rc} MULTI_INST=${MULTI_INST}"
-echo "NO_KEEPALIVE"
-exit "${rc}"
-PL
-    ;;
   *)
-    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-mi|dsa-wire|dsa-sv|dsa-ab|fullchip|fullchip-ae-cube|probe-cube|probe-aiv)" >&2
+    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-mi|fullchip|fullchip-ae-cube)" >&2
     rm -f "${PAYLOAD}"
     exit 3
     ;;

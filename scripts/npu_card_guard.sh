@@ -4,7 +4,7 @@
 # 背景（qa/2026-08-03、08-05）：Encaps/Decaps 卡在 l18_l19 后 Ctrl+C/timeout 124 可能污染
 # 同一 ASCEND_DEVICE_ID；换卡只是绕开，须 npu-smi 查残留或 reset。
 #
-# 用法（被 npu_run_case.sh / npu_kem_real_machine_suite.sh source）：
+# 用法（被 npu_run_case.sh source）：
 #   source "${REPO_ROOT}/scripts/npu_card_guard.sh"
 #   npu_card_guard_preflight
 #   … 跑算子 …

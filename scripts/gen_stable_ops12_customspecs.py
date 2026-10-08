@@ -213,7 +213,7 @@ AIC:AIV & 无 Cube；单 Vector 核跑全链 \\
 
     return f"""% {name} — ML-KEM-1024 {m['title']} · {route}-ntt 交付规格（详版）
 % 编译：bash scripts/xelatex-clean.sh {rel}{name}-实现方案-customspec.tex
-% 体例对齐：examples/history/history-stable-fips203-mlkem-pke-keygen-k4 与 frozen Encrypt customspec
+% 体例对齐：examples/stable Ops12 customspec
 {PREAMBLE}\\title{{{name}\\\\ML-KEM-1024 {m['title']} · {route}-ntt 交付规格}}
 \\author{{ascendc 工程（stable 交付）}}
 \\date{{2026-09-17}}

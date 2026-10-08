@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CANNLab 短连 SSH 公共库：SOCKS + ServerAlive + 有限短重试
-# 被 remote_job.sh / run_npu_ab_nohup.sh / agent_link_keepalive.sh / which_npu.sh source。
+# 被 remote_job.sh / agent_link_keepalive.sh / which_npu.sh / sync_then_run_from_agent.sh source。
 #
 # 重要：云主机每次启动都是新节点（IP / MagicDNS 会变：cannlab-npu、cannlab-npu-1…）。
 # 默认 **自动挑 online 的 cannlab-npu***，不要写死主机名。仅 SSH_HOST_FORCE 可强制。

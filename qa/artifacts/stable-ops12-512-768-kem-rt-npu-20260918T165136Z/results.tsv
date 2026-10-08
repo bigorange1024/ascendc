@@ -1,5 +1,0 @@
-route	status	trials	wall_s	log
-768-cube	PASS	1	122	/mnt/workspace/stable_ops12_512_768_kem_rt_20260918T165136Z/768-cube.log
-768-aiv	PASS	1	15	/mnt/workspace/stable_ops12_512_768_kem_rt_20260918T165136Z/768-aiv.log
-512-cube	PASS	1	16	/mnt/workspace/stable_ops12_512_768_kem_rt_20260918T165136Z/512-cube.log
-512-aiv	PASS	1	16	/mnt/workspace/stable_ops12_512_768_kem_rt_20260918T165136Z/512-aiv.log

@@ -1,7 +1,0 @@
-source=op_summary_20260914142640.csv
-E2E_COMPUTE_US=840.940  # Σ Task Duration 主指标
-E2E_SPAN_US=840.940
-n_kernels=1
-task_dur_us=840.940
-task_span_us=840.940
-k0=aiv_kem_keygen duration_us=840.940 wait_us=0.000

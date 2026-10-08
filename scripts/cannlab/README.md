@@ -18,10 +18,10 @@ bash scripts/cannlab/sync_repo_via_bundle.sh               # 仅同步
 | `agent_bootstrap.sh` · `agent_watchdog.sh` | 远端入网、空闲停机 |
 | `agent_link_keepalive.sh` | **默认拒绝**（省卡时） |
 | `sync_repo_via_bundle.sh` · `sync_then_run_from_agent.sh` | tip 同步 + 交测 |
-| `remote_job.sh` · `run_npu_ab_nohup.sh` | 远端作业 |
-| `kem_*` · `dsa87_*` · `dsa_cube_*` · `stable_ops12_*` · `ops12_npu30_*` | 现行 payload |
+| `remote_job.sh` | 远端作业 |
+| `kem_*fullchip*` · `dsa87_stable_incubating_multi_inst_npu.sh` · `stable_ops12_*` | 现行 payload |
 | `run_mldsa_liboqs_rt_from_agent.sh` | ML-DSA liboqs RT |
 
-历史 hang / 旧 `run_*_from_agent` / incubating ops12 晋级脚本 → [`../_retired/cannlab/`](../_retired/cannlab/)。
+`JOB=`：`dsa-then-kem` · `dsa-mi` · `fullchip` · `fullchip-ae-cube`。
 
-**铁律**：远端禁止 `git pull`；测完禁止挂 keepalive。
+**铁律**：远端禁止 `git pull`；测完禁止挂 keepalive。旧 probe / graph-tests / WireV2 A/B 脚本已删（2026-10-08）。

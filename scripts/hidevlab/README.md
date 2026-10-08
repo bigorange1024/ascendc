@@ -18,6 +18,6 @@
 
 **同步纪律**：先 `agent_connect` → `CONNECT_OK` → 再 `sync_paths`。默认勿整仓 rsync、勿用平台 5 分钟 SSH 推仓。排除 `build/`、`OPPROF_*`、`thirdparty/`、本机 x86 host 二进制。
 
-**勿再拆文件**：需要新能力先改上表已有脚本；一次性实验脚本进 [`../_retired/`](../_retired/README.md)。
+**勿再拆文件**：需要新能力先改上表已有脚本；一次性战役脚本用完后删除。
 
 WebIDE / 配额背景：[`docs/engineering/HiDevLab-WebIDE操作手册.md`](../../docs/engineering/HiDevLab-WebIDE操作手册.md)。
