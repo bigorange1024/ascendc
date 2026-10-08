@@ -15,6 +15,8 @@
 | [`sync_paths.sh`](sync_paths.sh) | **推荐**：增量同步指定子树（`--smoke-add-custom`） |
 | [`sync_repo_via_bundle.sh`](sync_repo_via_bundle.sh) | git bundle → 远端 `/workspace/ascendc`（整 tip；体积大时慎用） |
 | [`webide_recipe.sh`](webide_recipe.sh) | 打印可贴进 WebIDE 的真机配方（不 SSH） |
+| [`mldsa_npu_hang_stress.sh`](mldsa_npu_hang_stress.sh) | stable ML-DSA **同卡连跑×N**（默认 cube×30）查粘性卡死 |
+| [`mldsa_aiv_fullchip_taskdur.sh`](mldsa_aiv_fullchip_taskdur.sh) · [`mldsa_stable_cube_fullchip_taskdur.sh`](mldsa_stable_cube_fullchip_taskdur.sh) | AIV/Cube 满核 lean ΣTD |
 
 **同步纪律**：先 `agent_connect` → `CONNECT_OK` → 再 `sync_paths`。默认勿整仓 rsync、勿用平台 5 分钟 SSH 推仓。排除 `build/`、`OPPROF_*`、`thirdparty/`、本机 x86 host 二进制。
 
