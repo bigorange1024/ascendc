@@ -15,7 +15,7 @@
 ```text
 examples/incubating/
 ├── ml-kem/
-│   ├── ml-kem-1024/   # Ops12 已绿
+│   ├── ml-kem-1024/   # Ops12 预研（aiv/cube）；残留积木已迁 history
 │   ├── ml-kem-512/    # Ops12 派生中（cube-ntt + aiv-ntt）
 │   └── ml-kem-768/    # Ops12 派生中（cube-ntt + aiv-ntt）
 ├── ml-dsa/

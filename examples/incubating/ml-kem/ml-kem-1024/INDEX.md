@@ -3,7 +3,7 @@
 **参数组**：FIPS 203 **ML-KEM-1024**（k=4）。  
 **上级**：[../INDEX.md](../INDEX.md) · [../../INDEX.md](../../INDEX.md)  
 **探针**：[`ascendc-tests/history/ml-kem/ml-kem-1024/`](../../../../ascendc-tests/history/ml-kem/ml-kem-1024/)（已闲置）  
-**定型空壳**：[`examples/stable/ml-kem/ml-kem-1024/`](../../../stable/ml-kem/ml-kem-1024/)  
+**定型交付**：[`examples/stable/ml-kem/ml-kem-1024/`](../../../stable/ml-kem/ml-kem-1024/)  
 **AscendC API**：写码前查 [`library/documents/CANN-AscendC算子开发接口参考-查阅索引.md`](../../../../library/documents/CANN-AscendC算子开发接口参考-查阅索引.md)
 
 自包含约束：除 `library/shared/` 与仓库 `scripts/` CANN 壳外，核/脚本依赖须 vendored 到本 `exp-*` 目录（见 [`用例自包含与设备全链约束.md`](../../../../docs/engineering/用例自包含与设备全链约束.md)）。
@@ -17,20 +17,22 @@
 | **cube-ntt** | [cube-ntt/](cube-ntt/) | Cube / MIX · 6 算子 · [INDEX](cube-ntt/INDEX.md) |
 | **aiv-ntt** | [aiv-ntt/](aiv-ntt/) | 纯 AIV · 6 算子 · [INDEX](aiv-ntt/INDEX.md) |
 
-对照交付（graph-tests 原树）：[`graph-tests/`](../../../../graph-tests/INDEX.md) Ops12 FIXED；指标见 [`qa/active_metrics_summary.md`](../../../../qa/active_metrics_summary.md)。
+对照交付：[`examples/stable/ml-kem/ml-kem-1024/`](../../../stable/ml-kem/ml-kem-1024/)；指标见 [`qa/pqc_operators_perf.md`](../../../../qa/pqc_operators_perf.md)。
 
 ---
 
-## 积木 / 其它实验
+## 积木 / 其它实验（已闲置）
 
-| 目录 | 方案简述 | 状态 |
-|------|----------|------|
-| [exp-fips203-mlkem-ntt-cann-mix-k4/](exp-fips203-mlkem-ntt-cann-mix-k4/) | **正向 NTT · cube-ntt**（MIX AIC₁AIV₂ · Cube `AicMmad`）；[customspec](exp-fips203-mlkem-ntt-cann-mix-k4/exp-fips203-mlkem-ntt-cann-mix-k4-实现方案-customspec.pdf) | **CPU ✓ / SIM ✓** tick **11032**（bench=4）；自包含 · [STATUS](exp-fips203-mlkem-ntt-cann-mix-k4/STATUS.md) |
-| [exp-fips203-mlkem-ntt-aiv-only-k4/](exp-fips203-mlkem-ntt-aiv-only-k4/) | **正向 NTT · aiv-ntt**（纯 AIV · Gather 蝶形）；[customspec](exp-fips203-mlkem-ntt-aiv-only-k4/exp-fips203-mlkem-ntt-aiv-only-k4-实现方案-customspec.pdf) | **CPU ✓ / SIM ✓** tick **7820**（单 poly）；自包含 · [STATUS](exp-fips203-mlkem-ntt-aiv-only-k4/STATUS.md) |
-| [exp-fips203-mlkem-pke-stage1-encode-vec/](exp-fips203-mlkem-pke-stage1-encode-vec/) | F203 Stage1 纯向量 encode | `aiv=1/2/8` 对拍 |
-| [exp-fips203-mlkem-pke-stage3-routea-mod-vec/](exp-fips203-mlkem-pke-stage3-routea-mod-vec/) | F203 Stage3 RouteA+mod | `aiv=1/2/8` 对拍 |
-| [exp-fips203-compress-unified-int-vec-k4/](exp-fips203-compress-unified-int-vec-k4/) | 统一整数 Compress_d | **CPU ✓ / SIM ✓** |
-| [exp-fips203-decompress-unified-int-vec-k4/](exp-fips203-decompress-unified-int-vec-k4/) | 统一整数 Decompress_d | **CPU ✓ / SIM 部分** |
+下列 6 个残留 `exp-*` 已于 **2026-10-08** 迁入本地 [`examples/history/`](../../../history/INDEX.md)（`history-exp-*`），**不再维护、使用或推送**：
+
+- `history-exp-fips203-mlkem-ntt-cann-mix-k4`
+- `history-exp-fips203-mlkem-ntt-aiv-only-k4`
+- `history-exp-fips203-mlkem-pke-stage1-encode-vec`
+- `history-exp-fips203-mlkem-pke-stage3-routea-mod-vec`
+- `history-exp-fips203-compress-unified-int-vec-k4`
+- `history-exp-fips203-decompress-unified-int-vec-k4`
+
+本层仅保留 `aiv-ntt/` · `cube-ntt/` Ops12 预研。
 
 ---
 
