@@ -10,6 +10,7 @@
 - KEM + ML-DSA **stable 交付齐**（CPU/SIM/NPU）；性能表：[`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) §1–§6
 - **ML-DSA NPU 连跑×30**：cube/aiv 各 `pass=9 hang=0`
 - **SLH-DSA NPU**：正确性 **6/6** + lean ΣTD **6/6**（msprof；禁 wall_sec）· [`qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md`](qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md)
+- **SLH 探针命名**：`probe-f205-slhdsa-shake-device` / `-host`（参数走 `SLH_PARAM`，勿再钉 `128`/`keygen` 进目录名）
 - **TODO 打开项仅 2 条**（[`qa/TODO.md`](qa/TODO.md)）：T-pipeline · T-colleague-brief
 
 ## 下一任务

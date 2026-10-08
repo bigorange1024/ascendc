@@ -3,6 +3,7 @@
 | 规则 | 说明 |
 |------|------|
 | **定位** | **SHA3 / SLH-DSA** 相关实验与平台哈希玩具；**不是** ML-KEM/ML-DSA 交付入口 |
+| **SLH 命名** | 设备探针用 `probe-f205-slhdsa-shake-device`（**不**把参数组/单模式写进目录名）；参数=`SLH_PARAM`，模式=`SLH_MODE` |
 | **交付** | [`../examples/stable/`](../examples/stable/INDEX.md) |
 | **冒烟** | [`../examples/add_custom/`](../examples/add_custom/INDEX.md) |
 | **闲置** | [`history/`](history/) — 本地考古；**不推远程主线** |
@@ -18,7 +19,7 @@
 |------|------|
 | [**pass-shake128-ops-math-toy/**](pass-shake128-ops-math-toy/) | 共享核 SHAKE128 |
 | [**pass-shake256-ascendc-toy/**](pass-shake256-ascendc-toy/) | 共享 SHAKE256 |
-| [**probe-f205-slhdsa-shake128-keygen-device/**](probe-f205-slhdsa-shake128-keygen-device/) | FIPS 205 SLH-DSA-SHAKE-128s/f AscendC 实验（KeyGen/Sign/Verify） |
-| [**probe-f205-slhdsa-shake128-host/**](probe-f205-slhdsa-shake128-host/) | liboqs Host smoke（辅） |
+| [**probe-f205-slhdsa-shake-device/**](probe-f205-slhdsa-shake-device/) | FIPS 205 SLH-DSA-SHAKE AscendC 实验（`SLH_PARAM`×`SLH_MODE`；现行 128s/f） |
+| [**probe-f205-slhdsa-shake-host/**](probe-f205-slhdsa-shake-host/) | liboqs Host smoke（辅；现行 128s/f） |
 
 其余原本层探针（KEM/DSA/toy/MULTI_INST 等）已迁入 **`history/`**（2026-10-08）。回溯亦可用 tag **`v1.0`**。

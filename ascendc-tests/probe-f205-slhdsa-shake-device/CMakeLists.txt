@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_CXX_STANDARD 17)
-project(probe_f205_slhdsa_shake128_keygen_device)
+project(probe_f205_slhdsa_shake_device)
 
 if(NOT DEFINED install_path)
   set(install_path "$ENV{CANN_HOME}")
@@ -26,7 +26,7 @@ if(NOT DEFINED run_mode)
   set(run_mode "cpu")
 endif()
 
-set(SMOKE_NAME "slhdsa_shake128_keygen")
+set(SMOKE_NAME "slhdsa_shake")
 set(REPO_ROOT "${CMAKE_SOURCE_DIR}/../..")
 set(KERNEL_ENTRY "${CMAKE_SOURCE_DIR}/aiv_slh_keygen.cpp")
 set(KECCAK_INC "${REPO_ROOT}/library/shared/keccak_f1600_kernel")
@@ -36,7 +36,7 @@ if(NOT EXISTS "${SIM_LIB_DIR}")
   set(SIM_LIB_DIR "${install_path}/toolkit/tools/simulator/${sim_device}/lib")
 endif()
 
-message(STATUS "slhdsa-shake128-keygen product=${product_type} run_mode=${run_mode}")
+message(STATUS "slhdsa-shake-device product=${product_type} run_mode=${run_mode}")
 
 set(ASCENDC_INC_LIST
   "-I${install_path}/include"

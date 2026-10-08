@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# SLH-DSA-SHAKE-128s/f AscendC KeyGen/Sign/Verify 实验算子（非交付）
+# SLH-DSA-SHAKE AscendC 实验算子（非交付）：参数/模式由环境变量选择，目录名不钉死参数组。
 # Usage:
 #   SLH_PARAM=128f SLH_MODE=keygen bash run.sh -r cpu -v Ascend910B4
-#   SLH_PARAM=128f SLH_MODE=sign bash run.sh -r cpu -v Ascend910B4
+#   SLH_PARAM=128s SLH_MODE=sign bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128f SLH_MODE=verify bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128f SLH_MODE=wots KERNEL_COMPUTE_BUDGET_SEC=1500 bash run.sh -r sim -v Ascend910B4
+# 现行实现：SLH_PARAM ∈ {128s,128f}；后续 192/256 仍落本目录，扩 slh_params + gen_data。
 set -euo pipefail
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
@@ -52,7 +53,7 @@ fi
 export ASCEND_TOOLKIT_HOME=${_ASCEND_INSTALL_PATH}
 export ASCEND_HOME_PATH=${_ASCEND_INSTALL_PATH}
 
-FILE_NAME="slhdsa_shake128_keygen"
+FILE_NAME="slhdsa_shake"
 SIM_LIB="${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib"
 if [ ! -d "${SIM_LIB}" ]; then
   SIM_LIB="${_ASCEND_INSTALL_PATH}/toolkit/tools/simulator/${SOC_VERSION}/lib"
@@ -106,4 +107,4 @@ if [ "${RUN_MODE}" = "sim" ]; then
 fi
 
 python3 "${CURRENT_DIR}/verify_result.py"
-echo "[SUCCESS] probe-f205-slhdsa-shake128-keygen-device (${RUN_MODE}, ${SLH_PARAM}, ${SLH_MODE})"
+echo "[SUCCESS] probe-f205-slhdsa-shake-device (${RUN_MODE}, ${SLH_PARAM}, ${SLH_MODE})"

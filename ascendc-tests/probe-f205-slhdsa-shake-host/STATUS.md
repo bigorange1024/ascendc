@@ -1,4 +1,4 @@
-# STATUS — probe-f205-slhdsa-shake128-host
+# STATUS — probe-f205-slhdsa-shake-host
 
 **实验用例**（非交付）。
 

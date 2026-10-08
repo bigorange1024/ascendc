@@ -3478,7 +3478,7 @@ nodes:
   - type: note
     path: docs/notes/F205-SLH-DSA-SHAKE-128-冷启动参数影响与缺项.md
   - type: code
-    path: ascendc-tests/probe-f205-slhdsa-shake128-host/
+    path: ascendc-tests/probe-f205-slhdsa-shake-host/
     note: Host smoke 尺寸交叉 pk/sk/σ 与参数卡一致 · 2026-10-06
   kind: capability
   status: candidate
@@ -3502,7 +3502,7 @@ nodes:
   tests_ok: true
   evidence:
   - type: code
-    path: ascendc-tests/probe-f205-slhdsa-shake128-host/
+    path: ascendc-tests/probe-f205-slhdsa-shake-host/
     note: PASS · elapsed≈0.81s（含 128f）· 2026-10-06
   - type: qa
     path: /opt/cursor/artifacts/slhdsa_shake128_host_probe.log
@@ -3530,7 +3530,7 @@ nodes:
   tests_ok: true
   evidence:
   - type: code
-    path: ascendc-tests/probe-f205-slhdsa-shake128-host/
+    path: ascendc-tests/probe-f205-slhdsa-shake-host/
     note: PASS · elapsed≈0.81s（含 128s）· 2026-10-06
   - type: qa
     path: /opt/cursor/artifacts/slhdsa_shake128_host_probe.log

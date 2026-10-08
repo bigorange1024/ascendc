@@ -119,8 +119,8 @@ nodes:
 - id: F-PROBE-HOST
   kind: fact
   title: Host 探针目录
-  statement: ascendc-tests/probe-f205-slhdsa-shake128-host/ · run.sh 链 liboqs。
-  evidence: ascendc-tests/probe-f205-slhdsa-shake128-host/
+  statement: ascendc-tests/probe-f205-slhdsa-shake-host/ · run.sh 链 liboqs。
+  evidence: ascendc-tests/probe-f205-slhdsa-shake-host/
   deps: [J-MINIMAL-FILL]
   status: verified
   basis: experiment

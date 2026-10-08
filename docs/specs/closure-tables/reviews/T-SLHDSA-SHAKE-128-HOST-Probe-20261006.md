@@ -11,7 +11,7 @@
 
 ## 复跑
 
-- `bash ascendc-tests/probe-f205-slhdsa-shake128-host/run.sh` → PASS（128s/128f · elapsed≈0.80s）
+- `bash ascendc-tests/probe-f205-slhdsa-shake-host/run.sh` → PASS（128s/128f · elapsed≈0.80s）
 - `python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/rg-slhdsa-shake128-host.yaml` → OK
 
 ## findings
@@ -30,7 +30,7 @@ Host Probe 证据齐；`permit=DENIED`；未写 `examples/`；未升 Γ；liboqs
 
 ## 续：AscendC Sign/Verify（2026-10-06）
 
-同 CT 下主产物扩展：`probe-f205-slhdsa-shake128-keygen-device` 增加 `SLH_MODE=sign|verify`。
+同 CT 下主产物扩展：`probe-f205-slhdsa-shake-device` 增加 `SLH_MODE=sign|verify`。
 CPU golden PASS：128f/128s Sign（17088/7856）+ Verify accept。
 Verify SIM PASS：128f tick **34962909** / wall≈7685s；128s tick **12299918** / wall≈3346s。
 Sign SIM 未跑。`next=Stop` 不变。

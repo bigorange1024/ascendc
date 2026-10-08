@@ -16,7 +16,7 @@ ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 BUDGET_BUILD="${BUDGET_BUILD:-900}"
 BUDGET_PROF="${BUDGET_PROF:-900}"
 LOG="${OUT}/slhdsa_lean.log"
-PROBE="${ROOT}/ascendc-tests/probe-f205-slhdsa-shake128-keygen-device"
+PROBE="${ROOT}/ascendc-tests/probe-f205-slhdsa-shake-device"
 mkdir -p "$OUT/lean"
 TSV="$OUT/results.tsv"
 SUMMARY="$OUT/SUMMARY.md"
@@ -47,7 +47,7 @@ echo -e "tag\tparam\tmode\tstatus\ttask_dur_us\tops_per_s\tlog" >"$TSV"
   echo "# SLH-DSA NPU lean Σ Task Duration"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
-  echo "- probe: probe-f205-slhdsa-shake128-keygen-device"
+  echo "- probe: probe-f205-slhdsa-shake-device"
   echo "- 口径：Σ Task Duration（µs）← msprof op_summary*.csv；吞吐 = 1e6/ΣTD；**禁 host wall**"
   echo "- msprof=$(command -v msprof)"
   echo
@@ -84,7 +84,7 @@ run_one() {
   local log="$OUT/${tag}.log"
   local lean="$OUT/lean/${tag}"
   local st="FAIL" td="NA" ops="NA" rc=1
-  local bin="${PROBE}/slhdsa_shake128_keygen_npu"
+  local bin="${PROBE}/slhdsa_shake_npu"
   mkdir -p "$lean"
   echo "===== ${tag} $(date -Is) ====="
 
@@ -123,7 +123,7 @@ run_one() {
     unset PYTHONPATH
     python3 gen_data.py >>"$log" 2>&1
     timeout --foreground -k 20 "$BUDGET_PROF" \
-      msprof --application="./slhdsa_shake128_keygen_npu" \
+      msprof --application="./slhdsa_shake_npu" \
         --output="$work/msprof_raw" --export=on \
       >"${lean}/msprof.log" 2>&1
   )

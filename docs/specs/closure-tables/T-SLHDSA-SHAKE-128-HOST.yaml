@@ -54,8 +54,8 @@ fill_whitelist:
   - docs/notes/
   - docs/rg-slhdsa-shake128-host.yaml
   - docs/rg-slhdsa-shake128-host.viz.html
-  - ascendc-tests/probe-f205-slhdsa-shake128-host/
-  - ascendc-tests/probe-f205-slhdsa-shake128-keygen-device/
+  - ascendc-tests/probe-f205-slhdsa-shake-host/
+  - ascendc-tests/probe-f205-slhdsa-shake-device/
   - qa/
   - /opt/cursor/artifacts/
 
@@ -86,5 +86,5 @@ stage_review:
 
 updated: '2026-10-06'
 notes: >-
-  主产物：ascendc-tests/probe-f205-slhdsa-shake128-keygen-device/；
+  主产物：ascendc-tests/probe-f205-slhdsa-shake-device/；
   modes=keygen|wots|sign|verify；Host smoke 仅辅证；permit=DENIED。

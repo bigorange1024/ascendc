@@ -6,7 +6,7 @@
 
 | 项 | 内容 |
 |----|------|
-| 探针 | `probe-f205-slhdsa-shake128-keygen-device` |
+| 探针 | `probe-f205-slhdsa-shake-device`（旧名 `…-shake128-keygen-device`，2026-10-08 重命名） |
 | 矩阵 | 128f/128s × keygen/sign/verify |
 | 平台 | HiDevLab · `SOC=Ascend910B3` · `ASCEND_DEVICE_ID=0` |
 | 采集 | [`scripts/hidevlab/slhdsa_npu_lean_taskdur.sh`](../../scripts/hidevlab/slhdsa_npu_lean_taskdur.sh) |
@@ -35,4 +35,4 @@
 
 - 远端：`/workspace/user_data/slhdsa_npu_lean_20261008T094652Z/`
 - 本地：[`../artifacts/2026-10-08-slhdsa-npu-lean/`](../artifacts/2026-10-08-slhdsa-npu-lean/) · `/opt/cursor/artifacts/slhdsa-npu-lean-20261008T094652Z/`
-- 探针 STATUS：[`../../ascendc-tests/probe-f205-slhdsa-shake128-keygen-device/STATUS.md`](../../ascendc-tests/probe-f205-slhdsa-shake128-keygen-device/STATUS.md)
+- 探针 STATUS：[`../../ascendc-tests/probe-f205-slhdsa-shake-device/STATUS.md`](../../ascendc-tests/probe-f205-slhdsa-shake-device/STATUS.md)

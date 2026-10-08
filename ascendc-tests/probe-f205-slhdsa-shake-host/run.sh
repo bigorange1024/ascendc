@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# C-SLHDSA-SHAKE128{S,F}-HOST：FIPS 205 SLH-DSA-SHAKE-128s/f Host smoke（liboqs）
+# FIPS 205 SLH-DSA-SHAKE Host smoke（liboqs；现行 128s/f）
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/../.." && pwd)"

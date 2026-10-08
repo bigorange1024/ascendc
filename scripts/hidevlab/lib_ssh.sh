@@ -23,6 +23,8 @@ hidevlab_rsync_exclude_host_bins() {
 --exclude=scripts/liboqs_pke_ref*.x86*
 --exclude=scripts/liboqs_mldsa_ref
 --exclude=scripts/liboqs_mldsa_ref.o
+--exclude=slhdsa_shake_cpu
+--exclude=slhdsa_shake_npu
 --exclude=slhdsa_shake128_keygen_cpu
 --exclude=slhdsa_shake128_keygen_npu
 EX

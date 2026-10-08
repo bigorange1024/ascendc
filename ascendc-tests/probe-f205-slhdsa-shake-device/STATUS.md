@@ -1,6 +1,6 @@
-# STATUS — probe-f205-slhdsa-shake128-keygen-device
+# STATUS — probe-f205-slhdsa-shake-device
 
-**AscendC 实验算子**（非交付）。
+**AscendC 实验算子**（非交付）。参数/模式由 `SLH_PARAM` / `SLH_MODE` 选择；目录名不钉死参数组。
 
 | 日期 | 模式 | 参数 | 环境 | 结果 | 备注 |
 |------|------|------|------|------|------|
