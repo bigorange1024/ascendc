@@ -10,6 +10,7 @@
 - **TODO 打开项仅 2 条**（[`qa/TODO.md`](qa/TODO.md)）：
   1. **T-pipeline**：单核多用例/流水（待研究，暂无思路；禁空转上机）
   2. **T-colleague-brief**：方法论文档化/讲义（待定）
+- 性能表 / AscendC 查阅索引 = 长期维护，**不进 TODO**
 - Decrypt hang / l18 / SHA3hp / WebViz 等 → **不再做**
 
 ## 下一任务
