@@ -47,14 +47,7 @@
 
 > 空。SHA3hp（原 T21）等已迁关闭「不再做」。
 
----
-
-## 持续维护（非关闭）
-
-| ID | 事项 |
-|----|------|
-| **T9** | [`CANN-AscendC算子开发接口参考-查阅索引.md`](../library/documents/CANN-AscendC算子开发接口参考-查阅索引.md) — 写 AscendC 前追加查阅记录 |
-| **T22** | [`pqc_operators_perf.md`](pqc_operators_perf.md) — **现行唯一** PKE/KEM/DSA 性能表；验收通过后刷新对应行。吞吐扩展（若有）归 **T-pipeline**，勿另开刀 |
+> **说明**：原 **T9**（AscendC 查阅索引）、**T22**（`pqc_operators_perf.md`）属仓库长期维护习惯，**不算 TODO 打开项**，不在本表跟踪。
 
 ---
 
