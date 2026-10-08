@@ -8,12 +8,10 @@
 
 - **ML-DSA cube-ntt stable 晋级 + NPU 复采完成**：44/65/87 × KeyGen/Sign/Verify = 9 树
   - 路径：`examples/stable/ml-dsa/ml-dsa-{ps}/cube-ntt/stable-fips204-mldsa-{op}-cube-ntt-{ps}/`
-  - CPU+SIM 矩阵 **24/24 PASS**（含 Verify reject）· stamp `mldsa_cube_stable_cpu_sim_20261007T190916Z`
-  - NPU 单核+满核 N=20 lean ΣTD **18/18 PASS** · stamp `mldsa_stable_cube_fullchip_20261008T005836Z` · [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) **§5.1a**
-  - 采集脚本：`scripts/hidevlab/mldsa_stable_cube_fullchip_taskdur.sh`
-  - 计划：[`docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md`](docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md)
-- **examples/ 顶层**：stable AIV + stable Cube + incubating AIV/Cube 均已有正确性 + NPU 数字
-- NPU 满核数字：AIV §5/§5.2 · Cube **§5.1a（stable 主表）** / §5.1（incubating 旁证）· 单实例 §6
+  - CPU+SIM **24/24** · NPU N=1/20 lean **18/18**
+- **性能表（只看 stable）**：[`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md)
+  - §5 真机单实例（AIV vs Cube）· §6 真机满核（AIV+Cube 同表，与 KEM §3/§4 同构）
+  - incubating 数字已从表中撤出（原始 artifacts 仍保留）
 
 ## 下一任务
 

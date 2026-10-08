@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-10-07（ML-DSA NPU lean ΣTD 18/18 入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §6 · 禁 wall_sec · **main only**）
+**最近刷新**：2026-10-08（`pqc_operators_perf.md` 收束为 stable-only · DSA §5 单实例 / §6 满核与 KEM 同构 · **main only**）
 
 ---
 
@@ -26,7 +26,7 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-10-08）**：ML-DSA **cube-ntt stable 晋级 + NPU 复采完成**（9 算子 · CPU+SIM 24/24 · NPU N=1/20 lean **18/18** · §5.1a）；NPU 表 §5/§5.1a/§5.1/§5.2/§6 齐。**SLH-DSA 仅为实验**。**无现行 Write 刀**。
+**主线现状（2026-10-08）**：ML-DSA **cube-ntt stable 晋级 + NPU 复采完成**（9 算子 · CPU+SIM 24/24 · NPU N=1/20 lean **18/18**）。性能表已收束为 **stable-only**（§5 单实例 / §6 满核，与 KEM §3/§4 同构）。**SLH-DSA 仅为实验**。**无现行 Write 刀**。
 
 仍打开：同事向讲义 / 底层首用例月级耗时 / Decrypt hang 线 / SHA3hp 拍板 / T-WebViz；KEM 满核多实例实测已有（见 T23），多流 QPS 仍开。
 
@@ -34,14 +34,14 @@
 |--------|-----|------|------|
 | **P1** | **T-colleague-brief** | **同事向方法论讲义**：讲 $\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做** | **打开** |
 | **P1** | **T-bootstrap** | 领导问：**最早底层实现用例**那几个月能否压。当前方法**超出范围**；对照 [`reasoning-graph-skill`](https://github.com/bigorange1024/reasoning-graph-skill)（**似乎**能对上，未验证） | **打开**；勿承诺已解决 |
-| **P1** | **T7** | **FIPS 204 / ML-DSA**：方法论跨域样例 | **完结**：aiv stable + cube stable（CPU/SIM/NPU）+ incubating 旁证。NPU：AIV §5/§5.2 + Cube **§5.1a stable** / §5.1 incubating + 单实例 §6 |
+| **P1** | **T7** | **FIPS 204 / ML-DSA**：方法论跨域样例 | **完结**：aiv/cube stable（CPU/SIM/NPU）。性能：[`pqc_operators_perf.md`](pqc_operators_perf.md) §5 单实例 · §6 满核 |
 | — | **T-lead-brief** | 领导短讲 CASE-002 v4 + 教材草案 | **关闭**（2026-08-18：已讲、效果不错；效率/token 满意） |
 | — | **T-WebViz** | **方法论网页可视化**：参考领导用 DAG 网页展示研究/解决问题过程的思路，探索用网页更直观展示本方法论（依赖 DAG、门禁流、闭包演化等）；待拍板技术路线（静态 HTML / D3.js / 其它） | **低优先级，实现完成后再规划**（2026-07-27） |
 | **P0** | **T6f** | Alg.19 KeyGen **CPU flaky**（历史一次 FAIL/复跑 PASS；`ek_kem[768]`=`t_hat` 后半） | **隔离后 8 次未再现**；疑共享 build 混链；不加脚本重试；再现则 FORCE_REBUILD 再定位 |
 | **P0** | **T512** | ML-KEM-512：**一口气**按 1024 Ops12 模板派生（勿解冻旧树当默认）；SIM Part A/B → NPU → `#交付#` stable-512 | **关闭**（2026-09-18：stable `#交付#` + SIM 24/24+RT4/4 + NPU 24/24+RT4/4） |
 | **P0** | **T768** | ML-KEM-768：与 T512 **同构并行**（规格→派生→SIM→NPU→stable-768）；旧 **T768-post** 并入本项 | **关闭**（2026-09-18：同 T512） |
 | **P1** | **T768-post** | （历史）device KAT / PKE RT / stable-768 | **并入 T768**；保留行避免断链 |
-| **P1** | **T23** | **实验**：多 **AI Core / AIV** 并行跑算子实例（每核/每 AIV **1 份完整算子**）。契约 [`docs/notes/ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md) | **部分完成**：KEM §4 + DSA AIV §5 + **DSA Cube §5.1a stable**（2026-10-08 · N=20 · 18/18）+ incubating §5.1。余量：多流系统级 QPS |
+| **P1** | **T23** | **实验**：多 **AI Core / AIV** 并行跑算子实例（每核/每 AIV **1 份完整算子**）。契约 [`docs/notes/ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md) | **部分完成**：KEM §4 + DSA §6（stable AIV N=40 + Cube N=20 · 2026-10-08）。余量：多流系统级 QPS |
 | **P1** | **T21** | **调研**：能否用 [`thirdparty/SHA3hp`](../thirdparty/SHA3hp/) 把设备侧 **SHA3-256/512**（现 `library/shared/keccak_f1600_kernel` 标量）改成 AscendC 实现；范围含 KEM 尾 `H(ek)`/`z` 与 KeyGen prep `G(d‖k)` | **初步结论（2026-07-13）**：SHA3hp≠现成 SHA3-256/512；与既有 SHAKE **同系**；permute 已在用；详见当日纪要 §6；**待用户拍板** |
 | **P0** | **T-decrypt-hang** | PKE Decrypt fused 实机卡死：单独图谱 `docs/history/reasoning-graphs/rg-kem-decrypt-hang.yaml`；toy 沉 SoftSync/GATE；**未沉机制不上机** | **打开**（2026-09-03 W0 + TASK-009） |
 | **P0** | **T-decrypt-fused-hang** | stable decrypt prod input-only 卡死：独立图谱 [`docs/history/reasoning-graphs/rg-decrypt-fused.yaml`](../docs/history/reasoning-graphs/rg-decrypt-fused.yaml)；DGT-1..4 toy SIM 未挂；**禁**以催上机替代更近生产体量实验 | **打开**（2026-09-03） |
@@ -128,7 +128,7 @@
 | **T7-mldsa-npu-lean** | ML-DSA 单实例 lean ΣTD×18（44/65/87 × KG/Sign/Ver × aiv+cube）：`MLDSA_LEAN_DONE pass=18 fail=0` · stamp `mldsa_npu_lean_20261007T112111Z` · 表入 §6（**禁 wall_sec**） | 2026-10-07 |
 | **T7-mldsa-aiv-fullchip** | ML-DSA AIV 满核 N=40 lean（44/65/87 × KG/Sign/Ver · stable）：表入 §5；Cube 满核未脚手架 | 2026-10-07 |
 | **T7-sign-mi-packsig** | Sign-44/65 满核 golden：`PackSig` 标量 GM 写 → 本地+`CopyWordsToGm`；复验 N=1/4/40 PASS；87 同修 | 2026-10-07 |
-| **T7-cube-stable** | ML-DSA cube-ntt → stable：9 树落盘 · CPU+SIM 24/24 · NPU N=1/20 lean 18/18（§5.1a）· [`F204-ML-DSA-cube-ntt-stable晋级计划.md`](../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md) · artifacts `2026-10-07-mldsa-cube-stable-cpu-sim` + `2026-10-08-mldsa-stable-cube-fullchip` | 2026-10-08 |
+| **T7-cube-stable** | ML-DSA cube-ntt → stable：9 树落盘 · CPU+SIM 24/24 · NPU N=1/20 lean 18/18（入 §5/§6）· [`F204-ML-DSA-cube-ntt-stable晋级计划.md`](../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md) · artifacts `2026-10-07-mldsa-cube-stable-cpu-sim` + `2026-10-08-mldsa-stable-cube-fullchip` | 2026-10-08 |
 | **T7-cube-inc** | ML-DSA cube-ntt incubating Write：44/65/87 × KeyGen/Sign/Verify 落树 · CPU+SIM ACVP · CT Stop；性能入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §2；**未**做 NPU / **未**晋级 stable | 2026-10-06 |
 | **T22-archive** | 旧 [`active_metrics_summary.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁 `docs/history/notes/`；现行唯一性能表 [`pqc_operators_perf.md`](pqc_operators_perf.md)（T22 改指此文件，持续维护） | 2026-10-06 |
 | **T2a** | 写 `docs/specs/fips203-mlkem1024-keygen-plan.md` | 2026-10-06（**不做**：Ops12 已交付，计划文过时） |
