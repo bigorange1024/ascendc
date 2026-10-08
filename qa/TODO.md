@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-10-08（用户钉：打开项只留「单核多用例/流水」研究 + 方法论讲义待定；Decrypt/l18/SHA3hp 等其余迁关闭 · **main only**）
+**最近刷新**：2026-10-08（打开项仅 T-pipeline + T-colleague-brief；T9/T22 移出 TODO · hang/l18 等不再做 · **main only**）
 
 ---
 
