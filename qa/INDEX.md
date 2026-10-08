@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
-关键字：**现行唯一性能表** · PKE/KEM/DSA · 模拟器+真机 · 矢量/Cube · 512/768/1024 · 44/65/87 · **§5 AIV 满核** · **§5.1 Cube 满核** · **§6 单实例 lean（禁 wall_sec）**；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
+关键字：**现行唯一性能表** · PKE/KEM/DSA · 模拟器+真机 · 矢量/Cube · 512/768/1024 · 44/65/87 · **§5 AIV 满核** · **§5.1a Cube stable 满核** · **§6 单实例 lean（禁 wall_sec）**；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
 ### 2026-10-07 — [ML-DSA cube NPU 507057 根因与修复](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md)
 关键字：**GetUserWorkspace** · **SetSysWorkspaceForce** · `0x1000000` · cannbot · suspect remote error · 修后 KeyGen/Sign 绿

@@ -1,7 +1,7 @@
 # ML-DSA · cube-ntt · stable 晋级计划
 
-**状态**：完成（2026-10-07 · CPU+SIM 24/24 PASS · 已落树）  
-**授权**：用户钉死「把 cube 版 ml-dsa 全部的 stable 算子和文档和 CPU/SIM 测试要完成」；只在 `main`，完成后 commit/push。  
+**状态**：完成（2026-10-07 · CPU+SIM 24/24 PASS · 已落树；**2026-10-08 · stable NPU 单核+满核 18/18 PASS**）  
+**授权**：用户钉死「把 cube 版 ml-dsa 全部的 stable 算子和文档和 CPU/SIM 测试要完成」+「上机测试」；只在 `main`，完成后 commit/push。  
 **范围**：把已 NPU 满核绿的 incubating `exp-fips204-mldsa-{keygen,sign,verify}-cube-ntt-{44,65,87}` **复制晋级**为 `examples/stable/.../stable-*`；**禁止**从 aiv 改常量硬套。
 
 **对照**：[`F204-ML-DSA-44-65-stable晋级计划.md`](F204-ML-DSA-44-65-stable晋级计划.md)（aiv 先例）· incubating Cube NPU §5.1 · PackSig/KeyGenPack/WriteOk 本地+DataCopy。
@@ -15,8 +15,10 @@
 | incubating CPU+SIM ACVP | ✓ | ✓ | ✓ |
 | incubating NPU 单核+满核 N=20（§5.1） | ✓ | ✓ | ✓ |
 | PackSig / KeyGenPack / WriteOk DataCopy 修 | ✓ | ✓ | ✓ |
+| **stable** CPU+SIM（含 Verify reject） | ✓ | ✓ | ✓ |
+| **stable** NPU 单核+满核 N=20（§5.1a） | ✓ | ✓ | ✓ |
 
-**口径**：本轮 stable 落树 + **CPU + `SIM_DIRECT=1` sim** 验收 = 可维护 stable 源。NPU 数字仍以 incubating §5.1 为准，直至在 stable 树上复采。
+**口径**：stable 落树 + CPU/SIM + **stable 树 NPU 复采**（§5.1a）= Cube ML-DSA 交付闭环。incubating §5.1 保留为旁证。
 
 ---
 
@@ -49,4 +51,6 @@ VERIFY_TC=reject SIM_DIRECT=1 MULTI_INST=1 bash run.sh -r sim -v Ascend910B4   #
 
 - `examples/stable/ml-dsa/INDEX.md` · 各 `ml-dsa-{ps}/INDEX.md` · `cube-ntt/INDEX.md`
 - 每算子 `STATUS.md`
-- `AGENT_HANDOFF.md` · `qa/TODO.md` · `qa/pqc_operators_perf.md`（注明 stable cube 落树+CPU/SIM；NPU 仍 §5.1 incubating）
+- `AGENT_HANDOFF.md` · `qa/TODO.md` · `qa/pqc_operators_perf.md`（§5.1a stable Cube NPU 主表；§5.1 incubating 旁证；§6 单实例用 stable）
+- 采集脚本：`scripts/hidevlab/mldsa_stable_cube_fullchip_taskdur.sh`
+- 原始表：[`qa/artifacts/2026-10-08-mldsa-stable-cube-fullchip/`](../../qa/artifacts/2026-10-08-mldsa-stable-cube-fullchip/)
