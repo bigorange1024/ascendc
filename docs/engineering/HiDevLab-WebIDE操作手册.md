@@ -194,7 +194,7 @@ export CMAKE_BUILD_JOBS="${CMAKE_BUILD_JOBS:-8}"
 ### 5.1 推荐冒烟（建环境 / 换机后第一刀）
 
 ```bash
-cd /workspace/ascendc/ascendc-tests/add_custom
+cd /workspace/ascendc/examples/add_custom
 ASCEND_DEVICE_ID=0 CANNLAB=1 CMAKE_BUILD_JOBS=8 \
   bash run.sh -r npu -v Ascend910B3
 ```

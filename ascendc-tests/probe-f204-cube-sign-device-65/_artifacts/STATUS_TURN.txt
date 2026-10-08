@@ -1,4 +1,0 @@
-Sign-65 DONE 2026-10-04
-CPU ACVP PASS (kappa=1,~52s) · SIM ACVP PASS (tick=4187034, wall~730s, σ=3309B)
-sk walls: s1/s2/t0 separate (16+1 contiguous split failed SIM z mismatch)
-no push.

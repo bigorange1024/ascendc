@@ -1,3 +1,0 @@
-Sign-87 DONE 2026-10-04
-CPU ACVP PASS (kappa=1,~54s) · SIM ACVP PASS (tick=5013436, wall~1105s, σ=4627B)
-no push.

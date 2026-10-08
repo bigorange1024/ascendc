@@ -53,7 +53,7 @@ fi
 
 case "$CASE" in
   add_custom|smoke)
-    REL="ascendc-tests/add_custom"
+    REL="examples/add_custom"
     EXPECT='[SUCCESS] output matches golden'
     ;;
   kem-keygen)

@@ -49,8 +49,6 @@ backup/
 **/ascendc_kem_decaps_bbit
 **/ascendc_kem_decaps_phase_e_bbit
 **/liboqs_pke_keygen_ref
-!ascendc-tests/pass-fix-f203-alg14-lines3-15-encrypt-prep-k4/fixtures/
-!ascendc-tests/pass-fix-f203-alg14-lines3-15-encrypt-prep-k4/fixtures/**
 scripts/liboqs_pke_ref
 scripts/liboqs_pke_ref_mlkem1024
 scripts/liboqs_kem_ref
@@ -74,3 +72,9 @@ qa/artifacts/ops12-*-waiter*
 qa/artifacts/ops12-waiter.*
 qa/artifacts/ops12-cleanup.log
 qa/artifacts/sim-pipe-encaps/
+
+# v1.0 之后主线不收录（本地可留作考古；见 docs/notes/v1.0-baseline.md）
+/ascendc-tests/
+/graph-tests/
+/examples/history/
+/examples/frozen/

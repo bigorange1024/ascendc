@@ -195,7 +195,7 @@ source /usr/local/Ascend/cann/set_env.sh
 export ASCEND_DEVICE_ID=0 CANNLAB=1 CMAKE_BUILD_JOBS="${CMAKE_BUILD_JOBS:-8}"
 
 # —— 按任务改目录与命令 ——
-cd /workspace/ascendc/ascendc-tests/add_custom
+cd /workspace/ascendc/examples/add_custom
 bash run.sh -r npu -v Ascend910B3
 '
 ```
@@ -231,7 +231,7 @@ scp -o ProxyCommand="$PROXY" -o IdentitiesOnly=yes -i "$KEY" -P 2222 \
 
 # 小目录
 scp -o ProxyCommand="$PROXY" -o IdentitiesOnly=yes -i "$KEY" -P 2222 -r \
-  root@${HOST}:/workspace/ascendc/ascendc-tests/add_custom/output \
+  root@${HOST}:/workspace/ascendc/examples/add_custom/output \
   /opt/cursor/artifacts/hidevlab/add_custom_output
 ```
 
@@ -504,7 +504,7 @@ export PYTHONPATH="/root/.local/lib/python3.10/site-packages:${PYTHONPATH:-}"
 export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
 source /usr/local/Ascend/cann/set_env.sh
 export ASCEND_DEVICE_ID=0
-cd /workspace/ascendc/ascendc-tests/add_custom && bash run.sh -r npu -v Ascend910B3
+cd /workspace/ascendc/examples/add_custom && bash run.sh -r npu -v Ascend910B3
 '
 ```
 

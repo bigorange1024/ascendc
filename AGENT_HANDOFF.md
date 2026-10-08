@@ -16,4 +16,4 @@
 
 ## 下一任务
 
-**清理远程仓**：v1.0 之后不宜再推送的内容（探针/历史/实验等）另开安排；未授权不擅自推送。
+主线清理已在本地落地（待你授权再 push）：`add_custom`→`examples/`；停推 `ascendc-tests/`、`graph-tests/`、`examples/{history,frozen}`；**incubating 保留**。

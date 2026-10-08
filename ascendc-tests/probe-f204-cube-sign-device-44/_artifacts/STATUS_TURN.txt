@@ -1,4 +1,0 @@
-Sign-44 DONE 2026-10-04
-CPU ACVP PASS · SIM ACVP PASS (tick=7468511, wall~1616s, σ=2420B)
-Root fix: CubeNtt leaves KeyGen-like plain inline (ASCENDC_NOINLINE hung SIM SyncAll)
-no push.

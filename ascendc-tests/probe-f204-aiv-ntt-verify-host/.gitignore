@@ -1,4 +1,0 @@
-build_objs/
-test_verify_host
-vectors_verify_internal.txt
-*.o

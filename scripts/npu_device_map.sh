@@ -136,12 +136,9 @@ npu_device_map_self_test() {
             echo "[OK]   ${path} → ${got_c}/${got_i}"
         fi
     }
-    _expect "${root}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4" stable 1
-    _expect "${root}/examples/frozen/frozen-exp-mlkem-1024-enc-decaps/exp-fips203-mlkem-kem-encaps-k4" examples 2
-    _expect "${root}/examples/frozen/frozen-exp-mlkem-512-incubating/exp-fips203-mlkem-pke-encrypt-k2" examples 2
-    _expect "${root}/ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4" tests 3
-    _expect "${root}/graph-tests/toys/T01-mix-ntt13-handshake" tests 3
-    _expect "${root}/ascendc-tests/add_custom" tests 3
+    _expect "${root}/examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k4" stable 1
+    _expect "${root}/examples/incubating/ml-kem/ml-kem-1024" examples 2
+    _expect "${root}/examples/add_custom" examples 2
     _expect "${root}/scripts" other 0
     # 单卡 / CANNLab：未显式 NPU_DEVICE_* 时全树→0
     local saved_sc="${NPU_SINGLE_CARD-}" saved_cl="${CANNLAB-}"
@@ -149,8 +146,8 @@ npu_device_map_self_test() {
     unset CANNLAB || true
     # 重新 source 自身以刷新 _npu_single_card（函数已绑定当前 shell 变量）
     _npu_single_card=1
-    _expect "${root}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-kem-encaps-k4" stable 0
-    _expect "${root}/ascendc-tests/add_custom" tests 0
+    _expect "${root}/examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k4" stable 0
+    _expect "${root}/examples/add_custom" examples 0
     unset NPU_SINGLE_CARD || true
     _npu_single_card=0
     if [ -n "${saved_sc}" ]; then export NPU_SINGLE_CARD="${saved_sc}"; fi
@@ -161,7 +158,7 @@ npu_device_map_self_test() {
     if [ -n "${ASCEND_DEVICE_ID+x}" ]; then had=1; fi
     unset ASCEND_DEVICE_ID || true
     export ASCEND_DEVICE_ID=5
-    npu_device_map_apply "${root}/examples/frozen/frozen-stable-mlkem-1024-enc-decaps/stable-fips203-mlkem-pke-encrypt-k4" >/dev/null
+    npu_device_map_apply "${root}/examples/stable/ml-kem/ml-kem-1024/aiv-ntt/stable-fips203-mlkem-pke-encrypt-aiv-ntt-k4" >/dev/null
     if [ "${ASCEND_DEVICE_ID}" != "5" ]; then
         echo "[FAIL] explicit ASCEND_DEVICE_ID=5 was overwritten → ${ASCEND_DEVICE_ID}" >&2
         fail=1

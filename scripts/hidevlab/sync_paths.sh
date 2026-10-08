@@ -5,7 +5,7 @@
 # 远端根：/workspace/ascendc
 #
 # 用法：
-#   bash scripts/hidevlab/sync_paths.sh ascendc-tests/add_custom scripts/env.sh scripts/runtime_env.sh scripts/npu_device_map.sh scripts/hidevlab
+#   bash scripts/hidevlab/sync_paths.sh examples/add_custom scripts/env.sh scripts/runtime_env.sh scripts/npu_device_map.sh scripts/hidevlab
 #   bash scripts/hidevlab/sync_paths.sh --smoke-add-custom   # 预设冒烟所需路径
 #
 # 成功：打印各路径 sha256 本机/远端对照；SYNC_PATHS_OK
@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --smoke-add-custom)
       PATHS+=(
-        ascendc-tests/add_custom
+        examples/add_custom
         scripts/env.sh
         scripts/runtime_env.sh
         scripts/npu_device_map.sh
