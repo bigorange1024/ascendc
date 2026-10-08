@@ -25,7 +25,8 @@ meta:
   - ML-DSA-65 Verify：`C-DSA65-VERIFY-INTERNAL` Host+Device PASS · SIM accept tick **3433926**；Γ retrospective；CT=`T-MLDSA-65-VERIFY` **Stop**
   - ML-DSA cube-ntt KeyGen/Sign/Verify 三波（44→65→87）探针 CPU+SIM ACVP 全绿；`C-DSA*-{KEYGEN,SIGN,VERIFY}-CUBE` tests_ok；Γ retrospective；CT=`T-MLDSA-CUBE-*-WAVE` Stop；禁升 certified 直至用户确认
   - SIM tick 对照：Verify 65/87 cube 优于 aiv；44 Verify 打平；KeyGen cube 略差；见 docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md
-  - SLH-DSA-SHAKE-128s/f Host 冷启动：`C-SLHDSA-SHAKE128*` candidate；CT=`T-SLHDSA-SHAKE-128-HOST`；禁升 certified
+  - SLH-DSA-SHAKE-128s/f Host 冷启动：`C-SLHDSA-SHAKE128*` candidate；CT=`T-SLHDSA-SHAKE-128-HOST` Stop
+  - SLH-DSA-SHAKE 批哈希向量化：`C-SLHDSA-SHAKE-*-BATCH*` candidate；CT=`T-SLHDSA-SHAKE-VEC`；SIM 优先；禁升 certified
   cert_policy: user_confirm
   layout: single-graph-yaml
   note: >-
@@ -37,6 +38,7 @@ meta:
     T-MLDSA-87-VERIFY：Host+Device + V3 Gather ADOPT + V3b INTT-exit UseHint fuse ADOPT（tick 5061929）；
     ExpandA 单次预计算 REJECT；点积不重开；不升 incubating/stable。
     2026-09-30：多参数组 44/65-KeyGen + 65-Sign/Verify + 44-Sign Stop；开 T-MLDSA-44-VERIFY Expand（main）。
+    2026-10-08：SLH 批哈希 T-SLHDSA-SHAKE-VEC Expand；Host smoke→history；标量 device NPU ΣTD 基线。
   previous_tip: d78ea86b
   last_user_cert:
     date: '2026-09-23'
@@ -3548,3 +3550,160 @@ nodes:
   - shake128f
   - host
   - probe
+- id: C-SLHDSA-SHAKE-SCALAR-DEVICE
+  wave: W2
+  domain: sig-op
+  title: SLH-DSA-SHAKE 标量 AscendC device（基线）
+  statement: >-
+    单目录 probe-f205-slhdsa-shake-device；Shake256OneShotSafe 标量路径；
+    SLH_PARAM×SLH_MODE；128s/f KeyGen/Sign/Verify CPU+NPU 绿（ΣTD 见 qa）。
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f205-slhdsa-shake-device/
+  - type: qa
+    path: qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md
+    note: lean ΣTD 6/6 · 2026-10-08
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  - C-KECCAK-F1600
+  - C-SHAKE-XOF
+  user_certified: false
+  tags:
+  - slhdsa
+  - fips205
+  - scalar
+  - device
+  - baseline
+- id: C-SLHDSA-HASH-INDEP-SCHED
+  wave: W2
+  domain: sig-op
+  title: SLH 独立哈希作业表（可批切面）
+  statement: >-
+    标明哪些 SHAKE 调用彼此独立（WOTS 多 chain、FORS 多树、同层 Merkle），
+    哪些禁止跨步批（chain 深度、层间父依赖）。
+  tests_ok: true
+  evidence:
+  - type: note
+    path: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
+  - type: doc
+    path: docs/rg-slhdsa-shake-vec.yaml
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-SLHDSA-SHAKE-SCALAR-DEVICE
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  user_certified: false
+  tags:
+  - slhdsa
+  - schedule
+  - batch
+- id: C-SLHDSA-SHAKE-BATCH-BRIDGE
+  wave: W2
+  domain: math-primitive
+  title: SLH 拼包→C-SHAKE-XOF batch→拆包桥
+  statement: >-
+    ADRS/域分离行拼成 [batch,maxMsgLen]，经 ProcessInline/Process，
+    输出 [batch,outLen=n] 与标量 Shake256OneShotSafe 逐字节一致（先 SIM）。
+  tests_ok: false
+  evidence: []
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-SLHDSA-HASH-INDEP-SCHED
+  user_certified: false
+  tags:
+  - slhdsa
+  - shake-batch
+  - bridge
+  - sim
+  - missing-blocking
+- id: C-SLHDSA-WOTS-BATCH-SIM
+  wave: W2
+  domain: sig-op
+  title: WOTS+ leaf0 批 SHAKE（SIM）
+  statement: >-
+    len 路独立 chain 的 SHAKE 收批；leaf0 / 中间摘要 = 标量；
+    记录 SIM Total tick vs 标量 WOTS 基线。
+  tests_ok: false
+  evidence: []
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-SLHDSA-SHAKE-BATCH-BRIDGE
+  - C-SLHDSA-SHAKE-SCALAR-DEVICE
+  user_certified: false
+  tags:
+  - slhdsa
+  - wots
+  - batch
+  - sim
+- id: C-SLHDSA-FORS-BATCH-SIM
+  wave: W2
+  domain: sig-op
+  title: FORS 同层批 SHAKE（SIM）
+  statement: >-
+    k 棵树同层独立节点收批；摘要 = 标量；SIM tick 对照。
+  tests_ok: false
+  evidence: []
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-SLHDSA-SHAKE-BATCH-BRIDGE
+  - C-SLHDSA-SHAKE-SCALAR-DEVICE
+  user_certified: false
+  tags:
+  - slhdsa
+  - fors
+  - batch
+  - sim
+- id: C-SLHDSA-SIGN-VEC-SIM
+  wave: W2
+  domain: sig-op
+  title: Sign_internal 挂批调度（SIM）
+  statement: >-
+    在标量 Sign 骨架上挂 WOTS/FORS 批调度；CPU+SIM vs liboqs accept；
+    SIM tick 对照标量 Sign（后置，非队首）。
+  tests_ok: false
+  evidence: []
+  kind: capability
+  status: candidate
+  gamma: false
+  deps:
+  - C-SLHDSA-WOTS-BATCH-SIM
+  - C-SLHDSA-FORS-BATCH-SIM
+  - C-SLHDSA-SHAKE-SCALAR-DEVICE
+  user_certified: false
+  tags:
+  - slhdsa
+  - sign
+  - batch
+  - sim
+- id: X-NO-BATCH-SERIAL-HASH-CHAIN
+  wave: W5
+  kind: forbidden
+  domain: eng-fail
+  title: 禁止对串行哈希链做假 batch
+  statement: >-
+    WOTS 单 chain 深度步、Merkle 父依赖子未完成时，禁止打成一批 SHAKE
+    或宣称向量化加速；违者视为 ForbiddenHit。
+  tests_ok: false
+  evidence:
+  - type: note
+    path: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
+  status: active
+  gamma: false
+  deps: []
+  tags:
+  - slhdsa
+  - forbidden
+  - batch

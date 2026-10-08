@@ -205,3 +205,18 @@ S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sig
 收工成功时追溯话术（现在不用）：  
 `确认 certified: C-SLHDSA-SHAKE128-PARAM-CARD,C-SLHDSA-SHAKE128S-HOST,C-SLHDSA-SHAKE128F-HOST`
 
+## 2026-10-08 · SLH-DSA-SHAKE 批哈希向量化（retrospective · 勿催确认）
+
+**CT**：`T-SLHDSA-SHAKE-VEC` · Expand · `next=Probe` · 队首 `C-SLHDSA-SHAKE-BATCH-BRIDGE` · `permit=DENIED`  
+**\(\Gamma\) 策略**：`retrospective` — **先不升 certified**；SIM 实验成功后再议追溯。
+
+| ID | tests_ok | 说明 |
+|----|----------|------|
+| `C-SLHDSA-SHAKE-SCALAR-DEVICE` | true | 标量 device 基线；延后追溯 |
+| `C-SLHDSA-HASH-INDEP-SCHED` | true | 可批切面笔记+RG；延后追溯 |
+| `C-SLHDSA-SHAKE-BATCH-BRIDGE` | **false** | **队首** E1 SIM |
+| `C-SLHDSA-WOTS-BATCH-SIM` | false | E2/E3 |
+| `C-SLHDSA-FORS-BATCH-SIM` | false | E4 |
+| `C-SLHDSA-SIGN-VEC-SIM` | false | E5 后置 |
+| `X-NO-BATCH-SERIAL-HASH-CHAIN` | forbidden | 串行链假 batch |
+

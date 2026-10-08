@@ -1,0 +1,103 @@
+# 闭包表 CT — T-SLHDSA-SHAKE-VEC
+# SLH-DSA-SHAKE · 独立哈希收批（向量/batch XOF）· 先 SIM
+version: 1
+goal:
+  id: T-SLHDSA-SHAKE-VEC
+  title: SLH-DSA-SHAKE · 批哈希调度（SIM 优先 · 非交付）
+  level: probe
+  io: >-
+    将 SLH 中彼此独立的 SHAKE256 调用收成 batch，经 C-SHAKE-XOF 计算；
+    先 SIM 正确性 + tick 对照标量基线；不做 examples/ 交付；NPU 后置。
+  route: ascendc-aiv-shake-batch
+contract_declared: true
+gamma_source: docs/specs/capability-graph/graph.yaml
+parameter_card: docs/specs/fips205-slhdsa-shake128-parameter-card.md
+impact_analysis: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
+campaign_rg: docs/rg-slhdsa-shake-vec.yaml
+experiment_log: qa/2026-10/2026-10-08-SLH-DSA-批哈希向量化Expand.md
+gamma_policy: retrospective
+
+dep_star:
+  - C-CG-SCHEMA-V1
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  - C-SLHDSA-SHAKE-SCALAR-DEVICE
+  - C-SLHDSA-HASH-INDEP-SCHED
+  - C-SLHDSA-SHAKE-BATCH-BRIDGE
+  - C-SLHDSA-WOTS-BATCH-SIM
+  - C-SLHDSA-FORS-BATCH-SIM
+  - C-SLHDSA-SIGN-VEC-SIM
+
+missing:
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  - C-SLHDSA-SHAKE-SCALAR-DEVICE
+  - C-SLHDSA-HASH-INDEP-SCHED
+  - C-SLHDSA-SHAKE-BATCH-BRIDGE
+  - C-SLHDSA-WOTS-BATCH-SIM
+  - C-SLHDSA-FORS-BATCH-SIM
+  - C-SLHDSA-SIGN-VEC-SIM
+
+missing_probe:
+  - C-SLHDSA-SHAKE-BATCH-BRIDGE
+  - C-SLHDSA-WOTS-BATCH-SIM
+  - C-SLHDSA-FORS-BATCH-SIM
+  - C-SLHDSA-SIGN-VEC-SIM
+
+seams:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+
+forbidden_hit: []
+warn:
+  - 用户命题：批哈希 / 向量化调度；先 SIM；机时已关勿空转 NPU
+  - 标量 device 已 NPU 绿，仅作基线 candidate，不升 Γ
+  - 禁止跨 WOTS chain 深度 / Merkle 层间假 batch（X-NO-BATCH-SERIAL-HASH-CHAIN）
+  - 禁止写 examples/；gamma_policy=retrospective
+  - Host smoke 已 history，不进本 T
+permit: DENIED
+next_action: Probe
+minimal_fill_head: C-SLHDSA-SHAKE-BATCH-BRIDGE
+
+fill_whitelist:
+  - docs/specs/closure-tables/
+  - docs/specs/capability-graph/
+  - docs/specs/
+  - docs/notes/
+  - docs/rg-slhdsa-shake-vec.yaml
+  - docs/rg-slhdsa-shake-vec.viz.html
+  - ascendc-tests/probe-f205-slhdsa-shake-device/
+  - ascendc-tests/probe-f205-slhdsa-shake-hash-batch/
+  - library/shared/shake_xof_kernel/
+  - library/shared/keccak_f1600_kernel/
+  - qa/
+  - /opt/cursor/artifacts/
+  - scripts/hidevlab/slhdsa_npu_lean_taskdur.sh
+
+reuse_from_gamma:
+  - C-SHAKE-XOF
+  - C-KECCAK-F1600
+  - C-CG-SCHEMA-V1
+
+infer_from_tests_ok:
+  - C-SLHDSA-SHAKE128-PARAM-CARD
+  - C-SLHDSA-SHAKE-SCALAR-DEVICE
+  - C-SLHDSA-HASH-INDEP-SCHED
+
+cannbot:
+  required_ops:
+    - ascendc-sync-audit
+  status: pending_device_probe
+  note: >-
+    砖块/批哈希单 AIV 为主；内嵌须 ProcessInline。
+    Expand 阶段未写核；首刀 SIM Probe 前补 sync-audit 或如实 skipped_single_aiv。
+
+stage_review:
+  stage: Expand
+  verdict: PASS
+  review_path: docs/specs/closure-tables/reviews/T-SLHDSA-SHAKE-VEC-Expand-20261008.md
+  reviewed_at: '2026-10-08'
+
+stage_notes: >-
+  Expand：RG/CT/缺项笔记/候选入库；MinimalFill V0–V5；队首 V2 Bridge SIM。
+  旧 CT T-SLHDSA-SHAKE-128-HOST 保持 Stop（Host 战役已收）。

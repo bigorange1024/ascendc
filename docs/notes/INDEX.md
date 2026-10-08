@@ -51,6 +51,13 @@
 | [F204-ML-DSA-向量与标量改造实验计划.md](F204-ML-DSA-向量与标量改造实验计划.md) | F204 对照 F203：V1–V3 / E1–E4 / X1–X5；W0–W5；微探针 A/B 门禁 |
 | [F204-ML-DSA-向量与标量改造-验收报告.md](F204-ML-DSA-向量与标量改造-验收报告.md) | **Acceptance**：W1 ADOPT 证据充分；Verdict `PASS_WITH_NITS`（RG/台账文案 nit） |
 
+## SLH-DSA / F205
+
+| 笔记 | 用途 |
+|------|------|
+| [F205-SLH-DSA-SHAKE-128-冷启动参数影响与缺项.md](F205-SLH-DSA-SHAKE-128-冷启动参数影响与缺项.md) | Host 冷启动 Expand（`T-SLHDSA-SHAKE-128-HOST` · Stop） |
+| [F205-SLH-DSA-SHAKE-向量化缺项与方法.md](F205-SLH-DSA-SHAKE-向量化缺项与方法.md) | **批哈希向量化**：可批切面 · MinimalFill · SIM 实验 E1–E5 · CT=`T-SLHDSA-SHAKE-VEC` |
+
 ## ML-KEM / F203
 
 | 文件 | 说明 |

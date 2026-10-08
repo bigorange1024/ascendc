@@ -1,0 +1,152 @@
+# SLH-DSA-SHAKE · 批哈希 / 向量化调度战役推理图
+# 校验：python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/rg-slhdsa-shake-vec.yaml
+# 可视化：python3 scripts/rg_viz.py --yaml docs/rg-slhdsa-shake-vec.yaml --out docs/rg-slhdsa-shake-vec.viz.html
+version: 1
+kind: reasoning-graph
+meta:
+  title: SLH-DSA-SHAKE · batch-hash vectorization (SIM-first)
+  updated: '2026-10-08'
+  ct: docs/specs/closure-tables/T-SLHDSA-SHAKE-VEC.yaml
+  parameter_card: docs/specs/fips205-slhdsa-shake128-parameter-card.md
+  impact: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
+  prior_rg: docs/rg-slhdsa-shake128-host.yaml
+  scalar_probe: ascendc-tests/probe-f205-slhdsa-shake-device/
+  experiment_log: qa/2026-10/2026-10-08-SLH-DSA-批哈希向量化Expand.md
+
+nodes:
+- id: Q-SCOPE
+  kind: question
+  title: 本刀 \(T\) 边界？
+  statement: 全 Sign 向量化一次做完，还是先批哈希砖块 + SIM？
+  deps: []
+  status: answered
+  answered_by: D-SIM-BATCH-FIRST
+
+- id: F-PRIOR-HOST-RG
+  kind: fact
+  title: 既有 Host 冷启动 RG 已收
+  statement: >-
+    docs/rg-slhdsa-shake128-host.yaml · Host smoke 已 history；
+    本图继承 PARAM/SHAKE Γ 挂靠，不重开 Host 刀。
+  evidence: docs/rg-slhdsa-shake128-host.yaml
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-SCALAR-DEVICE
+  kind: fact
+  title: 标量 AscendC device 已存在
+  statement: >-
+    probe-f205-slhdsa-shake-device：Shake256OneShotSafe 标量路径；
+    CPU/NPU 128s/f × KG/Sign/Ver 绿；WOTS SIM tick≈3365080。
+  evidence: ascendc-tests/probe-f205-slhdsa-shake-device/STATUS.md
+  deps: [F-PRIOR-HOST-RG]
+  status: verified
+  basis: experiment
+
+- id: F-SHAKE-BATCH-GAMMA
+  kind: fact
+  title: C-SHAKE-XOF 已支持 batch
+  statement: >-
+    library/shared/shake_xof_kernel：Process/ProcessInline 按 batch 条独立消息；
+    已 certified。不等价于 SLH ADRS 调度已证。
+  evidence: library/shared/shake_xof_kernel/shake_general.h
+  deps: []
+  status: verified
+  basis: stated
+
+- id: F-NPU-STD-BASELINE
+  kind: fact
+  title: 标量 NPU ΣTD 基线（参考）
+  statement: >-
+    lean ΣTD：128f Sign≈311788 µs；128s Sign≈6482019 µs（msprof）。
+    本 T 先 SIM tick，不强制复跑 NPU。
+  evidence: qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md
+  deps: [F-SCALAR-DEVICE]
+  status: verified
+  basis: experiment
+
+- id: J-INDEP-HASH-ONLY
+  kind: inference
+  title: 仅独立 SHAKE 可收批
+  statement: >-
+    WOTS 多 chain / FORS 多树 / 同层 Merkle 可批；
+    chain 深度与层间父依赖不可假批。
+  deps: [F-SCALAR-DEVICE, F-SHAKE-BATCH-GAMMA]
+  status: verified
+  basis: stated
+
+- id: F-FORBIDDEN-SERIAL-BATCH
+  kind: fact
+  title: Forbidden：串行链假 batch
+  statement: X-NO-BATCH-SERIAL-HASH-CHAIN 须入库；违反则正确性或假加速。
+  evidence: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
+  deps: [J-INDEP-HASH-ONLY]
+  status: verified
+  basis: stated
+
+- id: J-NEED-VEC-IDS
+  kind: inference
+  title: 须新开批哈希候选积木
+  statement: >-
+    SCALAR-DEVICE · HASH-INDEP-SCHED · BATCH-BRIDGE ·
+    WOTS-BATCH-SIM · FORS-BATCH-SIM · SIGN-VEC-SIM。
+  deps: [J-INDEP-HASH-ONLY, F-FORBIDDEN-SERIAL-BATCH, F-SHAKE-BATCH-GAMMA]
+  status: verified
+  basis: stated
+
+- id: D-SIM-BATCH-FIRST
+  kind: decision
+  by: human
+  title: \(T\)=批哈希调度 · SIM 优先 · 非交付
+  statement: >-
+    不写 examples/；192/256 后置；NPU 后置；
+    MinimalFill 以 Bridge SIM 为队首；retrospective 不升 Γ。
+  deps: [F-SCALAR-DEVICE, J-NEED-VEC-IDS]
+  status: active
+  targets: [Q-SCOPE]
+
+- id: J-MINIMAL-FILL
+  kind: inference
+  title: MinimalFill = V0→V1→V2(队首)→V3→V4→V5
+  statement: >-
+    队首 C-SLHDSA-SHAKE-BATCH-BRIDGE（SIM）；
+    PermitCode=DENIED 直至本 T M_probe 收束。
+  deps: [D-SIM-BATCH-FIRST, J-NEED-VEC-IDS]
+  status: verified
+  basis: stated
+
+- id: F-EXPERIMENT-SERIES
+  kind: fact
+  title: SIM 实验序列 E1–E5
+  statement: >-
+    E1 Bridge · E2 WOTS 一步批 · E3 WOTS leaf0 · E4 FORS 同层 · E5 Sign 挂接；
+    砖块目录拟 probe-f205-slhdsa-shake-hash-batch。
+  evidence: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
+  deps: [J-MINIMAL-FILL]
+  status: verified
+  basis: stated
+
+- id: F-CANNBOT-POLICY
+  kind: fact
+  title: cannbot 本刀策略（Expand）
+  statement: >-
+    Expand 不写核；首刀 SIM 砖块单 AIV 为主；
+    CT.cannbot 如实 pending→skipped_single_aiv 或跑 sync-audit，禁止假装已审计。
+  evidence: docs/specs/closure-tables/T-SLHDSA-SHAKE-VEC.yaml
+  deps: [F-EXPERIMENT-SERIES, D-SIM-BATCH-FIRST]
+  status: verified
+  basis: stated
+
+- id: Q-NEXT
+  kind: question
+  title: Expand 之后下一动作？
+  statement: 开 E1 Bridge SIM 探针（C-SLHDSA-SHAKE-BATCH-BRIDGE）？
+  deps: [F-EXPERIMENT-SERIES, F-CANNBOT-POLICY]
+  status: open
+
+changelog:
+  - date: '2026-10-08'
+    change: >-
+      自 Host RG + 标量 device/NPU 基线提炼：批哈希合法切面、Forbidden、
+      MinimalFill V0–V5、SIM 实验 E1–E5；队首 BATCH-BRIDGE。
