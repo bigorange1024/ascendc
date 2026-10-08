@@ -11,7 +11,7 @@
 
 ## 复跑
 
-- `bash ascendc-tests/probe-f205-slhdsa-shake-host/run.sh` → PASS（128s/128f · elapsed≈0.80s）
+- `bash ascendc-tests/history/probe-f205-slhdsa-shake-host/run.sh` → PASS（128s/128f · elapsed≈0.80s）
 - `python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/rg-slhdsa-shake128-host.yaml` → OK
 
 ## findings

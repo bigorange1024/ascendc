@@ -30,4 +30,5 @@ bash scripts/hidevlab/slhdsa_npu_lean_taskdur.sh
 
 **不做**：incubating/stable 交付；用 host wall_sec 冒充性能（性能见 msprof Σ Task Duration）。
 
-**旧名**：`probe-f205-slhdsa-shake-device`（2026-10-08 重命名；二进制现为 `slhdsa_shake_{cpu,npu}`）。
+**旧名**：`probe-f205-slhdsa-shake128-keygen-device`（2026-10-08 重命名；二进制现为 `slhdsa_shake_{cpu,npu}`）。  
+Host liboqs smoke 已闲置：[`../history/probe-f205-slhdsa-shake-host/`](../history/probe-f205-slhdsa-shake-host/)。

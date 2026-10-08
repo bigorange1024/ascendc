@@ -54,7 +54,7 @@ fill_whitelist:
   - docs/notes/
   - docs/rg-slhdsa-shake128-host.yaml
   - docs/rg-slhdsa-shake128-host.viz.html
-  - ascendc-tests/probe-f205-slhdsa-shake-host/
+  - ascendc-tests/history/probe-f205-slhdsa-shake-host/
   - ascendc-tests/probe-f205-slhdsa-shake-device/
   - qa/
   - /opt/cursor/artifacts/

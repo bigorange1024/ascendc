@@ -69,7 +69,7 @@ FIPS 205 §10.1（SLH-DSA Using SHAKE）：
 | Sign | sk + message | σ 尺寸匹配 | Verify accept |
 | Verify | pk + message + σ | accept | 篡改 message → reject |
 
-用例：`ascendc-tests/probe-f205-slhdsa-shake-host/`。
+用例：`ascendc-tests/history/probe-f205-slhdsa-shake-host/`。
 
 ---
 
