@@ -29,13 +29,13 @@ CPU+SIM PASS（含扫线至 64）。
 
 | 路径 | tick | vs OneShot |
 |------|-----:|-----------:|
-| `bridge_oneshot`×35 | **236207** | 1× |
-| `bridge` PI batch=35 | 245514 | +3.9% |
-| `fors_leaves_oneshot` | **361721** | 1× |
-| `fors_leaves` PI batch | 430683 | +19.1% |
-| `fors_leaves_serial` PI | 512803 | +41.8% |
+| `bridge_oneshot` 无拷贝×35 | **202421** | 最优 |
+| `bridge_oneshot` Fast 拷贝 | 230304 | +13.8% |
+| `bridge` PI batch=35 | 245375 | +21.2% |
+| `fors_leaves_oneshot` | ~36.2万 | 优于 PI |
+| `fors_leaves` PI batch | ~43.1万 | +19% vs OneShot |
 
-→ SIM 上 OneShot 默认更优；PI 同族摊销≠快过 OneShot。见 qa OneShot 公平对照。
+→ **SIM 最优 = 栈上 OneShot**（见 qa 最优哈希路径结论）。
 
 ## E4 FORS leaves（`fors_leaves` · 128f k=33）
 

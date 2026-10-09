@@ -27,7 +27,8 @@
 
 证据：CPU/SIM 见既有 artifacts；NPU lean ΣTD：[`../../../qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md`](../../../qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md) · stamp `slhdsa_npu_lean_20261008T094652Z`（**禁 wall_sec**）  
 E5b/c：[`../../../qa/2026-10/2026-10-09-SLH-DSA-E5bc-device挂批.md`](../../../qa/2026-10/2026-10-09-SLH-DSA-E5bc-device挂批.md)  
-**性能根因**：[`../../../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md`](../../../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md) · `SLH_WOTS_PK_BATCH` 默认 OFF
+**性能根因**：[`../../../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md`](../../../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md)  
+**最优路径**：[`../../../qa/2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md`](../../../qa/2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md) · OneShot+`PermuteFast` · 批开关默认 OFF
 
 ### SIM 尺度（相对 WOTS leaf0）
 

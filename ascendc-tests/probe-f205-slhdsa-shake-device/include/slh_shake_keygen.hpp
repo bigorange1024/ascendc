@@ -108,7 +108,8 @@ __aicore__ inline void Shake256OneShotSafe(uint8_t *out, uint32_t outlen, const 
     uint32_t offset = 0;
     while (offset + kShake256Rate <= inlen) {
         XorBytesSafe(a, in + offset, kShake256Rate);
-        KeccakF1600Kernel::PermuteChain(a);
+        // PermuteFast：与 C-SHAKE-XOF ProcessInline / FIPS203 Sha3OneShot 对齐（SIM 更轻）
+        KeccakF1600Kernel::PermuteFast(a);
         offset += kShake256Rate;
     }
     const uint32_t rem = inlen - offset;
@@ -116,7 +117,7 @@ __aicore__ inline void Shake256OneShotSafe(uint8_t *out, uint32_t outlen, const 
     a[rem / 8U] ^= static_cast<uint64_t>(0x1fU) << ((rem % 8U) * 8U);
     const uint32_t padPos = kShake256Rate - 1U;
     a[padPos / 8U] ^= static_cast<uint64_t>(0x80U) << ((padPos % 8U) * 8U);
-    KeccakF1600Kernel::PermuteChain(a);
+    KeccakF1600Kernel::PermuteFast(a);
     uint32_t produced = 0;
     while (produced < outlen) {
         uint32_t chunk = outlen - produced;
@@ -126,7 +127,7 @@ __aicore__ inline void Shake256OneShotSafe(uint8_t *out, uint32_t outlen, const 
         StoreOutBytes(out + produced, a, 0, chunk);
         produced += chunk;
         if (produced < outlen) {
-            KeccakF1600Kernel::PermuteChain(a);
+            KeccakF1600Kernel::PermuteFast(a);
         }
     }
 }

@@ -16,11 +16,8 @@ __aicore__ inline uint32_t RunActiveCaseOneShot()
     const uint32_t outLen = SlhHashBatchActive::kOutLen;
     for (uint32_t b = 0; b < batch; ++b) {
         const uint32_t len = SlhHashBatchActive::kLengths[b];
-        uint8_t msg[64];
         uint8_t dig[16];
-        for (uint32_t i = 0; i < len && i < 64U; ++i) {
-            msg[i] = SlhHashBatchActive::kX[b * maxMsg + i];
-        }
+        const uint8_t *msg = &SlhHashBatchActive::kX[b * maxMsg];
         SlhOneShot::Shake256(dig, outLen, msg, len);
         for (uint32_t i = 0; i < outLen; ++i) {
             if (dig[i] != SlhHashBatchActive::kGoldenY[b * outLen + i]) {

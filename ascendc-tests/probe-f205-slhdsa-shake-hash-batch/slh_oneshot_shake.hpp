@@ -1,6 +1,9 @@
 /**
  * @file slh_oneshot_shake.hpp
- * @brief 栈上 SHAKE256 OneShot（对齐 device Shake256OneShotSafe），作 ProcessInline 公平基线。
+ * @brief 栈上 SHAKE256 OneShot 公平基线 / 最优候选。
+ *
+ * 置换默认 PermuteFast（与 ProcessInline / FIPS203 Sha3OneShot 对齐）；
+ * 定义 SLH_ONESHOT_PERMUTE_CHAIN 可回退 PermuteChain 对照。
  */
 #pragma once
 
@@ -11,6 +14,15 @@
 namespace SlhOneShot {
 
 constexpr uint32_t kRate = 136U;
+
+__aicore__ inline void Permute(uint64_t a[25])
+{
+#if defined(SLH_ONESHOT_PERMUTE_CHAIN)
+    KeccakF1600Kernel::PermuteChain(a);
+#else
+    KeccakF1600Kernel::PermuteFast(a);
+#endif
+}
 
 __aicore__ inline uint64_t LoadPartial(const uint8_t *p, uint32_t n)
 {
@@ -52,7 +64,7 @@ __aicore__ inline void Shake256(uint8_t *out, uint32_t outlen, const uint8_t *in
     uint32_t offset = 0;
     while (offset + kRate <= inlen) {
         XorBytes(a, in + offset, kRate);
-        KeccakF1600Kernel::PermuteChain(a);
+        Permute(a);
         offset += kRate;
     }
     const uint32_t rem = inlen - offset;
@@ -60,7 +72,7 @@ __aicore__ inline void Shake256(uint8_t *out, uint32_t outlen, const uint8_t *in
     a[rem / 8U] ^= static_cast<uint64_t>(0x1fU) << ((rem % 8U) * 8U);
     const uint32_t padPos = kRate - 1U;
     a[padPos / 8U] ^= static_cast<uint64_t>(0x80U) << ((padPos % 8U) * 8U);
-    KeccakF1600Kernel::PermuteChain(a);
+    Permute(a);
     uint32_t produced = 0;
     while (produced < outlen) {
         uint32_t chunk = outlen - produced;
@@ -70,7 +82,7 @@ __aicore__ inline void Shake256(uint8_t *out, uint32_t outlen, const uint8_t *in
         StoreOut(out + produced, a, 0, chunk);
         produced += chunk;
         if (produced < outlen) {
-            KeccakF1600Kernel::PermuteChain(a);
+            Permute(a);
         }
     }
 }

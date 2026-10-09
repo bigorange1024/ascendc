@@ -14,7 +14,7 @@ gamma_source: docs/specs/capability-graph/graph.yaml
 parameter_card: docs/specs/fips205-slhdsa-shake128-parameter-card.md
 impact_analysis: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
 campaign_rg: docs/rg-slhdsa-shake-vec.yaml
-experiment_log: qa/2026-10/2026-10-09-SLH-DSA-E5bc-device挂批.md
+experiment_log: qa/2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md
 gamma_policy: retrospective
 
 dep_star:
@@ -53,9 +53,9 @@ warn:
   - E1/E2/E4 已绿；tests_ok 项仍∈missing/M_cert（retrospective）
   - FORS 叶子批 vs serial +16%；WOTS 全 leaf0 仅 +1.3%（chain 稀释）
   - E5a–E5c：device 已挂 FORS PRF 批 + WOTS PK 批；CPU Sign=liboqs
-  - 公平对照：Bridge/FORS 上 OneShot 均快于 PI 批（+3.9%/+19%）；E1/E4 为同族摊销
-  - SLH_WOTS_PK_BATCH 默认 OFF；真加速需降 ProcessOne 或 NPU ΣTD
-  - 队首 = SIGN-VEC-SIM；关闭需 Sign SIM accept
+  - SIM 最优已收敛：栈上 OneShot(+PermuteFast)；PI 批默认 OFF
+  - Bridge 无拷贝 OneShot tick 202421；PI 批系统性更慢（SIM）
+  - 队首 = SIGN-VEC-SIM；关闭需 Sign SIM；NPU 上批是否反超后置
   - 禁止跨 WOTS chain 深度 / Merkle 层间假 batch
   - 禁止写 examples/；gamma_policy=retrospective
 permit: DENIED
