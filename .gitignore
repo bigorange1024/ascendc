@@ -64,6 +64,8 @@ scripts/liboqs_mldsa_ref
 **/shake*_ops_math_npu
 **/slhdsa_shake128_keygen_cpu
 **/slhdsa_shake128_keygen_npu
+**/slhdsa_shake_cpu
+**/slhdsa_shake_npu
 
 # 跑批证据本地可留，不推远程（权威数字在 qa/pqc_operators_perf.md）
 /qa/artifacts/
