@@ -15,7 +15,8 @@ CPU sign 128f/128s vs liboqs **PASS**。
 
 `SLH_WOTS_PK_BATCH`：`XmssNode` / `WotsPkgenLeaf0` 用 1×PRF(35)+15×F(35)。  
 CPU keygen/sign/wots/verify **PASS**。  
-SIM wots tick **3477036**（略慢于标量 3365080；见 qa E5bc 纪要）。
+**SIM 性能：默认关闭。** 干净对照标量 OneShot **2995101** 最快；ProcessInline 批反而 +11%～23%。  
+详见 [`qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md`](../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md)。
 
 ## 仍待（关闭 SIGN-VEC）
 

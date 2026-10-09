@@ -584,6 +584,9 @@ __aicore__ inline void WotsPkgenLeaf0(ParamId id, const uint8_t *seed3, uint8_t 
     WotsPkBatchScratch wotsUb{};
     WotsPkBatchInit(wotsUb);
     WotsPkChainsFillBatch(c, wotsUb, tmp);
+    // T 默认仍 OneShot：ProcessInline T（WotsPkShakeTBatch）在 SIM 上更慢
+    AdrsSetTypeClearNotKp(c, ADRS_WOTS_PK);
+    ShakeT(c, out, tmp, kLen * kN);
 #else
     const uint32_t w1 = kW - 1U;
     uint8_t *skp = tmp;
@@ -592,9 +595,9 @@ __aicore__ inline void WotsPkgenLeaf0(ParamId id, const uint8_t *seed3, uint8_t 
         WotsChain(c, skp, w1);
         skp += kN;
     }
-#endif
     AdrsSetTypeClearNotKp(c, ADRS_WOTS_PK);
     ShakeT(c, out, tmp, kLen * kN);
+#endif
 }
 
 /** Alg.19 slh_sign_internal；返回签名字节数 */

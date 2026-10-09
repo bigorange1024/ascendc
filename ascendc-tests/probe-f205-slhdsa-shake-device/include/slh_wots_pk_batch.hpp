@@ -113,3 +113,28 @@ __aicore__ inline void WotsPkChainsFillBatch(Ctx &c, WotsPkBatchScratch &s, uint
         tmp[i] = s.chainUb.GetValue(i);
     }
 }
+
+/** ShakeT(WOTS_PK) 经 ProcessInline（batch=1），对齐 hash-batch RunShakeT。 */
+__aicore__ inline void WotsPkShakeTBatch(Ctx &c, WotsPkBatchScratch &s, uint8_t *out, const uint8_t *tmp)
+{
+    AdrsSetTypeClearNotKp(c, ADRS_WOTS_PK);
+    for (uint32_t i = 0; i < kN; ++i) {
+        s.xUb.SetValue(i, c.pk_seed[i]);
+    }
+    for (uint32_t i = 0; i < 32U; ++i) {
+        s.xUb.SetValue(kN + i, c.adrs.u8[i]);
+    }
+    for (uint32_t i = 0; i < kLen * kN; ++i) {
+        s.xUb.SetValue(kN + 32U + i, tmp[i]);
+    }
+    s.lenUb.SetValue(0, kWotsMsgT);
+    ShakeGeneralTilingData tiling{};
+    ShakeXofUb::FillShakeTilingUb(tiling, 1U, kWotsMsgT, kN, SHAKE256_RATE_BYTES);
+    tiling.blockDim = 1U;
+    ShakeXofUb::PipeAll();
+    ShakeXofUb::RunKernelShakeGeneralUb(s.xUb, s.lenUb, s.yUb, s.stagingUb, &tiling);
+    ShakeXofUb::PipeAll();
+    for (uint32_t i = 0; i < kN; ++i) {
+        out[i] = s.yUb.GetValue(i);
+    }
+}

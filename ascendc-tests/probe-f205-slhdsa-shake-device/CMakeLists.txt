@@ -29,8 +29,9 @@ endif()
 if(NOT DEFINED slh_fors_prf_batch)
   set(slh_fors_prf_batch "ON")
 endif()
+# 默认 OFF：SIM 上 ProcessInline 批慢于 Shake256OneShotSafe（见 qa E5 根因纪要）
 if(NOT DEFINED slh_wots_pk_batch)
-  set(slh_wots_pk_batch "ON")
+  set(slh_wots_pk_batch "OFF")
 endif()
 
 set(SMOKE_NAME "slhdsa_shake")

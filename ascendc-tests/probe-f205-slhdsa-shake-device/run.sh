@@ -67,7 +67,8 @@ fi
 
 # E5b/E5c：批开关（默认 ON；=0 回退标量）
 export SLH_FORS_PRF_BATCH="${SLH_FORS_PRF_BATCH:-1}"
-export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-1}"
+# 默认 0：SIM 上 WOTS ProcessInline 批慢于 OneShot（qa/2026-10-09-SLH-DSA-WOTS批变慢根因.md）
+export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-0}"
 _flag_on() { case "$1" in 0|OFF|off|false|FALSE) echo OFF ;; *) echo ON ;; esac; }
 _FORS_PRF_BATCH="$(_flag_on "${SLH_FORS_PRF_BATCH}")"
 _WOTS_PK_BATCH="$(_flag_on "${SLH_WOTS_PK_BATCH}")"

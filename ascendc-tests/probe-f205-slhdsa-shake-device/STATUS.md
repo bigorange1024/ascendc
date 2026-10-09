@@ -23,10 +23,11 @@
 | 2026-10-08 | verify | 128s | NPU | **PASS** | ΣTD **6454.429** µs · ops/s≈154.9 |
 | 2026-10-09 | sign | 128f/s | CPU | **PASS** | E5b/c：`SLH_FORS_PRF_BATCH`+`SLH_WOTS_PK_BATCH` vs liboqs |
 | 2026-10-09 | keygen/wots/verify | 128f | CPU | **PASS** | 同上批开关 |
-| 2026-10-09 | wots | 128f | SIM | **PASS** | 批路径 tick **3477036**（标量 3365080） |
+| 2026-10-09 | wots | 128f | SIM | **PASS** | 见根因：标量 OneShot **2995101** 快于 ProcessInline 批 |
 
 证据：CPU/SIM 见既有 artifacts；NPU lean ΣTD：[`../../../qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md`](../../../qa/2026-10/2026-10-08-SLH-DSA-NPU正确性矩阵.md) · stamp `slhdsa_npu_lean_20261008T094652Z`（**禁 wall_sec**）  
-E5b/c：[`../../../qa/2026-10/2026-10-09-SLH-DSA-E5bc-device挂批.md`](../../../qa/2026-10/2026-10-09-SLH-DSA-E5bc-device挂批.md)
+E5b/c：[`../../../qa/2026-10/2026-10-09-SLH-DSA-E5bc-device挂批.md`](../../../qa/2026-10/2026-10-09-SLH-DSA-E5bc-device挂批.md)  
+**性能根因**：[`../../../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md`](../../../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md) · `SLH_WOTS_PK_BATCH` 默认 OFF
 
 ### SIM 尺度（相对 WOTS leaf0）
 
