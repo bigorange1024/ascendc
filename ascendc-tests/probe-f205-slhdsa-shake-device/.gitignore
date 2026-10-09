@@ -4,3 +4,6 @@ build_objs/
 build/
 input/
 output/
+slhdsa_shake_cpu
+slhdsa_shake_npu
+sim_log/
