@@ -324,6 +324,10 @@ __aicore__ inline void WotsPkFromSig(Ctx &c, uint8_t *pk, const uint8_t *sig, co
     ShakeT(c, pk, tmp, kLen * kN);
 }
 
+#if defined(SLH_WOTS_PK_BATCH)
+#include "slh_wots_pk_batch.hpp"
+#endif
+
 __aicore__ inline void XmssNode(Ctx &c, uint8_t *node, uint32_t i, uint32_t z)
 {
     uint8_t h[kMaxHp][kN];
@@ -332,14 +336,23 @@ __aicore__ inline void XmssNode(Ctx &c, uint8_t *node, uint32_t i, uint32_t z)
     i <<= z;
     const uint32_t w1 = kW - 1U;
     const uint32_t leaves = 1U << z;
+#if defined(SLH_WOTS_PK_BATCH)
+    WotsPkBatchScratch wotsUb{};
+    WotsPkBatchInit(wotsUb);
+#endif
     for (uint32_t j = 0; j < leaves; ++j) {
         AdrsSetKeyPair(c, i);
+#if defined(SLH_WOTS_PK_BATCH)
+        WotsPkChainsFillBatch(c, wotsUb, tmp);
+        (void)w1;
+#else
         uint8_t *skp = tmp;
         for (uint32_t k = 0; k < kLen; ++k) {
             AdrsSetChain(c, k);
             WotsChain(c, skp, w1);
             skp += kN;
         }
+#endif
         AdrsSetTypeClearNotKp(c, ADRS_WOTS_PK);
         uint8_t *h0 = (p >= 0) ? h[p] : node;
         p++;
@@ -450,7 +463,7 @@ __aicore__ inline void ForsNode(Ctx &c, uint8_t *node, uint32_t i, uint32_t z)
     }
 }
 
-__aicore__ inline uint32_t ForsSign(Ctx &c, uint8_t *sf, const uint8_t *md)
+__aicore__ inline uint32_t ForsSignScalar(Ctx &c, uint8_t *sf, const uint8_t *md)
 {
     uint32_t vi[kMaxK];
     Base2b(vi, md, c.prm.a, c.prm.k);
@@ -466,6 +479,19 @@ __aicore__ inline uint32_t ForsSign(Ctx &c, uint8_t *sf, const uint8_t *md)
     }
     return kN * c.prm.k * (1U + c.prm.a);
 }
+
+#if defined(SLH_FORS_PRF_BATCH)
+#include "slh_fors_prf_batch.hpp"
+__aicore__ inline uint32_t ForsSign(Ctx &c, uint8_t *sf, const uint8_t *md)
+{
+    return ForsSignPrfBatch(c, sf, md);
+}
+#else
+__aicore__ inline uint32_t ForsSign(Ctx &c, uint8_t *sf, const uint8_t *md)
+{
+    return ForsSignScalar(c, sf, md);
+}
+#endif
 
 __aicore__ inline void ForsPkFromSig(Ctx &c, uint8_t *pk, const uint8_t *sf, const uint8_t *md)
 {
@@ -554,6 +580,11 @@ __aicore__ inline void WotsPkgenLeaf0(ParamId id, const uint8_t *seed3, uint8_t 
     AdrsZero(c);
     AdrsSetLayer(c, c.prm.d - 1U);
     AdrsSetKeyPair(c, 0U);
+#if defined(SLH_WOTS_PK_BATCH)
+    WotsPkBatchScratch wotsUb{};
+    WotsPkBatchInit(wotsUb);
+    WotsPkChainsFillBatch(c, wotsUb, tmp);
+#else
     const uint32_t w1 = kW - 1U;
     uint8_t *skp = tmp;
     for (uint32_t k = 0; k < kLen; ++k) {
@@ -561,6 +592,7 @@ __aicore__ inline void WotsPkgenLeaf0(ParamId id, const uint8_t *seed3, uint8_t 
         WotsChain(c, skp, w1);
         skp += kN;
     }
+#endif
     AdrsSetTypeClearNotKp(c, ADRS_WOTS_PK);
     ShakeT(c, out, tmp, kLen * kN);
 }

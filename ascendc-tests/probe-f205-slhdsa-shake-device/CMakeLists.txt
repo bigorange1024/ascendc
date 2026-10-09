@@ -25,18 +25,36 @@ endif()
 if(NOT DEFINED run_mode)
   set(run_mode "cpu")
 endif()
+# E5b/E5c：Fors PRF 批 + WOTS PK 同一步批（默认开）
+if(NOT DEFINED slh_fors_prf_batch)
+  set(slh_fors_prf_batch "ON")
+endif()
+if(NOT DEFINED slh_wots_pk_batch)
+  set(slh_wots_pk_batch "ON")
+endif()
 
 set(SMOKE_NAME "slhdsa_shake")
 set(REPO_ROOT "${CMAKE_SOURCE_DIR}/../..")
 set(KERNEL_ENTRY "${CMAKE_SOURCE_DIR}/aiv_slh_keygen.cpp")
 set(KECCAK_INC "${REPO_ROOT}/library/shared/keccak_f1600_kernel")
+set(SHAKE_XOF_INC "${REPO_ROOT}/library/shared/shake_xof_kernel")
 
 set(SIM_LIB_DIR "${install_path}/tools/simulator/${sim_device}/lib")
 if(NOT EXISTS "${SIM_LIB_DIR}")
   set(SIM_LIB_DIR "${install_path}/toolkit/tools/simulator/${sim_device}/lib")
 endif()
 
-message(STATUS "slhdsa-shake-device product=${product_type} run_mode=${run_mode}")
+set(SLH_BATCH_DEFS "")
+set(SLH_BATCH_CCEC_DEFS "")
+if(slh_fors_prf_batch STREQUAL "ON" OR slh_fors_prf_batch STREQUAL "1" OR slh_fors_prf_batch STREQUAL "on")
+  list(APPEND SLH_BATCH_DEFS SLH_FORS_PRF_BATCH)
+  list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_FORS_PRF_BATCH")
+endif()
+if(slh_wots_pk_batch STREQUAL "ON" OR slh_wots_pk_batch STREQUAL "1" OR slh_wots_pk_batch STREQUAL "on")
+  list(APPEND SLH_BATCH_DEFS SLH_WOTS_PK_BATCH)
+  list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_WOTS_PK_BATCH")
+endif()
+message(STATUS "slhdsa-shake-device product=${product_type} run_mode=${run_mode} fors_prf=${slh_fors_prf_batch} wots_pk=${slh_wots_pk_batch}")
 
 set(ASCENDC_INC_LIST
   "-I${install_path}/include"
@@ -44,6 +62,7 @@ set(ASCENDC_INC_LIST
   "-I${install_path}/compiler/tikcpp/tikcfw/impl"
   "-I${install_path}/compiler/tikcpp/tikcfw/interface"
   "-I${install_path}/tools/tikicpulib/lib/include"
+  "-I${SHAKE_XOF_INC}"
   "-I${KECCAK_INC}"
   "-I${CMAKE_SOURCE_DIR}/include"
   "-I${CMAKE_SOURCE_DIR}"
@@ -57,15 +76,15 @@ if(run_mode STREQUAL "cpu")
 
   add_library(slhdsa_keygen_kernel_cpu SHARED ${KERNEL_ENTRY})
   target_include_directories(slhdsa_keygen_kernel_cpu PRIVATE
-    ${KECCAK_INC} ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR} ${install_path}/include)
-  target_compile_definitions(slhdsa_keygen_kernel_cpu PRIVATE ASCENDC_CPU_DEBUG)
+    ${SHAKE_XOF_INC} ${KECCAK_INC} ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR} ${install_path}/include)
+  target_compile_definitions(slhdsa_keygen_kernel_cpu PRIVATE ASCENDC_CPU_DEBUG ${SLH_BATCH_DEFS})
   target_compile_options(slhdsa_keygen_kernel_cpu PRIVATE -g -O2 -std=c++17)
   target_link_libraries(slhdsa_keygen_kernel_cpu PUBLIC tikicpulib::${product_type})
 
   add_executable(${SMOKE_NAME}_cpu ${CMAKE_SOURCE_DIR}/main.cpp)
   target_include_directories(${SMOKE_NAME}_cpu PRIVATE
-    ${KECCAK_INC} ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR} ${install_path}/include)
-  target_compile_definitions(${SMOKE_NAME}_cpu PRIVATE ASCENDC_CPU_DEBUG)
+    ${SHAKE_XOF_INC} ${KECCAK_INC} ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR} ${install_path}/include)
+  target_compile_definitions(${SMOKE_NAME}_cpu PRIVATE ASCENDC_CPU_DEBUG ${SLH_BATCH_DEFS})
   target_compile_options(${SMOKE_NAME}_cpu PRIVATE -g -std=c++17)
   target_link_libraries(${SMOKE_NAME}_cpu PRIVATE slhdsa_keygen_kernel_cpu ascendcl tikicpulib::${product_type})
   set_target_properties(${SMOKE_NAME}_cpu PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -85,12 +104,13 @@ else()
   add_custom_target(${SMOKE_NAME}_npu ALL
     COMMAND ccec -x cce ${KERNEL_ENTRY} -x c++ ${CMAKE_SOURCE_DIR}/main.cpp
       ${ASCENDC_INC_LIST}
+      ${SLH_BATCH_CCEC_DEFS}
       "-O2" "-std=c++17" ${CCEC_RUNTIME_OPTS}
       "-L${install_path}/lib64" "-lascendcl" "-lerror_manager" "-lstdc++"
       "--cce-aicore-arch=${ccec_aicore_arch}"
       "-L${install_path}/tools/tikicpulib/lib/${tikicpu_lib_device}"
       "-o" ${CMAKE_SOURCE_DIR}/${SMOKE_NAME}_npu
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "Building ${SMOKE_NAME}_npu (${run_mode})"
+    COMMENT "Building ${SMOKE_NAME}_npu (${run_mode}, fors=${slh_fors_prf_batch} wots=${slh_wots_pk_batch})"
   )
 endif()

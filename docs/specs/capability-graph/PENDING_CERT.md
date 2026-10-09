@@ -217,6 +217,6 @@ S4+ Sign/KeyGen 证据保留；本波 **不**催升主链 Γ。嵌 W4/W5 入 Sig
 | `C-SLHDSA-SHAKE-BATCH-BRIDGE` | true | E1 + 扫线 batch≤64 · ~1.77× vs 多次 b=1 |
 | `C-SLHDSA-WOTS-BATCH-SIM` | true | E2/E3 · tick 3322365 vs 标量 3365080（+1.3%） |
 | `C-SLHDSA-FORS-BATCH-SIM` | **true** | E4 · tick 430590 vs serial 512645（**+16%**） |
-| `C-SLHDSA-SIGN-VEC-SIM` | **false** | **队首** E5 |
+| `C-SLHDSA-SIGN-VEC-SIM` | **false** | **队首** E5：device FORS/WOTS 批已挂（CPU 绿）；待 Sign SIM |
 | `X-NO-BATCH-SERIAL-HASH-CHAIN` | forbidden | 串行链假 batch |
 

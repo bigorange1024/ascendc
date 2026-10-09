@@ -14,7 +14,7 @@ gamma_source: docs/specs/capability-graph/graph.yaml
 parameter_card: docs/specs/fips205-slhdsa-shake128-parameter-card.md
 impact_analysis: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
 campaign_rg: docs/rg-slhdsa-shake-vec.yaml
-experiment_log: qa/2026-10/2026-10-09-SLH-DSA-E4-FORS叶子批.md
+experiment_log: qa/2026-10/2026-10-09-SLH-DSA-E5bc-device挂批.md
 gamma_policy: retrospective
 
 dep_star:
@@ -52,8 +52,9 @@ warn:
   - 用户命题：批哈希 / 向量化调度；先 SIM；机时已关勿空转 NPU
   - E1/E2/E4 已绿；tests_ok 项仍∈missing/M_cert（retrospective）
   - FORS 叶子批 vs serial +16%；WOTS 全 leaf0 仅 +1.3%（chain 稀释）
-  - E5a sign_dispatch 绿（tick 3770669）但不关 SIGN-VEC；需 device SignInternal
-  - 队首 = SIGN-VEC-SIM（E5b+）；Sign 全量 SIM 可能极重
+  - E5a–E5c：device 已挂 FORS PRF 批 + WOTS PK 批；CPU Sign=liboqs
+  - device WOTS SIM 批 tick 3477036（略慢于标量）；Sign 全量 SIM 仍未跑
+  - 队首 = SIGN-VEC-SIM；关闭需 Sign SIM accept
   - 禁止跨 WOTS chain 深度 / Merkle 层间假 batch
   - 禁止写 examples/；gamma_policy=retrospective
 permit: DENIED
@@ -102,5 +103,5 @@ stage_review:
   reviewed_at: '2026-10-09'
 
 stage_notes: >-
-  Probe E4 PASS（Reviewer）。E5a sign_dispatch CPU+SIM PASS（预备）；
-  SIGN-VEC-SIM 仍 ¬tests_ok；下一刀 E5b device ForsSign 批挂接。
+  Probe E4 PASS。E5a–E5c：device FORS/WOTS 批挂接 CPU 绿；WOTS SIM 旁证绿；
+  SIGN-VEC-SIM 仍 ¬tests_ok（待 Sign SIM）。用户要求暂不 push。

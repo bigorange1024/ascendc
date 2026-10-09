@@ -1,32 +1,32 @@
 # E5 Sign 挂批设计（`C-SLHDSA-SIGN-VEC-SIM`）
 
-## 已完成（E5a 预备砖）
+## 已完成
 
-`SLH_PROBE=sign_dispatch`：同核串行挂 **WOTS leaf0 批** + **FORS 叶子批**。
+### E5a 预备砖（hash-batch）
 
-| 环境 | 结果 | tick |
-|------|------|-----:|
-| CPU 128f | PASS | — |
-| SIM 128f | PASS | **3770669** |
+`SLH_PROBE=sign_dispatch`：同核 WOTS leaf0 批 + FORS 叶子批。SIM tick **3770669**。
 
-≈ E3(3322365)+E4(430590)；差额为双段 TPipe 开销。  
-**非**完整 `SignInternal`（无 FORS auth path / XMSS HT）；**不**关闭 `SIGN-VEC-SIM`。
+### E5b device ForsSign PRF 批
 
-## 关闭判据（仍待）
+`SLH_FORS_PRF_BATCH`：k 路 FORS_PRF → `ProcessInline`；auth `ForsNode` 标量。  
+CPU sign 128f/128s vs liboqs **PASS**。
 
-1. 在 `probe-f205-slhdsa-shake-device` 的 `SignInternal` 骨架上：
-   - WOTS：`len` 路同一步 PRF/F 收批（禁跨 chain 深度）
-   - FORS：同层叶子 / 同层 `ShakeH` 收批（禁跨层）
-2. CPU+SIM σ vs liboqs accept
-3. SIM Total tick 对照标量 Sign（Sign SIM 粗估 ≫ Verify，可能数十小时）
+### E5c device WOTS PK 同一步批
 
-## 建议路径
+`SLH_WOTS_PK_BATCH`：`XmssNode` / `WotsPkgenLeaf0` 用 1×PRF(35)+15×F(35)。  
+CPU keygen/sign/wots/verify **PASS**。  
+SIM wots tick **3477036**（略慢于标量 3365080；见 qa E5bc 纪要）。
 
-| 步 | 内容 | 风险 |
-|----|------|------|
-| E5b | device：`ForsSign` 的 k 路 PRF 先批；auth 仍标量 | 中 |
-| E5c | device：XMSS/WOTS 同层批 | 高（UB/栈） |
-| E5d | 全 Sign CPU vs liboqs | 中 |
-| E5e | Sign SIM（需超大预算）或仅 Verify 批路径作旁证 | 极高 wall |
+## 仍待（关闭 SIGN-VEC）
 
-机时未开时：**先 E5b–E5d CPU**；SIM 另排。
+1. 全量 **Sign SIM** accept vs liboqs + tick 对照（粗估数十小时）
+2. 可选：`WotsSign` 变长 chain 的逐步批；FORS 同层 `ShakeH` 批
+3. Methodology Reviewer
+
+## 开关
+
+```bash
+SLH_FORS_PRF_BATCH=1 SLH_WOTS_PK_BATCH=1 \
+  SLH_PARAM=128f SLH_MODE=sign bash run.sh -r cpu -v Ascend910B4
+# =0 回退标量
+```
