@@ -13,6 +13,12 @@
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
 关键字：**现行唯一性能表** · **仅 stable** · PKE/KEM/DSA · §1–2 模拟器 · §3/§5 真机单实例 · §4/§6 真机满核（AIV+Cube 同表）· 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
+### 2026-10-09 — [SLH-DSA E5a sign_dispatch](2026-10/2026-10-09-SLH-DSA-E5a-sign_dispatch.md)
+关键字：**sign_dispatch** · tick 3770669 · WOTS+FORS 同核 · SIGN-VEC 仍 open
+
+### 2026-10-09 — [SLH-DSA E4 FORS 叶子批](2026-10/2026-10-09-SLH-DSA-E4-FORS叶子批.md)
+关键字：**FORS-BATCH** · tick 430590 vs serial 512645（**+16%**）· k=33 · 队首→SIGN-VEC
+
 ### 2026-10-08 — [SLH-DSA E2 WOTS 批 + E1 扫线](2026-10/2026-10-08-SLH-DSA-E2-WOTS批与E1扫线.md)
 关键字：**WOTS-BATCH** · tick 3322365 vs 3365080（+1.3%）· batch 扫线至 64 · ~1.77× · 队首→FORS
 

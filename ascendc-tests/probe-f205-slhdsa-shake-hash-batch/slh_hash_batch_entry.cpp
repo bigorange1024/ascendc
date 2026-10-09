@@ -1,10 +1,14 @@
 /**
  * @file slh_hash_batch_entry.cpp
- * @brief E1 Bridge / E2–E3 WOTS leaf0 核入口（编译期 SLH_PROBE_WOTS 切换）。
+ * @brief E1 Bridge / E2–E3 WOTS / E4 FORS / E5 sign_dispatch 核入口。
  */
 #include "shake_general_tiling_data.h"
 
-#if defined(SLH_PROBE_WOTS)
+#if defined(SLH_PROBE_SIGN_DISPATCH)
+#include "slh_sign_dispatch_ub.hpp"
+#elif defined(SLH_PROBE_FORS) || defined(SLH_PROBE_FORS_SERIAL)
+#include "slh_fors_batch_ub.hpp"
+#elif defined(SLH_PROBE_WOTS)
 #include "slh_wots_batch_ub.hpp"
 #else
 #include "slh_hash_batch_ub.hpp"
@@ -15,10 +19,15 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
     if (AscendC::GetBlockIdx() != 0U) {
         return;
     }
-#if defined(SLH_PROBE_WOTS)
-    const uint32_t pass = SlhWotsBatch::RunLeaf0Ub();
+    uint32_t pass = 0U;
+#if defined(SLH_PROBE_SIGN_DISPATCH)
+    pass = SpitSignDispatch::RunDispatchUb();
+#elif defined(SLH_PROBE_FORS) || defined(SLH_PROBE_FORS_SERIAL)
+    pass = SlhForsBatch::RunForsLeavesUb();
+#elif defined(SLH_PROBE_WOTS)
+    pass = SlhWotsBatch::RunLeaf0Ub();
 #else
-    const uint32_t pass = SlhHashBatch::RunActiveCaseUb();
+    pass = SlhHashBatch::RunActiveCaseUb();
 #endif
     __gm__ uint32_t *tp = reinterpret_cast<__gm__ uint32_t *>(tiling);
     tp[8] = pass;

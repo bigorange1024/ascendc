@@ -10,8 +10,8 @@
 #
 # 环境变量：
 #   SLH_BATCH — bridge 模式 batch 条数（默认 35；{1,8,35} + 扫线）
-#   SLH_PROBE — bridge（默认）| wots_leaf0
-#   SLH_PARAM — wots_leaf0 时 128f|128s（默认 128f）
+#   SLH_PROBE — bridge|wots_leaf0|fors_leaves|fors_leaves_serial|sign_dispatch
+#   SLH_PARAM — wots/fors/dispatch 时 128f|128s（默认 128f）
 # =============================================================================
 CURRENT_DIR=$(
     cd $(dirname ${BASH_SOURCE:-$0})
@@ -106,12 +106,18 @@ cmake -S "${CURRENT_DIR}" -B build \
 cmake --build build -j
 
 if [ "${RUN_MODE}" = "sim" ]; then
-    # WOTS leaf0 ≈ 16×batch35；给足预算（标量 WOTS SIM ~15min）
-    if [ "${SLH_PROBE}" = "wots_leaf0" ]; then
+    # WOTS leaf0 / FORS serial 较重；给足预算
+    case "${SLH_PROBE}" in
+    wots_leaf0 | fors_leaves_serial | sign_dispatch)
         export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-3600}"
-    else
+        ;;
+    fors_leaves)
+        export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+        ;;
+    *)
         export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-120}"
-    fi
+        ;;
+    esac
     # shellcheck source=/dev/null
     source "${REPO_ROOT}/scripts/sim_env.sh"
     sim_env_export "${CURRENT_DIR}" "${REPO_ROOT}"

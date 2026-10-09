@@ -15,6 +15,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "scripts"))
+from fors_leaves_golden import fors_leaf_pks  # noqa: E402
 from wots_leaf0_golden import wots_pkgen_leaf0  # noqa: E402
 
 
@@ -152,6 +153,53 @@ def verify_wots() -> int:
     return rc
 
 
+def verify_fors() -> int:
+    rc = verify_device_pass()
+    param = os.environ.get("SLH_PARAM", "128f")
+    seed3 = bytes((i * 17 + 3) & 0xFF for i in range(48))
+    expect = fors_leaf_pks(seed3, param=param)
+    got_path = ROOT / "output" / "golden_leaves.bin"
+    if not got_path.is_file():
+        got_path = ROOT / "input" / "golden_leaves.bin"
+    if got_path.is_file():
+        got = got_path.read_bytes()
+        rc |= check_bytes(
+            "gen_data golden_leaves vs Python",
+            np.frombuffer(got, dtype=np.uint8),
+            np.frombuffer(expect, dtype=np.uint8),
+        )
+    else:
+        print("[warn] golden_leaves.bin missing; device_pass already vs embedded golden")
+    if rc == 0:
+        print(f"[verify] PASS fors_leaves param={param} k_bytes={len(expect)} head={expect[:16].hex()}")
+    return rc
+
+
+def verify_sign_dispatch() -> int:
+    rc = verify_device_pass()
+    # 复用 WOTS / FORS 两边的 golden 字节核对
+    os.environ.setdefault("SLH_PARAM", "128f")
+    # 临时清 probe 以免 verify_wots/fors 递归；直接内联校验
+    param = os.environ.get("SLH_PARAM", "128f")
+    seed3 = bytes((i * 17 + 3) & 0xFF for i in range(48))
+    expect_w = wots_pkgen_leaf0(seed3, param=param)
+    expect_f = fors_leaf_pks(seed3, param=param)
+    for label, path, expect in (
+        ("wots golden_pk", ROOT / "output" / "golden_pk.bin", expect_w),
+        ("fors golden_leaves", ROOT / "output" / "golden_leaves.bin", expect_f),
+    ):
+        p = path if path.is_file() else ROOT / "input" / path.name
+        if p.is_file():
+            rc |= check_bytes(
+                f"sign_dispatch {label}",
+                np.frombuffer(p.read_bytes(), dtype=np.uint8),
+                np.frombuffer(expect, dtype=np.uint8),
+            )
+    if rc == 0:
+        print(f"[verify] PASS sign_dispatch param={param}")
+    return rc
+
+
 def main() -> int:
     probe = os.environ.get("SLH_PROBE")
     if not probe and (ROOT / "manifest.json").is_file():
@@ -159,6 +207,10 @@ def main() -> int:
     probe = probe or "bridge"
     if probe == "wots_leaf0":
         return verify_wots()
+    if probe in ("fors_leaves", "fors_leaves_serial"):
+        return verify_fors()
+    if probe == "sign_dispatch":
+        return verify_sign_dispatch()
     return verify_bridge()
 
 

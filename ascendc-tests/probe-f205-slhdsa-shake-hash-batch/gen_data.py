@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E1 Bridge / E2–E3 WOTS leaf0：构造用例并 emit toy_active_case.h。"""
+"""E1 Bridge / E2–E3 WOTS / E4 FORS leaves：构造用例并 emit toy_active_case.h。"""
 from __future__ import annotations
 
 import hashlib
@@ -11,7 +11,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from emit_toy_active_case_h import emit_bridge_case_h, emit_wots_case_h  # noqa: E402
+from emit_toy_active_case_h import (  # noqa: E402
+    emit_bridge_case_h,
+    emit_fors_case_h,
+    emit_sign_dispatch_case_h,
+    emit_wots_case_h,
+)
+from fors_leaves_golden import fors_leaf_pks, fors_params  # noqa: E402
 from wots_leaf0_golden import wots_pkgen_leaf0  # noqa: E402
 
 N = 16
@@ -118,13 +124,125 @@ def gen_wots() -> int:
     return 0
 
 
+def gen_fors() -> int:
+    param = os.environ.get("SLH_PARAM", "128f")
+    if param not in ("128f", "128s"):
+        print(f"bad SLH_PARAM={param}", file=sys.stderr)
+        return 2
+    seed3 = bytes((i * 17 + 3) & 0xFF for i in range(48))
+    sk_seed = seed3[:N]
+    pk_seed = seed3[2 * N : 3 * N]
+    leaves = fors_leaf_pks(seed3, param=param)
+    trees, a = fors_params(param)
+
+    case_name = f"fors_leaves_{param}"
+    cases = ROOT / "cases" / case_name
+    inp = ROOT / "input"
+    outp = ROOT / "output"
+    for d in (cases, inp, outp):
+        d.mkdir(parents=True, exist_ok=True)
+
+    (cases / "sk_seed.bin").write_bytes(sk_seed)
+    (cases / "pk_seed.bin").write_bytes(pk_seed)
+    (cases / "golden_leaves.bin").write_bytes(leaves)
+    (cases / "fors_meta.bin").write_bytes(struct.pack("<II", trees, a))
+    meta = struct.pack("<III", trees, 64, 16)
+    (cases / "meta.bin").write_bytes(meta)
+
+    for fn in ("sk_seed.bin", "pk_seed.bin", "golden_leaves.bin", "fors_meta.bin", "meta.bin"):
+        (inp / fn).write_bytes((cases / fn).read_bytes())
+    (outp / "golden_leaves.bin").write_bytes(leaves)
+    (outp / "golden_y.bin").write_bytes(leaves)
+
+    emit_fors_case_h(cases, ROOT / "auto_gen" / "toy_active_case.h", ns="SlhForsActive")
+    probe = os.environ.get("SLH_PROBE", "fors_leaves")
+    manifest = {
+        "probe": probe,
+        "param": param,
+        "trees": trees,
+        "a": a,
+        "leaves_hex_head": leaves[:16].hex(),
+    }
+    (ROOT / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print(f"[gen_data] {probe} SLH_PARAM={param} k={trees} a={a} leaves0={leaves[:16].hex()}")
+    return 0
+
+
+def gen_sign_dispatch() -> int:
+    """WOTS leaf0 + FORS leaves 同用例，供 E5 挂接砖。"""
+    param = os.environ.get("SLH_PARAM", "128f")
+    if param not in ("128f", "128s"):
+        print(f"bad SLH_PARAM={param}", file=sys.stderr)
+        return 2
+    seed3 = bytes((i * 17 + 3) & 0xFF for i in range(48))
+    sk_seed = seed3[:N]
+    pk_seed = seed3[2 * N : 3 * N]
+    wots_pk = wots_pkgen_leaf0(seed3, param=param)
+    leaves = fors_leaf_pks(seed3, param=param)
+    trees, a = fors_params(param)
+    layer = (22 if param == "128f" else 7) - 1
+
+    case_name = f"sign_dispatch_{param}"
+    cases = ROOT / "cases" / case_name
+    inp = ROOT / "input"
+    outp = ROOT / "output"
+    for d in (cases, inp, outp):
+        d.mkdir(parents=True, exist_ok=True)
+
+    (cases / "sk_seed.bin").write_bytes(sk_seed)
+    (cases / "pk_seed.bin").write_bytes(pk_seed)
+    (cases / "golden_pk.bin").write_bytes(wots_pk)
+    (cases / "golden_leaves.bin").write_bytes(leaves)
+    (cases / "layer.bin").write_bytes(struct.pack("<I", layer))
+    (cases / "fors_meta.bin").write_bytes(struct.pack("<II", trees, a))
+    (cases / "meta.bin").write_bytes(struct.pack("<III", trees, 64, 16))
+
+    for fn in (
+        "sk_seed.bin",
+        "pk_seed.bin",
+        "golden_pk.bin",
+        "golden_leaves.bin",
+        "layer.bin",
+        "fors_meta.bin",
+        "meta.bin",
+    ):
+        (inp / fn).write_bytes((cases / fn).read_bytes())
+    (outp / "golden_pk.bin").write_bytes(wots_pk)
+    (outp / "golden_leaves.bin").write_bytes(leaves)
+    (outp / "golden_y.bin").write_bytes(wots_pk + leaves)
+
+    emit_sign_dispatch_case_h(cases, ROOT / "auto_gen" / "toy_active_case.h")
+    manifest = {
+        "probe": "sign_dispatch",
+        "param": param,
+        "wots_pk_hex": wots_pk.hex(),
+        "trees": trees,
+        "a": a,
+        "leaves_hex_head": leaves[:16].hex(),
+    }
+    (ROOT / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print(
+        f"[gen_data] sign_dispatch SLH_PARAM={param} wots={wots_pk.hex()} "
+        f"k={trees} leaves0={leaves[:16].hex()}"
+    )
+    return 0
+
+
 def main() -> int:
     probe = os.environ.get("SLH_PROBE", "bridge")
     if probe == "bridge":
         return gen_bridge()
     if probe == "wots_leaf0":
         return gen_wots()
-    print(f"bad SLH_PROBE={probe} (bridge|wots_leaf0)", file=sys.stderr)
+    if probe in ("fors_leaves", "fors_leaves_serial"):
+        return gen_fors()
+    if probe == "sign_dispatch":
+        return gen_sign_dispatch()
+    print(
+        f"bad SLH_PROBE={probe} "
+        f"(bridge|wots_leaf0|fors_leaves|fors_leaves_serial|sign_dispatch)",
+        file=sys.stderr,
+    )
     return 2
 
 

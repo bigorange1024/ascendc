@@ -108,9 +108,9 @@ nodes:
 
 - id: J-MINIMAL-FILL
   kind: inference
-  title: MinimalFill = V0→V1→V2→V3(已绿)→V4(队首)→V5
+  title: MinimalFill = V0→…→V4(已绿)→V5(队首)
   statement: >-
-    V2/V3 tests_ok；现行队首 C-SLHDSA-FORS-BATCH-SIM（SIM）；
+    V2–V4 tests_ok；现行队首 C-SLHDSA-SIGN-VEC-SIM；
     PermitCode=DENIED 直至本 T M_probe 收束。
   deps: [D-SIM-BATCH-FIRST, J-NEED-VEC-IDS]
   status: verified
@@ -120,7 +120,7 @@ nodes:
   kind: fact
   title: SIM 实验序列 E1–E5
   statement: >-
-    E1 Bridge PASS · E2/E3 WOTS leaf0 PASS · E4 FORS 同层 · E5 Sign 挂接；
+    E1–E4 PASS · E5 Sign 挂接待做；
     砖块目录 probe-f205-slhdsa-shake-hash-batch。
   evidence: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
   deps: [J-MINIMAL-FILL]
@@ -159,14 +159,27 @@ nodes:
   status: verified
   basis: stated
 
+- id: F-E4-FORS-PASS
+  kind: fact
+  title: E4 FORS 叶子批 CPU+SIM PASS
+  statement: >-
+    fors_leaves tick 430590 vs serial 512645（约 +16%）；128f k=33。
+  evidence: qa/2026-10/2026-10-09-SLH-DSA-E4-FORS叶子批.md
+  deps: [F-E2-WOTS-PASS]
+  status: verified
+  basis: stated
+
 - id: Q-NEXT
   kind: question
-  title: E3 之后下一动作？
-  statement: 开 E4 FORS 同层批（C-SLHDSA-FORS-BATCH-SIM）？
-  deps: [F-E2-WOTS-PASS, F-CANNBOT-POLICY]
+  title: E4 之后下一动作？
+  statement: 开 E5 Sign 挂批（C-SLHDSA-SIGN-VEC-SIM）？
+  deps: [F-E4-FORS-PASS, F-CANNBOT-POLICY]
   status: open
 
 changelog:
+  - date: '2026-10-09'
+    change: >-
+      E4 FORS PASS（+16% vs serial）；队首前移 SIGN-VEC-SIM。
   - date: '2026-10-08'
     change: >-
       E2/E3 WOTS PASS；队首前移 FORS-BATCH-SIM；E1 扫线至 batch=64。

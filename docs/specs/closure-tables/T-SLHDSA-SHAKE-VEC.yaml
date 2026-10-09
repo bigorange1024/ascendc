@@ -14,7 +14,7 @@ gamma_source: docs/specs/capability-graph/graph.yaml
 parameter_card: docs/specs/fips205-slhdsa-shake128-parameter-card.md
 impact_analysis: docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md
 campaign_rg: docs/rg-slhdsa-shake-vec.yaml
-experiment_log: qa/2026-10/2026-10-08-SLH-DSA-E2-WOTS批与E1扫线.md
+experiment_log: qa/2026-10/2026-10-09-SLH-DSA-E4-FORS叶子批.md
 gamma_policy: retrospective
 
 dep_star:
@@ -29,7 +29,7 @@ dep_star:
   - C-SLHDSA-FORS-BATCH-SIM
   - C-SLHDSA-SIGN-VEC-SIM
 
-# missing = M_cert = Dep*∖Γ（candidate 未升 Γ 仍在内）
+# missing = M_cert = Dep*∖Γ
 missing:
   - C-SLHDSA-SHAKE128-PARAM-CARD
   - C-SLHDSA-SHAKE-SCALAR-DEVICE
@@ -39,9 +39,8 @@ missing:
   - C-SLHDSA-FORS-BATCH-SIM
   - C-SLHDSA-SIGN-VEC-SIM
 
-# missing_probe = {id∈Dep* : ¬tests_ok}；队首取首项
+# missing_probe = {id∈Dep* : ¬tests_ok}
 missing_probe:
-  - C-SLHDSA-FORS-BATCH-SIM
   - C-SLHDSA-SIGN-VEC-SIM
 
 seams:
@@ -51,16 +50,15 @@ seams:
 forbidden_hit: []
 warn:
   - 用户命题：批哈希 / 向量化调度；先 SIM；机时已关勿空转 NPU
-  - 标量 device 已 NPU 绿，仅作基线 candidate，不升 Γ
-  - E1 Bridge + E2/E3 WOTS 已绿；tests_ok 项仍∈missing/M_cert
-  - 队首 = missing_probe 首项 FORS-BATCH-SIM；|M_cert|≠|M_probe|
-  - WOTS 批 vs 标量仅 ~1.3% tick 优势（chain 深度稀释）；FORS 无长 chain 更值得期待
-  - 禁止跨 WOTS chain 深度 / Merkle 层间假 batch（X-NO-BATCH-SERIAL-HASH-CHAIN）
+  - E1/E2/E4 已绿；tests_ok 项仍∈missing/M_cert（retrospective）
+  - FORS 叶子批 vs serial +16%；WOTS 全 leaf0 仅 +1.3%（chain 稀释）
+  - E5a sign_dispatch 绿（tick 3770669）但不关 SIGN-VEC；需 device SignInternal
+  - 队首 = SIGN-VEC-SIM（E5b+）；Sign 全量 SIM 可能极重
+  - 禁止跨 WOTS chain 深度 / Merkle 层间假 batch
   - 禁止写 examples/；gamma_policy=retrospective
-  - Host smoke 已 history，不进本 T
 permit: DENIED
 next_action: Probe
-minimal_fill_head: C-SLHDSA-FORS-BATCH-SIM
+minimal_fill_head: C-SLHDSA-SIGN-VEC-SIM
 
 fill_whitelist:
   - docs/specs/closure-tables/
@@ -88,20 +86,21 @@ infer_from_tests_ok:
   - C-SLHDSA-HASH-INDEP-SCHED
   - C-SLHDSA-SHAKE-BATCH-BRIDGE
   - C-SLHDSA-WOTS-BATCH-SIM
+  - C-SLHDSA-FORS-BATCH-SIM
 
 cannbot:
   required_ops:
     - ascendc-sync-audit
   status: skipped_single_aiv
   note: >-
-    E1/E2 单 AIV UB；内嵌 ProcessInline。FORS 刀再评估 sync-audit。
+    E1–E4 单 AIV UB；内嵌 ProcessInline。Sign 挂接刀再评估 sync-audit。
 
 stage_review:
   stage: Probe
   verdict: PASS
-  review_path: docs/specs/closure-tables/reviews/T-SLHDSA-SHAKE-VEC-Probe-E2-20261008.md
-  reviewed_at: '2026-10-08'
+  review_path: docs/specs/closure-tables/reviews/T-SLHDSA-SHAKE-VEC-Probe-E4-20261009.md
+  reviewed_at: '2026-10-09'
 
 stage_notes: >-
-  Probe E2/E3 PASS：wots_leaf0 tick 3322365 vs 标量 3365080（+1.3%）。
-  WOTS-BATCH-SIM tests_ok；missing_probe 队首 → FORS-BATCH-SIM。
+  Probe E4 PASS（Reviewer）。E5a sign_dispatch CPU+SIM PASS（预备）；
+  SIGN-VEC-SIM 仍 ¬tests_ok；下一刀 E5b device ForsSign 批挂接。

@@ -3662,8 +3662,14 @@ nodes:
   title: FORS 同层批 SHAKE（SIM）
   statement: >-
     k 棵树同层独立节点收批；摘要 = 标量；SIM tick 对照。
-  tests_ok: false
-  evidence: []
+  tests_ok: true
+  evidence:
+  - type: code
+    path: ascendc-tests/probe-f205-slhdsa-shake-hash-batch/
+    note: 'SLH_PROBE=fors_leaves'
+  - type: qa
+    path: qa/2026-10/2026-10-09-SLH-DSA-E4-FORS叶子批.md
+    note: 'CPU+SIM PASS · tick 430590 vs serial 512645 · +16% · 2026-10-09'
   kind: capability
   status: candidate
   gamma: false

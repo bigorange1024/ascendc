@@ -85,6 +85,68 @@ def emit_wots_case_h(case_dir: Path, out_h: Path, ns: str = "SlhWotsActive") -> 
     out_h.write_text("\n".join(lines), encoding="utf-8")
 
 
+def emit_sign_dispatch_case_h(case_dir: Path, out_h: Path) -> None:
+    """同文件写出 SlhWotsActive + SlhForsActive，供 sign_dispatch 同核挂接。"""
+    emit_wots_case_h(case_dir, out_h, ns="SlhWotsActive")
+    # 追加 FORS 段（不覆盖）
+    sk = (case_dir / "sk_seed.bin").read_bytes()
+    pk = (case_dir / "pk_seed.bin").read_bytes()
+    leaves = (case_dir / "golden_leaves.bin").read_bytes()
+    trees, a = struct.unpack("<II", (case_dir / "fors_meta.bin").read_bytes())
+    if len(leaves) != trees * 16:
+        raise SystemExit("sign_dispatch fors leaves size mismatch")
+    append = [
+        "",
+        "namespace SlhForsActive {",
+        "",
+        "constexpr uint32_t kProbeKind = 2U;  // fors_leaves (dispatch)",
+        f"constexpr uint32_t kTrees = {trees}U;",
+        f"constexpr uint32_t kA = {a}U;",
+        "",
+        *_bytes_array("kSkSeed", sk),
+        "",
+        *_bytes_array("kPkSeed", pk),
+        "",
+        *_bytes_array("kGoldenLeaves", leaves),
+        "",
+        "}  // namespace SlhForsActive",
+        "",
+    ]
+    text = out_h.read_text(encoding="utf-8")
+    out_h.write_text(text.rstrip() + "\n" + "\n".join(append), encoding="utf-8")
+
+
+def emit_fors_case_h(case_dir: Path, out_h: Path, ns: str = "SlhForsActive") -> None:
+    sk = (case_dir / "sk_seed.bin").read_bytes()
+    pk = (case_dir / "pk_seed.bin").read_bytes()
+    leaves = (case_dir / "golden_leaves.bin").read_bytes()
+    trees, a = struct.unpack("<II", (case_dir / "fors_meta.bin").read_bytes())
+    if len(sk) != 16 or len(pk) != 16 or len(leaves) != trees * 16:
+        raise SystemExit("fors seed/leaves size mismatch")
+
+    out_h.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "#pragma once",
+        "#include <cstdint>",
+        "",
+        f"namespace {ns} {{",
+        "",
+        "constexpr uint32_t kProbeKind = 2U;  // fors_leaves",
+        f"constexpr uint32_t kTrees = {trees}U;",
+        f"constexpr uint32_t kA = {a}U;",
+        "",
+        *_bytes_array("kSkSeed", sk),
+        "",
+        *_bytes_array("kPkSeed", pk),
+        "",
+        *_bytes_array("kGoldenLeaves", leaves),
+        "",
+        f"}}  // namespace {ns}",
+        "",
+    ]
+    out_h.write_text("\n".join(lines), encoding="utf-8")
+
+
 # backward-compatible alias
 def emit_toy_active_case_h(case_dir: Path, out_h: Path, ns: str = "Shake256ToyActive") -> None:
     emit_bridge_case_h(case_dir, out_h, ns=ns)
