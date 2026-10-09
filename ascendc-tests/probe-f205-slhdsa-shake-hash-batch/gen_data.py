@@ -234,13 +234,16 @@ def main() -> int:
         return gen_bridge()
     if probe == "wots_leaf0":
         return gen_wots()
-    if probe in ("fors_leaves", "fors_leaves_serial"):
+    if probe in ("fors_leaves", "fors_leaves_serial", "fors_leaves_oneshot"):
         return gen_fors()
     if probe == "sign_dispatch":
         return gen_sign_dispatch()
+    if probe == "bridge_oneshot":
+        return gen_bridge()
     print(
         f"bad SLH_PROBE={probe} "
-        f"(bridge|wots_leaf0|fors_leaves|fors_leaves_serial|sign_dispatch)",
+        f"(bridge|bridge_oneshot|wots_leaf0|fors_leaves|fors_leaves_serial|"
+        f"fors_leaves_oneshot|sign_dispatch)",
         file=sys.stderr,
     )
     return 2

@@ -1,10 +1,14 @@
 /**
  * @file slh_hash_batch_entry.cpp
- * @brief E1 Bridge / E2–E3 WOTS / E4 FORS / E5 sign_dispatch 核入口。
+ * @brief Bridge / WOTS / FORS / sign_dispatch / OneShot 公平基线 核入口。
  */
 #include "shake_general_tiling_data.h"
 
-#if defined(SLH_PROBE_SIGN_DISPATCH)
+#if defined(SLH_PROBE_BRIDGE_ONESHOT)
+#include "slh_bridge_oneshot_ub.hpp"
+#elif defined(SLH_PROBE_FORS_ONESHOT)
+#include "slh_fors_oneshot_ub.hpp"
+#elif defined(SLH_PROBE_SIGN_DISPATCH)
 #include "slh_sign_dispatch_ub.hpp"
 #elif defined(SLH_PROBE_FORS) || defined(SLH_PROBE_FORS_SERIAL)
 #include "slh_fors_batch_ub.hpp"
@@ -20,7 +24,11 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
         return;
     }
     uint32_t pass = 0U;
-#if defined(SLH_PROBE_SIGN_DISPATCH)
+#if defined(SLH_PROBE_BRIDGE_ONESHOT)
+    pass = SlhBridgeOneShot::RunActiveCaseOneShot();
+#elif defined(SLH_PROBE_FORS_ONESHOT)
+    pass = SlhForsOneShot::RunForsLeavesOneShot();
+#elif defined(SLH_PROBE_SIGN_DISPATCH)
     pass = SpitSignDispatch::RunDispatchUb();
 #elif defined(SLH_PROBE_FORS) || defined(SLH_PROBE_FORS_SERIAL)
     pass = SlhForsBatch::RunForsLeavesUb();

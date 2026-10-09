@@ -66,10 +66,10 @@ NPU lean ΣTD **不进本 T 队首**（机已关；SIM 绿后再开）。
 
 | 实验 | 目标 | 入口（拟） | 成功判据 |
 |------|------|------------|----------|
-| **E1** | Bridge：固定 `batch∈{1,8,35}` 短消息 SHAKE256→n | `probe-f205-slhdsa-shake-hash-batch` | **PASS** CPU+SIM（tick 12220/63591/245253 · 2026-10-08） |
+| **E1** | Bridge：固定 `batch∈{1,8,35}` 短消息 SHAKE256→n | `probe-f205-slhdsa-shake-hash-batch` | **PASS**；同族摊销有，但 vs OneShot×35 **更慢**（245514 vs 236207） |
 | **E2** | WOTS：`len` 路同一步 F/PRF 一批 | `SLH_PROBE=wots_leaf0` | **含于 E3** |
 | **E3** | WOTS leaf0 全量批调度 | `probe-f205-slhdsa-shake-hash-batch` | **PASS** tick **3322365** vs 标量 3365080 |
-| **E4** | FORS：k 路同层批 | `SLH_PROBE=fors_leaves` | **PASS** 430590 vs serial 512645（+16%） |
+| **E4** | FORS：k 路同层批 | `SLH_PROBE=fors_leaves` | **PASS** PI vs PI-serial +16%；vs OneShot **更慢**（430683 vs 361721） |
 | **E5** | Sign 挂接（128f 优先，k 大） | `probe-f205-slhdsa-shake-device` | CPU+SIM accept vs liboqs；tick 对照 |
 
 目录约定：砖块探针拟名 **`probe-f205-slhdsa-shake-hash-batch`**（不钉参数组）；全链路仍在 **`probe-f205-slhdsa-shake-device`**。

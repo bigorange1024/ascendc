@@ -25,6 +25,18 @@ CPU+SIM PASS（含扫线至 64）。
 | 标量 device wots | 3365080 | 1× |
 | 批调度 | **3322365** | **≈1.013×**（+1.27%） |
 
+## 公平对照（2026-10-09 · vs OneShot）
+
+| 路径 | tick | vs OneShot |
+|------|-----:|-----------:|
+| `bridge_oneshot`×35 | **236207** | 1× |
+| `bridge` PI batch=35 | 245514 | +3.9% |
+| `fors_leaves_oneshot` | **361721** | 1× |
+| `fors_leaves` PI batch | 430683 | +19.1% |
+| `fors_leaves_serial` PI | 512803 | +41.8% |
+
+→ SIM 上 OneShot 默认更优；PI 同族摊销≠快过 OneShot。见 qa OneShot 公平对照。
+
 ## E4 FORS leaves（`fors_leaves` · 128f k=33）
 
 | 环境 | 结果 |
