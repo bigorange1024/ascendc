@@ -27,15 +27,17 @@ CPU+SIM PASS（含扫线至 64）。
 
 ## 公平对照（2026-10-09 · vs OneShot）
 
-| 路径 | tick | vs OneShot |
-|------|-----:|-----------:|
-| `bridge_oneshot` 无拷贝×35 | **202421** | 最优 |
-| `bridge_oneshot` Fast 拷贝 | 230304 | +13.8% |
-| `bridge` PI batch=35 | 245375 | +21.2% |
-| `fors_leaves_oneshot` | ~36.2万 | 优于 PI |
-| `fors_leaves` PI batch | ~43.1万 | +19% vs OneShot |
+| 路径 | AIV | tick | vs OneShot |
+|------|----:|-----:|-----------:|
+| `bridge_oneshot` 无拷贝×35 | **1** | **202421** | **Batch-SIM 最优** |
+| `bridge_oneshot` Fast 拷贝 | 1 | 230304 | +13.8% |
+| `bridge` PI batch=35 | 1 | 245375 | +21.2% |
+| `bridge_process` Process | **9** | — | CPU PASS；SIM 自检红 |
+| `fors_leaves_oneshot` | 1 | ~36.2万 | 优于 PI |
+| `fors_leaves` PI batch | 1 | ~43.1万 | +19% vs OneShot |
 
-→ **SIM 最优 = 栈上 OneShot**（见 qa 最优哈希路径结论）。
+→ **单核 Batch 最优 = N×OneShot 无拷贝（1 AIV）**；六参数统一 **batch=35**。  
+详：[`qa/2026-10/2026-10-10-SLH-DSA-SHAKE六参数单核OneShot矩阵.md`](../../qa/2026-10/2026-10-10-SLH-DSA-SHAKE六参数单核OneShot矩阵.md)。
 
 ## E4 FORS leaves（`fors_leaves` · 128f k=33）
 

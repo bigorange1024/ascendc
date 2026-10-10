@@ -16,6 +16,12 @@
 ### 2026-10-09 — [SLH-DSA 最优哈希路径结论](2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md)
 关键字：**最优=OneShot+PermuteFast** · Bridge 无拷贝 **202421** · PI 批非 SIM 默认
 
+### 2026-10-10 — [SLH-DSA-SHAKE 六参数单核 OneShot 矩阵](2026-10/2026-10-10-SLH-DSA-SHAKE六参数单核OneShot矩阵.md)
+关键字：**6 参数** · **batch=35 统一** · 单/批 OneShot · CPU+SIM 全 PASS · ticks 表
+
+### 2026-10-09 — [SLH-DSA 单核单用例与 Batch 最优实现](2026-10/2026-10-09-SLH-DSA-单用例与Batch最优实现.md)
+关键字：**单核** · **Batch=N×OneShot** · ProcessInline 批 +21% · 多核后置
+
 ### 2026-10-09 — [SLH-DSA OneShot 公平对照](2026-10/2026-10-09-SLH-DSA-OneShot公平对照.md)
 关键字：**Bridge/FORS** · OneShot 全面快于 PI 批（+3.9% / +19%）· 同族摊销仍在
 

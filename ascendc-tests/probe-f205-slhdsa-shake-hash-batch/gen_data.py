@@ -20,46 +20,63 @@ from emit_toy_active_case_h import (  # noqa: E402
 from fors_leaves_golden import fors_leaf_pks, fors_params  # noqa: E402
 from wots_leaf0_golden import wots_pkgen_leaf0  # noqa: E402
 
-N = 16
-OUT_LEN = N
-MSG_LEN = N + 32 + N  # 64
+N = 16  # WOTS/FORS 128 路径仍用
+
+# FIPS 205 SLH-DSA-SHAKE-* ：Bridge 形参只依赖 n（s/f 同 n）
+PARAM_N = {
+    "128s": 16,
+    "128f": 16,
+    "192s": 24,
+    "192f": 24,
+    "256s": 32,
+    "256f": 32,
+}
+UNIFIED_BATCH = 35
 
 
-def make_msg(i: int) -> bytes:
-    pk_seed = bytes((0xA0 + (i % 16)) & 0xFF for _ in range(N))
+def make_msg(i: int, n: int) -> bytes:
+    pk_seed = bytes((0xA0 + (i % 16)) & 0xFF for _ in range(n))
     adrs = bytearray(32)
     adrs[0] = 0x00
     adrs[4] = 0x05
     adrs[28] = (i >> 8) & 0xFF
     adrs[29] = i & 0xFF
-    m1 = bytes((0x10 + j + i) & 0xFF for j in range(N))
+    m1 = bytes((0x10 + j + i) & 0xFF for j in range(n))
     return bytes(pk_seed) + bytes(adrs) + m1
 
 
 def gen_bridge() -> int:
-    batch = int(os.environ.get("SLH_BATCH", "35"))
+    param = os.environ.get("SLH_PARAM", "128f")
+    if param not in PARAM_N:
+        print(f"bad SLH_PARAM={param} (need {'|'.join(PARAM_N)})", file=sys.stderr)
+        return 2
+    n = PARAM_N[param]
+    out_len = n
+    msg_len = n + 32 + n
+
+    batch = int(os.environ.get("SLH_BATCH", str(UNIFIED_BATCH)))
     if batch < 1 or batch > 64:
         print(f"bad SLH_BATCH={batch}", file=sys.stderr)
         return 2
 
-    messages = [make_msg(i) for i in range(batch)]
-    max_msg_len = MSG_LEN
+    messages = [make_msg(i, n) for i in range(batch)]
+    max_msg_len = msg_len
     x = bytearray(batch * max_msg_len)
     lengths = []
     golden = bytearray()
     for i, msg in enumerate(messages):
-        x[i * max_msg_len : i * max_msg_len + MSG_LEN] = msg
-        lengths.append(MSG_LEN)
-        golden.extend(hashlib.shake_256(msg).digest(OUT_LEN))
+        x[i * max_msg_len : i * max_msg_len + msg_len] = msg
+        lengths.append(msg_len)
+        golden.extend(hashlib.shake_256(msg).digest(out_len))
 
-    case_name = f"batch_{batch}"
+    case_name = f"batch_{param}_{batch}"
     cases = ROOT / "cases" / case_name
     inp = ROOT / "input"
     outp = ROOT / "output"
     for d in (cases, inp, outp):
         d.mkdir(parents=True, exist_ok=True)
 
-    meta = struct.pack("<III", batch, max_msg_len, OUT_LEN)
+    meta = struct.pack("<III", batch, max_msg_len, out_len)
     (cases / "meta.bin").write_bytes(meta)
     (cases / "x.bin").write_bytes(bytes(x))
     with open(cases / "lengths.bin", "wb") as f:
@@ -72,16 +89,22 @@ def gen_bridge() -> int:
     (outp / "golden_y.bin").write_bytes(bytes(golden))
 
     emit_bridge_case_h(cases, ROOT / "auto_gen" / "toy_active_case.h", ns="SlhHashBatchActive")
+    probe = os.environ.get("SLH_PROBE", "bridge")
     manifest = {
-        "probe": "bridge",
+        "probe": probe,
+        "param": param,
+        "n": n,
         "active": case_name,
         "rate_bytes": 136,
         "batch": batch,
-        "msg_len": MSG_LEN,
-        "out_len": OUT_LEN,
+        "msg_len": msg_len,
+        "out_len": out_len,
     }
     (ROOT / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    print(f"[gen_data] bridge SLH_BATCH={batch} msg_len={MSG_LEN} out_len={OUT_LEN}")
+    print(
+        f"[gen_data] bridge SLH_PARAM={param} n={n} SLH_BATCH={batch} "
+        f"msg_len={msg_len} out_len={out_len}"
+    )
     return 0
 
 
@@ -230,7 +253,7 @@ def gen_sign_dispatch() -> int:
 
 def main() -> int:
     probe = os.environ.get("SLH_PROBE", "bridge")
-    if probe == "bridge":
+    if probe in ("bridge", "bridge_oneshot", "bridge_process"):
         return gen_bridge()
     if probe == "wots_leaf0":
         return gen_wots()
@@ -238,12 +261,10 @@ def main() -> int:
         return gen_fors()
     if probe == "sign_dispatch":
         return gen_sign_dispatch()
-    if probe == "bridge_oneshot":
-        return gen_bridge()
     print(
         f"bad SLH_PROBE={probe} "
-        f"(bridge|bridge_oneshot|wots_leaf0|fors_leaves|fors_leaves_serial|"
-        f"fors_leaves_oneshot|sign_dispatch)",
+        f"(bridge|bridge_oneshot|bridge_process|wots_leaf0|fors_leaves|"
+        f"fors_leaves_serial|fors_leaves_oneshot|sign_dispatch)",
         file=sys.stderr,
     )
     return 2

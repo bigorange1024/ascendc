@@ -10,9 +10,10 @@
 #
 # 环境变量：
 #   SLH_BATCH — bridge 模式 batch 条数（默认 35；{1,8,35} + 扫线）
-#   SLH_PROBE — bridge|bridge_oneshot|wots_leaf0|fors_leaves|fors_leaves_serial|
-#               fors_leaves_oneshot|sign_dispatch
-#   SLH_PARAM — wots/fors/dispatch 时 128f|128s（默认 128f）
+#   SLH_PROBE — bridge|bridge_oneshot|bridge_process|wots_leaf0|fors_leaves|
+#               fors_leaves_serial|fors_leaves_oneshot|sign_dispatch
+#   SLH_PARAM — bridge*: 128s|128f|192s|192f|256s|256f（默认 128f；决定 n）
+#               wots/fors/dispatch：目前仅 128f|128s
 # =============================================================================
 CURRENT_DIR=$(
     cd $(dirname ${BASH_SOURCE:-$0})
@@ -112,7 +113,7 @@ if [ "${RUN_MODE}" = "sim" ]; then
     wots_leaf0 | fors_leaves_serial | fors_leaves_oneshot | sign_dispatch)
         export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-3600}"
         ;;
-    fors_leaves | bridge_oneshot)
+    fors_leaves | bridge_oneshot | bridge_process)
         export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
         ;;
     *)

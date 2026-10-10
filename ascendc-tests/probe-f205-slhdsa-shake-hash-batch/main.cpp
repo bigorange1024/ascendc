@@ -24,6 +24,14 @@ struct CaseMeta {
     uint32_t outLen;
 };
 
+#if defined(SLH_PROBE_BRIDGE_PROCESS)
+constexpr uint32_t kBridgeProcessMaxCores = 20U;
+constexpr size_t kTilingBytes =
+    sizeof(ShakeGeneralTilingData) + kBridgeProcessMaxCores * sizeof(uint32_t);
+#else
+constexpr size_t kTilingBytes = sizeof(ShakeGeneralTilingData);
+#endif
+
 static bool ReadMeta(CaseMeta *meta)
 {
     size_t sz = 0;
@@ -48,12 +56,17 @@ int32_t main(int32_t argc, char *argv[])
         return 1;
     }
 
-    const size_t tilingBytes = sizeof(ShakeGeneralTilingData);
-
     ShakeGeneralTilingData tilingHost{};
     FillShakeTiling(&tilingHost, meta.batch, meta.maxMsgLen, meta.outLen, SHAKE256_RATE_BYTES);
+#if defined(SLH_PROBE_BRIDGE_PROCESS)
+    /* 多核 Process：沿用 FillShakeTiling 的 blockDim（batch=35 → 9） */
+    tilingHost.reserved0 = 0U;
+    tilingHost.reserved1 = 0U;
+    tilingHost.reserved2 = 0U;
+#else
     tilingHost.blockDim = 1U;
     tilingHost.reserved2 = 0U;
+#endif
 
     std::cout << "[main] SLH-hash-batch batch=" << meta.batch << " maxMsgLen=" << meta.maxMsgLen
               << " outLen=" << meta.outLen << " blockDim=" << tilingHost.blockDim << " rate=" << tilingHost.rate
@@ -61,13 +74,14 @@ int32_t main(int32_t argc, char *argv[])
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    constexpr uint32_t kCpuLaunchBlockDim = 1U;
-    uint8_t *tiling = static_cast<uint8_t *>(AscendC::GmAlloc(tilingBytes));
-    std::memcpy(tiling, &tilingHost, tilingBytes);
+    const uint32_t kCpuLaunchBlockDim = tilingHost.blockDim;
+    uint8_t *tiling = static_cast<uint8_t *>(AscendC::GmAlloc(kTilingBytes));
+    std::memset(tiling, 0, kTilingBytes);
+    std::memcpy(tiling, &tilingHost, sizeof(tilingHost));
 
     ICPU_RUN_KF(slh_hash_batch, kCpuLaunchBlockDim, tiling);
 
-    std::memcpy(&tilingHost, tiling, tilingBytes);
+    std::memcpy(&tilingHost, tiling, sizeof(tilingHost));
     const uint32_t pass = tilingHost.reserved2;
     if (!WriteFile("./output/device_pass.bin", &pass, sizeof(pass))) {
         return 4;
@@ -83,15 +97,16 @@ int32_t main(int32_t argc, char *argv[])
     uint8_t *tilingHostBuf = nullptr;
     uint8_t *tilingDev = nullptr;
 
-    CHECK_ACL(aclrtMallocHost(reinterpret_cast<void **>(&tilingHostBuf), tilingBytes));
-    CHECK_ACL(aclrtMalloc(reinterpret_cast<void **>(&tilingDev), tilingBytes, ACL_MEM_MALLOC_HUGE_FIRST));
-    std::memcpy(tilingHostBuf, &tilingHost, tilingBytes);
-    CHECK_ACL(aclrtMemcpy(tilingDev, tilingBytes, tilingHostBuf, tilingBytes, ACL_MEMCPY_HOST_TO_DEVICE));
+    CHECK_ACL(aclrtMallocHost(reinterpret_cast<void **>(&tilingHostBuf), kTilingBytes));
+    CHECK_ACL(aclrtMalloc(reinterpret_cast<void **>(&tilingDev), kTilingBytes, ACL_MEM_MALLOC_HUGE_FIRST));
+    std::memset(tilingHostBuf, 0, kTilingBytes);
+    std::memcpy(tilingHostBuf, &tilingHost, sizeof(tilingHost));
+    CHECK_ACL(aclrtMemcpy(tilingDev, kTilingBytes, tilingHostBuf, kTilingBytes, ACL_MEMCPY_HOST_TO_DEVICE));
 
     slh_hash_batch_do(tilingHost.blockDim, nullptr, stream, tilingDev);
     CHECK_ACL(aclrtSynchronizeStream(stream));
-    CHECK_ACL(aclrtMemcpy(tilingHostBuf, tilingBytes, tilingDev, tilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
-    std::memcpy(&tilingHost, tilingHostBuf, tilingBytes);
+    CHECK_ACL(aclrtMemcpy(tilingHostBuf, kTilingBytes, tilingDev, kTilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    std::memcpy(&tilingHost, tilingHostBuf, sizeof(tilingHost));
 
     const uint32_t pass = tilingHost.reserved2;
     if (!WriteFile("./output/device_pass.bin", &pass, sizeof(pass))) {
@@ -106,8 +121,14 @@ int32_t main(int32_t argc, char *argv[])
 #endif
 
     if (tilingHost.reserved2 != 1U) {
-        std::cerr << "[FAIL] device UB self-check reserved2=" << tilingHost.reserved2 << "\n";
+        std::cerr << "[FAIL] device UB self-check reserved2=" << tilingHost.reserved2
+                  << " reserved0(cores)=" << tilingHost.reserved0
+                  << " reserved1(core0)=" << tilingHost.reserved1 << "\n";
         return 5;
     }
+#if defined(SLH_PROBE_BRIDGE_PROCESS)
+    std::cout << "[main] bridge_process cores=" << tilingHost.reserved0
+              << " core0_pass=" << tilingHost.reserved1 << "\n";
+#endif
     return 0;
 }

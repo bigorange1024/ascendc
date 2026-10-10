@@ -4,8 +4,9 @@ SLH 批哈希砖块探针（`T-SLHDSA-SHAKE-VEC`）。
 
 | `SLH_PROBE` | 含义 | 能力 |
 |-------------|------|------|
-| `bridge` | E1：短消息 ProcessInline batch | `C-SLHDSA-SHAKE-BATCH-BRIDGE` |
-| `bridge_oneshot` | 公平基线：同用例 N×栈上 OneShot | （perf 对照） |
+| `bridge` | E1：短消息 ProcessInline batch（**1 AIV**） | `C-SLHDSA-SHAKE-BATCH-BRIDGE` |
+| `bridge_oneshot` | **单核最优**：N×栈上 OneShot（**1 AIV**；`SLH_PARAM` 六组；Batch 统一 35） | （perf / 矩阵） |
+| `bridge_process` | 多核 `Process()`（batch=35→**9 AIV**；CPU 绿 / SIM 未过） | （多核实验） |
 | `wots_leaf0` | E2/E3：WOTS+ PKgen leaf0 批 | `C-SLHDSA-WOTS-BATCH-SIM` |
 | `fors_leaves` | E4：FORS k 路叶子 PRF+F 批 | `C-SLHDSA-FORS-BATCH-SIM` |
 | `fors_leaves_serial` | E4 对照：ProcessInline batch=1 | （同族基线） |
