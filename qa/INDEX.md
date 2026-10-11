@@ -10,11 +10,35 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-11 — [SLH-DSA-SHAKE stable 满核矩阵](2026-10/2026-10-11-SLH-DSA-SHAKE-stable满核矩阵.md)
+关键字：**stable** · 128f/s × KG/Sign/Ver · N=1/40 · stamp `slhdsa_aiv_fullchip_20261011T061544Z` · **12/12** · 进 `pqc_operators_perf.md` §7
+
+### 2026-10-11 — [SLH-DSA-SHAKE MULTI_INST meta@32](2026-10/2026-10-11-SLH-DSA-SHAKE-MULTI_INST-meta32.md)
+关键字：**WriteMetaSlot32** · meta 32B · 禁标量 meta[3] · 128s NPU N=40 假绿 → 对齐 ML-DSA WriteOk · 13 树同步
+
+### 2026-10-11 — [SLH-DSA-SHA2 HashF vs liboqs](2026-10/2026-10-11-SLH-DSA-SHA2-HashF-vs-liboqs.md)
+关键字：**liboqs h_f** · 六参数 × batch=1/35 · CPU+SIM+NPU · **36/36 PASS**
+
+### 2026-10-11 — [SLH-DSA-SHA2 HashF NPU lean](2026-10/2026-10-11-SLH-DSA-SHA2-HashF-NPU-lean矩阵.md)
+关键字：**ΣTD** · 六参数 × batch=1/35 · stamp `sha2_hash_batch_npu_lean_20261011T035835Z` · 12/12 · 禁 wall_sec
+
+### 2026-10-11 — [SLH-DSA-SHA2 六参数单核 OneShot 矩阵](2026-10/2026-10-11-SLH-DSA-SHA2六参数单核OneShot矩阵.md)
+关键字：**HashF Bridge** · batch=1/35 · ADRSc/state_seeded · CPU+SIM+NPU · ticks + vs liboqs
+
+### 2026-10-11 — [SLH-DSA-SHA2 六参数用例矩阵](2026-10/2026-10-11-SLH-DSA-SHA2六参数用例矩阵.md)
+关键字：**SHA2 六参数** · ADRSc/state_seeded/HMAC/MGF1 · library/sha2_kernel · CPU 全 PASS · SIM wots · 消 bswap+栈溢出
+
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
 关键字：**现行唯一性能表** · **仅 stable** · PKE/KEM/DSA · §1–2 模拟器 · §3/§5 真机单实例 · §4/§6 真机满核（AIV+Cube 同表）· 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
 ### 2026-10-09 — [SLH-DSA 最优哈希路径结论](2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md)
 关键字：**最优=OneShot+PermuteFast** · Bridge 无拷贝 **202421** · PI 批非 SIM 默认
+
+### 2026-10-10 — [SHA2 NPU 单核 lean 矩阵](2026-10/2026-10-10-SHA2-NPU单核lean矩阵.md)
+关键字：**实机盖章** · ΣTD · **默认=标量** · B0 优于 MB/PI · 单核 batch · stamp `20261010T170529Z`
+
+### 2026-10-10 — [SHA2 AscendC 优化矩阵](2026-10/2026-10-10-SHA2-AscendC优化矩阵.md)
+关键字：**SIM 对照** · SHA-256/512 · probe-f205-sha2-toy · 最终以 NPU 笔记为准
 
 ### 2026-10-10 — [SLH-DSA-SHAKE 六参数单核 OneShot 矩阵](2026-10/2026-10-10-SLH-DSA-SHAKE六参数单核OneShot矩阵.md)
 关键字：**6 参数** · **batch=35 统一** · 单/批 OneShot · CPU+SIM 全 PASS · ticks 表

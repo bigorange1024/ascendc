@@ -30,6 +30,14 @@ E5b/c：[`../../../qa/2026-10/2026-10-09-SLH-DSA-E5bc-device挂批.md`](../../..
 **性能根因**：[`../../../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md`](../../../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md)  
 **最优路径**：[`../../../qa/2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md`](../../../qa/2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md) · OneShot+`PermuteFast` · 批开关默认 OFF
 
+### MULTI_INST meta@32（2026-10-11）
+
+NPU `MULTI_INST≥2` 禁标量写 `meta[3]`；设备槽 **32B** + `WriteMetaSlot32`（UB→GM DataCopy）。  
+纪要：[`../../../qa/2026-10/2026-10-11-SLH-DSA-SHAKE-MULTI_INST-meta32.md`](../../../qa/2026-10/2026-10-11-SLH-DSA-SHAKE-MULTI_INST-meta32.md)。  
+**Canonical 四文件**（改后须同步到本探针 + incubating/stable 全部 shake 128s/128f kg/sign/verify）：  
+`examples/stable/slh-dsa/shake/slh-dsa-shake-128s/aiv/stable-fips205-slhdsa-verify-aiv-128s/{aiv_slh_keygen.cpp,main.cpp,gen_data.py,verify_result.py}`  
+（本探针 `gen_data.py` 仅 `REPO=parents[1]` 例外。）
+
 ### SIM 尺度（相对 WOTS leaf0）
 
 | 模式 | tick | wall | vs WOTS tick |

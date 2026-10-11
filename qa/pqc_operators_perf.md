@@ -1,7 +1,7 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-08  
-**范围**：仅 **ML-KEM（含 PKE）** 与 **ML-DSA** 的 **`examples/stable/`** 顶层算子；两条实现路线：AIV NTT（aiv-ntt）、Cube NTT（cube-ntt）。  
+**刷新**：2026-10-11  
+**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE** 的 **`examples/stable/`** 顶层算子。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（SHAKE-128f/s）。  
 **不含**：积木 / 玩具 / 探针 / incubating 旁证 / 图测历史 / host `wall_sec`。  
 **本文件为现行唯一性能表**。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
 
@@ -27,6 +27,7 @@
 | §4 | ML-KEM · 真机满核 |
 | §5 | ML-DSA · 真机单实例 |
 | §6 | ML-DSA · 真机满核 |
+| §7 | SLH-DSA-SHAKE · 真机单实例+满核（AIV） |
 
 ---
 
@@ -187,3 +188,21 @@
 | 87 | Verify | Cube | 20 | 1438.420 | 1552.360 | 0.9266 | 12884 |
 
 读数：AIV η≈**0.99**、满核吞吐约 **1.3万–5.1万** ops/s；Cube η≈**0.83–0.97**、满核吞吐约 **0.58万–2.2万** ops/s（Sign 略低：拒采环 + SyncAll）。正确性均为 PASS（AIV Sign PackSig / Cube PackSig·KeyGenPack·WriteOk 均已本地+DataCopy）。
+
+## 7. SLH-DSA-SHAKE · 真机单实例 + 满核（KeyGen / Sign / Verify · stable AIV · 2026-10-11）
+
+> 每个 AIV 上跑 **1 份完整算子**；满核 **40** 路。并行效率 = 单实例耗时 ÷ 满核耗时。**禁** host wall。  
+> 脚本：`scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_aiv_fullchip_20261011T061544Z` · **pass=12 fail=0**。  
+> 原始表：[`artifacts/2026-10-11-slhdsa-aiv-fullchip/results.tsv`](../artifacts/2026-10-11-slhdsa-aiv-fullchip/results.tsv) · 纪要 [`2026-10/2026-10-11-SLH-DSA-SHAKE-stable满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-SHAKE-stable满核矩阵.md)。  
+> 前置：meta@32 `WriteMetaSlot32`（禁标量写 meta[3]）。
+
+| 参数组 | 算子 | 路线 | 同时实例数 | 单实例耗时（µs） | 满核耗时（µs） | 并行效率 | 满核吞吐（ops/s） |
+|--------|------|------|----------:|-----------------:|---------------:|---------:|------------------:|
+| shake-128f | KeyGen | AIV | 40 | 14004.100 | 14021.120 | 0.9988 | 2853 |
+| shake-128f | Sign | AIV | 40 | 315555.785 | 315653.847 | 0.9997 | 127 |
+| shake-128f | Verify | AIV | 40 | 17868.057 | 19556.811 | 0.9136 | 2045 |
+| shake-128s | KeyGen | AIV | 40 | 895535.913 | 895552.634 | 1.0000 | 45 |
+| shake-128s | Sign | AIV | 40 | 6568920.027 | 6569247.213 | 1.0000 | 6 |
+| shake-128s | Verify | AIV | 40 | 6336.766 | 6909.118 | 0.9172 | 5789 |
+
+读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.91–0.92**。128s Sign 单核 ~6.6 s（高树），满核吞吐低属参数本身。正确性 CPU MI∈{1,2} + NPU MI∈{1,40} vs liboqs。

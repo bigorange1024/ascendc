@@ -2,6 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
+| 11 | [SHAKE MULTI_INST meta@32](2026-10-11-SLH-DSA-SHAKE-MULTI_INST-meta32.md) · [SHA2 HashF vs liboqs](2026-10-11-SLH-DSA-SHA2-HashF-vs-liboqs.md) · [SHA2 HashF NPU lean](2026-10-11-SLH-DSA-SHA2-HashF-NPU-lean矩阵.md) · [SHA2 六参数 OneShot](2026-10-11-SLH-DSA-SHA2六参数单核OneShot矩阵.md) · [SHA2 六参数用例](2026-10-11-SLH-DSA-SHA2六参数用例矩阵.md) |
 | 10 | [SHAKE 六参数单核 OneShot 矩阵](2026-10-10-SLH-DSA-SHAKE六参数单核OneShot矩阵.md) |
 | 09 | [最优哈希路径](2026-10-09-SLH-DSA-最优哈希路径结论.md) · [单核单用例/Batch](2026-10-09-SLH-DSA-单用例与Batch最优实现.md) · [OneShot 公平对照](2026-10-09-SLH-DSA-OneShot公平对照.md) · [WOTS 批变慢根因](2026-10-09-SLH-DSA-WOTS批变慢根因.md) |
 | 08 | [v1.0 后主线清理](2026-10-08-v1.0后主线清理.md) · [ML-DSA NPU 连跑抗卡死 · cube+aiv×30 PASS](2026-10-08-ML-DSA-NPU连跑抗卡死待上机.md) · [SLH-DSA NPU 正确性+ΣTD](2026-10-08-SLH-DSA-NPU正确性矩阵.md) · [SLH 批哈希向量化 Expand](2026-10-08-SLH-DSA-批哈希向量化Expand.md) · [TODO 收束](2026-10-08-TODO收束-打开项只留流水与讲义.md) · **v1.0** [`../../docs/notes/v1.0-baseline.md`](../../docs/notes/v1.0-baseline.md) |
