@@ -1,0 +1,13 @@
+tree	hash	param	op	N	status	task_dur_us	eta_vs_N1	ops_per_s	log
+stable	sha2	128f	keygen	1	PASS	14192.364	1.000	70.460	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128f_keygen_N1.log
+stable	sha2	128f	keygen	40	PASS	14202.224	0.9993	2816.460	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128f_keygen_N40.log
+stable	sha2	128f	sign	1	PASS	340646.646	1.000	2.936	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128f_sign_N1.log
+stable	sha2	128f	sign	40	PASS	340805.250	0.9995	117.369	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128f_sign_N40.log
+stable	sha2	128f	verify	1	PASS	20818.476	1.000	48.034	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128f_verify_N1.log
+stable	sha2	128f	verify	40	PASS	21626.613	0.9626	1849.573	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128f_verify_N40.log
+stable	sha2	128s	keygen	1	PASS	907312.428	1.000	1.102	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128s_keygen_N1.log
+stable	sha2	128s	keygen	40	PASS	907355.869	1.0000	44.084	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128s_keygen_N40.log
+stable	sha2	128s	sign	1	PASS	7083658.291	1.000	0.141	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128s_sign_N1.log
+stable	sha2	128s	sign	40	PASS	7084128.941	0.9999	5.646	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128s_sign_N40.log
+stable	sha2	128s	verify	1	PASS	6886.778	1.000	145.206	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128s_verify_N1.log
+stable	sha2	128s	verify	40	PASS	7792.556	0.8838	5133.104	/workspace/user_data/slhdsa_sha2_aiv_fullchip_20261011T070303Z/slh_128s_verify_N40.log

@@ -92,10 +92,11 @@ examples/stable/slh-dsa/
 4. NPU `MULTI_INST=1` 正确性 + lean ΣTD  
 5. NPU `MULTI_INST=40` 正确性 + lean ΣTD + η
 
-### 波次 2 — SHA2-128f/s · 同上三算子
+### 波次 2 — SHA2-128f/s · 同上三算子 ✅（2026-10-11 · stamp `slhdsa_sha2_aiv_fullchip_20261011T070303Z` · 12/12）
 
-源：`probe-f205-slhdsa-sha2-device`（CPU 六参数已绿；SIM 目前主证 wots；NPU 端到端尚未采）。  
-HashF Bridge 已 vs liboqs 36/36 + NPU lean —— 可先落 **stable HashF** 作性能标尺，再挂端到端。
+源：`probe-f205-slhdsa-sha2-device` → incubating/stable `sha2/`。  
+门禁：CPU MI∈{1,2} 12/12 · NPU MI=1 6/6 · fullchip N∈{1,40} 12/12 · 进 `pqc_operators_perf.md` §8。  
+HashF Bridge（附录）：vs liboqs 36/36 + NPU lean 已有。
 
 ### 波次 3 — 扩参 192/256 s/f
 
@@ -147,7 +148,7 @@ HashF Bridge 已 vs liboqs 36/36 + NPU lean —— 可先落 **stable HashF** �
 | 项 | 现状 | 处置 |
 |----|------|------|
 | Sign SIM 极慢 | SHAKE verify SIM 已数小时级 | stable 门禁以 **CPU+NPU** 为准；SIM 只抽 WOTS/Verify 或抽 128f |
-| SHA2 device NPU | 未采端到端 lean | 波次 2 前先跑 `slhdsa` 类 lean（SHA2） |
+| SHA2 device NPU | **已采** stamp `slhdsa_sha2_aiv_fullchip_20261011T070303Z` | 见 §8 / 满核矩阵 |
 | 核内 batch 默认 | SHAKE E5 批开关默认 OFF（更快） | stable **默认关**；Batch 性能另行列「可选开关」 |
 | UB/GM 多实例 | ML-DSA 踩过 `__gm__` 标量写坑 | 抄 DataCopy 整包写；`MULTI_INST=2` CPU 必测 |
 | 参数爆炸 | 6 组 × 2 族 × 3 算子 = 36 目录 | 必须分波；先 128 |

@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# SLH-DSA-SHAKE stable AIV · HiDevLab 单核+满核 lean ΣTD
+# SLH-DSA stable AIV · HiDevLab 单核+满核 lean ΣTD（SHAKE / SHA2）
 #
 # 语义：blockDim=N；每 AIV 1 份完整 KeyGen/Sign/Verify
 # 口径：ΣTD µs；N=1 → ops/s=1e6/ΣTD；N>1 → ops/s=N/(ΣTD×1e-6)；η=T1/TN；禁 wall
 #
-#   bash scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh
+#   HASH=shake bash scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh
+#   HASH=sha2  bash scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh
 #   PARAMS="128f 128s" OPS="keygen sign verify" NS_AIV="1 40"
 #
 set -uo pipefail
 ROOT="${ROOT:-/workspace/ascendc}"
-OUT="${OUT:-/workspace/user_data/slhdsa_aiv_fullchip_$(date -u +%Y%m%dT%H%M%SZ)}"
+HASH="${HASH:-shake}"   # shake | sha2
+OUT="${OUT:-/workspace/user_data/slhdsa_${HASH}_aiv_fullchip_$(date -u +%Y%m%dT%H%M%SZ)}"
 SOC="${SOC_VERSION:-Ascend910B4}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 BUDGET_BUILD="${BUDGET_BUILD:-1800}"
@@ -19,14 +21,20 @@ NS_AIV="${NS_AIV:-1 ${FULLCHIP_N}}"
 PARAMS="${PARAMS:-128f 128s}"
 OPS="${OPS:-keygen sign verify}"
 TREE="${TREE:-stable}"
+case "$HASH" in
+  shake) BIN_NAME="slhdsa_shake_npu" ;;
+  sha2)  BIN_NAME="slhdsa_sha2_npu" ;;
+  *) echo "FATAL: HASH must be shake|sha2 (got ${HASH})"; exit 2 ;;
+esac
+HASH_U="$(printf '%s' "$HASH" | tr '[:lower:]' '[:upper:]')"
 LOG="${OUT}/slhdsa_fullchip.log"
 mkdir -p "$OUT/lean"
 TSV="$OUT/results.tsv"
 SUMMARY="$OUT/SUMMARY.md"
 exec > >(tee -a "$LOG") 2>&1
 
-echo "===== SLH-DSA AIV fullchip lean start $(date -Is) ====="
-echo "OUT=${OUT}"
+echo "===== SLH-DSA-${HASH_U} AIV fullchip lean start $(date -Is) ====="
+echo "OUT=${OUT} HASH=${HASH} BIN=${BIN_NAME}"
 
 export PATH="/usr/local/python3.12.13/bin:/root/.local/bin:${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${PATH}"
 export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
@@ -42,18 +50,18 @@ if ! command -v msprof >/dev/null 2>&1; then
   echo "FATAL: msprof missing"; exit 3
 fi
 
-echo -e "tree\tparam\top\tN\tstatus\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV"
+echo -e "tree\thash\tparam\top\tN\tstatus\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV"
 {
-  echo "# SLH-DSA-SHAKE AIV 满核 · lean Σ Task Duration"
+  echo "# SLH-DSA-${HASH_U} AIV 满核 · lean Σ Task Duration"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
-  echo "- TREE=${TREE} PARAMS=${PARAMS} OPS=${OPS}"
+  echo "- HASH=${HASH} TREE=${TREE} PARAMS=${PARAMS} OPS=${OPS}"
   echo "- NS_AIV=${NS_AIV} FULLCHIP_N=${FULLCHIP_N}"
   echo "- 语义：blockDim=N → N 个 AIV 各跑 1 份完整用例"
   echo "- 口径：ΣTD µs；ops/s=N/(ΣTD×1e-6)；η=T1/TN；**禁 host wall**"
   echo
-  echo "| tree | param | op | N | status | ΣTD (µs) | η | ops/s |"
-  echo "|------|-------|----|---|--------|---------:|--:|------:|"
+  echo "| tree | hash | param | op | N | status | ΣTD (µs) | η | ops/s |"
+  echo "|------|------|-------|----|---|--------|---------:|--:|------:|"
 } >"$SUMMARY"
 
 extract_taskdur() {
@@ -82,9 +90,9 @@ PY
 case_dir() {
   local param="$1" op="$2"
   if [[ "$TREE" == "stable" ]]; then
-    echo "${ROOT}/examples/stable/slh-dsa/shake/slh-dsa-shake-${param}/aiv/stable-fips205-slhdsa-${op}-aiv-${param}"
+    echo "${ROOT}/examples/stable/slh-dsa/${HASH}/slh-dsa-${HASH}-${param}/aiv/stable-fips205-slhdsa-${op}-aiv-${param}"
   else
-    echo "${ROOT}/examples/incubating/slh-dsa/shake/slh-dsa-shake-${param}/aiv/exp-fips205-slhdsa-${op}-aiv-${param}"
+    echo "${ROOT}/examples/incubating/slh-dsa/${HASH}/slh-dsa-${HASH}-${param}/aiv/exp-fips205-slhdsa-${op}-aiv-${param}"
   fi
 }
 
@@ -102,8 +110,8 @@ run_one() {
   echo "===== ${tag} $(date -Is) dir=${dir} ====="
   if [[ ! -d "$dir" ]]; then
     echo "FAIL missing ${dir}"
-    echo -e "${TREE}\t${param}\t${op}\t${n}\tNO_DIR\tNA\tNA\tNA\t${log}" >>"$TSV"
-    echo "| ${TREE} | ${param} | ${op} | ${n} | NO_DIR | NA | NA | NA |" >>"$SUMMARY"
+    echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\tNO_DIR\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | NO_DIR | NA | NA | NA |" >>"$SUMMARY"
     return 1
   fi
 
@@ -120,16 +128,16 @@ run_one() {
   if ! grep -qE '\[SUCCESS\]' "$log" || [[ $rc -ne 0 ]]; then
     echo "FAIL ${tag} correctness rc=${rc}"
     tail -40 "$log" || true
-    echo -e "${TREE}\t${param}\t${op}\t${n}\tFAIL\tNA\tNA\tNA\t${log}" >>"$TSV"
-    echo "| ${TREE} | ${param} | ${op} | ${n} | FAIL | NA | NA | NA |" >>"$SUMMARY"
+    echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\tFAIL\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | FAIL | NA | NA | NA |" >>"$SUMMARY"
     return 1
   fi
 
-  local bin="${dir}/slhdsa_shake_npu"
+  local bin="${dir}/${BIN_NAME}"
   if [[ ! -x "$bin" ]]; then
     echo "FAIL ${tag} no_bin"
-    echo -e "${TREE}\t${param}\t${op}\t${n}\tNO_BIN\tNA\tNA\tNA\t${log}" >>"$TSV"
-    echo "| ${TREE} | ${param} | ${op} | ${n} | NO_BIN | NA | NA | NA |" >>"$SUMMARY"
+    echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\tNO_BIN\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | NO_BIN | NA | NA | NA |" >>"$SUMMARY"
     return 1
   fi
 
@@ -144,7 +152,7 @@ run_one() {
     unset PYTHONPATH
     python3 gen_data.py >>"$log" 2>&1
     timeout --foreground -k 20 "$BUDGET_PROF" \
-      msprof --application="./slhdsa_shake_npu" \
+      msprof --application="./${BIN_NAME}" \
         --output="$work/msprof_raw" --export=on \
       >"${lean}/msprof.log" 2>&1
   )
@@ -175,8 +183,8 @@ run_one() {
     st="PROF_FAIL"
   fi
 
-  echo -e "${TREE}\t${param}\t${op}\t${n}\t${st}\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
-  echo "| ${TREE} | ${param} | ${op} | ${n} | ${st} | ${td} | ${eta} | ${ops} |" >>"$SUMMARY"
+  echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\t${st}\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
+  echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | ${st} | ${td} | ${eta} | ${ops} |" >>"$SUMMARY"
   echo "RESULT ${tag} ${st} ΣTD=${td} η=${eta} ops/s=${ops}"
   [[ "$st" == "PASS" ]]
 }

@@ -16,7 +16,7 @@ examples/stable/
 │   ├── ml-kem-512/    # Ops12 ×12（2026-09-18 晋级）
 │   └── INDEX.md
 ├── ml-dsa/
-├── slh-dsa/          # FIPS 205 SLH-DSA-SHAKE（2026-10-11）
+├── slh-dsa/          # FIPS 205 SLH-DSA-SHAKE/SHA2（2026-10-11）
 │   ├── ml-dsa-44/{aiv,cube}-ntt/   # ×3 各路线
 │   ├── ml-dsa-65/{aiv,cube}-ntt/
 │   ├── ml-dsa-87/{aiv,cube}-ntt/
@@ -31,7 +31,7 @@ examples/stable/
 | [ml-kem/ml-kem-768/](ml-kem/ml-kem-768/INDEX.md) | **现行**：12× Ops12 `stable-*`（SIM；NPU 延后） |
 | [ml-kem/ml-kem-512/](ml-kem/ml-kem-512/INDEX.md) | **现行**：12× Ops12 `stable-*`（SIM；NPU 延后） |
 | [ml-dsa/](ml-dsa/INDEX.md) | ML-DSA 定型按参数组 |
-| [slh-dsa/](slh-dsa/INDEX.md) | SLH-DSA-SHAKE 定型（AIV · 128f/s） |
+| [slh-dsa/](slh-dsa/INDEX.md) | SLH-DSA-SHAKE/SHA2 定型（AIV · 128f/s） |
 | [ml-dsa/ml-dsa-44/aiv-ntt/](ml-dsa/ml-dsa-44/aiv-ntt/INDEX.md) | **现行**：ML-DSA-44 aiv-ntt ×3 |
 | [ml-dsa/ml-dsa-44/cube-ntt/](ml-dsa/ml-dsa-44/cube-ntt/INDEX.md) | **现行**：ML-DSA-44 cube-ntt ×3 · CPU+SIM PASS（2026-10-07） |
 | [ml-dsa/ml-dsa-65/aiv-ntt/](ml-dsa/ml-dsa-65/aiv-ntt/INDEX.md) | **现行**：ML-DSA-65 aiv-ntt ×3 |

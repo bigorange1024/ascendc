@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-11 — [SLH-DSA-SHA2 stable 满核矩阵](2026-10/2026-10-11-SLH-DSA-SHA2-stable满核矩阵.md)
+关键字：**stable** · SHA2-128f/s × KG/Sign/Ver · N=1/40 · stamp `slhdsa_sha2_aiv_fullchip_20261011T070303Z` · **12/12** · 进 `pqc_operators_perf.md` §8
+
 ### 2026-10-11 — [SLH-DSA-SHAKE stable 满核矩阵](2026-10/2026-10-11-SLH-DSA-SHAKE-stable满核矩阵.md)
 关键字：**stable** · 128f/s × KG/Sign/Ver · N=1/40 · stamp `slhdsa_aiv_fullchip_20261011T061544Z` · **12/12** · 进 `pqc_operators_perf.md` §7
 

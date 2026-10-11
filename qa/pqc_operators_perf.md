@@ -1,7 +1,7 @@
 # PQC 算子性能一览（精简）
 
 **刷新**：2026-10-11  
-**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE** 的 **`examples/stable/`** 顶层算子。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（SHAKE-128f/s）。  
+**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（SHAKE/SHA2-128f/s）。  
 **不含**：积木 / 玩具 / 探针 / incubating 旁证 / 图测历史 / host `wall_sec`。  
 **本文件为现行唯一性能表**。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
 
@@ -28,6 +28,7 @@
 | §5 | ML-DSA · 真机单实例 |
 | §6 | ML-DSA · 真机满核 |
 | §7 | SLH-DSA-SHAKE · 真机单实例+满核（AIV） |
+| §8 | SLH-DSA-SHA2 · 真机单实例+满核（AIV） |
 
 ---
 
@@ -206,3 +207,21 @@
 | shake-128s | Verify | AIV | 40 | 6336.766 | 6909.118 | 0.9172 | 5789 |
 
 读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.91–0.92**。128s Sign 单核 ~6.6 s（高树），满核吞吐低属参数本身。正确性 CPU MI∈{1,2} + NPU MI∈{1,40} vs liboqs。
+
+## 8. SLH-DSA-SHA2 · 真机单实例 + 满核（KeyGen / Sign / Verify · stable AIV · 2026-10-11）
+
+> 每个 AIV 上跑 **1 份完整算子**；满核 **40** 路。并行效率 = 单实例耗时 ÷ 满核耗时。**禁** host wall。  
+> 脚本：`HASH=sha2 scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_sha2_aiv_fullchip_20261011T070303Z` · **pass=12 fail=0**。  
+> 原始表：[`artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip/results.tsv`](../artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip/results.tsv) · 纪要 [`2026-10/2026-10-11-SLH-DSA-SHA2-stable满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-SHA2-stable满核矩阵.md)。  
+> 哈希：`library/shared/sha2_kernel` 默认标量 HashF；meta@32 `WriteMetaSlot32`。
+
+| 参数组 | 算子 | 路线 | 同时实例数 | 单实例耗时（µs） | 满核耗时（µs） | 并行效率 | 满核吞吐（ops/s） |
+|--------|------|------|----------:|-----------------:|---------------:|---------:|------------------:|
+| sha2-128f | KeyGen | AIV | 40 | 14192.364 | 14202.224 | 0.9993 | 2816 |
+| sha2-128f | Sign | AIV | 40 | 340646.646 | 340805.250 | 0.9995 | 117 |
+| sha2-128f | Verify | AIV | 40 | 20818.476 | 21626.613 | 0.9626 | 1850 |
+| sha2-128s | KeyGen | AIV | 40 | 907312.428 | 907355.869 | 1.0000 | 44 |
+| sha2-128s | Sign | AIV | 40 | 7083658.291 | 7084128.941 | 0.9999 | 6 |
+| sha2-128s | Verify | AIV | 40 | 6886.778 | 7792.556 | 0.8838 | 5133 |
+
+读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.88–0.96**。128s Sign 单核 ~7.1 s（高树）。正确性 CPU MI∈{1,2} **12/12** + NPU MI=1 **6/6** + NPU N∈{1,40} **12/12** vs liboqs。

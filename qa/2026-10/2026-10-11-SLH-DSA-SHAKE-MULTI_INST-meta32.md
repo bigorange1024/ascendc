@@ -43,6 +43,8 @@ probe `gen_data.py` 仅 `REPO=ROOT.parents[1]` 不同；改 meta 后须同步改
 | Cloud CPU `MULTI_INST=2` 128f verify | **PASS**（抽查） |
 | HiDevLab NPU `MULTI_INST=40` 128s verify | **PASS** · accept×40 · wall≈2.85s · stamp 复测 2026-10-11T06:09Z |
 | HiDevLab NPU `MULTI_INST=40` 128f verify 抽查 | **PASS** · accept×40 |
+| HiDevLab NPU fullchip | **PASS** stamp `slhdsa_aiv_fullchip_20261011T061544Z` · pass=12 fail=0 |
+| dbg 残留扫描 | **无**（probe+incubating+stable shake：无 `#region agent log` / `DbgWriteOkSlot32` / `/opt/cursor/logs`） |
 
 ### HiDevLab 复测命令（同步本树后）
 
