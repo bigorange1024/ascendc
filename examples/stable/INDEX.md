@@ -16,10 +16,13 @@ examples/stable/
 │   ├── ml-kem-512/    # Ops12 ×12（2026-09-18 晋级）
 │   └── INDEX.md
 ├── ml-dsa/
-├── slh-dsa/          # FIPS 205 SLH-DSA-SHAKE/SHA2 六参数（2026-10-11）
 │   ├── ml-dsa-44/{aiv,cube}-ntt/   # ×3 各路线
 │   ├── ml-dsa-65/{aiv,cube}-ntt/
 │   ├── ml-dsa-87/{aiv,cube}-ntt/
+│   └── INDEX.md
+├── slh-dsa/          # FIPS 205 SLH-DSA-SHAKE/SHA2 六参数（2026-10-11）
+│   ├── shake/slh-dsa-shake-{128s,128f,192s,192f,256s,256f}/
+│   ├── sha2/slh-dsa-sha2-{128s,128f,192s,192f,256s,256f}/
 │   └── INDEX.md
 └── INDEX.md
 ```
