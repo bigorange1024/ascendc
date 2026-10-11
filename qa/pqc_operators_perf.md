@@ -198,7 +198,7 @@
 > **形态**：满核 · **每核单用例**。每个 AIV 上跑 **1 份完整算子**；满核 **40** 路。并行效率 = 单实例耗时 ÷ 满核耗时。**禁** host wall。  
 > 脚本：`HASH=shake PARAMS="128s 128f 192s 192f 256s 256f" scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh`  
 > stamp `slhdsa_shake_aiv_fullchip_20261011T082616Z` · **pass=36 fail=0**。  
-> 原始表：[`artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv`](../artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv)。  
+> 原始表：[`2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv)。  
 > 前置：meta@32 `WriteMetaSlot32`；CPU MI∈{1,2} 36×2 + NPU MI=1 18/18。
 
 | 参数组 | 算子 | 路线 | 同时实例数 | 单实例耗时（µs） | 满核耗时（µs） | 并行效率 | 满核吞吐（ops/s） |
