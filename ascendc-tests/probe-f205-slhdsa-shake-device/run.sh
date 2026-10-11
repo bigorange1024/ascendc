@@ -16,9 +16,10 @@ RUN_MODE="cpu"
 CCEC_ARCH="dav-c220"
 export SLH_PARAM="${SLH_PARAM:-128f}"
 export SLH_MODE="${SLH_MODE:-keygen}"  # keygen|wots|sign|verify（SIM 建议 wots；sign/verify 先 CPU）
+export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N；每 AIV 1 份完整用例
 
-SHORT=r:,v:,i:
-LONG=run-mode:,soc-version:,install-path:
+SHORT=r:,v:,i:,a:
+LONG=run-mode:,soc-version:,install-path:,aiv:
 OPTS=$(getopt -a --options $SHORT --longoptions $LONG -- "$@")
 eval set -- "$OPTS"
 while :; do
@@ -26,6 +27,7 @@ while :; do
   -r | --run-mode) RUN_MODE="$2"; shift 2 ;;
   -v | --soc-version) SOC_VERSION="$2"; shift 2 ;;
   -i | --install-path) ASCEND_INSTALL_PATH="$2"; shift 2 ;;
+  -a | --aiv) MULTI_INST="$2"; export MULTI_INST; shift 2 ;;
   --) shift; break ;;
   *) echo "[ERROR] Unexpected option: $1"; exit 1 ;;
   esac
@@ -71,7 +73,7 @@ export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-0}"
 _flag_on() { case "$1" in 0|OFF|off|false|FALSE) echo OFF ;; *) echo ON ;; esac; }
 _FORS_PRF_BATCH="$(_flag_on "${SLH_FORS_PRF_BATCH}")"
 _WOTS_PK_BATCH="$(_flag_on "${SLH_WOTS_PK_BATCH}")"
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH}"
 
 rm -rf "${CURRENT_DIR}/build" "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
 mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"

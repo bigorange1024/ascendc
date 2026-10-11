@@ -18,6 +18,8 @@
 | [`mldsa_npu_hang_stress.sh`](mldsa_npu_hang_stress.sh) | stable ML-DSA **同卡连跑×N**（默认 cube×30）查粘性卡死 |
 | [`mldsa_aiv_fullchip_taskdur.sh`](mldsa_aiv_fullchip_taskdur.sh) · [`mldsa_stable_cube_fullchip_taskdur.sh`](mldsa_stable_cube_fullchip_taskdur.sh) | AIV/Cube 满核 lean ΣTD |
 | [`slhdsa_npu_lean_taskdur.sh`](slhdsa_npu_lean_taskdur.sh) | SLH-DSA 实验探针 NPU lean ΣTD（128s/f × KG/Sign/Ver） |
+| [`sha2_npu_lean_taskdur.sh`](sha2_npu_lean_taskdur.sh) | SHA2 toy 单核 NPU lean ΣTD |
+| [`sha2_hash_batch_npu_lean_taskdur.sh`](sha2_hash_batch_npu_lean_taskdur.sh) | SLH-DSA-SHA2 HashF Bridge 六参数 × batch=1/35 NPU lean ΣTD |
 
 **同步纪律**：先 `agent_connect` → `CONNECT_OK` → 再 `sync_paths`。默认勿整仓 rsync、勿用平台 5 分钟 SSH 推仓。排除 `build/`、`OPPROF_*`、`thirdparty/`、本机 x86 host 二进制。
 
