@@ -66,6 +66,8 @@ scripts/liboqs_mldsa_ref
 **/slhdsa_shake128_keygen_npu
 **/slhdsa_shake_cpu
 **/slhdsa_shake_npu
+**/slhdsa_sha2_cpu
+**/slhdsa_sha2_npu
 
 # 跑批证据本地可留，不推远程（权威数字在 qa/pqc_operators_perf.md）
 /qa/artifacts/
@@ -78,3 +80,7 @@ scripts/liboqs_mldsa_ref
 /ascendc-tests/history/
 /ascendc-tests/frozen/
 # ascendc-tests/ 本层仅保留 SHA3 / SLH-DSA 相关用例（见该目录 INDEX）
+**/sha2_toy_cpu
+**/sha2_toy_npu
+**/sha2_hash_batch_cpu
+**/sha2_hash_batch_npu

@@ -1,0 +1,12 @@
+mode	case	status	task_dur_us	ops_per_s	log
+s0	short_abc	PASS	6.961	143657.520	/workspace/user_data/sha2_npu_lean_20261010T170529Z/s0.log
+s1	seed_rest	PASS	9.900	101010.101	/workspace/user_data/sha2_npu_lean_20261010T170529Z/s1.log
+s0	seed_rest	PASS	10.040	99601.594	/workspace/user_data/sha2_npu_lean_20261010T170529Z/s0_seed_rest.log
+s3	short_abc	PASS	6.980	143266.476	/workspace/user_data/sha2_npu_lean_20261010T170529Z/s3.log
+s4	short_abc	PASS	6.780	147492.625	/workspace/user_data/sha2_npu_lean_20261010T170529Z/s4.log
+b0	batch35_short	PASS	112.102	8920.447	/workspace/user_data/sha2_npu_lean_20261010T170529Z/b0.log
+b0	batch32_short	PASS	102.962	9712.321	/workspace/user_data/sha2_npu_lean_20261010T170529Z/b0_batch32_short.log
+mb4	batch32_short	PASS	122.803	8143.124	/workspace/user_data/sha2_npu_lean_20261010T170529Z/mb4.log
+mb8	batch32_short	PASS	128.702	7769.887	/workspace/user_data/sha2_npu_lean_20261010T170529Z/mb8.log
+pi	batch35_short	PASS	153.543	6512.834	/workspace/user_data/sha2_npu_lean_20261010T170529Z/pi.log
+h512	sha512_abc	PASS	7.760	128865.979	/workspace/user_data/sha2_npu_lean_20261010T170529Z/h512.log

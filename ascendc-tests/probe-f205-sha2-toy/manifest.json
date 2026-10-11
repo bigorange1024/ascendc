@@ -1,0 +1,169 @@
+{
+  "active": "sha512_abc",
+  "mode": "h512",
+  "cases": [
+    {
+      "name": "short_abc",
+      "batch": 1,
+      "maxMsgLen": 3,
+      "outLen": 32,
+      "algo": "sha256",
+      "lengths": [
+        3
+      ],
+      "extra": {}
+    },
+    {
+      "name": "short_55",
+      "batch": 1,
+      "maxMsgLen": 55,
+      "outLen": 32,
+      "algo": "sha256",
+      "lengths": [
+        55
+      ],
+      "extra": {}
+    },
+    {
+      "name": "seed_rest",
+      "batch": 1,
+      "maxMsgLen": 102,
+      "outLen": 32,
+      "algo": "sha256",
+      "lengths": [
+        102
+      ],
+      "extra": {
+        "pkSeedLen": 16,
+        "restOff": 64
+      }
+    },
+    {
+      "name": "batch35_short",
+      "batch": 35,
+      "maxMsgLen": 32,
+      "outLen": 32,
+      "algo": "sha256",
+      "lengths": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "extra": {}
+    },
+    {
+      "name": "batch32_short",
+      "batch": 32,
+      "maxMsgLen": 32,
+      "outLen": 32,
+      "algo": "sha256",
+      "lengths": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "extra": {}
+    },
+    {
+      "name": "batch8_short",
+      "batch": 8,
+      "maxMsgLen": 32,
+      "outLen": 32,
+      "algo": "sha256",
+      "lengths": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "extra": {}
+    },
+    {
+      "name": "sha512_abc",
+      "batch": 1,
+      "maxMsgLen": 3,
+      "outLen": 64,
+      "algo": "sha512",
+      "lengths": [
+        3
+      ],
+      "extra": {}
+    },
+    {
+      "name": "sha512_short",
+      "batch": 1,
+      "maxMsgLen": 100,
+      "outLen": 64,
+      "algo": "sha512",
+      "lengths": [
+        100
+      ],
+      "extra": {}
+    }
+  ]
+}

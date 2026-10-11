@@ -1,0 +1,12 @@
+{
+  "probe": "bridge_oneshot",
+  "param": "256f",
+  "n": 32,
+  "active": "batch_256f_35",
+  "hash": "sha256-HashF",
+  "golden": "liboqs-h_f",
+  "batch": 35,
+  "msg_len": 96,
+  "out_len": 32,
+  "note": "x=pk_seed||ADRS||m1; golden=liboqs prm->h_f; hashlib cross-check"
+}

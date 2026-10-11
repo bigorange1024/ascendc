@@ -1,0 +1,13 @@
+tag	param	n	mode	batch	status	task_dur_us	ops_per_s	log
+sha2_128s_b1_single	128s	16	single	1	PASS	9.100	109890.110	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_128s_b1_single.log
+sha2_128s_b35_batch	128s	16	batch	35	PASS	199.424	5014.442	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_128s_b35_batch.log
+sha2_128f_b1_single	128f	16	single	1	PASS	9.061	110363.095	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_128f_b1_single.log
+sha2_128f_b35_batch	128f	16	batch	35	PASS	199.484	5012.933	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_128f_b35_batch.log
+sha2_192s_b1_single	192s	24	single	1	PASS	11.421	87558.007	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_192s_b1_single.log
+sha2_192s_b35_batch	192s	24	batch	35	PASS	267.866	3733.210	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_192s_b35_batch.log
+sha2_192f_b1_single	192f	24	single	1	PASS	11.181	89437.439	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_192f_b1_single.log
+sha2_192f_b35_batch	192f	24	batch	35	PASS	268.105	3729.882	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_192f_b35_batch.log
+sha2_256s_b1_single	256s	32	single	1	PASS	14.380	69541.029	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_256s_b1_single.log
+sha2_256s_b35_batch	256s	32	batch	35	PASS	362.287	2760.243	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_256s_b35_batch.log
+sha2_256f_b1_single	256f	32	single	1	PASS	14.301	69925.180	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_256f_b1_single.log
+sha2_256f_b35_batch	256f	32	batch	35	PASS	361.787	2764.057	/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/sha2_256f_b35_batch.log
