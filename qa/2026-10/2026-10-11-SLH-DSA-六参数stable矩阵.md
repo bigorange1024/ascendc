@@ -34,7 +34,9 @@
 - [`../../artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv`](../../artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv)
 - [`../../artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip-six/results.tsv`](../../artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip-six/results.tsv)
 
-正式表：[`../pqc_operators_perf.md`](../pqc_operators_perf.md) **§7**（SHAKE 每核单用例）· **§8**（SHA2 每核单用例）· **§9**（HashF 每核单用例/Batch）。
+正式表：[`../pqc_operators_perf.md`](../pqc_operators_perf.md)  
+- **表 A**（单核单用例 + 满核每核单用例）：§7 SHAKE · §8 SHA2 · §9.A HashF `batch=1`  
+- **表 B**（单核 Batch + 满核每核 Batch）：§9.B HashF `batch=35`（端到端无表 B）
 
 ## 复现
 
