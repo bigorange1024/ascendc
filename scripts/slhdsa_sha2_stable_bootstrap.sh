@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # 波次 2：从 probe-f205-slhdsa-sha2-device 薄晋级
-#   → incubating/exp-fips205-slhdsa-{op}-aiv-{128f|128s}  under sha2/
-#   → stable/stable-fips205-slhdsa-{op}-aiv-{128f|128s}
+#   → incubating/exp-fips205-slhdsa-{op}-aiv-{128s|128f|192s|192f|256s|256f}  under sha2/
+#   → stable/stable-fips205-slhdsa-{op}-aiv-{128s|128f|192s|192f|256s|256f}
 #
 # 用法：bash scripts/slhdsa_sha2_stable_bootstrap.sh
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="${REPO}/ascendc-tests/probe-f205-slhdsa-sha2-device"
 OPS=(keygen sign verify)
-PARAMS=(128f 128s)
+PARAMS=(128s 128f 192s 192f 256s 256f)
 
 copy_tree() {
   local dst="$1"
@@ -161,14 +161,12 @@ mkdir -p "${REPO}/examples/stable/slh-dsa/sha2" "${REPO}/examples/incubating/slh
 cat >"${REPO}/examples/stable/slh-dsa/INDEX.md" <<'EOF'
 # examples/stable/slh-dsa — FIPS 205 SLH-DSA 定型
 
-**路线**：AIV-only。波次 1：SHAKE-128f/s；波次 2：SHA2-128f/s。
+**路线**：AIV-only。SHAKE / SHA2 × {128s,128f,192s,192f,256s,256f} × KeyGen/Sign/Verify。
 
 | 族 | 参数组 | 路径 |
 |----|--------|------|
-| SHAKE | 128f | [shake/slh-dsa-shake-128f/](shake/slh-dsa-shake-128f/) |
-| SHAKE | 128s | [shake/slh-dsa-shake-128s/](shake/slh-dsa-shake-128s/) |
-| SHA2 | 128f | [sha2/slh-dsa-sha2-128f/](sha2/slh-dsa-sha2-128f/) |
-| SHA2 | 128s | [sha2/slh-dsa-sha2-128s/](sha2/slh-dsa-sha2-128s/) |
+| SHAKE | 128s/f · 192s/f · 256s/f | [shake/](shake/) |
+| SHA2 | 128s/f · 192s/f · 256s/f | [sha2/](sha2/) |
 
 晋级源：`examples/incubating/slh-dsa/`。计划：[docs/notes/F205-SLH-DSA-stable直落计划.md](../../docs/notes/F205-SLH-DSA-stable直落计划.md)。
 EOF

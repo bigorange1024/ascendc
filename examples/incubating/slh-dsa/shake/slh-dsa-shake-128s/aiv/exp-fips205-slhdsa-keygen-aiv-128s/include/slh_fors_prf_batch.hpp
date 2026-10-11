@@ -10,7 +10,7 @@
 
 #include "kernel_operator.h"
 
-// 本头由 slh_shake_keygen.hpp 在 namespace slh128 内 #include，勿再包一层命名空间。
+// 本头由 slh_shake_keygen.hpp 在 namespace slh_shake 内 #include，勿再包一层命名空间。
 
 constexpr uint32_t kForsPrfMsgF = kN + 32U + kN;  // 64
 

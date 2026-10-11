@@ -5,7 +5,7 @@
 #   SLH_PARAM=128s SLH_MODE=sign bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128f SLH_MODE=verify bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128f SLH_MODE=wots KERNEL_COMPUTE_BUDGET_SEC=1500 bash run.sh -r sim -v Ascend910B4
-# 现行实现：SLH_PARAM ∈ {128s,128f}；后续 192/256 仍落本目录，扩 slh_params + gen_data。
+# SLH_PARAM ∈ {128s,128f,192s,192f,256s,256f}
 set -euo pipefail
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")

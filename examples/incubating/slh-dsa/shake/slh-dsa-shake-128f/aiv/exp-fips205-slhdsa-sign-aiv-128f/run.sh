@@ -5,7 +5,7 @@
 #   SLH_PARAM=128s SLH_MODE=sign bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128f SLH_MODE=verify bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128f SLH_MODE=wots KERNEL_COMPUTE_BUDGET_SEC=1500 bash run.sh -r sim -v Ascend910B4
-# 现行实现：SLH_PARAM ∈ {128s,128f}；后续 192/256 仍落本目录，扩 slh_params + gen_data。
+# SLH_PARAM ∈ {128s,128f,192s,192f,256s,256f}
 set -euo pipefail
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
@@ -15,7 +15,7 @@ SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 CCEC_ARCH="dav-c220"
 export SLH_PARAM="128f"  # pinned by directory
-export SLH_MODE="sign"  # pinned by directory
+export SLH_MODE="sign"  # pinned by directory  # keygen|wots|sign|verify（SIM 建议 wots；sign/verify 先 CPU）
 export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N；每 AIV 1 份完整用例
 
 SHORT=r:,v:,i:,a:
@@ -116,4 +116,4 @@ if [ "${RUN_MODE}" = "sim" ]; then
 fi
 
 python3 "${CURRENT_DIR}/verify_result.py"
-echo "[SUCCESS] probe-f205-slhdsa-shake-device (${RUN_MODE}, ${SLH_PARAM}, ${SLH_MODE})"
+echo "[SUCCESS] $(basename "${CURRENT_DIR}") (${RUN_MODE}, ${SLH_PARAM}, ${SLH_MODE}, MULTI_INST=${MULTI_INST})"

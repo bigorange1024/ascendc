@@ -3,7 +3,7 @@
  * @brief E5c：WOTS 全链 PK — len 路同一步 PRF/F 收批；供 XmssNode / WotsPkgenLeaf0。
  *
  * 调度：1×PRF(batch=35) + 15×F(batch=35)；禁跨 chain 深度假批。
- * 本头由 slh_shake_keygen.hpp 在 namespace slh128 内 include。
+ * 本头由 slh_shake_keygen.hpp 在 namespace slh_shake 内 include。
  */
 #pragma once
 

@@ -1,1 +1,1 @@
-# aiv · SHAKE-128s
+# aiv — SLH-DSA-SHAKE-128s stable

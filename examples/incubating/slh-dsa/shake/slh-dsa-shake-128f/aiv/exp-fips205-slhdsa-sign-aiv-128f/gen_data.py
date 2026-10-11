@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 KeyGen / WOTS / Sign / Verify 输入与 liboqs golden（支持 MULTI_INST）。"""
+"""生成 SLH-DSA-SHAKE 六参数 KeyGen/WOTS/Sign/Verify 输入与 liboqs golden（MULTI_INST）。"""
 from __future__ import annotations
 
 import os
@@ -20,24 +20,23 @@ if (_SLH_TP / "slh_dsa.c").is_file() and (_OQS_TP / "oqs").is_dir():
 elif (_SLH_V / "slh_dsa.c").is_file() and (_OQS_V / "oqs").is_dir():
     SLH, OQS_INC = _SLH_V, _OQS_V
 else:
-    print(
-        "[gen_data] FATAL: need thirdparty/liboqs SLH sources or probe vendor_slh+vendor_oqs_inc",
-        file=sys.stderr,
-    )
+    print("[gen_data] FATAL: need thirdparty/liboqs or vendor_slh+vendor_oqs_inc", file=sys.stderr)
     raise SystemExit(3)
 
 PARAM = os.environ.get("SLH_PARAM", "128f")
 MODE = os.environ.get("SLH_MODE", "keygen")
 MULTI_INST = int(os.environ.get("MULTI_INST", "1"))
 MODES = {"keygen": 0, "wots": 1, "sign": 2, "verify": 3}
-PARAM_ID = 0 if PARAM == "128s" else 1
-SIG_LEN = 7856 if PARAM == "128s" else 17088
-# 设备 meta 槽 32B（对齐 ML-DSA WriteOk / DataCopy）；前 16B 为业务四字，后 16B 填 0
+PARAMS = {
+    "128s": (0, 16, 32, 64, 48, 7856),
+    "128f": (1, 16, 32, 64, 48, 17088),
+    "192s": (2, 24, 48, 96, 72, 16224),
+    "192f": (3, 24, 48, 96, 72, 35664),
+    "256s": (4, 32, 64, 128, 96, 29792),
+    "256f": (5, 32, 64, 128, 96, 49856),
+}
 META_SLOT_BYTES = 32
-
-BASE_SEEDS = bytes((i * 17 + 3) & 0xFF for i in range(48))
 MSG = bytes((0xA5 + i) & 0xFF for i in range(32))
-ADDRND = bytes((0x5A + i) & 0xFF for i in range(16))
 
 
 def build_golden() -> Path:
@@ -59,22 +58,22 @@ def build_golden() -> Path:
     return out
 
 
-def seeds_for(i: int) -> bytes:
-    b = bytearray(BASE_SEEDS)
+def seeds_for(seed_sz: int, i: int) -> bytes:
+    b = bytearray((j * 17 + 3) & 0xFF for j in range(seed_sz))
     b[0] = (b[0] + i) & 0xFF
-    b[17] = (b[17] ^ (i * 13)) & 0xFF
+    if seed_sz > 17:
+        b[17] = (b[17] ^ (i * 13)) & 0xFF
     return bytes(b)
 
 
-def run_golden_one(golden: Path, mode: str, seeds: bytes, work: Path) -> dict[str, bytes]:
-    """在临时 work 目录跑 host_golden，返回产出文件。"""
+def run_golden_one(golden: Path, mode: str, seeds: bytes, n: int, work: Path) -> dict[str, bytes]:
     inp = work / "input"
     inp.mkdir(parents=True, exist_ok=True)
     for p in inp.iterdir():
         if p.is_file():
             p.unlink()
+    addrnd = bytes((0x5A + j) & 0xFF for j in range(n))
     (inp / "seeds.bin").write_bytes(seeds)
-    # host_golden 读 cwd/input — 须 cwd=work
     if mode in ("keygen", "wots"):
         subprocess.check_call([str(golden), PARAM, mode], cwd=work)
         return {
@@ -87,20 +86,16 @@ def run_golden_one(golden: Path, mode: str, seeds: bytes, work: Path) -> dict[st
         pk = (inp / "golden_pk.bin").read_bytes()
         (inp / "sk.bin").write_bytes(sk)
         (inp / "pk.bin").write_bytes(pk)
-        (inp / "msg_addrnd.bin").write_bytes(MSG + ADDRND)
+        (inp / "msg_addrnd.bin").write_bytes(MSG + addrnd)
         subprocess.check_call([str(golden), PARAM, "sign"], cwd=work)
-        return {
-            "pk": pk,
-            "sk": sk,
-            "sig": (inp / "golden_sig.bin").read_bytes(),
-        }
+        return {"pk": pk, "sk": sk, "sig": (inp / "golden_sig.bin").read_bytes()}
     if mode == "verify":
         subprocess.check_call([str(golden), PARAM, "keygen"], cwd=work)
         sk = (inp / "golden_sk.bin").read_bytes()
         pk = (inp / "golden_pk.bin").read_bytes()
         (inp / "sk.bin").write_bytes(sk)
         (inp / "pk.bin").write_bytes(pk)
-        (inp / "msg_addrnd.bin").write_bytes(MSG + ADDRND)
+        (inp / "msg_addrnd.bin").write_bytes(MSG + addrnd)
         subprocess.check_call([str(golden), PARAM, "sign"], cwd=work)
         sig = (inp / "golden_sig.bin").read_bytes()
         (inp / "sig.bin").write_bytes(sig)
@@ -116,12 +111,13 @@ def run_golden_one(golden: Path, mode: str, seeds: bytes, work: Path) -> dict[st
 
 
 def main() -> int:
-    if PARAM not in ("128s", "128f") or MODE not in MODES:
+    if PARAM not in PARAMS or MODE not in MODES:
         print(f"bad SLH_PARAM={PARAM} SLH_MODE={MODE}", file=sys.stderr)
         return 2
     if MULTI_INST < 1 or MULTI_INST > 64:
         print(f"bad MULTI_INST={MULTI_INST}", file=sys.stderr)
         return 2
+    param_id, n, pk_sz, sk_sz, seed_sz, sig_len = PARAMS[PARAM]
     mode_id = MODES[MODE]
     inp = ROOT / "input"
     outp = ROOT / "output"
@@ -141,15 +137,14 @@ def main() -> int:
     msg_addrnd_cat = bytearray()
     verify_cat = bytearray()
 
-    with tempfile.TemporaryDirectory(prefix="slh_golden_") as td:
+    with tempfile.TemporaryDirectory(prefix="slh_sha2_golden_") as td:
         work = Path(td)
         for i in range(MULTI_INST):
-            seeds = seeds_for(i)
-            got = run_golden_one(golden, MODE, seeds, work)
-            # 32B/实例：IIII 业务四字 + 16B 零垫（禁 16B 紧凑，NPU MULTI_INST 标量写 meta[3] 会丢）
+            seeds = seeds_for(seed_sz, i)
+            got = run_golden_one(golden, MODE, seeds, n, work)
             metas += struct.pack(
                 "<IIII",
-                PARAM_ID,
+                param_id,
                 mode_id,
                 32 if MODE in ("sign", "verify") else 0,
                 0,
@@ -157,19 +152,16 @@ def main() -> int:
             metas += bytes(META_SLOT_BYTES - 16)
             if MODE in ("keygen", "wots"):
                 seeds_cat += seeds
-                pk_cat += got["pk"][:32]
-                sk_cat += got["sk"][:64]
+                pk_cat += got["pk"][:pk_sz]
+                sk_cat += got["sk"][:sk_sz]
             elif MODE == "sign":
-                # key stride 64：sk 已 64
-                sk_cat += got["sk"][:64]
-                msg_addrnd_cat += MSG + ADDRND
-                # aux 读 48/inst，但缓冲 stride 64 — main 读 48*N 进 aux[64*N] 前部
+                sk_cat += got["sk"][:sk_sz]
+                msg_addrnd_cat += MSG + bytes((0x5A + j) & 0xFF for j in range(n))
                 sig_cat += got["sig"]
-                assert len(got["sig"]) == SIG_LEN
-                pk_cat += got["pk"][:32]
+                assert len(got["sig"]) == sig_len
+                pk_cat += got["pk"][:pk_sz]
             elif MODE == "verify":
-                # pk 紧凑 32*N，main 展开到 key stride 64
-                pk_cat += got["pk"][:32]
+                pk_cat += got["pk"][:pk_sz]
                 msg_cat += MSG
                 sig_cat += got["sig"]
                 verify_cat += got["verify"]
@@ -190,7 +182,10 @@ def main() -> int:
         (inp / "sig.bin").write_bytes(bytes(sig_cat))
         (inp / "golden_verify.bin").write_bytes(bytes(verify_cat))
 
-    print(f"[gen_data] SLH_PARAM={PARAM} SLH_MODE={MODE} MULTI_INST={MULTI_INST} ready")
+    print(
+        f"[gen_data] SLH-DSA-SHAKE-{PARAM} mode={MODE} MULTI_INST={MULTI_INST} "
+        f"n={n} sig={sig_len}"
+    )
     return 0
 
 

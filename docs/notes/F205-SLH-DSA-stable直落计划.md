@@ -98,9 +98,10 @@ examples/stable/slh-dsa/
 门禁：CPU MI∈{1,2} 12/12 · NPU MI=1 6/6 · fullchip N∈{1,40} 12/12 · 进 `pqc_operators_perf.md` §8。  
 HashF Bridge（附录）：vs liboqs 36/36 + NPU lean 已有。
 
-### 波次 3 — 扩参 192/256 s/f
+### 波次 3 — 扩参 192/256 s/f ✅（进行中 · 2026-10-11）
 
-结构复制改 `n/h/d/…`；每组重复波次 1/2 门禁。勿一次开 6×3 目录空壳。
+SHAKE 探针已扩六参数（可变 `n` + GM 流式 Sign/Verify）；SHA2 探针本已六参数。  
+stable/incubating：`2 族 × 6 参数 × 3 算子 = 36` 目录已落树。
 
 ---
 
