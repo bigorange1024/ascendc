@@ -49,25 +49,53 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
         tp[6] = bd;           /* reserved0 = 参与核数（诊断） */
     }
 #else
-    if (AscendC::GetBlockIdx() != 0U) {
+    /* bridge_oneshot 等：MULTI_INST=N → 每 AIV 各跑完整 batch；仅 AIV0 写 pass */
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+    if (g_coreType == AscendC::AIC) {
+        return;
+    }
+    __gm__ uint32_t *tp = reinterpret_cast<__gm__ uint32_t *>(tiling);
+    const uint32_t bid = AscendC::GetBlockIdx();
+    const uint32_t nInst = tp[4]; /* tiling.blockDim */
+    if (nInst > 0U && bid >= nInst) {
         return;
     }
     uint32_t pass = 0U;
 #if defined(SLH_PROBE_BRIDGE_ONESHOT)
     pass = SlhBridgeOneShot::RunActiveCaseOneShot();
 #elif defined(SLH_PROBE_FORS_ONESHOT)
+    if (bid != 0U) {
+        return;
+    }
     pass = SlhForsOneShot::RunForsLeavesOneShot();
 #elif defined(SLH_PROBE_SIGN_DISPATCH)
+    if (bid != 0U) {
+        return;
+    }
     pass = SpitSignDispatch::RunDispatchUb();
 #elif defined(SLH_PROBE_FORS) || defined(SLH_PROBE_FORS_SERIAL)
+    if (bid != 0U) {
+        return;
+    }
     pass = SlhForsBatch::RunForsLeavesUb();
 #elif defined(SLH_PROBE_WOTS)
+    if (bid != 0U) {
+        return;
+    }
     pass = SlhWotsBatch::RunLeaf0Ub();
 #else
+    if (bid != 0U) {
+        return;
+    }
     pass = SlhHashBatch::RunActiveCaseUb();
 #endif
-    __gm__ uint32_t *tp = reinterpret_cast<__gm__ uint32_t *>(tiling);
+#if defined(SLH_PROBE_BRIDGE_ONESHOT)
+    if (bid == 0U) {
+        tp[8] = pass;
+    }
+#else
     tp[8] = pass;
+#endif
 #endif
 }
 

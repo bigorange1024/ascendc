@@ -6,6 +6,7 @@
 #include "sha2_tiling_data.h"
 
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 
@@ -45,10 +46,18 @@ int32_t main()
     }
 
     Sha2ToyTilingData tilingHost{};
+    uint32_t nInst = 1U;
+    if (const char *e = std::getenv("MULTI_INST")) {
+        char *end = nullptr;
+        unsigned long v = std::strtoul(e, &end, 10);
+        if (end != e && *end == '\0' && v >= 1ul && v <= 64ul) {
+            nInst = static_cast<uint32_t>(v);
+        }
+    }
     tilingHost.batch = meta.batch;
     tilingHost.maxMsgLen = meta.maxMsgLen;
     tilingHost.outLen = meta.outLen;
-    tilingHost.blockDim = 1U;
+    tilingHost.blockDim = nInst;
     tilingHost.modeTag = 0U;
     tilingHost.reserved0 = 0U;
     tilingHost.reserved1 = 0U;
@@ -56,13 +65,13 @@ int32_t main()
 
     std::cout << "[main] SLH-DSA-SHA2 Bridge-OneShot batch=" << meta.batch
               << " maxMsgLen=" << meta.maxMsgLen << " outLen=" << meta.outLen
-              << " blockDim=1 (HashF · ADRSc · state_seeded)\n";
+              << " blockDim=" << nInst << " (HashF · ADRSc · state_seeded · 每核完整 batch)\n";
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     uint8_t *tiling = static_cast<uint8_t *>(AscendC::GmAlloc(sizeof(tilingHost)));
     std::memcpy(tiling, &tilingHost, sizeof(tilingHost));
-    ICPU_RUN_KF(sha2_hash_batch, 1, tiling);
+    ICPU_RUN_KF(sha2_hash_batch, nInst, tiling);
     std::memcpy(&tilingHost, tiling, sizeof(tilingHost));
     AscendC::GmFree(tiling);
 #else
@@ -76,7 +85,7 @@ int32_t main()
                           ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMemcpy(dTiling, sizeof(tilingHost), &tilingHost, sizeof(tilingHost),
                           ACL_MEMCPY_HOST_TO_DEVICE));
-    sha2_hash_batch_do(1, nullptr, stream, dTiling);
+    sha2_hash_batch_do(nInst, nullptr, stream, dTiling);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(&tilingHost, sizeof(tilingHost), dTiling, sizeof(tilingHost),
                           ACL_MEMCPY_DEVICE_TO_HOST));

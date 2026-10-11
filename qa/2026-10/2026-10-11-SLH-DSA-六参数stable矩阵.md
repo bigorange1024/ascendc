@@ -1,40 +1,46 @@
 # 2026-10-11 — SLH-DSA SHAKE/SHA2 六参数 stable 矩阵
 
-关键字：**stable** · **六参数** · SHAKE+SHA2 · KeyGen/Sign/Verify · MULTI_INST · CPU 72/72 · NPU MI=1 · fullchip
+关键字：**stable** · **六参数** · SHAKE+SHA2 · 满核每核单用例 · HashF 满核每核 Batch · CPU 72/72 · NPU 36/36 · fullchip 72/72
 
 ## 范围
 
 | 项 | 值 |
 |----|-----|
-| 树 | `examples/stable/slh-dsa/{shake,sha2}/slh-dsa-*-{128s,128f,192s,192f,256s,256f}/aiv/stable-*` |
-| 数量 | 2 族 × 6 参数 × 3 算子 = **36** |
-| 晋级源 | `probe-f205-slhdsa-{shake,sha2}-device` |
-| 语义 | `blockDim=N`；每 AIV 1 份完整用例；meta@32 |
+| 树 | `examples/stable/slh-dsa/{shake,sha2}/…` × 6 参数 × 3 算子 = **36** |
+| 主机 | HiDevLab Ascend910B4 · `ASCEND_DEVICE_ID=0` |
+| 端到端语义 | **满核每核单用例**：`blockDim=N`；每 AIV 1 份完整 KG/Sign/Ver |
+| HashF 语义 | **满核每核单用例** batch=1 / **满核每核 Batch** batch=35（Bridge OneShot） |
+| 口径 | ΣTD µs；ops/s=`N/(ΣTD×1e-6)`；η=`T1/TN`；**禁 host wall** |
 
 ## 正确性
 
 | 阶 | 结果 |
 |----|------|
-| CPU `MULTI_INST∈{1,2}` × 36 | **72/72 PASS**（见 `/opt/cursor/artifacts/slh_all_cpu/summary.tsv`） |
+| CPU `MULTI_INST∈{1,2}` × 36 | **72/72 PASS** |
 | NPU `MULTI_INST=1` × 36 | **36/36 PASS**（`slh_all_npu_mi1_20261011T080326Z`） |
-| NPU lean N∈{1,40} | 采数中（`slh_fullchip_all_20261011T082616Z` → shake then sha2） |
+| NPU lean N∈{1,40} 端到端 | **72/72 PASS** |
 
-## 目录地图
+## Fullchip stamp
 
-```
-examples/stable/slh-dsa/
-├── shake/slh-dsa-shake-{128s,128f,192s,192f,256s,256f}/aiv/stable-fips205-slhdsa-{keygen,sign,verify}-aiv-*
-└── sha2/slh-dsa-sha2-{128s,128f,192s,192f,256s,256f}/aiv/stable-fips205-slhdsa-{keygen,sign,verify}-aiv-*
-```
+| 族 | stamp | 格数 |
+|----|-------|-----:|
+| SHAKE E2E | `slhdsa_shake_aiv_fullchip_20261011T082616Z` | 36 |
+| SHA2 E2E | `slhdsa_sha2_aiv_fullchip_20261011T091211Z` | 36 |
+| HashF Bridge SHA2 | `slhdsa_sha2_hash_batch_fullchip_20261011T102041Z` | 24 |
+| HashF Bridge SHAKE | `slhdsa_shake_hash_batch_fullchip_20261011T103544Z` | 24 |
+
+原始 TSV：
+
+- [`../../artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv`](../../artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv)
+- [`../../artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip-six/results.tsv`](../../artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip-six/results.tsv)
+
+正式表：[`../pqc_operators_perf.md`](../pqc_operators_perf.md) **§7**（SHAKE 每核单用例）· **§8**（SHA2 每核单用例）· **§9**（HashF 每核单用例/Batch）。
 
 ## 复现
 
 ```bash
-# CPU
-cd examples/stable/slh-dsa/sha2/slh-dsa-sha2-256f/aiv/stable-fips205-slhdsa-verify-aiv-256f
-MULTI_INST=2 bash run.sh -r cpu -v Ascend910B4
-
-# NPU fullchip
 HASH=shake bash scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh
 HASH=sha2  bash scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh
+HASH=sha2  bash scripts/hidevlab/slhdsa_hash_batch_fullchip_taskdur.sh
+HASH=shake bash scripts/hidevlab/slhdsa_hash_batch_fullchip_taskdur.sh
 ```

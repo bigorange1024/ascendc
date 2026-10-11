@@ -7,6 +7,7 @@
 #include "tiling_host.hpp"
 
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
 
@@ -56,6 +57,15 @@ int32_t main(int32_t argc, char *argv[])
         return 1;
     }
 
+    uint32_t nInst = 1U;
+    if (const char *e = std::getenv("MULTI_INST")) {
+        char *end = nullptr;
+        unsigned long v = std::strtoul(e, &end, 10);
+        if (end != e && *end == '\0' && v >= 1ul && v <= 64ul) {
+            nInst = static_cast<uint32_t>(v);
+        }
+    }
+
     ShakeGeneralTilingData tilingHost{};
     FillShakeTiling(&tilingHost, meta.batch, meta.maxMsgLen, meta.outLen, SHAKE256_RATE_BYTES);
 #if defined(SLH_PROBE_BRIDGE_PROCESS)
@@ -64,13 +74,14 @@ int32_t main(int32_t argc, char *argv[])
     tilingHost.reserved1 = 0U;
     tilingHost.reserved2 = 0U;
 #else
-    tilingHost.blockDim = 1U;
+    /* bridge_oneshot：MULTI_INST=N → 每 AIV 各跑完整 batch */
+    tilingHost.blockDim = nInst;
     tilingHost.reserved2 = 0U;
 #endif
 
     std::cout << "[main] SLH-hash-batch batch=" << meta.batch << " maxMsgLen=" << meta.maxMsgLen
               << " outLen=" << meta.outLen << " blockDim=" << tilingHost.blockDim << " rate=" << tilingHost.rate
-              << " (UB self-check, no GM x/y)\n";
+              << " MULTI_INST=" << nInst << " (UB self-check, no GM x/y)\n";
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);

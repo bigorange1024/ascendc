@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-11 — [SLH-DSA 六参数 stable 矩阵](2026-10/2026-10-11-SLH-DSA-六参数stable矩阵.md)
+关键字：**六参数** · 满核每核单用例 72/72 · HashF 满核每核 Batch 48/48 · §7–§9
+
 ### 2026-10-11 — [SLH-DSA-SHA2 stable 满核矩阵](2026-10/2026-10-11-SLH-DSA-SHA2-stable满核矩阵.md)
 关键字：**stable** · SHA2-128f/s × KG/Sign/Ver · N=1/40 · stamp `slhdsa_sha2_aiv_fullchip_20261011T070303Z` · **12/12** · 进 `pqc_operators_perf.md` §8
 
