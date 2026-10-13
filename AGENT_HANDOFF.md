@@ -1,23 +1,33 @@
 # AGENT_HANDOFF
 
-**日期**：2026-10-11  
-**分支**：`cursor/slh-sha2-stable-wave2`  
+**日期**：2026-10-13  
+**分支**：`cursor/slh-sha2-stable-wave2`（local ahead；用户要求暂不 push）  
 **基线**：SLH-DSA **SHAKE+SHA2 × 六参数** × KeyGen/Sign/Verify stable AIV（36 算子）+ HashF Bridge 满核  
-**机时**：HiDevLab `hidevlab-npu`
+**机时**：NPU 未开则不用；开了再上机
 
-## ★ 本轮完成
+## ★ P0 进行中 — 端到端 `BATCH_INST`
+
+| 项 | 状态 |
+|----|------|
+| 语义 | 每核 K 份**完整** Sign；批 FORS_PRF 服务这 K 份 σ（非纯 HashF） |
+| incubating SHAKE-128f Sign | `BATCH_INST` 已落；CPU N×K = 1×1/1×2/1×8/2×2 **PASS** |
+| **SIM** | **排除门禁**（全量 Sign camodel ~16×Verify，估数十小时） |
+| **NPU** | **机时到了直接上机**（正确性 + lean；含 K=8） |
+
+## 口径锁定
+
+- 表 A：端到端 `BATCH_INST=1` · `MULTI_INST∈{1,40}`  
+- 表 B：端到端 `BATCH_INST=K`（主）· HashF batch=35 仅旁证  
+- meta@32 WriteMetaSlot32；AIV_ONLY；禁 host wall  
+- **禁**再开全量 Sign SIM 空转
+
+## 上轮已完成（2026-10-11）
 
 | 项 | 结果 |
 |----|------|
 | stable/incubating 36 树 | 已落 |
 | CPU MI∈{1,2} × 36 | **72/72 PASS** |
 | NPU MI=1 × 36 | **36/36 PASS** |
-| E2E fullchip N∈{1,40} | **72/72 PASS**（shake `…T082616Z` · sha2 `…T091211Z`） |
+| E2E fullchip N∈{1,40} | **72/72 PASS** |
 | HashF fullchip batch=1/35 × N∈{1,40} | **48/48 PASS** |
-| 正式表 | `qa/pqc_operators_perf.md` **§7** 每核单用例 · **§8** 每核单用例 · **§9** 每核单用例/Batch |
-
-## 口径锁定
-
-- 端到端满核 = **每核单用例**（`MULTI_INST=40`，批开关默认 OFF）  
-- HashF 满核 = **每核单用例**（batch=1）或 **每核 Batch**（batch=35）  
-- meta@32 WriteMetaSlot32；AIV_ONLY；禁 host wall
+| 正式表 | `qa/pqc_operators_perf.md` §7–§9 |
