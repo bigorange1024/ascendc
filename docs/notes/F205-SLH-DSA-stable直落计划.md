@@ -13,8 +13,11 @@
 
 | 轴 | 含义 | 环境变量 / 口径 | 对标 |
 |----|------|-----------------|------|
-| **A. 业务形态** | 单用例 vs 核内批哈希 | `SLH_BATCH=1` vs `35`（HashF/WOTS/FORS 同层）；端到端默认 **单签名/单密钥** | Hash-batch 探针 |
-| **B. 多实例并行** | 单核 vs 满核 | `MULTI_INST=1` vs `MULTI_INST=40`：`blockDim=N`，**每 AIV 各跑 1 份完整 KeyGen/Sign/Verify** | ML-DSA stable AIV |
+| **A. 业务形态** | 单用例 vs **端到端每核 K 签名** | `BATCH_INST=1` vs `K`（一次 launch 每核完成 K 份完整 Sign；批哈希服务于这 K 份 σ） | incubating Sign `BATCH_INST` |
+| **A′. 旁证** | 核内批哈希微基准 | HashF/WOTS/FORS `batch=35`（**不作**表 B 主口径） | Hash-batch 探针 |
+| **B. 多实例并行** | 单核 vs 满核 | `MULTI_INST=1` vs `MULTI_INST=40`：`blockDim=N` | ML-DSA stable AIV |
+
+**门禁（2026-10-13）**：端到端 BATCH Sign **排除 SIM**（全量 Sign camodel ≫ Verify，8h+ 无收尾属预期过重）；**CPU → NPU 直接上机**。
 
 性能主指标（与 `qa/pqc_operators_perf.md` 一致）：
 

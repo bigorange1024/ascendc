@@ -43,4 +43,12 @@
 | 工作量模型 | Sign/Verify oneshot ≈**16×**（`XmssNode` 为认证路径重建整棵 WOTS 子树 × d=22）→ 按 Verify≈2.1h 外推 Sign SIM ≈**~35h** |
 | ≤10min 烟测 | 硬杀 600s；dump 持续增长 → **在算，不是僵死** |
 
-因此：8–10h 无 `Total tick` **更像算力/仿真过重 + dump I/O**，不是 Batch 改坏挂死。全量 Sign SIM **不作** BATCH 门禁；后续用 CPU/NPU，或 ≤15min 的 WOTS/FORS 切片。
+因此：8–10h 无 `Total tick` **更像算力/仿真过重 + dump I/O**，不是 Batch 改坏挂死。
+
+### 门禁（2026-10-13 用户钉死）
+
+| 环境 | BATCH 端到端 Sign |
+|------|-------------------|
+| CPU | 要（已绿：N×K = 1×1 / 1×2 / 1×8 / 2×2） |
+| **SIM** | **排除** — 不再作为门禁，不重开全量 Sign SIM |
+| **NPU** | **直接上机** — 机时到了再跑正确性 + lean ΣTD（含 `BATCH_INST`） |

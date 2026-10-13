@@ -4,7 +4,7 @@
 #   SLH_PARAM=128f SLH_MODE=keygen bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128s SLH_MODE=sign bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128f SLH_MODE=verify bash run.sh -r cpu -v Ascend910B4
-#   SLH_PARAM=128f SLH_MODE=wots KERNEL_COMPUTE_BUDGET_SEC=1500 bash run.sh -r sim -v Ascend910B4
+# BATCH 端到端 Sign：**排除 SIM 门禁**（2026-10-13）；NPU 就绪后直接 -r npu。
 # SLH_PARAM ∈ {128s,128f,192s,192f,256s,256f}
 set -euo pipefail
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
