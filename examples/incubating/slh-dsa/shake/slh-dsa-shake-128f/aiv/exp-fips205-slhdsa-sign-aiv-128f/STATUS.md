@@ -26,13 +26,13 @@
 | 1 | 8 | 8 | PASS |
 | 2 | 2 | 4 | PASS |
 
-### SIM（camodel Ascend910B4）
+### SIM（camodel Ascend910B4）— **已停**
 
 | N | K | 预算 | 结果 | 备注 |
 |---|---|------|------|------|
-| 1 | 1 | 28800s | **TIMEOUT rc=124** | wall≈36006s；未出 σ / 未对拍。日志 `batch_k1_sim_timeout8h.log` |
-| 1 | 1 | **86400s** | **RUNNING** | 2026-10-13T14:27Z 重开；链式脚本将续跑 K=2、K=8 |
+| 1 | 1 | 28800s | **TIMEOUT rc=124** | wall≈36006s；无 `Total tick` / 无对拍。`batch_k1_sim_timeout8h.log` |
+| 1 | 1 | 86400s | **USER HALT** | ~21min 后按「8h 跑不完=有问题」停掉全链 |
 
-工程修复（SIM 可链）：AICore 栈 ≤32KB（`noinline` + tile=2 + forsBuf×kN）；`run.sh` `cd` 用例目录。
+工程修复（SIM 可编过）：AICore 栈 ≤32KB（`noinline` + tile=2 + forsBuf×kN）；`run.sh` `cd` 用例目录。
 
-历史对照：Verify-128f SIM ≈7685s；Sign 全量 ≫ Verify（本轮 10h 仍未完成）。
+**结论（待查）**：Verify-128f SIM ≈7685s / tick≈35M 曾绿；本轮 Sign K=1 串行路径 10h 仍无收尾，**不按「正常偏慢」继续空转**。优先查：是否挂死/路径回归，而非加预算硬扛。
