@@ -54,10 +54,12 @@ __aicore__ inline void WriteMetaSlot32(__gm__ uint32_t *gMeta, uint32_t w0, uint
     AscendC::PipeBarrier<PIPE_ALL>();
 }
 
-__aicore__ inline void RunKeygenSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux,
-                                     __gm__ uint32_t *gMeta, slh_shake::ParamId id,
-                                     const slh_shake::Params &prm, uint32_t meta0, uint32_t meta1,
-                                     uint32_t meta2)
+/* noinline：避免各 mode 大栈缓冲被内联进同一帧超过 AICore 32KB。 */
+__attribute__((noinline)) __aicore__ void RunKeygenSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig,
+                                                         __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
+                                                         slh_shake::ParamId id,
+                                                         const slh_shake::Params &prm, uint32_t meta0,
+                                                         uint32_t meta1, uint32_t meta2)
 {
     uint8_t seed3[slh_shake::kMaxSeedTriple];
     uint8_t pk[slh_shake::kMaxPk];
@@ -78,10 +80,11 @@ __aicore__ inline void RunKeygenSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig,
     WriteMetaSlot32(gMeta, meta0, meta1, meta2, pkB);
 }
 
-__aicore__ inline void RunWotsSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux,
-                                   __gm__ uint32_t *gMeta, slh_shake::ParamId id,
-                                   const slh_shake::Params &prm, uint32_t n, uint32_t meta0,
-                                   uint32_t meta1, uint32_t meta2)
+__attribute__((noinline)) __aicore__ void RunWotsSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig,
+                                                       __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
+                                                       slh_shake::ParamId id,
+                                                       const slh_shake::Params &prm, uint32_t n,
+                                                       uint32_t meta0, uint32_t meta1, uint32_t meta2)
 {
     uint8_t seed3[slh_shake::kMaxSeedTriple];
     uint8_t wots[slh_shake::kMaxN];
@@ -102,17 +105,17 @@ __aicore__ inline void RunWotsSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig, _
     WriteMetaSlot32(gMeta, meta0, meta1, meta2, n);
 }
 
-__aicore__ inline void RunSignSlotSerial(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig,
-                                         __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
-                                         slh_shake::ParamId id, const slh_shake::Params &prm,
-                                         uint32_t n, uint32_t msgLen, uint32_t meta0, uint32_t meta1,
-                                         uint32_t meta2)
+__attribute__((noinline)) __aicore__ void RunSignSlotSerial(
+    __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
+    slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n, uint32_t msgLen, uint32_t meta0,
+    uint32_t meta1, uint32_t meta2)
 {
     uint8_t sk[slh_shake::kMaxSk];
     uint8_t msg[slh_shake::kMaxMsg];
     uint8_t addrnd[slh_shake::kMaxN];
     uint8_t r[slh_shake::kMaxN];
-    uint8_t forsBuf[slh_shake::kMaxK * (1U + slh_shake::kMaxA) * slh_shake::kMaxN];
+    /* 128 档 fors 最大按 kN；避免 kMaxN 把串行 Sign 顶破 32KB。 */
+    uint8_t forsBuf[slh_shake::kMaxK * (1U + slh_shake::kMaxA) * slh_shake::kN];
     uint8_t pkFors[slh_shake::kMaxN];
     uint8_t sx[slh_shake::kMaxLen * slh_shake::kMaxN + slh_shake::kMaxHp * slh_shake::kMaxN];
     const uint32_t skB = slh_shake::SkBytes(prm);
@@ -147,79 +150,97 @@ __aicore__ inline void RunSignSlotSerial(__gm__ uint8_t *gKey, __gm__ uint8_t *g
  * K>1 Sign：先为 K 份算 R/digest，再横切批 FORS_PRF，再逐份 auth+HT 落盘。
  * 槽位指针已按 slot 基址传入（数组长度 = K）。
  */
-__aicore__ inline void RunSignBatchK(__gm__ uint8_t *gKeys[], __gm__ uint8_t *gSigs[],
-                                     __gm__ uint8_t *gAuxs[], __gm__ uint32_t *gMetas[],
-                                     slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n,
-                                     uint32_t msgLen, uint32_t meta0, uint32_t meta1, uint32_t meta2,
-                                     uint32_t K)
+/**
+ * 批 Sign：按 tile≤kBatchTile 横切 FORS_PRF，控制栈峰值。
+ * secrets 仅覆盖一个 tile（默认 2），K=8 时分 4 轮。
+ */
+constexpr uint32_t kBatchTile = 2U;
+
+__attribute__((noinline)) __aicore__ void RunSignBatchK(
+    __gm__ uint8_t *gKeys[], __gm__ uint8_t *gSigs[], __gm__ uint8_t *gAuxs[],
+    __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n,
+    uint32_t msgLen, uint32_t meta0, uint32_t meta1, uint32_t meta2, uint32_t K)
 {
-    /* 批路径按 kN=16 尺寸；单份 fors 拼装缓冲复用，避免 K×fors 爆栈。 */
-    uint8_t sk[slh_shake::kMaxBatchInst][slh_shake::kMaxSk];
-    uint8_t msg[slh_shake::kMaxBatchInst][slh_shake::kMaxMsg];
-    uint8_t addrnd[slh_shake::kMaxBatchInst][slh_shake::kMaxN];
-    uint8_t r[slh_shake::kMaxBatchInst][slh_shake::kMaxN];
-    uint8_t digests[slh_shake::kMaxBatchInst * slh_shake::kMaxM];
-    uint8_t secrets[slh_shake::kMaxBatchInst * slh_shake::kMaxK * slh_shake::kN];
-    uint32_t viAll[slh_shake::kMaxBatchInst * slh_shake::kMaxK];
+    uint8_t sk[kBatchTile][slh_shake::kMaxSk];
+    uint8_t msg[kBatchTile][slh_shake::kMaxMsg];
+    uint8_t addrnd[kBatchTile][slh_shake::kMaxN];
+    uint8_t r[kBatchTile][slh_shake::kMaxN];
+    uint8_t digests[kBatchTile * slh_shake::kMaxM];
+    uint8_t secrets[kBatchTile * slh_shake::kMaxK * slh_shake::kN];
+    uint32_t viAll[kBatchTile * slh_shake::kMaxK];
     uint8_t forsBuf[slh_shake::kMaxK * (1U + slh_shake::kMaxA) * slh_shake::kN];
     uint8_t pkFors[slh_shake::kMaxN];
     uint8_t sx[slh_shake::kMaxLen * slh_shake::kMaxN + slh_shake::kMaxHp * slh_shake::kMaxN];
-    slh_shake::Ctx ctxs[slh_shake::kMaxBatchInst];
-    uint64_t iTree[slh_shake::kMaxBatchInst];
-    uint32_t iLeaf[slh_shake::kMaxBatchInst];
+    slh_shake::Ctx ctxs[kBatchTile];
+    uint64_t iTree[kBatchTile];
+    uint32_t iLeaf[kBatchTile];
+    __gm__ uint8_t *tileKeys[kBatchTile];
+    __gm__ uint8_t *tileSigs[kBatchTile];
+    __gm__ uint8_t *tileAuxs[kBatchTile];
+    __gm__ uint32_t *tileMetas[kBatchTile];
 
     const uint32_t skB = slh_shake::SkBytes(prm);
     const uint32_t ml = (msgLen > slh_shake::kMaxMsg) ? slh_shake::kMaxMsg : msgLen;
-
-    for (uint32_t j = 0; j < K; ++j) {
-        for (uint32_t i = 0; i < skB; ++i) {
-            sk[j][i] = gKeys[j][i];
-        }
-        for (uint32_t i = 0; i < ml; ++i) {
-            msg[j][i] = gAuxs[j][i];
-        }
-        for (uint32_t i = 0; i < n; ++i) {
-            addrnd[j][i] = gAuxs[j][slh_shake::kMaxMsg + i];
-        }
-        slh_shake::InitFromSk(ctxs[j], id, sk[j]);
-        slh_shake::HashPrfMsg(ctxs[j], r[j], addrnd[j], msg[j], ml);
-        slh_shake::HashHMsg(ctxs[j], digests + j * slh_shake::kMaxM, r[j], msg[j], ml);
-        slh_shake::SplitDigest(ctxs[j], &iTree[j], &iLeaf[j], digests + j * slh_shake::kMaxM);
-        slh_shake::AdrsZero(ctxs[j]);
-        slh_shake::AdrsSetTreeAddress(ctxs[j], iTree[j]);
-        slh_shake::AdrsSetTypeClearNotKp(ctxs[j], slh_shake::ADRS_FORS_TREE);
-        slh_shake::AdrsSetKeyPair(ctxs[j], iLeaf[j]);
-        GmWrite(gSigs[j], r[j], n);
-    }
-
-    slh_shake::ForsPrfCrossBatchK(ctxs, digests, slh_shake::kMaxM, K, secrets, viAll);
-
     const uint32_t kTrees = prm.k;
     const uint32_t sxSz = slh_shake::XmssSigBytes(prm);
-    for (uint32_t j = 0; j < K; ++j) {
-        const uint32_t forsSz = slh_shake::ForsAssembleFromSecrets(
-            ctxs[j], forsBuf, secrets + j * kTrees * n, viAll + j * slh_shake::kMaxK);
-        slh_shake::ForsPkFromSig(ctxs[j], pkFors, forsBuf, digests + j * slh_shake::kMaxM);
-        GmWrite(gSigs[j] + n, forsBuf, forsSz);
-        uint32_t off = n + forsSz;
-        for (uint32_t layer = 0; layer < prm.d; ++layer) {
-            slh_shake::SignHtLayer(id, sk[j], pkFors, &iTree[j], &iLeaf[j], layer, sx);
-            GmWrite(gSigs[j] + off, sx, sxSz);
-            off += sxSz;
+
+    for (uint32_t base = 0; base < K; base += kBatchTile) {
+        uint32_t tile = K - base;
+        if (tile > kBatchTile) {
+            tile = kBatchTile;
         }
-        WriteMetaSlot32(gMetas[j], meta0, meta1, meta2, off);
+        for (uint32_t j = 0; j < tile; ++j) {
+            tileKeys[j] = gKeys[base + j];
+            tileSigs[j] = gSigs[base + j];
+            tileAuxs[j] = gAuxs[base + j];
+            tileMetas[j] = gMetas[base + j];
+            for (uint32_t i = 0; i < skB; ++i) {
+                sk[j][i] = tileKeys[j][i];
+            }
+            for (uint32_t i = 0; i < ml; ++i) {
+                msg[j][i] = tileAuxs[j][i];
+            }
+            for (uint32_t i = 0; i < n; ++i) {
+                addrnd[j][i] = tileAuxs[j][slh_shake::kMaxMsg + i];
+            }
+            slh_shake::InitFromSk(ctxs[j], id, sk[j]);
+            slh_shake::HashPrfMsg(ctxs[j], r[j], addrnd[j], msg[j], ml);
+            slh_shake::HashHMsg(ctxs[j], digests + j * slh_shake::kMaxM, r[j], msg[j], ml);
+            slh_shake::SplitDigest(ctxs[j], &iTree[j], &iLeaf[j], digests + j * slh_shake::kMaxM);
+            slh_shake::AdrsZero(ctxs[j]);
+            slh_shake::AdrsSetTreeAddress(ctxs[j], iTree[j]);
+            slh_shake::AdrsSetTypeClearNotKp(ctxs[j], slh_shake::ADRS_FORS_TREE);
+            slh_shake::AdrsSetKeyPair(ctxs[j], iLeaf[j]);
+            GmWrite(tileSigs[j], r[j], n);
+        }
+
+        slh_shake::ForsPrfCrossBatchK(ctxs, digests, slh_shake::kMaxM, tile, secrets, viAll);
+
+        for (uint32_t j = 0; j < tile; ++j) {
+            const uint32_t forsSz = slh_shake::ForsAssembleFromSecrets(
+                ctxs[j], forsBuf, secrets + j * kTrees * n, viAll + j * slh_shake::kMaxK);
+            slh_shake::ForsPkFromSig(ctxs[j], pkFors, forsBuf, digests + j * slh_shake::kMaxM);
+            GmWrite(tileSigs[j] + n, forsBuf, forsSz);
+            uint32_t off = n + forsSz;
+            for (uint32_t layer = 0; layer < prm.d; ++layer) {
+                slh_shake::SignHtLayer(id, sk[j], pkFors, &iTree[j], &iLeaf[j], layer, sx);
+                GmWrite(tileSigs[j] + off, sx, sxSz);
+                off += sxSz;
+            }
+            WriteMetaSlot32(tileMetas[j], meta0, meta1, meta2, off);
+        }
     }
 }
 
-__aicore__ inline void RunVerifySlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux,
-                                     __gm__ uint32_t *gMeta, slh_shake::ParamId id,
-                                     const slh_shake::Params &prm, uint32_t n, uint32_t msgLen,
-                                     uint32_t meta0, uint32_t meta1, uint32_t meta2)
+__attribute__((noinline)) __aicore__ void RunVerifySlot(
+    __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
+    slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n, uint32_t msgLen, uint32_t meta0,
+    uint32_t meta1, uint32_t meta2)
 {
     uint8_t pk[slh_shake::kMaxPk];
     uint8_t msg[slh_shake::kMaxMsg];
     uint8_t r[slh_shake::kMaxN];
-    uint8_t forsBuf[slh_shake::kMaxK * (1U + slh_shake::kMaxA) * slh_shake::kMaxN];
+    uint8_t forsBuf[slh_shake::kMaxK * (1U + slh_shake::kMaxA) * slh_shake::kN];
     uint8_t pkFors[slh_shake::kMaxN];
     uint8_t sx[slh_shake::kMaxLen * slh_shake::kMaxN + slh_shake::kMaxHp * slh_shake::kMaxN];
     uint8_t node[slh_shake::kMaxN];

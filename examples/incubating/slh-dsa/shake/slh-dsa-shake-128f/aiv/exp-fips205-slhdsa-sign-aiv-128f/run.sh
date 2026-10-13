@@ -99,6 +99,9 @@ if [ "${RUN_MODE}" = "sim" ]; then
   source "${REPO_ROOT}/scripts/camodel_sim_log.sh" "${CURRENT_DIR}"
 fi
 
+# host 读 ./input · ./output；必须在用例目录执行
+cd "${CURRENT_DIR}"
+
 case "${RUN_MODE}" in
 cpu)
   "${CURRENT_DIR}/${FILE_NAME}_cpu"
