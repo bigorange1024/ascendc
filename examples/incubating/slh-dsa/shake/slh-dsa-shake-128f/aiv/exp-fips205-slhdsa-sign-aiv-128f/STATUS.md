@@ -35,4 +35,12 @@
 
 工程修复（SIM 可编过）：AICore 栈 ≤32KB（`noinline` + tile=2 + forsBuf×kN）；`run.sh` `cd` 用例目录。
 
-**结论（待查）**：Verify-128f SIM ≈7685s / tick≈35M 曾绿；本轮 Sign K=1 串行路径 10h 仍无收尾，**不按「正常偏慢」继续空转**。优先查：是否挂死/路径回归，而非加预算硬扛。
+**有界排查结论（已停，不再开长 SIM）**：见 `/opt/cursor/artifacts/batch_sim_diag_summary.log`。
+
+| 检查 | 结果 |
+|------|------|
+| K=1 代码路径 | `RunSignSlotSerial`；无死循环嫌疑 |
+| 工作量模型 | Sign/Verify oneshot ≈**16×**（`XmssNode` 为认证路径重建整棵 WOTS 子树 × d=22）→ 按 Verify≈2.1h 外推 Sign SIM ≈**~35h** |
+| ≤10min 烟测 | 硬杀 600s；dump 持续增长 → **在算，不是僵死** |
+
+因此：8–10h 无 `Total tick` **更像算力/仿真过重 + dump I/O**，不是 Batch 改坏挂死。全量 Sign SIM **不作** BATCH 门禁；后续用 CPU/NPU，或 ≤15min 的 WOTS/FORS 切片。
