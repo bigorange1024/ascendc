@@ -28,14 +28,24 @@
 
 ### NPU 对拍（HiDevLab Ascend910B3 · 2026-10-14）
 
-| N | K | slots | host wall_sec | 结果 |
-|---|---|-------|---------------|------|
-| 1 | 1 | 1 | 3.250 | PASS |
-| 1 | 8 | 8 | 6.222 | PASS（跨签名批 FORS_PRF） |
-| 2 | 2 | 4 | 3.833 | PASS |
+| N | K | slots | 结果 |
+|---|---|-------|------|
+| 1 | 1 | 1 | PASS |
+| 1 | 8 | 8 | PASS（跨签名批 FORS_PRF） |
+| 2 | 2 | 4 | PASS |
 
-日志：`/opt/cursor/artifacts/batch_npu_chain.log` · `batch_npu_n2k2_ssh.log`  
-（host wall ≠ lean ΣTD；表 B 性能另采）
+### NPU lean Σ Task Duration（禁 host wall）
+
+stamp：`slhdsa_batch_inst_lean_20261014T041009Z`  
+口径：ΣTD µs ← msprof `op_summary*.csv`；**sig/s = (N×K)/(ΣTD×1e-6)**
+
+| N | K | slots | status | ΣTD (µs) | sig/s |
+|---|---|------:|--------|---------:|------:|
+| 1 | 1 | 1 | PASS | 394871.410 | 2.532 |
+| 1 | 8 | 8 | PASS | 3134651.390 | 2.552 |
+| 2 | 2 | 4 | PASS | 783762.599 | 5.104 |
+
+产物：`/opt/cursor/artifacts/slhdsa_batch_inst_lean_20261014T041009Z/` · 脚本 `scripts/hidevlab/slhdsa_batch_inst_lean_taskdur.sh`
 
 ### SIM（camodel Ascend910B4）— **已停**
 

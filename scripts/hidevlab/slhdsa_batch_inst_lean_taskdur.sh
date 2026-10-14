@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+# SLH-DSA incubating Sign · BATCH_INST lean Σ Task Duration（HiDevLab）
+#
+# 口径（与 qa/pqc_operators_perf.md 一致）：
+#   主指标 = Σ Task Duration（µs）← msprof op_summary*.csv
+#   完整签名吞吐 sig/s = (MULTI_INST × BATCH_INST) / (ΣTD × 1e-6)
+#   **禁止** host [wall_sec]
+#
+#   bash scripts/hidevlab/slhdsa_batch_inst_lean_taskdur.sh
+#
+set -uo pipefail
+ROOT="${ROOT:-/workspace/ascendc}"
+OUT="${OUT:-/workspace/user_data/slhdsa_batch_inst_lean_$(date -u +%Y%m%dT%H%M%SZ)}"
+SOC="${SOC_VERSION:-Ascend910B3}"
+ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
+BUDGET_BUILD="${BUDGET_BUILD:-900}"
+BUDGET_PROF="${BUDGET_PROF:-900}"
+CASE_DIR="${CASE_DIR:-${ROOT}/examples/incubating/slh-dsa/shake/slh-dsa-shake-128f/aiv/exp-fips205-slhdsa-sign-aiv-128f}"
+BIN_NAME="slhdsa_shake_npu"
+# space-separated N:K pairs
+PAIRS="${PAIRS:-1:1 1:8 2:2}"
+
+mkdir -p "$OUT/lean"
+LOG="${OUT}/batch_inst_lean.log"
+TSV="$OUT/results.tsv"
+SUMMARY="$OUT/SUMMARY.md"
+exec > >(tee -a "$LOG") 2>&1
+
+echo "===== SLH BATCH_INST lean ΣTD start $(date -Is) ====="
+echo "OUT=${OUT} CASE=${CASE_DIR}"
+
+export PATH="/usr/local/python3.12.13/bin:/root/.local/bin:${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${PATH}"
+export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
+set +u
+# shellcheck disable=SC1091
+source /usr/local/Ascend/cann/set_env.sh 2>/dev/null || true
+set -u
+export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
+export CMAKE_BUILD_JOBS="${CMAKE_BUILD_JOBS:-8}"
+unset PYTHONPATH
+
+if ! command -v msprof >/dev/null 2>&1; then
+  echo "FATAL: msprof missing"; exit 3
+fi
+if [[ ! -d "$CASE_DIR" ]]; then
+  echo "FATAL: missing ${CASE_DIR}"; exit 3
+fi
+
+echo -e "tag\tN\tK\tslots\tstatus\ttask_dur_us\tsig_per_s\tlog" >"$TSV"
+{
+  echo "# SLH-DSA-SHAKE-128f Sign · BATCH_INST lean Σ Task Duration"
+  echo "- stamp: $(basename "$OUT")"
+  echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
+  echo "- case: incubating exp-fips205-slhdsa-sign-aiv-128f"
+  echo "- 口径：ΣTD µs；sig/s = (N×K)/(ΣTD×1e-6)；**禁 host wall**"
+  echo "- msprof=$(command -v msprof)"
+  echo
+  echo "| tag | N | K | slots | status | ΣTD (µs) | sig/s |"
+  echo "|-----|---|---|------:|--------|---------:|------:|"
+} >"$SUMMARY"
+
+extract_taskdur() {
+  local lean_case="$1"
+  python3 - "$lean_case" <<'PY'
+import csv, glob, os, sys
+case = sys.argv[1]
+paths = sorted(glob.glob(os.path.join(case, "**", "op_summary*.csv"), recursive=True))
+if not paths:
+    print("NA"); raise SystemExit(0)
+total = 0.0
+with open(paths[-1], newline="", encoding="utf-8", errors="replace") as f:
+    r = csv.DictReader(f)
+    for row in r:
+        for k in ("Task Duration(us)", "Task Duration(µs)", "Task Duration"):
+            if k in row and row[k]:
+                try:
+                    total += float(str(row[k]).replace(",", "").split()[0])
+                except ValueError:
+                    pass
+                break
+print(f"{total:.3f}" if total > 0 else "NA")
+PY
+}
+
+run_one() {
+  local n="$1" k="$2"
+  local slots=$((n * k))
+  local tag="slh_128f_sign_N${n}_K${k}"
+  local log="$OUT/${tag}.log"
+  local lean="$OUT/lean/${tag}"
+  local st="FAIL" td="NA" sigs="NA" rc=1
+  mkdir -p "$lean"
+  echo "===== ${tag} $(date -Is) ====="
+
+  (
+    cd "$CASE_DIR" || exit 91
+    export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
+    export MULTI_INST="$n" BATCH_INST="$k"
+    export SLH_PARAM=128f SLH_MODE=sign
+    export KERNEL_COMPUTE_BUDGET_SEC="${BUDGET_BUILD}"
+    unset PYTHONPATH
+    timeout --foreground -k 20 "$BUDGET_BUILD" bash run.sh -r npu -v "$SOC"
+  ) >"$log" 2>&1
+  rc=$?
+  if ! grep -qE '\[SUCCESS\]' "$log" || [[ $rc -ne 0 ]]; then
+    echo "FAIL ${tag} correctness rc=${rc}"
+    tail -40 "$log" || true
+    echo -e "${tag}\t${n}\t${k}\t${slots}\tFAIL\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${tag} | ${n} | ${k} | ${slots} | FAIL | NA | NA |" >>"$SUMMARY"
+    return 1
+  fi
+  if [[ ! -x "${CASE_DIR}/${BIN_NAME}" ]]; then
+    echo "FAIL ${tag} no_bin"
+    echo -e "${tag}\t${n}\t${k}\t${slots}\tNO_BIN\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${tag} | ${n} | ${k} | ${slots} | NO_BIN | NA | NA |" >>"$SUMMARY"
+    return 1
+  fi
+
+  local work="$OUT/_prof_${tag}"
+  rm -rf "$work"
+  mkdir -p "$work/msprof_raw"
+  (
+    cd "$CASE_DIR" || exit 91
+    export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
+    export MULTI_INST="$n" BATCH_INST="$k"
+    export SLH_PARAM=128f SLH_MODE=sign
+    unset PYTHONPATH
+    python3 gen_data.py >>"$log" 2>&1
+    timeout --foreground -k 20 "$BUDGET_PROF" \
+      msprof --application="./${BIN_NAME}" \
+        --output="$work/msprof_raw" --export=on \
+      >"${lean}/msprof.log" 2>&1
+  )
+  local lean_case
+  lean_case="$(find "$work" -type d -name 'PROF_*' 2>/dev/null | sort | tail -1 || true)"
+  if [[ -n "${lean_case}" ]]; then
+    cp -a "$lean_case" "$lean/" 2>/dev/null || true
+    td="$(extract_taskdur "$lean")"
+  else
+    echo "${tag}: no PROF_*"
+    tail -40 "${lean}/msprof.log" 2>/dev/null || true
+  fi
+
+  if [[ "$td" != "NA" ]]; then
+    sigs="$(python3 -c "print(f'{float(\"${slots}\")/(float(\"${td}\")*1e-6):.3f}')")"
+    st="PASS"
+  else
+    st="PROF_FAIL"
+  fi
+
+  echo -e "${tag}\t${n}\t${k}\t${slots}\t${st}\t${td}\t${sigs}\t${log}" >>"$TSV"
+  echo "| ${tag} | ${n} | ${k} | ${slots} | ${st} | ${td} | ${sigs} |" >>"$SUMMARY"
+  echo "RESULT ${tag} ${st} ΣTD=${td} sig/s=${sigs}"
+  [[ "$st" == "PASS" ]]
+}
+
+fail=0
+pass=0
+for pair in $PAIRS; do
+  n="${pair%%:*}"
+  k="${pair##*:}"
+  if run_one "$n" "$k"; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+  fi
+done
+
+{
+  echo
+  echo "## counts"
+  echo "- PASS=${pass} FAIL=${fail}"
+  echo "- done $(date -Is)"
+} >>"$SUMMARY"
+echo "===== done PASS=${pass} FAIL=${fail} OUT=${OUT} ====="
+[[ "$fail" -eq 0 ]]
