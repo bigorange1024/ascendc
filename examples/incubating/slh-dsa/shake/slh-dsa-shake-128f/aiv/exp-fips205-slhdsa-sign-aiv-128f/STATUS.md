@@ -15,24 +15,26 @@
 | `MULTI_INST=N` | 核数 / blockDim |
 | `BATCH_INST=K` | 每核完整签名数（1..8）；总槽 `T=N·K` |
 
-**Sign 且 K>1（B2）**：跨签名批 `FORS_PRF` + FORS auth/`ForsNode` + **HT/`XmssNode`**（WOTS 全链 PRF/F 按 `K·len` 收批 + HashT/H）；`WotsSign`/`XmssPkFromSig` 仍逐份；产出 K 份完整 σ。
+**Sign 且 K>1（B3 + tile=4）**：跨签名批 `FORS_PRF` + FORS auth + HT/`XmssNode` + **`WotsSign` + `XmssPkFromSig`**；`kHtCrossTile=kBatchTile=4`；产出 K 份完整 σ。
 
 ### CPU 对拍（liboqs）
 
 | N | K | slots | 结果 |
 |---|---|-------|------|
 | 1 | 1 | 1 | PASS |
-| 1 | 2 | 2 | PASS（B2：PRF+auth+HT 跨批） |
+| 1 | 2 | 2 | PASS（B3） |
+| 1 | 4 | 4 | PASS（tile=4 单轮） |
 | 1 | 8 | 8 | PASS |
 | 2 | 2 | 4 | PASS |
 
-### NPU 对拍（HiDevLab Ascend910B3 · 2026-10-14）
+### NPU 对拍（HiDevLab Ascend910B3）
 
 | N | K | slots | 结果 |
 |---|---|-------|------|
-| 1 | 1 | 1 | PASS |
-| 1 | 8 | 8 | PASS（B2） |
-| 2 | 2 | 4 | PASS |
+| 1 | 1 | 1 | PASS（B2 机时） |
+| 1 | 8 | 8 | PASS（B2 机时） |
+| 2 | 2 | 4 | PASS（B2 机时） |
+| B3/tile4 / 满核 | — | — | **待机时**：`slhdsa_batch_e2e_npu_chain.sh` |
 
 ### NPU lean Σ Task Duration（禁 host wall）
 
