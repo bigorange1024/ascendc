@@ -15,14 +15,14 @@
 | `MULTI_INST=N` | 核数 / blockDim |
 | `BATCH_INST=K` | 每核完整签名数（1..8）；总槽 `T=N·K` |
 
-**Sign 且 K>1（B1）**：跨签名批 `FORS_PRF` + 跨签名批 FORS auth/`ForsNode`（同层 PRF+F+HashH，`ProcessInline` batch=tile≤2）；HT 仍逐份；产出 K 份完整 σ。
+**Sign 且 K>1（B2）**：跨签名批 `FORS_PRF` + FORS auth/`ForsNode` + **HT/`XmssNode`**（WOTS 全链 PRF/F 按 `K·len` 收批 + HashT/H）；`WotsSign`/`XmssPkFromSig` 仍逐份；产出 K 份完整 σ。
 
 ### CPU 对拍（liboqs）
 
 | N | K | slots | 结果 |
 |---|---|-------|------|
 | 1 | 1 | 1 | PASS |
-| 1 | 2 | 2 | PASS（B1：PRF+auth 跨批） |
+| 1 | 2 | 2 | PASS（B2：PRF+auth+HT 跨批） |
 | 1 | 8 | 8 | PASS |
 | 2 | 2 | 4 | PASS |
 
@@ -31,7 +31,7 @@
 | N | K | slots | 结果 |
 |---|---|-------|------|
 | 1 | 1 | 1 | PASS |
-| 1 | 8 | 8 | PASS（B1） |
+| 1 | 8 | 8 | PASS（B2） |
 | 2 | 2 | 4 | PASS |
 
 ### NPU lean Σ Task Duration（禁 host wall）
@@ -44,16 +44,24 @@
 | 1 | 8 | 8 | 3134651.390 | 2.552 |
 | 2 | 2 | 4 | 783762.599 | 5.104 |
 
-#### B1（PRF + ForsNode auth 跨批）· stamp `…T042736Z`
+#### B1（PRF + ForsNode auth）· stamp `…T042736Z`
 
-| N | K | slots | status | ΣTD (µs) | sig/s |
-|---|---|------:|--------|---------:|------:|
-| 1 | 1 | 1 | PASS | 394325.519 | 2.536 |
-| 1 | 8 | 8 | PASS | 3342054.754 | 2.394 |
-| 2 | 2 | 4 | PASS | 836155.087 | 4.784 |
+| N | K | slots | ΣTD (µs) | sig/s |
+|---|---|------:|---------:|------:|
+| 1 | 1 | 1 | 394325.519 | 2.536 |
+| 1 | 8 | 8 | 3342054.754 | 2.394 |
+| 2 | 2 | 4 | 836155.087 | 4.784 |
 
-产物：`/opt/cursor/artifacts/slhdsa_batch_inst_lean_20261014T042736Z/`  
-读数：K=8 均摊 ΣTD **未低于** K=1（tile=2 的 ProcessInline 启动开销抵消批收益；热区仍在 HT/`XmssNode`）。
+#### B2（+ HT/XmssNode 跨批）· stamp `…T060059Z` + K8 retry `…T060906Z`
+
+| N | K | slots | status | ΣTD (µs) | sig/s | 均摊 ΣTD |
+|---|---|------:|--------|---------:|------:|---------:|
+| 1 | 1 | 1 | PASS | 394289.638 | 2.536 | 394290 |
+| 1 | 8 | 8 | PASS | **2741050.326** | **2.919** | **342631** |
+| 2 | 2 | 4 | PASS | **685784.582** | **5.833** | 171446 |
+
+读数：K=8 均摊较 K=1 **约 −13%**；相对 B0 K=8 ΣTD **约 −12.6%**；N2K2 相对 B0 **约 −12.5%**。  
+产物：`/opt/cursor/artifacts/slhdsa_batch_inst_lean_b2/`
 
 ### SIM（camodel Ascend910B4）— **已停**
 

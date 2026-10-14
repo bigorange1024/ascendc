@@ -131,14 +131,18 @@ run_one() {
         --output="$work/msprof_raw" --export=on \
       >"${lean}/msprof.log" 2>&1
   )
+  # 从 work 抽 ΣTD（勿先 cp 再抽：export 末段偶发未进 lean 副本）
+  td="$(extract_taskdur "$work")"
   local lean_case
   lean_case="$(find "$work" -type d -name 'PROF_*' 2>/dev/null | sort | tail -1 || true)"
   if [[ -n "${lean_case}" ]]; then
     cp -a "$lean_case" "$lean/" 2>/dev/null || true
-    td="$(extract_taskdur "$lean")"
   else
     echo "${tag}: no PROF_*"
     tail -40 "${lean}/msprof.log" 2>/dev/null || true
+  fi
+  if [[ "$td" == "NA" ]]; then
+    td="$(extract_taskdur "$lean")"
   fi
 
   if [[ "$td" != "NA" ]]; then

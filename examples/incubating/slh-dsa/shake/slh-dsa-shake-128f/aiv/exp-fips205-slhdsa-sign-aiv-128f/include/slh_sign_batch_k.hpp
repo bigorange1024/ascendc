@@ -3,8 +3,9 @@
  * @brief 端到端 K 签名：跨签名批 Hash 服务多份完整 σ。
  *
  * 阶段 1：跨签名批 FORS_PRF（ProcessInline batch=K）。
- * 阶段 B1：跨签名批 FORS auth / ForsNode（同层 PRF+F+HashH，batch=K）；
- *          仍产出完整 σ；HT 按签名推进。
+ * 阶段 B1：跨签名批 FORS auth / ForsNode（同层 PRF+F+HashH，batch=K）。
+ * 阶段 B2：跨签名批 HT/XmssNode（WOTS 全链 PRF+F 按 K·len 收批 + HashT/H）；
+ *          仍产出完整 σ；WotsSign / XmssPkFromSig 暂逐份。
  *
  * 须在 namespace slh_shake 内、且已 include slh_fors_prf_batch.hpp 后引入。
  * 批路径按 kN=16（SHAKE-128*）尺寸。
@@ -20,6 +21,12 @@ constexpr uint32_t kMaxBatchInst = 8U;
 
 /** HashH 消息：pk_seed || ADRS || m1 || m2 */
 constexpr uint32_t kForsHMsg = kN + 32U + 2U * kN;  // 80
+
+/** SHAKE-128 WOTS len = Len(16)=35；B2 横切 UB 按 tile≤2·len。 */
+constexpr uint32_t kWotsLen128 = 35U;
+constexpr uint32_t kWotsMsgT128 = kN + 32U + kWotsLen128 * kN;  // 608
+constexpr uint32_t kHtCrossTile = 2U;
+constexpr uint32_t kHtCrossFBatchMax = kHtCrossTile * kWotsLen128;  // 70
 
 /** 按 stride 打包 HashF/PRF 行（pk||ADRS||m1）；stride ≥ kForsPrfMsgF。 */
 __aicore__ inline void ForsHashFPackRow(AscendC::LocalTensor<uint8_t> &xUb, uint32_t row,
@@ -138,6 +145,21 @@ __aicore__ void ForsNodeCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *nodesOut, ui
  */
 __aicore__ uint32_t ForsAssembleAuthCrossBatchK(Ctx *ctxs, uint32_t K, __gm__ uint8_t *const *forsGm,
                                                 const uint8_t *secrets, const uint32_t *viAll);
+
+/**
+ * 跨 K 份签名并行走同一 XmssNode 形状（叶子数 2^z）：
+ * 每叶：WOTS 全链 PRF/F（batch=K·len）+ HashT(batch=K)；合并层 HashH(batch=K)。
+ */
+__aicore__ void XmssNodeCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *nodesOut, uint32_t nodeStride,
+                                    const uint32_t *iArr, uint32_t z);
+
+/**
+ * 一层 HT：跨 K 批 XmssNode auth，再逐份 WotsSign；若非末层则逐份 XmssPkFromSig 更新 pkFors/iTree/iLeaf。
+ * sxOut[j * sxStride ..] 写入第 j 份 XMSS 签名；pkFors 布局 pkFors[j * kMaxN]。
+ */
+__aicore__ void SignHtLayerCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *pkFors, uint64_t *iTree,
+                                       uint32_t *iLeaf, uint32_t layer, uint8_t *sxOut,
+                                       uint32_t sxStride);
 
 /** 标量回退：用已批出的 secrets[j] 拼一份 FORS 签名（含 auth path）。 */
 __aicore__ inline uint32_t ForsAssembleFromSecrets(Ctx &c, uint8_t *sf, const uint8_t *secretsRow,
