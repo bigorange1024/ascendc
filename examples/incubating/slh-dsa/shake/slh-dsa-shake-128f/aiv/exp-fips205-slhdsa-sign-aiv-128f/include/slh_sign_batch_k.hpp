@@ -4,8 +4,8 @@
  *
  * 阶段 1：跨签名批 FORS_PRF（ProcessInline batch=K）。
  * 阶段 B1：跨签名批 FORS auth / ForsNode（同层 PRF+F+HashH，batch=K）。
- * 阶段 B2：跨签名批 HT/XmssNode（WOTS 全链 PRF+F 按 K·len 收批 + HashT/H）；
- *          仍产出完整 σ；WotsSign / XmssPkFromSig 暂逐份。
+ * 阶段 B2：跨签名批 HT/XmssNode（WOTS 全链 PRF+F 按 K·len 收批 + HashT/H）。
+ * 阶段 B3：跨签名批 WotsSign + XmssPkFromSig（变长链按步稠密收批 + HashT/H）。
  *
  * 须在 namespace slh_shake 内、且已 include slh_fors_prf_batch.hpp 后引入。
  * 批路径按 kN=16（SHAKE-128*）尺寸。
@@ -25,8 +25,8 @@ constexpr uint32_t kForsHMsg = kN + 32U + 2U * kN;  // 80
 /** SHAKE-128 WOTS len = Len(16)=35；B2 横切 UB 按 tile≤2·len。 */
 constexpr uint32_t kWotsLen128 = 35U;
 constexpr uint32_t kWotsMsgT128 = kN + 32U + kWotsLen128 * kN;  // 608
-constexpr uint32_t kHtCrossTile = 2U;
-constexpr uint32_t kHtCrossFBatchMax = kHtCrossTile * kWotsLen128;  // 70
+constexpr uint32_t kHtCrossTile = 4U;
+constexpr uint32_t kHtCrossFBatchMax = kHtCrossTile * kWotsLen128;  // 140
 
 /** 按 stride 打包 HashF/PRF 行（pk||ADRS||m1）；stride ≥ kForsPrfMsgF。 */
 __aicore__ inline void ForsHashFPackRow(AscendC::LocalTensor<uint8_t> &xUb, uint32_t row,
@@ -153,8 +153,17 @@ __aicore__ uint32_t ForsAssembleAuthCrossBatchK(Ctx *ctxs, uint32_t K, __gm__ ui
 __aicore__ void XmssNodeCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *nodesOut, uint32_t nodeStride,
                                     const uint32_t *iArr, uint32_t z);
 
+/** 跨 K 批 WotsSign（PRF 全收批；F 按步仅收仍需前进的链）。 */
+__aicore__ void WotsSignCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *sxOut, uint32_t sxStride,
+                                    const uint8_t *msgs, uint32_t msgStride);
+
+/** 跨 K 批 XmssPkFromSig（WotsPkFromSig 变长续链 + HashT + auth HashH）。 */
+__aicore__ void XmssPkFromSigCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *roots, uint32_t rootStride,
+                                         const uint32_t *idx, const uint8_t *sigs, uint32_t sigStride,
+                                         const uint8_t *msgs, uint32_t msgStride);
+
 /**
- * 一层 HT：跨 K 批 XmssNode auth，再逐份 WotsSign；若非末层则逐份 XmssPkFromSig 更新 pkFors/iTree/iLeaf。
+ * 一层 HT：跨 K 批 XmssNode + WotsSign；非末层再跨 K 批 XmssPkFromSig 更新 pkFors/iTree/iLeaf。
  * sxOut[j * sxStride ..] 写入第 j 份 XMSS 签名；pkFors 布局 pkFors[j * kMaxN]。
  */
 __aicore__ void SignHtLayerCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *pkFors, uint64_t *iTree,

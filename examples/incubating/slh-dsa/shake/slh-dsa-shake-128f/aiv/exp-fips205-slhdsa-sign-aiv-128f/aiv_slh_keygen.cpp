@@ -5,7 +5,7 @@
  * MULTI_INST=N → blockDim=N；BATCH_INST=K → 每 AIV 连续完成 K 份完整用例。
  * 总槽位数 T=N·K；AIV[bid] 处理 slot = bid·K + j（j=0..K-1）。
  *
- * Sign（K>1）：跨签名批 FORS_PRF + FORS auth + HT/XmssNode；WotsSign 仍逐份。
+ * Sign（K>1）：跨签名批 FORS_PRF + FORS auth + HT/XmssNode + WotsSign + XmssPkFromSig。
  * 缓冲按槽步进：key@128 · aux@160 · sig@kMaxSig · meta@32。
  */
 #include "kernel_operator.h"
@@ -279,6 +279,254 @@ __attribute__((noinline)) __aicore__ void XmssNodeCrossBatchK(Ctx *ctxs, uint32_
     }
 }
 
+__attribute__((noinline)) __aicore__ void WotsSignCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *sxOut,
+                                                              uint32_t sxStride, const uint8_t *msgs,
+                                                              uint32_t msgStride)
+{
+    if (K == 0U || K > kHtCrossTile) {
+        return;
+    }
+    const uint32_t n = ctxs[0].prm.n;
+    const uint32_t len = Len(n);
+    if (n != kN || len != kWotsLen128) {
+        for (uint32_t j = 0; j < K; ++j) {
+            WotsSign(ctxs[j], sxOut + j * sxStride, msgs + j * msgStride);
+        }
+        return;
+    }
+
+    uint32_t vm[kHtCrossTile][kWotsLen128];
+    uint32_t actJ[kHtCrossFBatchMax];
+    uint32_t actK[kHtCrossFBatchMax];
+    for (uint32_t j = 0; j < K; ++j) {
+        WotsCsum(ctxs[j], vm[j], msgs + j * msgStride);
+    }
+
+    const uint32_t strideF = kForsPrfMsgF;
+    const uint32_t fBatchAll = K * len;
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> xBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> lenBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> stagingBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> yBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> chainBuf;
+    pipe.InitBuffer(xBuf, ShakeXofUb::CeilAlign32(kHtCrossFBatchMax * kForsPrfMsgF));
+    pipe.InitBuffer(lenBuf, ShakeXofUb::CeilAlign32(kHtCrossFBatchMax * static_cast<uint32_t>(sizeof(uint32_t))));
+    pipe.InitBuffer(stagingBuf, ShakeXofKernel::SHAKE_XOF_STAGING_BYTES);
+    pipe.InitBuffer(yBuf, ShakeXofUb::CeilAlign32(kHtCrossFBatchMax * kN));
+    pipe.InitBuffer(chainBuf, ShakeXofUb::CeilAlign32(kHtCrossFBatchMax * kN));
+    AscendC::LocalTensor<uint8_t> xUb = xBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint32_t> lenUb = lenBuf.Get<uint32_t>();
+    AscendC::LocalTensor<uint8_t> stagingUb = stagingBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> yUb = yBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> chainUb = chainBuf.Get<uint8_t>();
+
+    uint32_t row = 0U;
+    for (uint32_t j = 0; j < K; ++j) {
+        for (uint32_t k = 0; k < len; ++k) {
+            AdrsSetType(ctxs[j], ADRS_WOTS_PRF);
+            AdrsSetChain(ctxs[j], k);
+            AdrsSetTreeIndex(ctxs[j], 0U);
+            ForsHashFPackRow(xUb, row, strideF, ctxs[j].pk_seed, ctxs[j].adrs.u8, ctxs[j].sk_seed);
+            row++;
+        }
+    }
+    ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, fBatchAll, kForsPrfMsgF);
+    for (uint32_t i = 0; i < fBatchAll * n; ++i) {
+        chainUb.SetValue(i, yUb.GetValue(i));
+    }
+    for (uint32_t j = 0; j < K; ++j) {
+        for (uint32_t k = 0; k < len; ++k) {
+            if (vm[j][k] == 0U) {
+                const uint32_t cbase = (j * len + k) * n;
+                uint8_t *dst = sxOut + j * sxStride + k * n;
+                for (uint32_t t = 0; t < n; ++t) {
+                    dst[t] = chainUb.GetValue(cbase + t);
+                }
+            }
+        }
+    }
+
+    const uint32_t w1 = kW - 1U;
+    for (uint32_t step = 0; step < w1; ++step) {
+        uint32_t nAct = 0U;
+        for (uint32_t j = 0; j < K; ++j) {
+            for (uint32_t k = 0; k < len; ++k) {
+                if (vm[j][k] > step) {
+                    actJ[nAct] = j;
+                    actK[nAct] = k;
+                    AdrsSetType(ctxs[j], ADRS_WOTS_HASH);
+                    AdrsSetChain(ctxs[j], k);
+                    AdrsSetHashAddress(ctxs[j], step);
+                    uint8_t m1[kN];
+                    const uint32_t cbase = (j * len + k) * n;
+                    for (uint32_t t = 0; t < n; ++t) {
+                        m1[t] = chainUb.GetValue(cbase + t);
+                    }
+                    ForsHashFPackRow(xUb, nAct, strideF, ctxs[j].pk_seed, ctxs[j].adrs.u8, m1);
+                    nAct++;
+                }
+            }
+        }
+        if (nAct == 0U) {
+            break;
+        }
+        ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, nAct, kForsPrfMsgF);
+        for (uint32_t a = 0; a < nAct; ++a) {
+            const uint32_t j = actJ[a];
+            const uint32_t k = actK[a];
+            const uint32_t cbase = (j * len + k) * n;
+            for (uint32_t t = 0; t < n; ++t) {
+                chainUb.SetValue(cbase + t, yUb.GetValue(a * n + t));
+            }
+            if (vm[j][k] == step + 1U) {
+                uint8_t *dst = sxOut + j * sxStride + k * n;
+                for (uint32_t t = 0; t < n; ++t) {
+                    dst[t] = chainUb.GetValue(cbase + t);
+                }
+            }
+        }
+    }
+}
+
+__attribute__((noinline)) __aicore__ void XmssPkFromSigCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *roots,
+                                                                   uint32_t rootStride, const uint32_t *idx,
+                                                                   const uint8_t *sigs, uint32_t sigStride,
+                                                                   const uint8_t *msgs, uint32_t msgStride)
+{
+    if (K == 0U || K > kHtCrossTile) {
+        return;
+    }
+    const uint32_t n = ctxs[0].prm.n;
+    const uint32_t len = Len(n);
+    const uint32_t hp = ctxs[0].prm.hp;
+    if (n != kN || len != kWotsLen128) {
+        for (uint32_t j = 0; j < K; ++j) {
+            XmssPkFromSig(ctxs[j], roots + j * rootStride, idx[j], sigs + j * sigStride,
+                          msgs + j * msgStride);
+        }
+        return;
+    }
+
+    uint32_t vm[kHtCrossTile][kWotsLen128];
+    uint32_t actJ[kHtCrossFBatchMax];
+    uint32_t actK[kHtCrossFBatchMax];
+    for (uint32_t j = 0; j < K; ++j) {
+        WotsCsum(ctxs[j], vm[j], msgs + j * msgStride);
+    }
+
+    const uint32_t strideF = kForsPrfMsgF;
+    const uint32_t strideH = kForsHMsg;
+    const uint32_t strideT = kWotsMsgT128;
+    const uint32_t w1 = kW - 1U;
+
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> xBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> lenBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> stagingBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> yBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> chainBuf;
+    const uint32_t xBytesF = kHtCrossFBatchMax * kForsPrfMsgF;
+    const uint32_t xBytesT = kHtCrossTile * kWotsMsgT128;
+    const uint32_t xBytes = (xBytesF > xBytesT) ? xBytesF : xBytesT;
+    pipe.InitBuffer(xBuf, ShakeXofUb::CeilAlign32(xBytes));
+    pipe.InitBuffer(lenBuf, ShakeXofUb::CeilAlign32(kHtCrossFBatchMax * static_cast<uint32_t>(sizeof(uint32_t))));
+    pipe.InitBuffer(stagingBuf, ShakeXofKernel::SHAKE_XOF_STAGING_BYTES);
+    pipe.InitBuffer(yBuf, ShakeXofUb::CeilAlign32(kHtCrossFBatchMax * kN));
+    pipe.InitBuffer(chainBuf, ShakeXofUb::CeilAlign32(kHtCrossFBatchMax * kN));
+    AscendC::LocalTensor<uint8_t> xUb = xBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint32_t> lenUb = lenBuf.Get<uint32_t>();
+    AscendC::LocalTensor<uint8_t> stagingUb = stagingBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> yUb = yBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> chainUb = chainBuf.Get<uint8_t>();
+
+    for (uint32_t j = 0; j < K; ++j) {
+        const uint8_t *sig = sigs + j * sigStride;
+        for (uint32_t k = 0; k < len; ++k) {
+            const uint32_t cbase = (j * len + k) * n;
+            for (uint32_t t = 0; t < n; ++t) {
+                chainUb.SetValue(cbase + t, sig[k * n + t]);
+            }
+        }
+    }
+
+    for (uint32_t rem = 0; rem < w1; ++rem) {
+        uint32_t nAct = 0U;
+        for (uint32_t j = 0; j < K; ++j) {
+            for (uint32_t k = 0; k < len; ++k) {
+                if ((w1 - vm[j][k]) > rem) {
+                    actJ[nAct] = j;
+                    actK[nAct] = k;
+                    AdrsSetType(ctxs[j], ADRS_WOTS_HASH);
+                    AdrsSetChain(ctxs[j], k);
+                    AdrsSetHashAddress(ctxs[j], vm[j][k] + rem);
+                    uint8_t m1[kN];
+                    const uint32_t cbase = (j * len + k) * n;
+                    for (uint32_t t = 0; t < n; ++t) {
+                        m1[t] = chainUb.GetValue(cbase + t);
+                    }
+                    ForsHashFPackRow(xUb, nAct, strideF, ctxs[j].pk_seed, ctxs[j].adrs.u8, m1);
+                    nAct++;
+                }
+            }
+        }
+        if (nAct == 0U) {
+            break;
+        }
+        ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, nAct, kForsPrfMsgF);
+        for (uint32_t a = 0; a < nAct; ++a) {
+            const uint32_t cbase = (actJ[a] * len + actK[a]) * n;
+            for (uint32_t t = 0; t < n; ++t) {
+                chainUb.SetValue(cbase + t, yUb.GetValue(a * n + t));
+            }
+        }
+    }
+
+    for (uint32_t j = 0; j < K; ++j) {
+        AdrsSetTypeClearNotKp(ctxs[j], ADRS_WOTS_PK);
+        const uint32_t base = j * strideT;
+        for (uint32_t t = 0; t < n; ++t) {
+            xUb.SetValue(base + t, ctxs[j].pk_seed[t]);
+        }
+        for (uint32_t t = 0; t < 32U; ++t) {
+            xUb.SetValue(base + n + t, ctxs[j].adrs.u8[t]);
+        }
+        const uint32_t cbase = j * len * n;
+        for (uint32_t t = 0; t < len * n; ++t) {
+            xUb.SetValue(base + n + 32U + t, chainUb.GetValue(cbase + t));
+        }
+    }
+    ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, K, strideT);
+    for (uint32_t j = 0; j < K; ++j) {
+        uint8_t *root = roots + j * rootStride;
+        for (uint32_t t = 0; t < n; ++t) {
+            root[t] = yUb.GetValue(j * n + t);
+        }
+    }
+
+    for (uint32_t hgt = 0; hgt < hp; ++hgt) {
+        for (uint32_t j = 0; j < K; ++j) {
+            AdrsSetTypeClear(ctxs[j], ADRS_TREE);
+            AdrsSetTreeHeight(ctxs[j], hgt + 1U);
+            AdrsSetTreeIndex(ctxs[j], idx[j] >> (hgt + 1U));
+            uint8_t *root = roots + j * rootStride;
+            const uint8_t *auth = sigs + j * sigStride + len * n + hgt * n;
+            if (((idx[j] >> hgt) & 1U) == 0U) {
+                ForsHashHPackRow(xUb, j, strideH, ctxs[j].pk_seed, ctxs[j].adrs.u8, root, auth);
+            } else {
+                ForsHashHPackRow(xUb, j, strideH, ctxs[j].pk_seed, ctxs[j].adrs.u8, auth, root);
+            }
+        }
+        ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, K, kForsHMsg);
+        for (uint32_t j = 0; j < K; ++j) {
+            uint8_t *root = roots + j * rootStride;
+            for (uint32_t t = 0; t < n; ++t) {
+                root[t] = yUb.GetValue(j * n + t);
+            }
+        }
+    }
+}
+
 __attribute__((noinline)) __aicore__ void SignHtLayerCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *pkFors,
                                                                  uint64_t *iTree, uint32_t *iLeaf,
                                                                  uint32_t layer, uint8_t *sxOut,
@@ -315,13 +563,17 @@ __attribute__((noinline)) __aicore__ void SignHtLayerCrossBatchK(Ctx *ctxs, uint
     for (uint32_t j = 0; j < K; ++j) {
         AdrsSetTypeClearNotKp(ctxs[j], ADRS_WOTS_HASH);
         AdrsSetKeyPair(ctxs[j], iLeaf[j]);
-        WotsSign(ctxs[j], sxOut + j * sxStride, pkFors + j * kMaxN);
     }
+    WotsSignCrossBatchK(ctxs, K, sxOut, sxStride, pkFors, kMaxN);
 
     if (layer + 1U < ctxs[0].prm.d) {
         for (uint32_t j = 0; j < K; ++j) {
-            uint8_t *pk = pkFors + j * kMaxN;
-            XmssPkFromSig(ctxs[j], pk, iLeaf[j], sxOut + j * sxStride, pk);
+            AdrsSetTypeClearNotKp(ctxs[j], ADRS_WOTS_HASH);
+            AdrsSetKeyPair(ctxs[j], iLeaf[j]);
+        }
+        /* pkFors 既是本层消息也是输出 root 缓冲 */
+        XmssPkFromSigCrossBatchK(ctxs, K, pkFors, kMaxN, iLeaf, sxOut, sxStride, pkFors, kMaxN);
+        for (uint32_t j = 0; j < K; ++j) {
             iLeaf[j] = static_cast<uint32_t>(iTree[j] & ((1U << ctxs[j].prm.hp) - 1U));
             iTree[j] >>= ctxs[j].prm.hp;
         }
@@ -471,7 +723,7 @@ __attribute__((noinline)) __aicore__ void RunSignSlotSerial(
  * 批 Sign：按 tile≤kBatchTile 横切 FORS + HT/XmssNode，控制栈峰值。
  * secrets 仅覆盖一个 tile（默认 2），K=8 时分 4 轮。
  */
-constexpr uint32_t kBatchTile = 2U;
+constexpr uint32_t kBatchTile = slh_shake::kHtCrossTile; /* B3+：tile=4 */
 /* 128 批路径：len=35·n=16；hp 按 kMaxHp 预留，避免 kMaxLen·kMaxN 撑爆 32KB 栈 */
 constexpr uint32_t kSxBytes = slh_shake::kWotsLen128 * slh_shake::kN + slh_shake::kMaxHp * slh_shake::kN;
 
