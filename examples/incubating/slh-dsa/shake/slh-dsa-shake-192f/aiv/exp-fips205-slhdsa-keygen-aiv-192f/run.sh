@@ -101,6 +101,8 @@ fi
 
 # host 读 ./input · ./output；必须在用例目录执行
 cd "${CURRENT_DIR}"
+# 防并发/半失败残留：kernel 前再确保目录存在（WriteFile 不建父目录）
+mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
 
 case "${RUN_MODE}" in
 cpu)

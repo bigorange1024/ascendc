@@ -93,6 +93,9 @@ fi
 
 cd "${CURRENT_DIR}"
 
+# 防并发/半失败残留：kernel 前再确保目录存在（WriteFile 不建父目录）
+mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
+cd "${CURRENT_DIR}"
 case "${RUN_MODE}" in
 cpu) "./${FILE_NAME}_cpu" ;;
 sim | npu) bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" "./${FILE_NAME}_npu" ;;

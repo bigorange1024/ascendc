@@ -55,12 +55,22 @@ if [[ ! -d "$CASE_DIR" ]]; then
   echo "FATAL: missing ${CASE_DIR}"; exit 3
 fi
 
+# 标签用真实参数组（勿写死 128f）
+SLH_PARAM_TAG="128f"
+if [[ "$CASE_DIR" =~ slh-dsa-(shake|sha2)-([0-9]+[sf]) ]]; then
+  SLH_PARAM_TAG="${BASH_REMATCH[2]}"
+fi
+HASH_TAG="shake"
+if [[ "$CASE_DIR" == *"/sha2/"* || "$CASE_DIR" == *"/slh-dsa-sha2-"* ]]; then
+  HASH_TAG="sha2"
+fi
+
 echo -e "tag\tN\tK\tslots\tstatus\ttask_dur_us\tops_per_s\tlog" >"$TSV"
 {
-  echo "# SLH-DSA-SHAKE-128f ${OP_NAME} · BATCH_INST lean Σ Task Duration"
+  echo "# SLH-DSA-$(printf '%s' "$HASH_TAG" | tr '[:lower:]' '[:upper:]')-${SLH_PARAM_TAG} ${OP_NAME} · BATCH_INST lean Σ Task Duration"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
-  echo "- case: $(basename "$CASE_DIR") SLH_MODE=${SLH_MODE}"
+  echo "- case: $(basename "$CASE_DIR") SLH_MODE=${SLH_MODE} SLH_PARAM=${SLH_PARAM_TAG}"
   echo "- 口径：ΣTD µs；ops/s = (N×K)/(ΣTD×1e-6)；**禁 host wall**"
   echo "- msprof=$(command -v msprof)"
   echo
@@ -94,7 +104,7 @@ PY
 run_one() {
   local n="$1" k="$2"
   local slots=$((n * k))
-  local tag="slh_128f_${OP_NAME}_N${n}_K${k}"
+  local tag="slh_${SLH_PARAM_TAG}_${OP_NAME}_N${n}_K${k}"
   local log="$OUT/${tag}.log"
   local lean="$OUT/lean/${tag}"
   local st="FAIL" td="NA" ops="NA" rc=1
@@ -107,12 +117,11 @@ run_one() {
     export MULTI_INST="$n" BATCH_INST="$k"
     # SLH_PARAM 由用例 run.sh 目录钉死；勿在此强制 128f
     export SLH_MODE
-    # 若 CASE_DIR 含参数名则导出，供 gen_data/msprof 与钉死一致
-    if [[ "$CASE_DIR" =~ slh-dsa-(shake|sha2)-([0-9]+[sf]) ]]; then
-      export SLH_PARAM="${BASH_REMATCH[2]}"
-    fi
+    export SLH_PARAM="$SLH_PARAM_TAG"
     export KERNEL_COMPUTE_BUDGET_SEC="${BUDGET_BUILD}"
     unset PYTHONPATH
+    # 防并发 rm -rf 后缺目录：kernel 前再确保 input/output
+    mkdir -p input output
     timeout --foreground -k 20 "$BUDGET_BUILD" bash run.sh -r npu -v "$SOC"
   ) >"$log" 2>&1
   rc=$?
@@ -138,13 +147,13 @@ run_one() {
     export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
     export MULTI_INST="$n" BATCH_INST="$k"
     export SLH_MODE
-    if [[ "$CASE_DIR" =~ slh-dsa-(shake|sha2)-([0-9]+[sf]) ]]; then
-      export SLH_PARAM="${BASH_REMATCH[2]}"
-    fi
+    export SLH_PARAM="$SLH_PARAM_TAG"
     unset PYTHONPATH
+    mkdir -p input output
     python3 gen_data.py >>"$log" 2>&1
+    # 绝对路径启动，避免 getcwd 被并发 rm -rf build 打坏后相对路径失效
     timeout --foreground -k 20 "$BUDGET_PROF" \
-      msprof --application="./${BIN_NAME}" \
+      msprof --application="${CASE_DIR}/${BIN_NAME}" \
         --output="$work/msprof_raw" --export=on \
       >"${lean}/msprof.log" 2>&1
   )
