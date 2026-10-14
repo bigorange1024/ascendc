@@ -730,4 +730,7 @@ __aicore__ inline int VerifyInternal(ParamId id, const uint8_t *pk, const uint8_
     return MemCmp(node, c.pk_root, n) == 0 ? 1 : 0;
 }
 
+#include "slh_fors_prf_batch.hpp"
+#include "slh_sign_batch_k.hpp"
+
 }  // namespace slh_shake

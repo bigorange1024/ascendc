@@ -786,6 +786,14 @@ __attribute__((noinline)) __aicore__ void RunKeygenBatchK(
     __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t meta0,
     uint32_t meta1, uint32_t meta2, uint32_t K)
 {
+    const uint32_t n = prm.n;
+    /* 跨槽 XmssNode 批路径按 kN=16；其它 n 回退串行槽。 */
+    if (n != slh_shake::kN) {
+        for (uint32_t j = 0; j < K; ++j) {
+            RunKeygenSlot(gKeys[j], gSigs[j], gAuxs[j], gMetas[j], id, prm, meta0, meta1, meta2);
+        }
+        return;
+    }
     uint8_t seed3[kKgVerTile][slh_shake::kMaxSeedTriple];
     uint8_t pkRoot[kKgVerTile * slh_shake::kN];
     slh_shake::Ctx ctxs[kKgVerTile];
@@ -795,7 +803,6 @@ __attribute__((noinline)) __aicore__ void RunKeygenBatchK(
     __gm__ uint8_t *tileAuxs[kKgVerTile];
     __gm__ uint32_t *tileMetas[kKgVerTile];
 
-    const uint32_t n = prm.n;
     const uint32_t seedBytes = slh_shake::SeedTriple(prm);
     const uint32_t pkB = slh_shake::PkBytes(prm);
     const uint32_t skB = slh_shake::SkBytes(prm);
@@ -875,8 +882,8 @@ __attribute__((noinline)) __aicore__ void RunSignSlotSerial(
     uint8_t msg[slh_shake::kMaxMsg];
     uint8_t addrnd[slh_shake::kMaxN];
     uint8_t r[slh_shake::kMaxN];
-    /* 128 档 fors 最大按 kN；避免 kMaxN 把串行 Sign 顶破 32KB。 */
-    uint8_t forsBuf[slh_shake::kMaxK * (1U + slh_shake::kMaxA) * slh_shake::kN];
+    /* 串行槽须覆盖六参数 fors（n≤kMaxN）；noinline 控栈。 */
+    uint8_t forsBuf[slh_shake::kMaxK * (1U + slh_shake::kMaxA) * slh_shake::kMaxN];
     uint8_t pkFors[slh_shake::kMaxN];
     uint8_t sx[slh_shake::kMaxLen * slh_shake::kMaxN + slh_shake::kMaxHp * slh_shake::kMaxN];
     const uint32_t skB = slh_shake::SkBytes(prm);
@@ -924,6 +931,14 @@ __attribute__((noinline)) __aicore__ void RunSignBatchK(
     __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n,
     uint32_t msgLen, uint32_t meta0, uint32_t meta1, uint32_t meta2, uint32_t K)
 {
+    /* 跨签名批 Hash 路径按 kN=16；其它 n 回退串行槽（仍每核完成 K 份完整 σ）。 */
+    if (n != slh_shake::kN) {
+        for (uint32_t j = 0; j < K; ++j) {
+            RunSignSlotSerial(gKeys[j], gSigs[j], gAuxs[j], gMetas[j], id, prm, n, msgLen, meta0,
+                              meta1, meta2);
+        }
+        return;
+    }
     uint8_t sk[kBatchTile][slh_shake::kMaxSk];
     uint8_t msg[kBatchTile][slh_shake::kMaxMsg];
     uint8_t addrnd[kBatchTile][slh_shake::kMaxN];
@@ -1016,7 +1031,7 @@ __attribute__((noinline)) __aicore__ void RunVerifySlot(
     uint8_t pk[slh_shake::kMaxPk];
     uint8_t msg[slh_shake::kMaxMsg];
     uint8_t r[slh_shake::kMaxN];
-    uint8_t forsBuf[slh_shake::kMaxK * (1U + slh_shake::kMaxA) * slh_shake::kN];
+    uint8_t forsBuf[slh_shake::kMaxK * (1U + slh_shake::kMaxA) * slh_shake::kMaxN];
     uint8_t pkFors[slh_shake::kMaxN];
     uint8_t sx[slh_shake::kMaxLen * slh_shake::kMaxN + slh_shake::kMaxHp * slh_shake::kMaxN];
     uint8_t node[slh_shake::kMaxN];
@@ -1058,6 +1073,14 @@ __attribute__((noinline)) __aicore__ void RunVerifyBatchK(
     __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n,
     uint32_t msgLen, uint32_t meta0, uint32_t meta1, uint32_t meta2, uint32_t K)
 {
+    /* 跨槽 Fors/XmssPk 批路径按 kN=16；其它 n 回退串行槽。 */
+    if (n != slh_shake::kN) {
+        for (uint32_t j = 0; j < K; ++j) {
+            RunVerifySlot(gKeys[j], gSigs[j], gAuxs[j], gMetas[j], id, prm, n, msgLen, meta0, meta1,
+                          meta2);
+        }
+        return;
+    }
     uint8_t pk[kKgVerTile][slh_shake::kMaxPk];
     uint8_t msg[kKgVerTile][slh_shake::kMaxMsg];
     uint8_t r[kKgVerTile][slh_shake::kN];

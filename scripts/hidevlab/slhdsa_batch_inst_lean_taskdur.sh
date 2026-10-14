@@ -18,7 +18,14 @@ BUDGET_PROF="${BUDGET_PROF:-900}"
 SLH_MODE="${SLH_MODE:-sign}"
 OP_NAME="${OP_NAME:-$SLH_MODE}"
 CASE_DIR="${CASE_DIR:-${ROOT}/examples/incubating/slh-dsa/shake/slh-dsa-shake-128f/aiv/exp-fips205-slhdsa-${SLH_MODE}-aiv-128f}"
-BIN_NAME="slhdsa_shake_npu"
+# sha2 trees → slhdsa_sha2_npu；shake → slhdsa_shake_npu（勿依赖已存在二进制）
+if [[ -z "${BIN_NAME:-}" ]]; then
+  if [[ "$CASE_DIR" == *"/sha2/"* || "$CASE_DIR" == *"/slh-dsa-sha2-"* ]]; then
+    BIN_NAME="slhdsa_sha2_npu"
+  else
+    BIN_NAME="slhdsa_shake_npu"
+  fi
+fi
 # space-separated N:K pairs
 PAIRS="${PAIRS:-1:1 1:8 2:2}"
 
@@ -98,7 +105,12 @@ run_one() {
     cd "$CASE_DIR" || exit 91
     export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
     export MULTI_INST="$n" BATCH_INST="$k"
-    export SLH_PARAM=128f SLH_MODE
+    # SLH_PARAM 由用例 run.sh 目录钉死；勿在此强制 128f
+    export SLH_MODE
+    # 若 CASE_DIR 含参数名则导出，供 gen_data/msprof 与钉死一致
+    if [[ "$CASE_DIR" =~ slh-dsa-(shake|sha2)-([0-9]+[sf]) ]]; then
+      export SLH_PARAM="${BASH_REMATCH[2]}"
+    fi
     export KERNEL_COMPUTE_BUDGET_SEC="${BUDGET_BUILD}"
     unset PYTHONPATH
     timeout --foreground -k 20 "$BUDGET_BUILD" bash run.sh -r npu -v "$SOC"
@@ -125,7 +137,10 @@ run_one() {
     cd "$CASE_DIR" || exit 91
     export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
     export MULTI_INST="$n" BATCH_INST="$k"
-    export SLH_PARAM=128f SLH_MODE
+    export SLH_MODE
+    if [[ "$CASE_DIR" =~ slh-dsa-(shake|sha2)-([0-9]+[sf]) ]]; then
+      export SLH_PARAM="${BASH_REMATCH[2]}"
+    fi
     unset PYTHONPATH
     python3 gen_data.py >>"$log" 2>&1
     timeout --foreground -k 20 "$BUDGET_PROF" \

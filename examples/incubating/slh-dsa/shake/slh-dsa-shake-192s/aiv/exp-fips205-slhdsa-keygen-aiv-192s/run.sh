@@ -4,7 +4,7 @@
 #   SLH_PARAM=128f SLH_MODE=keygen bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128s SLH_MODE=sign bash run.sh -r cpu -v Ascend910B4
 #   SLH_PARAM=128f SLH_MODE=verify bash run.sh -r cpu -v Ascend910B4
-#   SLH_PARAM=128f SLH_MODE=wots KERNEL_COMPUTE_BUDGET_SEC=1500 bash run.sh -r sim -v Ascend910B4
+# BATCH 端到端 KeyGen：**排除 SIM 门禁**（2026-10-13）；NPU 就绪后直接 -r npu。
 # SLH_PARAM ∈ {128s,128f,192s,192f,256s,256f}
 set -euo pipefail
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -16,7 +16,8 @@ RUN_MODE="cpu"
 CCEC_ARCH="dav-c220"
 export SLH_PARAM="192s"  # pinned by directory
 export SLH_MODE="keygen"  # pinned by directory  # keygen|wots|sign|verify（SIM 建议 wots；sign/verify 先 CPU）
-export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N；每 AIV 1 份完整用例
+export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N（核数）
+export BATCH_INST="${BATCH_INST:-1}"   # 每核 K 份完整用例；K>1 走跨槽批 KeyGen
 
 SHORT=r:,v:,i:,a:
 LONG=run-mode:,soc-version:,install-path:,aiv:
@@ -73,7 +74,7 @@ export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-0}"
 _flag_on() { case "$1" in 0|OFF|off|false|FALSE) echo OFF ;; *) echo ON ;; esac; }
 _FORS_PRF_BATCH="$(_flag_on "${SLH_FORS_PRF_BATCH}")"
 _WOTS_PK_BATCH="$(_flag_on "${SLH_WOTS_PK_BATCH}")"
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH}"
 
 rm -rf "${CURRENT_DIR}/build" "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
 mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
@@ -98,6 +99,9 @@ if [ "${RUN_MODE}" = "sim" ]; then
   source "${REPO_ROOT}/scripts/camodel_sim_log.sh" "${CURRENT_DIR}"
 fi
 
+# host 读 ./input · ./output；必须在用例目录执行
+cd "${CURRENT_DIR}"
+
 case "${RUN_MODE}" in
 cpu)
   "${CURRENT_DIR}/${FILE_NAME}_cpu"
@@ -116,4 +120,4 @@ if [ "${RUN_MODE}" = "sim" ]; then
 fi
 
 python3 "${CURRENT_DIR}/verify_result.py"
-echo "[SUCCESS] $(basename "${CURRENT_DIR}") (${RUN_MODE}, ${SLH_PARAM}, ${SLH_MODE}, MULTI_INST=${MULTI_INST})"
+echo "[SUCCESS] $(basename "${CURRENT_DIR}") (${RUN_MODE}, ${SLH_PARAM}, ${SLH_MODE}, MULTI_INST=${MULTI_INST}, BATCH_INST=${BATCH_INST})"
