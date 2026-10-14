@@ -11,8 +11,9 @@
 |----|------|
 | 语义 | 每核 K 份**完整** Sign；批 FORS_PRF 服务这 K 份 σ（非纯 HashF） |
 | incubating SHAKE-128f Sign | `BATCH_INST` 已落；CPU N×K = 1×1/1×2/1×8/2×2 **PASS** |
-| **SIM** | **排除门禁**（全量 Sign camodel ~16×Verify，估数十小时） |
-| **NPU** | **机时到了直接上机**（正确性 + lean；含 K=8） |
+| **SIM** | **排除门禁** |
+| **NPU 正确性** | HiDevLab 910B3：**PASS** N×K = 1×1 / 1×8 / 2×2（2026-10-14） |
+| **NPU lean ΣTD** | 表 B 未采（正确性已绿；要吞吐再开 lean） |
 
 ## 口径锁定
 

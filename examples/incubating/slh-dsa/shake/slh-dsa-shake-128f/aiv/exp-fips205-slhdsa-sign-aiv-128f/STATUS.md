@@ -26,6 +26,17 @@
 | 1 | 8 | 8 | PASS |
 | 2 | 2 | 4 | PASS |
 
+### NPU 对拍（HiDevLab Ascend910B3 · 2026-10-14）
+
+| N | K | slots | host wall_sec | 结果 |
+|---|---|-------|---------------|------|
+| 1 | 1 | 1 | 3.250 | PASS |
+| 1 | 8 | 8 | 6.222 | PASS（跨签名批 FORS_PRF） |
+| 2 | 2 | 4 | 3.833 | PASS |
+
+日志：`/opt/cursor/artifacts/batch_npu_chain.log` · `batch_npu_n2k2_ssh.log`  
+（host wall ≠ lean ΣTD；表 B 性能另采）
+
 ### SIM（camodel Ascend910B4）— **已停**
 
 | N | K | 预算 | 结果 | 备注 |
