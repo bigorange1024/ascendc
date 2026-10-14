@@ -5,13 +5,139 @@
  * MULTI_INST=N → blockDim=N；BATCH_INST=K → 每 AIV 连续完成 K 份完整用例。
  * 总槽位数 T=N·K；AIV[bid] 处理 slot = bid·K + j（j=0..K-1）。
  *
- * Sign（K>1）：跨签名批 FORS_PRF（HashF 形）服务 K 份完整 σ；HT 仍按签名推进。
+ * Sign（K>1）：跨签名批 FORS_PRF + FORS auth/ForsNode；HT 仍按签名推进。
  * 缓冲按槽步进：key@128 · aux@160 · sig@kMaxSig · meta@32。
  */
 #include "kernel_operator.h"
 #include "slh_shake_keygen.hpp"
 
 #include <cstdint>
+
+namespace slh_shake {
+
+__attribute__((noinline)) __aicore__ void ForsNodeCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *nodesOut,
+                                                              uint32_t nodeStride, const uint32_t *iArr,
+                                                              uint32_t z)
+{
+    if (K == 0U || K > kMaxBatchInst) {
+        return;
+    }
+    const uint32_t n = ctxs[0].prm.n;
+    uint8_t h[kMaxBatchInst][kMaxA][kN];
+    int32_t p[kMaxBatchInst];
+    uint32_t idx[kMaxBatchInst];
+    uint8_t cur[kMaxBatchInst][kN];
+    for (uint32_t j = 0; j < K; ++j) {
+        p[j] = -1;
+        idx[j] = iArr[j] << z;
+    }
+    const uint32_t leaves = 1U << z;
+    /* ProcessInline 行距必须等于本次 msgBytes：F/PRF=64，HashH=80 */
+    const uint32_t strideF = kForsPrfMsgF;
+    const uint32_t strideH = kForsHMsg;
+
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> xBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> lenBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> stagingBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> yBuf;
+    pipe.InitBuffer(xBuf, ShakeXofUb::CeilAlign32(kMaxBatchInst * kForsHMsg));
+    pipe.InitBuffer(lenBuf, ShakeXofUb::CeilAlign32(kMaxBatchInst * static_cast<uint32_t>(sizeof(uint32_t))));
+    pipe.InitBuffer(stagingBuf, ShakeXofKernel::SHAKE_XOF_STAGING_BYTES);
+    pipe.InitBuffer(yBuf, ShakeXofUb::CeilAlign32(kMaxBatchInst * kN));
+
+    AscendC::LocalTensor<uint8_t> xUb = xBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint32_t> lenUb = lenBuf.Get<uint32_t>();
+    AscendC::LocalTensor<uint8_t> stagingUb = stagingBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> yUb = yBuf.Get<uint8_t>();
+
+    for (uint32_t leaf = 0; leaf < leaves; ++leaf) {
+        for (uint32_t j = 0; j < K; ++j) {
+            AdrsSetTreeIndex(ctxs[j], idx[j]);
+            AdrsSetType(ctxs[j], ADRS_FORS_PRF);
+            AdrsSetTreeHeight(ctxs[j], 0U);
+            ForsHashFPackRow(xUb, j, strideF, ctxs[j].pk_seed, ctxs[j].adrs.u8, ctxs[j].sk_seed);
+        }
+        ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, K, kForsPrfMsgF);
+        for (uint32_t j = 0; j < K; ++j) {
+            for (uint32_t t = 0; t < n; ++t) {
+                cur[j][t] = yUb.GetValue(j * n + t);
+            }
+            AdrsSetType(ctxs[j], ADRS_FORS_TREE);
+            ForsHashFPackRow(xUb, j, strideF, ctxs[j].pk_seed, ctxs[j].adrs.u8, cur[j]);
+        }
+        ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, K, kForsPrfMsgF);
+
+        for (uint32_t j = 0; j < K; ++j) {
+            uint8_t *dst = (p[j] >= 0) ? h[j][p[j]] : (nodesOut + j * nodeStride);
+            p[j]++;
+            for (uint32_t t = 0; t < n; ++t) {
+                dst[t] = yUb.GetValue(j * n + t);
+            }
+        }
+
+        for (uint32_t kk = 0; (leaf >> kk) & 1U; ++kk) {
+            for (uint32_t j = 0; j < K; ++j) {
+                AdrsSetTreeHeight(ctxs[j], kk + 1U);
+                AdrsSetTreeIndex(ctxs[j], idx[j] >> (kk + 1U));
+                p[j]--;
+                uint8_t *left = (p[j] > 0) ? h[j][p[j] - 1] : (nodesOut + j * nodeStride);
+                const uint8_t *right = h[j][p[j]];
+                ForsHashHPackRow(xUb, j, strideH, ctxs[j].pk_seed, ctxs[j].adrs.u8, left, right);
+            }
+            ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, K, kForsHMsg);
+            for (uint32_t j = 0; j < K; ++j) {
+                uint8_t *left = (p[j] > 0) ? h[j][p[j] - 1] : (nodesOut + j * nodeStride);
+                for (uint32_t t = 0; t < n; ++t) {
+                    left[t] = yUb.GetValue(j * n + t);
+                }
+            }
+        }
+        for (uint32_t j = 0; j < K; ++j) {
+            idx[j]++;
+        }
+    }
+}
+
+__attribute__((noinline)) __aicore__ uint32_t ForsAssembleAuthCrossBatchK(Ctx *ctxs, uint32_t K,
+                                                                          __gm__ uint8_t *const *forsGm,
+                                                                          const uint8_t *secrets,
+                                                                          const uint32_t *viAll)
+{
+    const uint32_t n = ctxs[0].prm.n;
+    const uint32_t a = ctxs[0].prm.a;
+    const uint32_t kTrees = ctxs[0].prm.k;
+    uint8_t nodeTmp[kMaxBatchInst * kN];
+    uint32_t iArr[kMaxBatchInst];
+    uint32_t off = 0U;
+
+    for (uint32_t i = 0; i < kTrees; ++i) {
+        for (uint32_t j = 0; j < K; ++j) {
+            const uint8_t *sec = secrets + (j * kTrees + i) * n;
+            for (uint32_t t = 0; t < n; ++t) {
+                forsGm[j][off + t] = sec[t];
+            }
+        }
+        off += n;
+        for (uint32_t hgt = 0; hgt < a; ++hgt) {
+            for (uint32_t j = 0; j < K; ++j) {
+                const uint32_t *vi = viAll + j * kMaxK;
+                const uint32_t s = (vi[i] >> hgt) ^ 1U;
+                iArr[j] = (i << (a - hgt)) + s;
+            }
+            ForsNodeCrossBatchK(ctxs, K, nodeTmp, n, iArr, hgt);
+            for (uint32_t j = 0; j < K; ++j) {
+                for (uint32_t t = 0; t < n; ++t) {
+                    forsGm[j][off + t] = nodeTmp[j * n + t];
+                }
+            }
+            off += n;
+        }
+    }
+    return n * kTrees * (1U + a);
+}
+
+}  // namespace slh_shake
 
 namespace {
 constexpr uint32_t kKeyStride = 128U;
@@ -147,11 +273,11 @@ __attribute__((noinline)) __aicore__ void RunSignSlotSerial(
 }
 
 /**
- * K>1 Sign：先为 K 份算 R/digest，再横切批 FORS_PRF，再逐份 auth+HT 落盘。
+ * K>1 Sign：R/digest → 横切 FORS_PRF → 横切 FORS auth(ForsNode) → 逐份 HT。
  * 槽位指针已按 slot 基址传入（数组长度 = K）。
  */
 /**
- * 批 Sign：按 tile≤kBatchTile 横切 FORS_PRF，控制栈峰值。
+ * 批 Sign：按 tile≤kBatchTile 横切 FORS_PRF + auth，控制栈峰值。
  * secrets 仅覆盖一个 tile（默认 2），K=8 时分 4 轮。
  */
 constexpr uint32_t kBatchTile = 2U;
@@ -178,10 +304,10 @@ __attribute__((noinline)) __aicore__ void RunSignBatchK(
     __gm__ uint8_t *tileSigs[kBatchTile];
     __gm__ uint8_t *tileAuxs[kBatchTile];
     __gm__ uint32_t *tileMetas[kBatchTile];
+    __gm__ uint8_t *forsGm[kBatchTile];
 
     const uint32_t skB = slh_shake::SkBytes(prm);
     const uint32_t ml = (msgLen > slh_shake::kMaxMsg) ? slh_shake::kMaxMsg : msgLen;
-    const uint32_t kTrees = prm.k;
     const uint32_t sxSz = slh_shake::XmssSigBytes(prm);
 
     for (uint32_t base = 0; base < K; base += kBatchTile) {
@@ -194,6 +320,7 @@ __attribute__((noinline)) __aicore__ void RunSignBatchK(
             tileSigs[j] = gSigs[base + j];
             tileAuxs[j] = gAuxs[base + j];
             tileMetas[j] = gMetas[base + j];
+            forsGm[j] = tileSigs[j] + n;
             for (uint32_t i = 0; i < skB; ++i) {
                 sk[j][i] = tileKeys[j][i];
             }
@@ -215,12 +342,12 @@ __attribute__((noinline)) __aicore__ void RunSignBatchK(
         }
 
         slh_shake::ForsPrfCrossBatchK(ctxs, digests, slh_shake::kMaxM, tile, secrets, viAll);
+        const uint32_t forsSz =
+            slh_shake::ForsAssembleAuthCrossBatchK(ctxs, tile, forsGm, secrets, viAll);
 
         for (uint32_t j = 0; j < tile; ++j) {
-            const uint32_t forsSz = slh_shake::ForsAssembleFromSecrets(
-                ctxs[j], forsBuf, secrets + j * kTrees * n, viAll + j * slh_shake::kMaxK);
+            GmRead(forsBuf, forsGm[j], forsSz);
             slh_shake::ForsPkFromSig(ctxs[j], pkFors, forsBuf, digests + j * slh_shake::kMaxM);
-            GmWrite(tileSigs[j] + n, forsBuf, forsSz);
             uint32_t off = n + forsSz;
             for (uint32_t layer = 0; layer < prm.d; ++layer) {
                 slh_shake::SignHtLayer(id, sk[j], pkFors, &iTree[j], &iLeaf[j], layer, sx);

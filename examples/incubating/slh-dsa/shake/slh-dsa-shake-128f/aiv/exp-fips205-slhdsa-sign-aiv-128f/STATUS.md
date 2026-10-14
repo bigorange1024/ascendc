@@ -15,14 +15,14 @@
 | `MULTI_INST=N` | 核数 / blockDim |
 | `BATCH_INST=K` | 每核完整签名数（1..8）；总槽 `T=N·K` |
 
-**Sign 且 K>1**：跨签名批 `FORS_PRF`（`ProcessInline` batch=tile≤2，按树索引横切），再逐份拼 auth path + HT；产出 K 份完整 σ。
+**Sign 且 K>1（B1）**：跨签名批 `FORS_PRF` + 跨签名批 FORS auth/`ForsNode`（同层 PRF+F+HashH，`ProcessInline` batch=tile≤2）；HT 仍逐份；产出 K 份完整 σ。
 
 ### CPU 对拍（liboqs）
 
 | N | K | slots | 结果 |
 |---|---|-------|------|
 | 1 | 1 | 1 | PASS |
-| 1 | 2 | 2 | PASS（跨签名批 FORS_PRF） |
+| 1 | 2 | 2 | PASS（B1：PRF+auth 跨批） |
 | 1 | 8 | 8 | PASS |
 | 2 | 2 | 4 | PASS |
 
@@ -31,21 +31,29 @@
 | N | K | slots | 结果 |
 |---|---|-------|------|
 | 1 | 1 | 1 | PASS |
-| 1 | 8 | 8 | PASS（跨签名批 FORS_PRF） |
+| 1 | 8 | 8 | PASS（B1） |
 | 2 | 2 | 4 | PASS |
 
 ### NPU lean Σ Task Duration（禁 host wall）
 
-stamp：`slhdsa_batch_inst_lean_20261014T041009Z`  
-口径：ΣTD µs ← msprof `op_summary*.csv`；**sig/s = (N×K)/(ΣTD×1e-6)**
+#### B0（仅跨批 FORS_PRF）· stamp `…T041009Z`
+
+| N | K | slots | ΣTD (µs) | sig/s |
+|---|---|------:|---------:|------:|
+| 1 | 1 | 1 | 394871.410 | 2.532 |
+| 1 | 8 | 8 | 3134651.390 | 2.552 |
+| 2 | 2 | 4 | 783762.599 | 5.104 |
+
+#### B1（PRF + ForsNode auth 跨批）· stamp `…T042736Z`
 
 | N | K | slots | status | ΣTD (µs) | sig/s |
 |---|---|------:|--------|---------:|------:|
-| 1 | 1 | 1 | PASS | 394871.410 | 2.532 |
-| 1 | 8 | 8 | PASS | 3134651.390 | 2.552 |
-| 2 | 2 | 4 | PASS | 783762.599 | 5.104 |
+| 1 | 1 | 1 | PASS | 394325.519 | 2.536 |
+| 1 | 8 | 8 | PASS | 3342054.754 | 2.394 |
+| 2 | 2 | 4 | PASS | 836155.087 | 4.784 |
 
-产物：`/opt/cursor/artifacts/slhdsa_batch_inst_lean_20261014T041009Z/` · 脚本 `scripts/hidevlab/slhdsa_batch_inst_lean_taskdur.sh`
+产物：`/opt/cursor/artifacts/slhdsa_batch_inst_lean_20261014T042736Z/`  
+读数：K=8 均摊 ΣTD **未低于** K=1（tile=2 的 ProcessInline 启动开销抵消批收益；热区仍在 HT/`XmssNode`）。
 
 ### SIM（camodel Ascend910B4）— **已停**
 

@@ -1,12 +1,13 @@
 /**
  * @file slh_sign_batch_k.hpp
- * @brief 端到端 K 签名：跨签名批 HashF/PRF（FORS_PRF）服务多份完整 σ。
+ * @brief 端到端 K 签名：跨签名批 Hash 服务多份完整 σ。
  *
- * 阶段 1：对同一核上的 K 份 Sign，按 FORS 树索引横切，每次 ProcessInline batch=K
- * 计算 FORS_PRF；secrets 落本地缓冲后，逐签名拼 auth path / HT。
+ * 阶段 1：跨签名批 FORS_PRF（ProcessInline batch=K）。
+ * 阶段 B1：跨签名批 FORS auth / ForsNode（同层 PRF+F+HashH，batch=K）；
+ *          仍产出完整 σ；HT 按签名推进。
  *
  * 须在 namespace slh_shake 内、且已 include slh_fors_prf_batch.hpp 后引入。
- * 批路径按 kN=16（SHAKE-128*）尺寸；与 fors_prf_batch 一致。
+ * 批路径按 kN=16（SHAKE-128*）尺寸。
  */
 #pragma once
 
@@ -14,8 +15,65 @@
 
 #include <cstdint>
 
-/** 单核端到端批签名上限（UB：K×kForsPrfMsgF）。 */
+/** 单核端到端批签名上限（UB：K×kForsHMsg）。 */
 constexpr uint32_t kMaxBatchInst = 8U;
+
+/** HashH 消息：pk_seed || ADRS || m1 || m2 */
+constexpr uint32_t kForsHMsg = kN + 32U + 2U * kN;  // 80
+
+/** 按 stride 打包 HashF/PRF 行（pk||ADRS||m1）；stride ≥ kForsPrfMsgF。 */
+__aicore__ inline void ForsHashFPackRow(AscendC::LocalTensor<uint8_t> &xUb, uint32_t row,
+                                        uint32_t stride, const uint8_t pk_seed[kN],
+                                        const uint8_t adrs[32], const uint8_t m1[kN])
+{
+    const uint32_t base = row * stride;
+    for (uint32_t i = 0; i < kN; ++i) {
+        xUb.SetValue(base + i, pk_seed[i]);
+    }
+    for (uint32_t i = 0; i < 32U; ++i) {
+        xUb.SetValue(base + kN + i, adrs[i]);
+    }
+    for (uint32_t i = 0; i < kN; ++i) {
+        xUb.SetValue(base + kN + 32U + i, m1[i]);
+    }
+}
+
+__aicore__ inline void ForsHashHPackRow(AscendC::LocalTensor<uint8_t> &xUb, uint32_t row,
+                                        uint32_t stride, const uint8_t pk_seed[kN],
+                                        const uint8_t adrs[32], const uint8_t m1[kN],
+                                        const uint8_t m2[kN])
+{
+    const uint32_t base = row * stride;
+    for (uint32_t i = 0; i < kN; ++i) {
+        xUb.SetValue(base + i, pk_seed[i]);
+    }
+    for (uint32_t i = 0; i < 32U; ++i) {
+        xUb.SetValue(base + kN + i, adrs[i]);
+    }
+    for (uint32_t i = 0; i < kN; ++i) {
+        xUb.SetValue(base + kN + 32U + i, m1[i]);
+    }
+    for (uint32_t i = 0; i < kN; ++i) {
+        xUb.SetValue(base + kN + 32U + kN + i, m2[i]);
+    }
+}
+
+__aicore__ inline void ForsShakeRunBatch(AscendC::LocalTensor<uint8_t> &xUb,
+                                         AscendC::LocalTensor<uint32_t> &lenUb,
+                                         AscendC::LocalTensor<uint8_t> &yUb,
+                                         AscendC::LocalTensor<uint8_t> &stagingUb, uint32_t batch,
+                                         uint32_t msgBytes)
+{
+    ShakeGeneralTilingData tiling{};
+    ShakeXofUb::FillShakeTilingUb(tiling, batch, msgBytes, kN, SHAKE256_RATE_BYTES);
+    tiling.blockDim = 1U;
+    for (uint32_t b = 0; b < batch; ++b) {
+        lenUb.SetValue(b, msgBytes);
+    }
+    ShakeXofUb::PipeAll();
+    ShakeXofUb::RunKernelShakeGeneralUb(xUb, lenUb, yUb, stagingUb, &tiling);
+    ShakeXofUb::PipeAll();
+}
 
 /**
  * 横切批算 K 份签名在全部 FORS 树上的 PRF。
@@ -64,7 +122,24 @@ __aicore__ inline void ForsPrfCrossBatchK(Ctx *ctxs, const uint8_t *digests, uin
     }
 }
 
-/** 用已批出的 secrets[j] 拼一份 FORS 签名（含 auth path）。 */
+/**
+ * 跨 K 份签名并行走同一 ForsNode 形状（叶子数 2^z）：
+ * 每片叶子：PRF(batch=K) + F(batch=K)；合并层：HashH(batch=K)。
+ * nodesOut[j*nodeStride ..] ← 签名 j 的节点。
+ * 定义在 aiv_slh_keygen.cpp（noinline，控栈）。
+ */
+__aicore__ void ForsNodeCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *nodesOut, uint32_t nodeStride,
+                                    const uint32_t *iArr, uint32_t z);
+
+/**
+ * 用已批出的 secrets 拼 K 份 FORS 签名到 GM（secret ‖ auth），auth 经 ForsNodeCrossBatchK。
+ * forsGm[j] 指向第 j 份签名的 FORS 起始（通常 sig+n）。
+ * 返回单份 FORS 字节数。
+ */
+__aicore__ uint32_t ForsAssembleAuthCrossBatchK(Ctx *ctxs, uint32_t K, __gm__ uint8_t *const *forsGm,
+                                                const uint8_t *secrets, const uint32_t *viAll);
+
+/** 标量回退：用已批出的 secrets[j] 拼一份 FORS 签名（含 auth path）。 */
 __aicore__ inline uint32_t ForsAssembleFromSecrets(Ctx &c, uint8_t *sf, const uint8_t *secretsRow,
                                                    const uint32_t *vi)
 {

@@ -13,7 +13,8 @@
 | incubating SHAKE-128f Sign | `BATCH_INST` 已落；CPU N×K = 1×1/1×2/1×8/2×2 **PASS** |
 | **SIM** | **排除门禁** |
 | **NPU 正确性** | HiDevLab 910B3：**PASS** N×K = 1×1 / 1×8 / 2×2（2026-10-14） |
-| **NPU lean ΣTD** | stamp `…T041009Z`：N1K1 ΣTD=**394871.410**µs · N1K8=**3134651.390** · N2K2=**783762.599**（sig/s 见 STATUS） |
+| **B1 FORS auth 跨批** | `ForsNodeCrossBatchK` 同层 PRF+F+HashH；CPU/NPU PASS；ΣTD stamp `…T042736Z`（K8 均摊未优于 K1，见 STATUS） |
+| **NPU lean ΣTD** | B0 `…T041009Z` / B1 `…T042736Z`：见 incubating Sign STATUS |
 
 ## 口径锁定
 
