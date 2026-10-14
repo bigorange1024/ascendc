@@ -65,3 +65,8 @@ K=8 均摊 vs K=1：约 **−15.6%**。满核 `40×8` 相对 `40×1` 吞吐约 *
 ### SIM（camodel）— **已停**
 
 全量 Sign SIM 排除门禁（工作量过大，非 Batch 挂死）。
+
+## 2026-10-14 BATCH all-params NPU
+
+- 全参数 36 算子 e2e：`slhdsa_batch_allparams_20261014T090125Z` → **108/108 PASS**（CPU 72/72）
+- 详见 `AGENT_HANDOFF.md` / `/opt/cursor/artifacts/slhdsa_batch_allparams_npu_COVERAGE.md`

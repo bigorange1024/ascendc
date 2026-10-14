@@ -59,3 +59,8 @@ K=8 均摊 vs K=1：约 **−23.8%** ΣTD/op。满核 `40×8` 相对 `40×1` 吞
 ### SIM
 
 KeyGen 批路径以 **CPU+NPU** 为准；全量 SIM 非本波门禁。
+
+## 2026-10-14 BATCH all-params NPU
+
+- 全参数 36 算子 e2e：`slhdsa_batch_allparams_20261014T090125Z` → **108/108 PASS**（CPU 72/72）
+- 详见 `AGENT_HANDOFF.md` / `/opt/cursor/artifacts/slhdsa_batch_allparams_npu_COVERAGE.md`

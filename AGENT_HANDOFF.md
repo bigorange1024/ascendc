@@ -21,9 +21,9 @@ CONNECT_OK → sync → **整链不停** → STATUS → 本地 commit。例外�
 | 此前仅测 | **SHAKE-128f**（已纠正；现整链覆盖 36） |
 | 代码铺开 | incubating **36** 树均已挂 `BATCH_INST`（shake 跨槽批 / sha2 阶段 0 串行槽） |
 | CPU 矩阵 | **72/72 PASS**（36×{1×1,1×8}）`slhdsa_batch_allparams_cpu_20261014T085544Z` |
-| NPU 整链 | **进行中→断连** `slhdsa_batch_allparams_20261014T090125Z`（末次可见 **24/36** 算子；shake 18 全过 + sha2-128s/128f；唯一 FAIL=`shake-128s-keygen-lean` 早期竞态） |
-| 断连 | 2026-10-14T11:45Z `hidevlab-npu:2222` ping/ssh 超时（节点 MagiDNS 仍 active/relay）；需人侧 READY/`webide_start` 后拉结果；**勿并行第二链** |
-| 失败补跑 | `scripts/hidevlab/slhdsa_batch_allparams_retry_failed.sh`（主链结束后） |
+| NPU 整链 | **完成** `slhdsa_batch_allparams_20261014T090125Z` → 有效 **108/108 PASS**（36/36 算子 corr+lean） |
+| 唯一初败 | `shake-128s-keygen-lean`（链首竞态）→ `retry_20261014T123810Z` **PASS**（1×1/1×8/40×1） |
+| 失败补跑 | `scripts/hidevlab/slhdsa_batch_allparams_retry_failed.sh` |
 
 ### 口径
 
@@ -36,3 +36,4 @@ CONNECT_OK → sync → **整链不停** → STATUS → 本地 commit。例外�
 - 移植：`scripts/slhdsa_batch_inst_port_all_params.sh`
 - CPU：`scripts/slhdsa_batch_allparams_cpu_matrix.sh`
 - NPU：`scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh`
+- 产物：`/opt/cursor/artifacts/slhdsa_batch_allparams_npu_20261014T090125Z/`、`…_npu_COVERAGE.md`
