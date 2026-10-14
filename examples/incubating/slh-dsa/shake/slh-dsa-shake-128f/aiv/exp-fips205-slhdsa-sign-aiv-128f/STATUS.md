@@ -15,7 +15,8 @@
 | `MULTI_INST=N` | 核数 / blockDim |
 | `BATCH_INST=K` | 每核完整签名数（1..8）；总槽 `T=N·K` |
 
-**Sign 且 K>1**：跨签名批 `FORS_PRF` + FORS auth/`ForsNode` + HT/`XmssNode` + `WotsSign` + `XmssPkFromSig`；`kHtCrossTile=kBatchTile=4`；产出 K 份完整 σ。
+**Sign 且 K>1**：跨签名批 `FORS_PRF` + FORS auth/`ForsNode` + HT/`XmssNode` + `WotsSign` + `XmssPkFromSig`；`kHtCrossTile=kBatchTile=4`；产出 K 份完整 σ。  
+**同树 KeyGen/Verify 且 K>1**：亦走跨槽批（详见 keygen/verify 专用树 STATUS；KV e2e：`slhdsa_batch_kv_e2e_20261014T081406Z`）。
 
 ### CPU 对拍（liboqs）
 
