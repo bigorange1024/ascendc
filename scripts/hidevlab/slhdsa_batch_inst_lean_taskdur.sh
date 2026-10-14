@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# SLH-DSA incubating Sign · BATCH_INST lean Σ Task Duration（HiDevLab）
+# SLH-DSA incubating · BATCH_INST lean Σ Task Duration（HiDevLab）
 #
 # 口径（与 qa/pqc_operators_perf.md 一致）：
 #   主指标 = Σ Task Duration（µs）← msprof op_summary*.csv
-#   完整签名吞吐 sig/s = (MULTI_INST × BATCH_INST) / (ΣTD × 1e-6)
+#   完整用例吞吐 ops/s = (MULTI_INST × BATCH_INST) / (ΣTD × 1e-6)
 #   **禁止** host [wall_sec]
 #
-#   bash scripts/hidevlab/slhdsa_batch_inst_lean_taskdur.sh
+#   SLH_MODE=sign|keygen|verify CASE_DIR=... bash scripts/hidevlab/slhdsa_batch_inst_lean_taskdur.sh
 #
 set -uo pipefail
 ROOT="${ROOT:-/workspace/ascendc}"
@@ -15,7 +15,9 @@ SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 BUDGET_BUILD="${BUDGET_BUILD:-900}"
 BUDGET_PROF="${BUDGET_PROF:-900}"
-CASE_DIR="${CASE_DIR:-${ROOT}/examples/incubating/slh-dsa/shake/slh-dsa-shake-128f/aiv/exp-fips205-slhdsa-sign-aiv-128f}"
+SLH_MODE="${SLH_MODE:-sign}"
+OP_NAME="${OP_NAME:-$SLH_MODE}"
+CASE_DIR="${CASE_DIR:-${ROOT}/examples/incubating/slh-dsa/shake/slh-dsa-shake-128f/aiv/exp-fips205-slhdsa-${SLH_MODE}-aiv-128f}"
 BIN_NAME="slhdsa_shake_npu"
 # space-separated N:K pairs
 PAIRS="${PAIRS:-1:1 1:8 2:2}"
@@ -46,16 +48,16 @@ if [[ ! -d "$CASE_DIR" ]]; then
   echo "FATAL: missing ${CASE_DIR}"; exit 3
 fi
 
-echo -e "tag\tN\tK\tslots\tstatus\ttask_dur_us\tsig_per_s\tlog" >"$TSV"
+echo -e "tag\tN\tK\tslots\tstatus\ttask_dur_us\tops_per_s\tlog" >"$TSV"
 {
-  echo "# SLH-DSA-SHAKE-128f Sign · BATCH_INST lean Σ Task Duration"
+  echo "# SLH-DSA-SHAKE-128f ${OP_NAME} · BATCH_INST lean Σ Task Duration"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
-  echo "- case: incubating exp-fips205-slhdsa-sign-aiv-128f"
-  echo "- 口径：ΣTD µs；sig/s = (N×K)/(ΣTD×1e-6)；**禁 host wall**"
+  echo "- case: $(basename "$CASE_DIR") SLH_MODE=${SLH_MODE}"
+  echo "- 口径：ΣTD µs；ops/s = (N×K)/(ΣTD×1e-6)；**禁 host wall**"
   echo "- msprof=$(command -v msprof)"
   echo
-  echo "| tag | N | K | slots | status | ΣTD (µs) | sig/s |"
+  echo "| tag | N | K | slots | status | ΣTD (µs) | ops/s |"
   echo "|-----|---|---|------:|--------|---------:|------:|"
 } >"$SUMMARY"
 
@@ -85,10 +87,10 @@ PY
 run_one() {
   local n="$1" k="$2"
   local slots=$((n * k))
-  local tag="slh_128f_sign_N${n}_K${k}"
+  local tag="slh_128f_${OP_NAME}_N${n}_K${k}"
   local log="$OUT/${tag}.log"
   local lean="$OUT/lean/${tag}"
-  local st="FAIL" td="NA" sigs="NA" rc=1
+  local st="FAIL" td="NA" ops="NA" rc=1
   mkdir -p "$lean"
   echo "===== ${tag} $(date -Is) ====="
 
@@ -96,7 +98,7 @@ run_one() {
     cd "$CASE_DIR" || exit 91
     export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
     export MULTI_INST="$n" BATCH_INST="$k"
-    export SLH_PARAM=128f SLH_MODE=sign
+    export SLH_PARAM=128f SLH_MODE
     export KERNEL_COMPUTE_BUDGET_SEC="${BUDGET_BUILD}"
     unset PYTHONPATH
     timeout --foreground -k 20 "$BUDGET_BUILD" bash run.sh -r npu -v "$SOC"
@@ -123,7 +125,7 @@ run_one() {
     cd "$CASE_DIR" || exit 91
     export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
     export MULTI_INST="$n" BATCH_INST="$k"
-    export SLH_PARAM=128f SLH_MODE=sign
+    export SLH_PARAM=128f SLH_MODE
     unset PYTHONPATH
     python3 gen_data.py >>"$log" 2>&1
     timeout --foreground -k 20 "$BUDGET_PROF" \
@@ -146,15 +148,15 @@ run_one() {
   fi
 
   if [[ "$td" != "NA" ]]; then
-    sigs="$(python3 -c "print(f'{float(\"${slots}\")/(float(\"${td}\")*1e-6):.3f}')")"
+    ops="$(python3 -c "print(f'{float(\"${slots}\")/(float(\"${td}\")*1e-6):.3f}')")"
     st="PASS"
   else
     st="PROF_FAIL"
   fi
 
-  echo -e "${tag}\t${n}\t${k}\t${slots}\t${st}\t${td}\t${sigs}\t${log}" >>"$TSV"
-  echo "| ${tag} | ${n} | ${k} | ${slots} | ${st} | ${td} | ${sigs} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} ΣTD=${td} sig/s=${sigs}"
+  echo -e "${tag}\t${n}\t${k}\t${slots}\t${st}\t${td}\t${ops}\t${log}" >>"$TSV"
+  echo "| ${tag} | ${n} | ${k} | ${slots} | ${st} | ${td} | ${ops} |" >>"$SUMMARY"
+  echo "RESULT ${tag} ${st} ΣTD=${td} ops/s=${ops}"
   [[ "$st" == "PASS" ]]
 }
 

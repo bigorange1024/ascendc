@@ -6,6 +6,8 @@
  * 总槽位数 T=N·K；AIV[bid] 处理 slot = bid·K + j（j=0..K-1）。
  *
  * Sign（K>1）：跨签名批 FORS_PRF + FORS auth + HT/XmssNode + WotsSign + XmssPkFromSig。
+ * KeyGen（K>1）：跨槽批 XmssNode（顶层 XMSS 根）。
+ * Verify（K>1）：跨槽批 ForsPkFromSig + 逐层 XmssPkFromSig。
  * 缓冲按槽步进：key@128 · aux@160 · sig@kMaxSig · meta@32。
  */
 #include "kernel_operator.h"
@@ -580,6 +582,134 @@ __attribute__((noinline)) __aicore__ void SignHtLayerCrossBatchK(Ctx *ctxs, uint
     }
 }
 
+__attribute__((noinline)) __aicore__ void ForsPkFromSigCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *pks,
+                                                                   uint32_t pkStride,
+                                                                   __gm__ uint8_t *const *forsGm,
+                                                                   const uint8_t *digests,
+                                                                   uint32_t digestStride)
+{
+    if (K == 0U || K > kHtCrossTile) {
+        return;
+    }
+    const uint32_t n = ctxs[0].prm.n;
+    const uint32_t a = ctxs[0].prm.a;
+    const uint32_t kTrees = ctxs[0].prm.k;
+    if (n != kN) {
+        uint8_t forsLocal[kMaxK * (1U + kMaxA) * kMaxN];
+        const uint32_t forsSz = n * kTrees * (1U + a);
+        for (uint32_t j = 0; j < K; ++j) {
+            for (uint32_t t = 0; t < forsSz; ++t) {
+                forsLocal[t] = forsGm[j][t];
+            }
+            ForsPkFromSig(ctxs[j], pks + j * pkStride, forsLocal, digests + j * digestStride);
+        }
+        return;
+    }
+
+    uint32_t vi[kHtCrossTile][kMaxK];
+    uint8_t roots[kHtCrossTile * kMaxK * kN];
+    uint8_t node[kHtCrossTile][kN];
+    uint8_t m1[kN];
+    uint8_t auth[kN];
+    for (uint32_t j = 0; j < K; ++j) {
+        Base2b(vi[j], digests + j * digestStride, a, kTrees);
+    }
+
+    const uint32_t strideF = kForsPrfMsgF;
+    const uint32_t strideH = kForsHMsg;
+    const uint32_t tMsg = n + 32U + kTrees * n;
+
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> xBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> lenBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> stagingBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> yBuf;
+    const uint32_t xBytesF = kHtCrossTile * kForsHMsg;
+    const uint32_t xBytesT = kHtCrossTile * (kN + 32U + kMaxK * kN);
+    const uint32_t xBytes = (xBytesF > xBytesT) ? xBytesF : xBytesT;
+    pipe.InitBuffer(xBuf, ShakeXofUb::CeilAlign32(xBytes));
+    pipe.InitBuffer(lenBuf, ShakeXofUb::CeilAlign32(kHtCrossTile * static_cast<uint32_t>(sizeof(uint32_t))));
+    pipe.InitBuffer(stagingBuf, ShakeXofKernel::SHAKE_XOF_STAGING_BYTES);
+    pipe.InitBuffer(yBuf, ShakeXofUb::CeilAlign32(kHtCrossTile * kN));
+    AscendC::LocalTensor<uint8_t> xUb = xBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint32_t> lenUb = lenBuf.Get<uint32_t>();
+    AscendC::LocalTensor<uint8_t> stagingUb = stagingBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> yUb = yBuf.Get<uint8_t>();
+
+    uint32_t forsOff = 0U;
+    for (uint32_t i = 0; i < kTrees; ++i) {
+        for (uint32_t j = 0; j < K; ++j) {
+            const uint32_t idx0 = (i << a) + vi[j][i];
+            AdrsSetTreeHeight(ctxs[j], 0U);
+            AdrsSetTreeIndex(ctxs[j], idx0);
+            for (uint32_t t = 0; t < n; ++t) {
+                m1[t] = forsGm[j][forsOff + t];
+            }
+            ForsHashFPackRow(xUb, j, strideF, ctxs[j].pk_seed, ctxs[j].adrs.u8, m1);
+        }
+        ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, K, kForsPrfMsgF);
+        for (uint32_t j = 0; j < K; ++j) {
+            for (uint32_t t = 0; t < n; ++t) {
+                node[j][t] = yUb.GetValue(j * n + t);
+            }
+        }
+        forsOff += n;
+
+        for (uint32_t hgt = 0; hgt < a; ++hgt) {
+            for (uint32_t j = 0; j < K; ++j) {
+                const uint32_t idx0 = (i << a) + vi[j][i];
+                AdrsSetTreeHeight(ctxs[j], hgt + 1U);
+                AdrsSetTreeIndex(ctxs[j], idx0 >> (hgt + 1U));
+                for (uint32_t t = 0; t < n; ++t) {
+                    auth[t] = forsGm[j][forsOff + t];
+                }
+                if (((vi[j][i] >> hgt) & 1U) == 0U) {
+                    ForsHashHPackRow(xUb, j, strideH, ctxs[j].pk_seed, ctxs[j].adrs.u8, node[j],
+                                    auth);
+                } else {
+                    ForsHashHPackRow(xUb, j, strideH, ctxs[j].pk_seed, ctxs[j].adrs.u8, auth,
+                                    node[j]);
+                }
+            }
+            ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, K, kForsHMsg);
+            for (uint32_t j = 0; j < K; ++j) {
+                for (uint32_t t = 0; t < n; ++t) {
+                    node[j][t] = yUb.GetValue(j * n + t);
+                }
+            }
+            forsOff += n;
+        }
+        for (uint32_t j = 0; j < K; ++j) {
+            uint8_t *dst = roots + (j * kTrees + i) * n;
+            for (uint32_t t = 0; t < n; ++t) {
+                dst[t] = node[j][t];
+            }
+        }
+    }
+
+    for (uint32_t j = 0; j < K; ++j) {
+        AdrsSetTypeClearNotKp(ctxs[j], ADRS_FORS_ROOTS);
+        const uint32_t base = j * tMsg;
+        for (uint32_t t = 0; t < n; ++t) {
+            xUb.SetValue(base + t, ctxs[j].pk_seed[t]);
+        }
+        for (uint32_t t = 0; t < 32U; ++t) {
+            xUb.SetValue(base + n + t, ctxs[j].adrs.u8[t]);
+        }
+        const uint8_t *src = roots + j * kTrees * n;
+        for (uint32_t t = 0; t < kTrees * n; ++t) {
+            xUb.SetValue(base + n + 32U + t, src[t]);
+        }
+    }
+    ForsShakeRunBatch(xUb, lenUb, yUb, stagingUb, K, tMsg);
+    for (uint32_t j = 0; j < K; ++j) {
+        uint8_t *pk = pks + j * pkStride;
+        for (uint32_t t = 0; t < n; ++t) {
+            pk[t] = yUb.GetValue(j * n + t);
+        }
+    }
+}
+
 }  // namespace slh_shake
 
 namespace {
@@ -647,6 +777,68 @@ __attribute__((noinline)) __aicore__ void RunKeygenSlot(__gm__ uint8_t *gKey, __
         gAux[i] = sk[i];
     }
     WriteMetaSlot32(gMeta, meta0, meta1, meta2, pkB);
+}
+
+constexpr uint32_t kKgVerTile = slh_shake::kHtCrossTile;
+
+__attribute__((noinline)) __aicore__ void RunKeygenBatchK(
+    __gm__ uint8_t *gKeys[], __gm__ uint8_t *gSigs[], __gm__ uint8_t *gAuxs[],
+    __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t meta0,
+    uint32_t meta1, uint32_t meta2, uint32_t K)
+{
+    uint8_t seed3[kKgVerTile][slh_shake::kMaxSeedTriple];
+    uint8_t pkRoot[kKgVerTile * slh_shake::kN];
+    slh_shake::Ctx ctxs[kKgVerTile];
+    uint32_t iArr[kKgVerTile];
+    __gm__ uint8_t *tileKeys[kKgVerTile];
+    __gm__ uint8_t *tileSigs[kKgVerTile];
+    __gm__ uint8_t *tileAuxs[kKgVerTile];
+    __gm__ uint32_t *tileMetas[kKgVerTile];
+
+    const uint32_t n = prm.n;
+    const uint32_t seedBytes = slh_shake::SeedTriple(prm);
+    const uint32_t pkB = slh_shake::PkBytes(prm);
+    const uint32_t skB = slh_shake::SkBytes(prm);
+    (void)id;
+    (void)skB;
+
+    for (uint32_t base = 0; base < K; base += kKgVerTile) {
+        uint32_t tile = K - base;
+        if (tile > kKgVerTile) {
+            tile = kKgVerTile;
+        }
+        for (uint32_t j = 0; j < tile; ++j) {
+            tileKeys[j] = gKeys[base + j];
+            tileSigs[j] = gSigs[base + j];
+            tileAuxs[j] = gAuxs[base + j];
+            tileMetas[j] = gMetas[base + j];
+            for (uint32_t i = 0; i < seedBytes; ++i) {
+                seed3[j][i] = tileKeys[j][i];
+            }
+            ctxs[j].prm = prm;
+            slh_shake::MemCpy(ctxs[j].sk_seed, seed3[j], n);
+            slh_shake::MemCpy(ctxs[j].pk_seed, seed3[j] + 2U * n, n);
+            slh_shake::MemSet0(ctxs[j].sk_prf, n);
+            slh_shake::MemSet0(ctxs[j].pk_root, n);
+            slh_shake::AdrsZero(ctxs[j]);
+            slh_shake::AdrsSetLayer(ctxs[j], prm.d - 1U);
+            iArr[j] = 0U;
+        }
+        slh_shake::XmssNodeCrossBatchK(ctxs, tile, pkRoot, slh_shake::kN, iArr, prm.hp);
+        for (uint32_t j = 0; j < tile; ++j) {
+            for (uint32_t i = 0; i < n; ++i) {
+                tileSigs[j][i] = ctxs[j].pk_seed[i];
+                tileSigs[j][n + i] = pkRoot[j * slh_shake::kN + i];
+            }
+            for (uint32_t i = 0; i < n; ++i) {
+                tileAuxs[j][i] = seed3[j][i];
+                tileAuxs[j][n + i] = seed3[j][n + i];
+                tileAuxs[j][2U * n + i] = seed3[j][2U * n + i];
+                tileAuxs[j][3U * n + i] = pkRoot[j * slh_shake::kN + i];
+            }
+            WriteMetaSlot32(tileMetas[j], meta0, meta1, meta2, pkB);
+        }
+    }
 }
 
 __attribute__((noinline)) __aicore__ void RunWotsSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig,
@@ -859,6 +1051,99 @@ __attribute__((noinline)) __aicore__ void RunVerifySlot(
         (slh_shake::MemCmp(node, c.pk_root, n) == 0 && off == want) ? 1U : 0U;
     WriteMetaSlot32(gMeta, meta0, meta1, meta2, result);
 }
+
+/* 128 批验签：sx 按 kSxBytes；tile≤kKgVerTile */
+__attribute__((noinline)) __aicore__ void RunVerifyBatchK(
+    __gm__ uint8_t *gKeys[], __gm__ uint8_t *gSigs[], __gm__ uint8_t *gAuxs[],
+    __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n,
+    uint32_t msgLen, uint32_t meta0, uint32_t meta1, uint32_t meta2, uint32_t K)
+{
+    uint8_t pk[kKgVerTile][slh_shake::kMaxPk];
+    uint8_t msg[kKgVerTile][slh_shake::kMaxMsg];
+    uint8_t r[kKgVerTile][slh_shake::kN];
+    uint8_t digests[kKgVerTile * slh_shake::kMaxM];
+    uint8_t pkFors[kKgVerTile * slh_shake::kMaxN];
+    uint8_t node[kKgVerTile * slh_shake::kMaxN];
+    uint8_t sx[kKgVerTile * kSxBytes];
+    slh_shake::Ctx ctxs[kKgVerTile];
+    uint64_t iTree[kKgVerTile];
+    uint32_t iLeaf[kKgVerTile];
+    __gm__ uint8_t *forsGm[kKgVerTile];
+    __gm__ uint8_t *tileKeys[kKgVerTile];
+    __gm__ uint8_t *tileSigs[kKgVerTile];
+    __gm__ uint8_t *tileAuxs[kKgVerTile];
+    __gm__ uint32_t *tileMetas[kKgVerTile];
+
+    const uint32_t pkB = slh_shake::PkBytes(prm);
+    const uint32_t ml = (msgLen > slh_shake::kMaxMsg) ? slh_shake::kMaxMsg : msgLen;
+    const uint32_t want = slh_shake::SigBytesFromParams(prm);
+    const uint32_t forsSz = n * prm.k * (1U + prm.a);
+    const uint32_t sxSz = slh_shake::XmssSigBytes(prm);
+
+    for (uint32_t base = 0; base < K; base += kKgVerTile) {
+        uint32_t tile = K - base;
+        if (tile > kKgVerTile) {
+            tile = kKgVerTile;
+        }
+        for (uint32_t j = 0; j < tile; ++j) {
+            tileKeys[j] = gKeys[base + j];
+            tileSigs[j] = gSigs[base + j];
+            tileAuxs[j] = gAuxs[base + j];
+            tileMetas[j] = gMetas[base + j];
+            forsGm[j] = tileSigs[j] + n;
+            for (uint32_t i = 0; i < pkB; ++i) {
+                pk[j][i] = tileKeys[j][i];
+            }
+            for (uint32_t i = 0; i < ml; ++i) {
+                msg[j][i] = tileAuxs[j][i];
+            }
+            GmRead(r[j], tileSigs[j], n);
+            slh_shake::InitFromPk(ctxs[j], id, pk[j]);
+            slh_shake::HashHMsg(ctxs[j], digests + j * slh_shake::kMaxM, r[j], msg[j], ml);
+            slh_shake::SplitDigest(ctxs[j], &iTree[j], &iLeaf[j], digests + j * slh_shake::kMaxM);
+            slh_shake::AdrsZero(ctxs[j]);
+            slh_shake::AdrsSetTreeAddress(ctxs[j], iTree[j]);
+            slh_shake::AdrsSetTypeClearNotKp(ctxs[j], slh_shake::ADRS_FORS_TREE);
+            slh_shake::AdrsSetKeyPair(ctxs[j], iLeaf[j]);
+        }
+
+        slh_shake::ForsPkFromSigCrossBatchK(ctxs, tile, pkFors, slh_shake::kMaxN, forsGm, digests,
+                                            slh_shake::kMaxM);
+        for (uint32_t j = 0; j < tile; ++j) {
+            for (uint32_t i = 0; i < n; ++i) {
+                node[j * slh_shake::kMaxN + i] = pkFors[j * slh_shake::kMaxN + i];
+            }
+        }
+
+        uint32_t off = n + forsSz;
+        for (uint32_t layer = 0; layer < prm.d; ++layer) {
+            for (uint32_t j = 0; j < tile; ++j) {
+                if (layer > 0U) {
+                    iLeaf[j] = static_cast<uint32_t>(iTree[j] & ((1U << prm.hp) - 1U));
+                    iTree[j] >>= prm.hp;
+                }
+                slh_shake::InitFromPk(ctxs[j], id, pk[j]);
+                slh_shake::AdrsZero(ctxs[j]);
+                slh_shake::AdrsSetLayer(ctxs[j], layer);
+                slh_shake::AdrsSetTreeAddress(ctxs[j], iTree[j]);
+                slh_shake::AdrsSetTypeClearNotKp(ctxs[j], slh_shake::ADRS_WOTS_HASH);
+                slh_shake::AdrsSetKeyPair(ctxs[j], iLeaf[j]);
+                GmRead(sx + j * kSxBytes, tileSigs[j] + off, sxSz);
+            }
+            slh_shake::XmssPkFromSigCrossBatchK(ctxs, tile, node, slh_shake::kMaxN, iLeaf, sx,
+                                               kSxBytes, node, slh_shake::kMaxN);
+            off += sxSz;
+        }
+        for (uint32_t j = 0; j < tile; ++j) {
+            const uint32_t result =
+                (slh_shake::MemCmp(node + j * slh_shake::kMaxN, ctxs[j].pk_root, n) == 0 &&
+                 off == want)
+                    ? 1U
+                    : 0U;
+            WriteMetaSlot32(tileMetas[j], meta0, meta1, meta2, result);
+        }
+    }
+}
 } // namespace
 
 extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sigbuf, GM_ADDR auxbuf,
@@ -893,7 +1178,10 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
     const slh_shake::Params prm = slh_shake::GetParams(id);
     const uint32_t n = prm.n;
 
-    if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign) && batchK > 1U) {
+    if (batchK > 1U &&
+        (mode == static_cast<uint32_t>(slh_shake::Mode::Keygen) ||
+         mode == static_cast<uint32_t>(slh_shake::Mode::Sign) ||
+         mode == static_cast<uint32_t>(slh_shake::Mode::Verify))) {
         __gm__ uint8_t *gKeys[slh_shake::kMaxBatchInst];
         __gm__ uint8_t *gSigs[slh_shake::kMaxBatchInst];
         __gm__ uint8_t *gAuxs[slh_shake::kMaxBatchInst];
@@ -904,7 +1192,15 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
             gAuxs[j] = gAux0 + j * kAuxStride;
             gMetas[j] = gMeta0 + j * kMetaStrideWords;
         }
-        RunSignBatchK(gKeys, gSigs, gAuxs, gMetas, id, prm, n, msgLen, meta0, meta1, meta2, batchK);
+        if (mode == static_cast<uint32_t>(slh_shake::Mode::Keygen)) {
+            RunKeygenBatchK(gKeys, gSigs, gAuxs, gMetas, id, prm, meta0, meta1, meta2, batchK);
+        } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign)) {
+            RunSignBatchK(gKeys, gSigs, gAuxs, gMetas, id, prm, n, msgLen, meta0, meta1, meta2,
+                          batchK);
+        } else {
+            RunVerifyBatchK(gKeys, gSigs, gAuxs, gMetas, id, prm, n, msgLen, meta0, meta1, meta2,
+                            batchK);
+        }
         return;
     }
 

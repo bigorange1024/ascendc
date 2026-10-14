@@ -170,6 +170,14 @@ __aicore__ void SignHtLayerCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *pkFors, u
                                        uint32_t *iLeaf, uint32_t layer, uint8_t *sxOut,
                                        uint32_t sxStride);
 
+/**
+ * 跨 K 批 ForsPkFromSig：叶 HashF + auth HashH 按树横切；末尾 FORS_ROOTS HashT(batch=K)。
+ * forsGm[j] 指向第 j 份 σ 的 FORS 段；调用前 ADRS 已设 tree/keypair。
+ */
+__aicore__ void ForsPkFromSigCrossBatchK(Ctx *ctxs, uint32_t K, uint8_t *pks, uint32_t pkStride,
+                                         __gm__ uint8_t *const *forsGm, const uint8_t *digests,
+                                         uint32_t digestStride);
+
 /** 标量回退：用已批出的 secrets[j] 拼一份 FORS 签名（含 auth path）。 */
 __aicore__ inline uint32_t ForsAssembleFromSecrets(Ctx &c, uint8_t *sf, const uint8_t *secretsRow,
                                                    const uint32_t *vi)
