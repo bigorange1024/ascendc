@@ -19,9 +19,16 @@ Not SHAKE-128f-only.
 - metric: Σ Task Duration (µs); `ops/s=(N×K)/(ΣTD×1e-6)`; no host wall
 - retest harden: lean tags use real `SLH_PARAM`（无 `slh_128f_*` 串台）；run.sh kernel 前 `mkdir` input/output
 
+## Perf tables
+
+写入现行唯一性能表 [`../pqc_operators_perf.md`](../pqc_operators_perf.md)：
+
+- **§7 表 B** · SHAKE E2E `BATCH_INST` K=1 vs K=8
+- **§8 表 B** · SHA2 E2E `BATCH_INST` K=1 vs K=8
+
 ## Artifacts
 
-- `/opt/cursor/artifacts/slhdsa_batch_allparams_retest_COVERAGE.md`
+- `qa/2026-10/artifacts-slhdsa-batch-inst-allparams-retest-results.tsv`
+- `qa/2026-10/artifacts-slhdsa-batch-inst-allparams-retest-coverage.md`
 - `/opt/cursor/artifacts/slhdsa_batch_allparams_retest_20261015T005622Z/`
-- `/opt/cursor/artifacts/slhdsa_batch_allparams_npu_COVERAGE.md`（首跑）
-- `/opt/cursor/artifacts/slhdsa_batch_allparams_npu_20261014T090125Z/`
+- `/opt/cursor/artifacts/slhdsa_batch_allparams_npu_20261014T090125Z/`（首跑）

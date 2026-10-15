@@ -1,8 +1,8 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-11（SLH 六参数 · 单用例/Batch 分表）  
-**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
-**不含**：积木 / 玩具 / incubating 旁证 / 图测历史 / host `wall_sec`。HashF Bridge 见 **§9**（探针，与端到端分表）。  
+**刷新**：2026-10-15（SLH 端到端表 B · `BATCH_INST=K`）  
+**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** 另收 incubating `BATCH_INST` 全参数矩阵（与 stable 表 A 分列）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
+**不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 见 **§9**（探针，与端到端分表）。  
 **本文件为现行唯一性能表**。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
 
 **怎么读数**
@@ -13,11 +13,13 @@
 | 真机任务耗时 | lean msprof Σ Task Duration，单位 µs |
 | **单核单用例** | `MULTI_INST=1`，每核跑 1 份完整作业（端到端 1 次算子；HashF `batch=1`） |
 | **满核每核单用例** | `MULTI_INST=40`，**每 AIV 各** 1 份完整单用例 |
-| **单核 Batch** | `MULTI_INST=1`，核内 `batch=35`（HashF N×OneShot） |
-| **满核每核 Batch** | `MULTI_INST=40`，**每 AIV 各** 1 份完整 `batch=35` |
-| 单核吞吐（ops/s） | `1 / (ΣTD × 10⁻⁶)`，取整 |
+| **单核 Batch（E2E）** | `MULTI_INST=1`，`BATCH_INST=K`（核内连续 K 份完整 KeyGen/Sign/Verify） |
+| **单核 Batch（HashF）** | `MULTI_INST=1`，核内 `batch=35`（HashF N×OneShot；仅 §9） |
+| **满核每核 Batch（HashF）** | `MULTI_INST=40`，**每 AIV 各** 1 份完整 `batch=35`（仅 §9） |
+| 单核吞吐（ops/s） | 单用例：`1/(ΣTD×10⁻⁶)`；E2E Batch：`(N×K)/(ΣTD×10⁻⁶)`，取整 |
 | 满核吞吐（ops/s） | `N / (ΣTD × 10⁻⁶)`，取整 |
 | 并行效率 η | 单核耗时 ÷ 满核耗时（越接近 1 越好） |
+| 吞吐比 K8/K1 | E2E 表 B：`(K=8 ops/s) / (K=1 ops/s)`；>1 表示跨槽批有收益 |
 | 满核实例数 | AIV **40** 路；Cube **20** 路。**禁止横比**两路线满核 ops/s |
 | host `[wall_sec]` | 整机墙钟，**禁止**填性能栏 |
 
@@ -26,9 +28,9 @@
 | 表 | 左列 | 右列 |
 |----|------|------|
 | **表 A · 单用例** | 单核单用例 | 满核每核单用例 |
-| **表 B · Batch** | 单核 Batch | 满核每核 Batch |
+| **表 B · Batch** | 单核 Batch | （E2E：对比 K=1 vs K=8；HashF：另有满核每核 Batch） |
 
-端到端（§7/§8）只有表 A（批开关默认 OFF）。HashF Bridge（§9）有表 A + 表 B。
+端到端 §7/§8：表 A = stable 满核矩阵；表 B = incubating `BATCH_INST`（Sign **无**满核 Batch；KG/Ver 满核仍见表 A）。HashF Bridge（§9）表 A + 表 B 的 `batch` **≠** E2E `BATCH_INST`，禁混读。
 
 **章节地图（与 KEM 同构）**
 
@@ -40,8 +42,8 @@
 | §4 | ML-KEM · 真机满核 |
 | §5 | ML-DSA · 真机单实例 |
 | §6 | ML-DSA · 真机满核 |
-| §7 | SLH-DSA-SHAKE · 表 A 单用例（六参数 E2E） |
-| §8 | SLH-DSA-SHA2 · 表 A 单用例（六参数 E2E） |
+| §7 | SLH-DSA-SHAKE · 表 A 单用例 + **表 B `BATCH_INST`** |
+| §8 | SLH-DSA-SHA2 · 表 A 单用例 + **表 B `BATCH_INST`** |
 | §9 | SLH HashF Bridge · 表 A 单用例 + 表 B Batch |
 
 ---
@@ -204,12 +206,14 @@
 
 读数：AIV η≈**0.99**、满核吞吐约 **1.3万–5.1万** ops/s；Cube η≈**0.83–0.97**、满核吞吐约 **0.58万–2.2万** ops/s（Sign 略低：拒采环 + SyncAll）。正确性均为 PASS（AIV Sign PackSig / Cube PackSig·KeyGenPack·WriteOk 均已本地+DataCopy）。
 
-## 7. SLH-DSA-SHAKE · 表 A：单核单用例 + 满核每核单用例（stable AIV · 六参数 · 2026-10-11）
+## 7. SLH-DSA-SHAKE · 表 A 单用例 + 表 B `BATCH_INST`（六参数 E2E · AIV）
+
+### 表 A · 单核单用例 + 满核每核单用例（stable · 2026-10-11）
 
 > **表 A（单用例）**：左=单核单用例（`MULTI_INST=1`），右=满核每核单用例（`MULTI_INST=40`，每 AIV 1 份完整算子）。  
 > 脚本：`HASH=shake … scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_shake_aiv_fullchip_20261011T082616Z` · **pass=36 fail=0**。  
 > 原始表：[`2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv)。  
-> 前置：meta@32 `WriteMetaSlot32`；CPU MI∈{1,2} 36×2 + NPU MI=1 18/18。端到端无表 B（核内批开关默认 OFF）。
+> 前置：meta@32 `WriteMetaSlot32`；CPU MI∈{1,2} 36×2 + NPU MI=1 18/18。
 
 | 参数组 | 算子 | 路线 | 单核单用例（µs） | 单核吞吐（ops/s） | 满核每核单用例（µs） | 并行效率 η | 满核吞吐（ops/s） |
 |--------|------|------|-----------------:|------------------:|---------------------:|----------:|------------------:|
@@ -232,14 +236,47 @@
 | shake-256f | Sign | AIV | 1594027.289 | 1 | 1594200.812 | 0.9999 | 25 |
 | shake-256f | Verify | AIV | 45089.041 | 22 | 47467.548 | 0.9499 | 843 |
 
-读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.91–0.98**。s 档 Sign 单核数秒～十余秒（高树）。HashF 表 A/B 见 **§9**。
+读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.91–0.98**。s 档 Sign 单核数秒～十余秒（高树）。
 
-## 8. SLH-DSA-SHA2 · 表 A：单核单用例 + 满核每核单用例（stable AIV · 六参数 · 2026-10-11）
+### 表 B · 单核 `BATCH_INST` K=1 vs K=8（incubating · 2026-10-15）
+
+> **表 B（E2E Batch）**：同核连续 K 份完整算子；吞吐 = `(N×K)/(ΣTD×10⁻⁶)`。  
+> 树：`examples/incubating/slh-dsa/shake/…` · 口径：SHAKE-128\* 跨槽 Hash 批；192/256 核内串行槽。  
+> 脚本：`scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh` · stamp `slhdsa_batch_allparams_retest_20261015T005622Z` · **108/108 PASS**。  
+> Sign **不做**满核 Batch；KG/Ver 满核每核单用例仍见 **表 A**。  
+> 原始：[`2026-10/artifacts-slhdsa-batch-inst-allparams-retest-results.tsv`](2026-10/artifacts-slhdsa-batch-inst-allparams-retest-results.tsv) · 覆盖 [`…-coverage.md`](2026-10/artifacts-slhdsa-batch-inst-allparams-retest-coverage.md)。
+
+| 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（ops/s） | 单核 Batch K=8（µs） | K=8 吞吐（ops/s） | 吞吐比 K8/K1 |
+|--------|------|------|---------------:|------------------:|---------------------:|------------------:|-------------:|
+| shake-128s | KeyGen | AIV | 1102104.660 | 1 | 7139079.960 | 1 | 1.24× |
+| shake-128s | Sign | AIV | 8536976.920 | 0 | 55327035.720 | 0 | 1.24× |
+| shake-128s | Verify | AIV | 7854.520 | 127 | 55507.800 | 144 | 1.13× |
+| shake-128f | KeyGen | AIV | 17228.560 | 58 | 111566.140 | 72 | 1.24× |
+| shake-128f | Sign | AIV | 407228.440 | 2 | 2657389.900 | 3 | 1.23× |
+| shake-128f | Verify | AIV | 22269.880 | 45 | 158586.540 | 50 | 1.12× |
+| shake-192s | KeyGen | AIV | 1699985.020 | 1 | 13764491.120 | 1 | 0.99× |
+| shake-192s | Sign | AIV | 15414248.380 | 0 | 123950660.260 | 0 | 1.00× |
+| shake-192s | Verify | AIV | 11909.260 | 84 | 98563.320 | 81 | 0.97× |
+| shake-192f | KeyGen | AIV | 26571.060 | 38 | 215076.260 | 37 | 0.99× |
+| shake-192f | Sign | AIV | 689881.580 | 1 | 5550071.880 | 1 | 0.99× |
+| shake-192f | Verify | AIV | 35682.980 | 28 | 283080.980 | 28 | 1.01× |
+| shake-256s | KeyGen | AIV | 1184651.700 | 1 | 9534282.580 | 1 | 0.99× |
+| shake-256s | Sign | AIV | 14118868.760 | 0 | 113046312.220 | 0 | 1.00× |
+| shake-256s | Verify | AIV | 18802.040 | 53 | 149609.560 | 53 | 1.01× |
+| shake-256f | KeyGen | AIV | 74048.960 | 14 | 595900.380 | 13 | 0.99× |
+| shake-256f | Sign | AIV | 1499096.740 | 1 | 11996888.480 | 1 | 1.00× |
+| shake-256f | Verify | AIV | 38043.600 | 26 | 299771.380 | 27 | 1.02× |
+
+读数：SHAKE-**128\*** 跨槽批吞吐比约 **1.12–1.24×**；192/256（串行槽）≈**1.0×**。HashF 表 A/B 见 **§9**（`batch=35` ≠ 本表 `BATCH_INST`）。
+
+## 8. SLH-DSA-SHA2 · 表 A 单用例 + 表 B `BATCH_INST`（六参数 E2E · AIV）
+
+### 表 A · 单核单用例 + 满核每核单用例（stable · 2026-10-11）
 
 > **表 A（单用例）**：左=单核单用例（`MULTI_INST=1`），右=满核每核单用例（`MULTI_INST=40`）。  
 > 脚本：`HASH=sha2 … scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_sha2_aiv_fullchip_20261011T091211Z` · **pass=36 fail=0**。  
 > 原始表：[`2026-10/artifacts-slhdsa-sha2-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-sha2-aiv-fullchip-six-results.tsv)。  
-> 哈希：`library/shared/sha2_kernel` 默认标量 HashF；meta@32。CPU MI∈{1,2} 36×2 + NPU MI=1 18/18。端到端无表 B。
+> 哈希：`library/shared/sha2_kernel` 默认标量 HashF；meta@32。CPU MI∈{1,2} 36×2 + NPU MI=1 18/18。
 
 | 参数组 | 算子 | 路线 | 单核单用例（µs） | 单核吞吐（ops/s） | 满核每核单用例（µs） | 并行效率 η | 满核吞吐（ops/s） |
 |--------|------|------|-----------------:|------------------:|---------------------:|----------:|------------------:|
@@ -262,7 +299,37 @@
 | sha2-256f | Sign | AIV | 1197719.910 | 1 | 1198037.877 | 0.9997 | 33 |
 | sha2-256f | Verify | AIV | 32506.130 | 31 | 34297.345 | 0.9478 | 1166 |
 
-读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.88–0.97**。s 档 Sign 最重。HashF 表 A/B 见 **§9**。
+读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.88–0.97**。s 档 Sign 最重。
+
+### 表 B · 单核 `BATCH_INST` K=1 vs K=8（incubating · 2026-10-15）
+
+> **表 B（E2E Batch）**：SHA2 阶段 0 为核内**串行槽**（K 份完整用例顺序执行），预期吞吐比≈**1.0×**。  
+> 树：`examples/incubating/slh-dsa/sha2/…` · 同链 stamp `slhdsa_batch_allparams_retest_20261015T005622Z` · **108/108 PASS**。  
+> Sign **不做**满核 Batch；KG/Ver 满核见表 A。  
+> 原始：[`2026-10/artifacts-slhdsa-batch-inst-allparams-retest-results.tsv`](2026-10/artifacts-slhdsa-batch-inst-allparams-retest-results.tsv)。
+
+| 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（ops/s） | 单核 Batch K=8（µs） | K=8 吞吐（ops/s） | 吞吐比 K8/K1 |
+|--------|------|------|---------------:|------------------:|---------------------:|------------------:|-------------:|
+| sha2-128s | KeyGen | AIV | 830308.440 | 1 | 6642767.580 | 1 | 1.00× |
+| sha2-128s | Sign | AIV | 6624709.040 | 0 | 53000342.920 | 0 | 1.00× |
+| sha2-128s | Verify | AIV | 6353.640 | 157 | 53595.840 | 149 | 0.95× |
+| sha2-128f | KeyGen | AIV | 12987.160 | 77 | 103846.500 | 77 | 1.00× |
+| sha2-128f | Sign | AIV | 318199.960 | 3 | 2545032.780 | 3 | 1.00× |
+| sha2-128f | Verify | AIV | 19231.760 | 52 | 152462.920 | 52 | 1.01× |
+| sha2-192s | KeyGen | AIV | 1243359.180 | 1 | 9946806.420 | 1 | 1.00× |
+| sha2-192s | Sign | AIV | 11838004.000 | 0 | 94603404.740 | 0 | 1.01× |
+| sha2-192s | Verify | AIV | 9937.040 | 101 | 78316.560 | 102 | 1.02× |
+| sha2-192f | KeyGen | AIV | 19446.180 | 51 | 155505.400 | 51 | 1.00× |
+| sha2-192f | Sign | AIV | 528987.640 | 2 | 4233602.840 | 2 | 1.00× |
+| sha2-192f | Verify | AIV | 28683.700 | 35 | 228392.760 | 35 | 1.00× |
+| sha2-256s | KeyGen | AIV | 842927.740 | 1 | 6743586.400 | 1 | 1.00× |
+| sha2-256s | Sign | AIV | 10600705.060 | 0 | 84822867.240 | 0 | 1.00× |
+| sha2-256s | Verify | AIV | 14996.920 | 67 | 119928.480 | 67 | 1.00× |
+| sha2-256f | KeyGen | AIV | 52706.080 | 19 | 421554.060 | 19 | 1.00× |
+| sha2-256f | Sign | AIV | 1114763.400 | 1 | 8917476.240 | 1 | 1.00× |
+| sha2-256f | Verify | AIV | 29971.340 | 33 | 237842.440 | 34 | 1.01× |
+
+读数：SHA2 表 B 吞吐比≈**1.0×**（串行槽，符合阶段 0）；与 SHAKE-128\* 跨槽批 **分列**对照。HashF 表 A/B 见 **§9**。
 
 ## 9. SLH HashF Bridge · 表 A 单用例 / 表 B Batch（探针 · 2026-10-11）
 
@@ -308,5 +375,5 @@
 | sha2 | 256s | 35 | 362.887 | 2756 | 96449 | 371.167 | 0.9777 | 107768 | 3771887 |
 | sha2 | 256f | 35 | 362.307 | 2760 | 96603 | 371.267 | 0.9759 | 107739 | 3770871 |
 
-读数：**表 B** η≈**0.87–0.98**（真并行）；**表 A** 单核仅数 µs，满核 η≈**0.26–0.65**（短任务启动开销主导）。SHAKE Bridge 快于同宽 SHA2 HashF。与端到端 §7/§8 **分表**，禁混读。
+读数：**表 B** η≈**0.87–0.98**（真并行）；**表 A** 单核仅数 µs，满核 η≈**0.26–0.65**（短任务启动开销主导）。SHAKE Bridge 快于同宽 SHA2 HashF。与端到端 §7/§8 **分表**，禁混读（此处 `batch=35` 是 HashF N×OneShot，**不是** E2E `BATCH_INST=K`）。
 
