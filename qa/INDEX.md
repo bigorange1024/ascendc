@@ -11,7 +11,10 @@
 ## 按时间（新→旧）
 
 ### 2026-10-11 — [SLH-DSA 六参数 stable 矩阵](2026-10/2026-10-11-SLH-DSA-六参数stable矩阵.md)
-关键字：**六参数** · 满核每核单用例 72/72 · HashF 满核每核 Batch 48/48 · §7–§9
+关键字：**六参数** · 满核每核单用例 72/72 · HashF 满核每核 Batch 48/48 · 端到端见主表 §7/§8
+
+### 2026-10-11 — [SLH HashF Bridge 满核矩阵](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)
+关键字：**HashF Bridge** · 探针 · batch=1/35 · 原主表 §9 迁出 · 与 E2E `BATCH_INST` 分表
 
 ### 2026-10-11 — [SLH-DSA-SHA2 stable 满核矩阵](2026-10/2026-10-11-SLH-DSA-SHA2-stable满核矩阵.md)
 关键字：**stable** · SHA2-128f/s × KG/Sign/Ver · N=1/40 · stamp `slhdsa_sha2_aiv_fullchip_20261011T070303Z` · **12/12** · 进 `pqc_operators_perf.md` §8
@@ -35,7 +38,7 @@
 关键字：**SHA2 六参数** · ADRSc/state_seeded/HMAC/MGF1 · library/sha2_kernel · CPU 全 PASS · SIM wots · 消 bswap+栈溢出
 
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
-关键字：**现行唯一性能表** · **仅 stable** · PKE/KEM/DSA · §1–2 模拟器 · §3/§5 真机单实例 · §4/§6 真机满核（AIV+Cube 同表）· 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
+关键字：**现行唯一性能表** · KEM/DSA + SLH 端到端 §7/§8（表 A stable + 表 B `BATCH_INST`）· HashF Bridge 探针见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
 ### 2026-10-09 — [SLH-DSA 最优哈希路径结论](2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md)
 关键字：**最优=OneShot+PermuteFast** · Bridge 无拷贝 **202421** · PI 批非 SIM 默认

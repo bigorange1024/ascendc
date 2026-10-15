@@ -34,9 +34,12 @@
 - [`../../artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv`](../../artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv)
 - [`../../artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip-six/results.tsv`](../../artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip-six/results.tsv)
 
-正式表：[`../pqc_operators_perf.md`](../pqc_operators_perf.md)  
-- **表 A**（单核单用例 + 满核每核单用例）：§7 SHAKE · §8 SHA2 · §9.A HashF `batch=1`  
-- **表 B**（单核 Batch + 满核每核 Batch）：§9.B HashF `batch=35`（端到端无表 B）
+正式表（端到端）：[`../pqc_operators_perf.md`](../pqc_operators_perf.md)  
+- **表 A**（单核单用例 + 满核每核单用例）：§7 SHAKE · §8 SHA2  
+- **表 B**（E2E `BATCH_INST` K=1 vs K=8）：§7/§8（2026-10-15 起；本日志当日尚未有）  
+
+HashF Bridge 探针（`batch=1/35`，**非**端到端）已迁至当日日志：  
+[`2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)
 
 ## 复现
 
