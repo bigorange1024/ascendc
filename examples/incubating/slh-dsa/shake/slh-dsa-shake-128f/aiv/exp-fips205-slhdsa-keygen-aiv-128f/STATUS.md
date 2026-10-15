@@ -64,3 +64,7 @@ KeyGen 批路径以 **CPU+NPU** 为准；全量 SIM 非本波门禁。
 
 - 全参数 36 算子 e2e：`slhdsa_batch_allparams_20261014T090125Z` → **108/108 PASS**（CPU 72/72）
 - 详见 `AGENT_HANDOFF.md` / `/opt/cursor/artifacts/slhdsa_batch_allparams_npu_COVERAGE.md`
+
+### 2026-10-15 加固复测
+
+- `slhdsa_batch_allparams_retest_20261015T005622Z` → **108/108 PASS · 0 FAIL**（36/36）

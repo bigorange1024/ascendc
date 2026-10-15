@@ -70,3 +70,7 @@ K=8 均摊 vs K=1：约 **−15.6%**。满核 `40×8` 相对 `40×1` 吞吐约 *
 
 - 全参数 36 算子 e2e：`slhdsa_batch_allparams_20261014T090125Z` → **108/108 PASS**（CPU 72/72）
 - 详见 `AGENT_HANDOFF.md` / `/opt/cursor/artifacts/slhdsa_batch_allparams_npu_COVERAGE.md`
+
+### 2026-10-15 加固复测
+
+- `slhdsa_batch_allparams_retest_20261015T005622Z` → **108/108 PASS · 0 FAIL**（36/36）
