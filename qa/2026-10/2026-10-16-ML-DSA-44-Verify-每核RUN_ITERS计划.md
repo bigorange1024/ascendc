@@ -69,3 +69,12 @@
 PS_LIST="87" NS="8 40" RS="2 8 32" OPS="keygen sign verify" ROOT=/mnt/workspace/ascendc \
   bash scripts/hidevlab/mldsa_ops_run_iters_lean.sh
 ```
+
+## 收束 · 关机（2026-10-16）
+
+| 项 | 值 |
+|----|-----|
+| 用户 | 实验结束，**CANNLab 关机** |
+| 矩阵 | 44/65/87 × KG/Sign/Ver × N∈{8,40} × R∈{2,8,32} = **54/54 PASS** |
+| 分支 tip | `255135f9`（含 87 lean 结果）· PR #31 |
+| Agent | **未**挂 keepalive；下次上机需重新 bootstrap + `which_npu.sh` 选机 |
