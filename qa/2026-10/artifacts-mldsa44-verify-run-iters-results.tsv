@@ -1,0 +1,7 @@
+N	R	status	task_dur_us	mean_us	ops_per_s	log
+8	2	PASS	1922.720	120.170	8322	/mnt/workspace/user_data/mldsa44_verify_run_iters_20261016T033051Z/mi8_r2.log
+8	8	PASS	7586.860	118.545	8436	/mnt/workspace/user_data/mldsa44_verify_run_iters_20261016T033051Z/mi8_r8.log
+8	32	PASS	30307.180	118.387	8447	/mnt/workspace/user_data/mldsa44_verify_run_iters_20261016T033051Z/mi8_r32.log
+40	2	PASS	1926.740	24.084	41521	/mnt/workspace/user_data/mldsa44_verify_run_iters_20261016T033051Z/mi40_r2.log
+40	8	PASS	7592.780	23.727	42145	/mnt/workspace/user_data/mldsa44_verify_run_iters_20261016T033051Z/mi40_r8.log
+40	32	PASS	30280.680	23.657	42271	/mnt/workspace/user_data/mldsa44_verify_run_iters_20261016T033051Z/mi40_r32.log
