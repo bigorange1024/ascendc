@@ -1,6 +1,6 @@
-# 2026-10-16 — ML-DSA-44 · 每核多用例（RUN_ITERS）
+# 2026-10-16 — ML-DSA · 每核多用例（RUN_ITERS）
 
-关键字：**KeyGen/Sign/Verify-44** · **RUN_ITERS** · 每核串行多用例 · CANNLab 910B3 · Verify **6/6** · KeyGen+Sign **12/12**
+关键字：**44+65** · **RUN_ITERS** · 每核串行多用例 · CANNLab 910B3 · 44 **18/18** · 65 **18/18** · **87 无 RUN_ITERS（未测）**
 
 ## 目的
 
