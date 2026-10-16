@@ -1,0 +1,13 @@
+op	N	R	status	task_dur_us	mean_us	ops_per_s	log
+keygen	8	2	PASS	1521.900	95.119	10513	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/keygen_mi8_r2.log
+keygen	8	8	PASS	5959.500	93.117	10739	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/keygen_mi8_r8.log
+keygen	8	32	PASS	23709.920	92.617	10797	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/keygen_mi8_r32.log
+keygen	40	2	PASS	1533.880	19.174	52155	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/keygen_mi40_r2.log
+keygen	40	8	PASS	5963.140	18.635	53663	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/keygen_mi40_r8.log
+keygen	40	32	PASS	23736.200	18.544	53926	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/keygen_mi40_r32.log
+sign	8	2	PASS	14180.060	886.254	1128	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/sign_mi8_r2.log
+sign	8	8	PASS	47832.320	747.380	1338	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/sign_mi8_r8.log
+sign	8	32	PASS	170834.820	667.324	1499	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/sign_mi8_r32.log
+sign	40	2	PASS	19347.560	241.845	4135	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/sign_mi40_r2.log
+sign	40	8	PASS	64139.100	200.435	4989	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/sign_mi40_r8.log
+sign	40	32	PASS	178657.500	139.576	7165	/mnt/workspace/user_data/mldsa44_ops_run_iters_20261016T034544Z/sign_mi40_r32.log
