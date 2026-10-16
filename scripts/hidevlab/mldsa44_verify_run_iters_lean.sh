@@ -151,7 +151,7 @@ for n in $NS; do
       chmod +x ./ascendc_kernels_bbit
       mkdir -p input output
       MULTI_INST="$n" RUN_ITERS="$r" VERIFY_TC=accept python3 scripts/gen_data.py >>"$log" 2>&1 || true
-      local prof_out="${work}/msprof_raw"
+      prof_out="${work}/msprof_raw"
       mkdir -p "$prof_out"
       timeout --foreground -k 20 "$BUDGET_PROF" \
         msprof --application="./ascendc_kernels_bbit" --output="$prof_out" --export=on \
