@@ -1,6 +1,4 @@
-# SELF_CONTAINED — stable-fips204-mldsa-keygen-aiv-ntt-87
+# SELF_CONTAINED — Keygen 65
 
-- AscendC / Host / scripts / vendor 均在本目录。
-- 允许外部：`library/shared/`（Keccak）、仓库 `scripts/*.sh` CANN 壳、ACVP（thirdparty liboqs 向量，golden 用）。
-- **禁止**编译期 `#include` `ascendc-tests/` / `frozen/` / 其它 `examples/*/`。
-- 来源：一次性 vendor 自 `probe-f204-aiv-ntt-keygen-device`，已切断外链；`MULTI_INST` 仅入口+Host。
+- 自包含：`include/` + `vendor/aiv_ntt`；不编译依赖探针路径  
+- `MULTI_INST` / `RUN_ITERS` 仅 Host + entry；业务核不改  

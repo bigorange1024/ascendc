@@ -2,24 +2,20 @@
 
 | 项 | 值 |
 |----|-----|
-| 晋级 | 2026-09-30 · 自 incubating `exp-fips204-mldsa-verify-aiv-ntt-87` **复制** |
-| customspec | 本目录 `*-customspec.tex/.pdf` |
+| 晋级 | 2026-10-02 · 自 incubating `exp-fips204-mldsa-verify-aiv-ntt-87` **复制** |
+| customspec | 本目录 `*-吞吐-customspec.md` |
 | baseline-registry | [`docs/specs/fips204-mldsa87-aiv-ntt-baseline-registry.md`](../../../../../../docs/specs/fips204-mldsa87-aiv-ntt-baseline-registry.md) |
-| Launch | 1 · `AIV_ONLY` · `blockDim=MULTI_INST` |
-| 默认 | `MULTI_INST=1`（单核单用例）；满核 `MULTI_INST≤40` / `--aiv N` · `VERIFY_EXP=baseline`（E2） |
-| incubating 证据 | CPU+SIM PASS（exp STATUS；SIM tick ≈5171292 accept） |
-| stable CPU | **PASS** · `MULTI_INST=1` 与 **`MULTI_INST=2`** · Ascend910B4 · accept |
-| NPU | 待上机：`MULTI_INST=1` 与满核（≤40）各测 |
-
-## 命令
+| 晋级计划 | [`docs/notes/F204-ML-DSA-44-65-stable晋级计划.md`](../../../../../../docs/notes/F204-ML-DSA-44-65-stable晋级计划.md) |
+| Launch | 1 · `AIV_ONLY` · `blockDim=MULTI_INST` · 核内 `RUN_ITERS` |
+| 写出面 | `WriteOk`→`CopyWordsToGm`；`kOkStrideBytes=32`；Host pack；含 reject |
+| incubating 证据 | CPU+SIM liboqs RT MI=1/2 PASS（含 reject） |
+| stable CPU | **PASS** · MI=1 + MI=2（含 reject；2026-10-02） |
+| NPU | 待上机 |
 
 ```bash
 cd examples/stable/ml-dsa/ml-dsa-87/aiv-ntt/stable-fips204-mldsa-verify-aiv-ntt-87
-MULTI_INST=1 bash run.sh -r cpu -v Ascend910B4
-MULTI_INST=2 bash run.sh -r cpu -v Ascend910B4
-# 上机
-MULTI_INST=1 bash run.sh -r npu -v Ascend910B3
-MULTI_INST=40 bash run.sh -r npu -v Ascend910B3
+MULTI_INST=1 RUN_ITERS=1 bash run.sh -r cpu -v Ascend910B4
+VERIFY_TC=reject MULTI_INST=2 RUN_ITERS=1 bash run.sh -r cpu -v Ascend910B4
 ```
 
-更新：2026-09-30
+更新：2026-10-02（D4 CPU RT 绿）

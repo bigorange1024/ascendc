@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# ML-DSA-87 KeyGen 设备探针（route=aiv-ntt · 1-launch · Gather NTT/INTT）· cpu / SIM_DIRECT sim
-# MULTI_INST=N → blockDim=N；每 AIV 一份完整用例；默认 1；满卡建议 ≤40
-# 默认 KEYGEN_MEM=gm；KEYGEN_MEM=ub 为同实现入口兼容名
-# MULTI_INST / --aiv N：blockDim=N；每 AIV 一份完整用例（非单核串行×N）
-#   单核单用例：MULTI_INST=1（默认） 或 --aiv 1
-#   满核每核一例：MULTI_INST=40（910B3 量级）或 --aiv 40 · bash run.sh -r npu -v Ascend910B3
-# 禁止为换 N 改 AscendC 业务核。
+# ML-DSA-87 KeyGen · stable aiv-ntt · MULTI_INST × RUN_ITERS 吞吐
+#
+# 正确性： bash run.sh -r cpu -v Ascend910B4
+# 吞吐：   MULTI_INST=1 RUN_ITERS=1000 bash run.sh -r npu -v Ascend910B3
+#          MULTI_INST=40 RUN_ITERS=1000 bash run.sh -r npu -v Ascend910B3
 set -euo pipefail
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
@@ -17,9 +15,11 @@ SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 export KEYGEN_MEM="${KEYGEN_MEM:-gm}"
 export MULTI_INST="${MULTI_INST:-1}"
+export DSA_KEYGEN_VERIFY="${DSA_KEYGEN_VERIFY:-1}"
+export RUN_ITERS="${RUN_ITERS:-1}"
 
-SHORT=r:,v:,i:,b:,p:,a:
-LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:,aiv:
+SHORT=r:,v:,i:,b:,p:
+LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
 OPTS=$(getopt -a --options $SHORT --longoptions $LONG -- "$@")
 eval set -- "$OPTS"
 while :; do
@@ -29,7 +29,6 @@ while :; do
   -i|--install-path) ASCEND_INSTALL_PATH="$2"; shift 2 ;;
   -b|--build-type) BUILD_TYPE="$2"; shift 2 ;;
   -p|--install-prefix) INSTALL_PREFIX="$2"; shift 2 ;;
-  -a|--aiv) MULTI_INST="$2"; export MULTI_INST; shift 2 ;;
   --) shift; break ;;
   *) echo "[ERROR] Unexpected option: $1"; exit 1 ;;
   esac
@@ -39,11 +38,6 @@ done
 source "${REPO_ROOT}/scripts/runtime_env.sh"
 export ASCENDC_CASE_SUPPORTS_NPU=1
 runtime_env_dispatch "${BASH_SOURCE[0]}" "${_ORIG_ARGS[@]}"
-
-# npu 允许（双核实机 A/B）；无卡时 runtime_env 会拒绝
-if [ "${RUN_MODE}" = "npu" ]; then
-  echo "[INFO] KEYGEN_MEM=${KEYGEN_MEM:-gm} · Gather aiv-ntt"
-fi
 
 set +e
 # shellcheck source=/dev/null
@@ -78,11 +72,10 @@ elif [ "${RUN_MODE}" = "npu" ]; then
   source "${REPO_ROOT}/scripts/npu_device_map.sh"
   npu_device_map_apply "${CURRENT_DIR}"
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
-  echo "[npu] ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID} KEYGEN_MEM=${KEYGEN_MEM:-gm}"
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} CANN=${_ASCEND_INSTALL_PATH} KEYGEN_MEM=${KEYGEN_MEM:-gm} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} KEYGEN_MEM=${KEYGEN_MEM:-gm} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
 
 cd "${CURRENT_DIR}"
 set -e
@@ -95,13 +88,21 @@ cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
 cmake --install build
 rm -f ascendc_kernels_bbit
 cp ./out/bin/ascendc_kernels_bbit ./
+_preserve_seed=""
+if [ "${DSA_KG_EXT_SEED:-0}" = "1" ] && [ -f "${CURRENT_DIR}/input/seed.bin" ]; then
+  _preserve_seed="$(mktemp)"
+  cp -f "${CURRENT_DIR}/input/seed.bin" "${_preserve_seed}"
+fi
 rm -rf input output
 mkdir -p input output
+if [ -n "${_preserve_seed}" ]; then
+  cp -f "${_preserve_seed}" "${CURRENT_DIR}/input/seed.bin"
+  rm -f "${_preserve_seed}"
+fi
 python3 "${CURRENT_DIR}/scripts/gen_data.py"
 
 export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
 if [ "${RUN_MODE}" = "sim" ]; then
-  # Gather KeyGen；抬低残留 BUDGET
   _bud="${KERNEL_COMPUTE_BUDGET_SEC:-1800}"
   if [ "${_bud}" -lt 1800 ]; then _bud=1800; fi
   export KERNEL_COMPUTE_BUDGET_SEC="${_bud}"
@@ -111,11 +112,20 @@ if [ "${RUN_MODE}" = "sim" ]; then
   # shellcheck source=/dev/null
   source "${REPO_ROOT}/scripts/camodel_sim_log.sh" "${CURRENT_DIR}"
 else
-  export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+  _bud="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+  if [ "${RUN_ITERS}" -gt 1 ]; then
+    _need=$(( RUN_ITERS * 5 / 1000 + 120 ))
+    if [ "${_bud}" -lt "${_need}" ]; then _bud="${_need}"; fi
+  fi
+  export KERNEL_COMPUTE_BUDGET_SEC="${_bud}"
 fi
 bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" ./ascendc_kernels_bbit
 if [ "${RUN_MODE}" = "sim" ]; then
   camodel_sim_collect_stray "${CURRENT_DIR}"
 fi
-python3 "${CURRENT_DIR}/scripts/verify_result.py"
-echo "[SUCCESS] stable-fips204-mldsa-keygen-aiv-ntt-87 (${RUN_MODE})"
+if [ "${DSA_KEYGEN_VERIFY}" = "0" ]; then
+  echo "[INFO] DSA_KEYGEN_VERIFY=0 skip local verify (liboqs roundtrip 外层对拍)"
+else
+  python3 "${CURRENT_DIR}/scripts/verify_result.py"
+fi
+echo "[SUCCESS] stable-fips204-mldsa-keygen-aiv-ntt-87 (${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS})"

@@ -1,22 +1,10 @@
 #!/usr/bin/env bash
-# ML-DSA-87 Verify_internal 设备探针（1-launch AIV_ONLY）· cpu / SIM_DIRECT sim
-# MULTI_INST=N → blockDim=N；每 AIV 一份完整用例；默认 1；满卡建议 ≤40
+# ML-DSA-87 Verify_internal · stable aiv-ntt · MULTI_INST × RUN_ITERS 吞吐
 #
-# Usage（默认 = VERIFY_NTT=aiv · ACVP accept 向量）:
-#   bash run.sh -r cpu -v Ascend910B4
-#   bash run.sh -r sim -v Ascend910B4
-#
-# 调试（非默认）:
-#   VERIFY_TC=reject bash run.sh -r cpu -v Ascend910B4   # 首个 reject 向量
-#   VERIFY_NTT=scalar bash run.sh ...                    # A/B 标量对照
-#
-# 防挂死：KERNEL_COMPUTE_BUDGET_SEC 默认 cpu=600 / sim=1800（仅 kernel 段）
-# MULTI_INST / --aiv N：blockDim=N；每 AIV 一份完整用例（非单核串行×N）
-#   单核单用例：MULTI_INST=1（默认） 或 --aiv 1
-#   满核每核一例：MULTI_INST=40（910B3 量级）或 --aiv 40 · bash run.sh -r npu -v Ascend910B3
-# 禁止为换 N 改 AscendC 业务核。
+# 正确性： bash run.sh -r cpu -v Ascend910B4
+# 吞吐：   MULTI_INST=1 RUN_ITERS=1000 bash run.sh -r npu -v Ascend910B3
+#          MULTI_INST=40 RUN_ITERS=1000 bash run.sh -r npu -v Ascend910B3
 set -euo pipefail
-export MULTI_INST="${MULTI_INST:-1}"
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 _ORIG_ARGS=("$@")
 REPO_ROOT="$(cd "${CURRENT_DIR}/../../../../../.." && pwd)"
@@ -27,9 +15,12 @@ SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 VERIFY_NTT="${VERIFY_NTT:-aiv}"
 VERIFY_EXP="${VERIFY_EXP:-baseline}"
+export MULTI_INST="${MULTI_INST:-1}"
+export DSA_VERIFY_VERIFY="${DSA_VERIFY_VERIFY:-1}"
+export RUN_ITERS="${RUN_ITERS:-1}"
 
-SHORT=r:,v:,i:,b:,p:,a:
-LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:,aiv:
+SHORT=r:,v:,i:,b:,p:
+LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
 OPTS=$(getopt -a --options $SHORT --longoptions $LONG -- "$@")
 eval set -- "$OPTS"
 while :; do
@@ -39,7 +30,6 @@ while :; do
   -i|--install-path) ASCEND_INSTALL_PATH="$2"; shift 2 ;;
   -b|--build-type) BUILD_TYPE="$2"; shift 2 ;;
   -p|--install-prefix) INSTALL_PREFIX="$2"; shift 2 ;;
-  -a|--aiv) MULTI_INST="$2"; export MULTI_INST; shift 2 ;;
   --) shift; break ;;
   *) echo "[ERROR] Unexpected option: $1"; exit 1 ;;
   esac
@@ -83,11 +73,10 @@ elif [ "${RUN_MODE}" = "npu" ]; then
   source "${REPO_ROOT}/scripts/npu_device_map.sh"
   npu_device_map_apply "${CURRENT_DIR}"
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
-  echo "[npu] ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} VERIFY_NTT=${VERIFY_NTT} VERIFY_EXP=${VERIFY_EXP} VERIFY_TC=${VERIFY_TC:-accept} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} VERIFY_NTT=${VERIFY_NTT} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
 
 cd "${CURRENT_DIR}"
 set -e
@@ -116,11 +105,20 @@ if [ "${RUN_MODE}" = "sim" ]; then
   # shellcheck source=/dev/null
   source "${REPO_ROOT}/scripts/camodel_sim_log.sh" "${CURRENT_DIR}"
 else
-  export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+  _bud="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+  if [ "${RUN_ITERS}" -gt 1 ]; then
+    _need=$(( RUN_ITERS * 5 / 1000 + 120 ))
+    if [ "${_bud}" -lt "${_need}" ]; then _bud="${_need}"; fi
+  fi
+  export KERNEL_COMPUTE_BUDGET_SEC="${_bud}"
 fi
 bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" ./ascendc_kernels_bbit
 if [ "${RUN_MODE}" = "sim" ]; then
   camodel_sim_collect_stray "${CURRENT_DIR}"
 fi
-python3 "${CURRENT_DIR}/scripts/verify_result.py"
-echo "[SUCCESS] stable-fips204-mldsa-verify-aiv-ntt-87 (${RUN_MODE} VERIFY_NTT=${VERIFY_NTT} VERIFY_EXP=${VERIFY_EXP} VERIFY_TC=${VERIFY_TC:-accept})"
+if [ "${DSA_VERIFY_VERIFY}" = "0" ]; then
+  echo "[INFO] DSA_VERIFY_VERIFY=0 skip local verify (liboqs roundtrip 外层对拍)"
+else
+  python3 "${CURRENT_DIR}/scripts/verify_result.py"
+fi
+echo "[SUCCESS] stable-fips204-mldsa-verify-aiv-ntt-87 (${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} VERIFY_NTT=${VERIFY_NTT})"

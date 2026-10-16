@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
- * @brief Host：Sign_internal Gather aiv-ntt + MULTI_INST。
- * customspec：本目录 *-实现方案-customspec.tex §MULTI_INST。
+ * @brief Host：ML-DSA-87 Sign_internal · MULTI_INST · RUN_ITERS（1 launch × R）。
+ * customspec：本目录 *-吞吐-customspec.md
  */
 #include "data_utils.h"
 #include "params.hpp"
@@ -26,7 +26,8 @@
 #define GM_ADDR int8_t *
 #endif
 extern "C" void aiv_mldsa_sign_gm(GM_ADDR sk, GM_ADDR msg, GM_ADDR rnd, GM_ADDR sig,
-                                  GM_ADDR workspace, GM_ADDR mlen_buf, uint32_t nInst);
+                                  GM_ADDR workspace, GM_ADDR mlen_buf, uint32_t nInst,
+                                  uint32_t nIters);
 #endif
 
 namespace {
@@ -37,6 +38,7 @@ constexpr size_t kRndBytes = mldsa87_sign_device::kRndBytes;
 constexpr size_t kWsBytes = mldsa87_sign_device::kWorkspaceBytes;
 constexpr size_t kMaxMsg = mldsa87_sign_device::kMaxMsgBytes;
 
+/** 设备槽为 32B 对齐步长；写出 golden 布局时压回 kSigBytes/槽。 */
 void CompactSigSlots(uint8_t *dst, const uint8_t *srcAligned, uint32_t nInst)
 {
     for (uint32_t i = 0; i < nInst; ++i) {
@@ -45,16 +47,16 @@ void CompactSigSlots(uint8_t *dst, const uint8_t *srcAligned, uint32_t nInst)
     }
 }
 
-uint32_t ParseMultiInst()
+uint32_t ParseU32Env(const char *name, uint32_t def, uint32_t lo, uint32_t hi)
 {
-    const char *e = std::getenv("MULTI_INST");
+    const char *e = std::getenv(name);
     if (e == nullptr || e[0] == '\0') {
-        return 1u;
+        return def;
     }
     char *end = nullptr;
     unsigned long v = std::strtoul(e, &end, 10);
-    if (end == e || *end != '\0' || v < 1ul || v > 64ul) {
-        std::printf("[FATAL] MULTI_INST invalid: %s (want 1..64)\n", e);
+    if (end == e || *end != '\0' || v < lo || v > hi) {
+        std::printf("[FATAL] %s invalid: %s (want %u..%u)\n", name, e, lo, hi);
         std::exit(2);
     }
     return static_cast<uint32_t>(v);
@@ -82,15 +84,21 @@ void FillAivNttTables(uint8_t *wsBytes)
 
 int32_t main()
 {
-    const uint32_t nInst = ParseMultiInst();
+    const uint32_t nInst = ParseU32Env("MULTI_INST", 1u, 1u, 64u);
+    const uint32_t nIters = ParseU32Env("RUN_ITERS", 1u, 1u, 100000u);
     const uint32_t blockDim = nInst;
-    std::printf("[MULTI_INST] N=%u blockDim=%u (1 Sign instance per AIV)\n", nInst, blockDim);
+    const size_t rndTotal = static_cast<size_t>(kRndBytes) * nInst * nIters;
+    std::printf("[MULTI_INST] N=%u blockDim=%u\n", nInst, blockDim);
+    std::printf("[RUN_ITERS] R=%u (1 launch × R Sign per AIV; rnd layout [inst][iter][32])\n",
+                nIters);
+    std::printf("[THROUGHPUT_SHAPE] total_signs=%llu\n",
+                static_cast<unsigned long long>(nInst) * nIters);
 
 #ifdef ASCENDC_CPU_DEBUG
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
     uint8_t *skBuf = (uint8_t *)AscendC::GmAlloc(kSkBytes * nInst);
     uint8_t *msgBuf = (uint8_t *)AscendC::GmAlloc(kMaxMsg * nInst);
-    uint8_t *rndBuf = (uint8_t *)AscendC::GmAlloc(kRndBytes * nInst);
+    uint8_t *rndBuf = (uint8_t *)AscendC::GmAlloc(rndTotal);
     uint8_t *sigBuf = (uint8_t *)AscendC::GmAlloc(kSigBytesAligned * nInst);
     uint8_t *wsBuf = (uint8_t *)AscendC::GmAlloc(kWsBytes * nInst);
     uint8_t *mlenBuf = (uint8_t *)AscendC::GmAlloc(4 * nInst);
@@ -100,15 +108,14 @@ int32_t main()
         std::fprintf(stderr, "FAIL: read sk.bin\n");
         return 1;
     }
-    if (!ReadFile("./input/rnd.bin", rs, rndBuf, kRndBytes * nInst) || rs != kRndBytes * nInst) {
-        std::fprintf(stderr, "FAIL: read rnd.bin\n");
+    if (!ReadFile("./input/rnd.bin", rs, rndBuf, rndTotal) || rs != rndTotal) {
+        std::fprintf(stderr, "FAIL: read rnd.bin want=%zu got=%zu\n", rndTotal, rs);
         return 1;
     }
     if (!ReadFile("./input/mlen.bin", rs, mlenBuf, 4 * nInst) || rs != 4 * nInst) {
         std::fprintf(stderr, "FAIL: read mlen.bin\n");
         return 1;
     }
-    // 校验每实例 mlen 一致且合法；msg 按每实例 kMaxMsg 槽读取
     const uint32_t mlen0 = static_cast<uint32_t>(mlenBuf[0]) | (static_cast<uint32_t>(mlenBuf[1]) << 8) |
                            (static_cast<uint32_t>(mlenBuf[2]) << 16) |
                            (static_cast<uint32_t>(mlenBuf[3]) << 24);
@@ -116,13 +123,12 @@ int32_t main()
         std::fprintf(stderr, "FAIL: mlen=%u out of range\n", mlen0);
         return 1;
     }
+    std::memset(msgBuf, 0, kMaxMsg * nInst);
     if (!ReadFile("./input/msg.bin", rs, msgBuf, kMaxMsg * nInst) || rs != kMaxMsg * nInst) {
-        // 允许 gen_data 写紧凑 mlen*n；若失败再试 mlen0*n
         if (!ReadFile("./input/msg.bin", rs, msgBuf, mlen0 * nInst) || rs != mlen0 * nInst) {
             std::fprintf(stderr, "FAIL: read msg.bin\n");
             return 1;
         }
-        // 紧凑布局 → 展开到每槽 kMaxMsg
         for (uint32_t i = nInst; i-- > 0;) {
             std::memmove(msgBuf + i * kMaxMsg, msgBuf + i * mlen0, mlen0);
         }
@@ -133,7 +139,8 @@ int32_t main()
     for (uint32_t i = 0; i < nInst; ++i) {
         FillAivNttTables(wsBuf + i * kWsBytes);
     }
-    ICPU_RUN_KF(aiv_mldsa_sign_gm, blockDim, skBuf, msgBuf, rndBuf, sigBuf, wsBuf, mlenBuf, nInst);
+    ICPU_RUN_KF(aiv_mldsa_sign_gm, blockDim, skBuf, msgBuf, rndBuf, sigBuf, wsBuf, mlenBuf, nInst,
+                nIters);
     {
         std::vector<uint8_t> compact(kSigBytes * nInst);
         CompactSigSlots(compact.data(), sigBuf, nInst);
@@ -160,7 +167,7 @@ int32_t main()
             *mlenD = nullptr;
     CHECK_ACL(aclrtMallocHost((void **)&skH, kSkBytes * nInst));
     CHECK_ACL(aclrtMallocHost((void **)&msgH, kMaxMsg * nInst));
-    CHECK_ACL(aclrtMallocHost((void **)&rndH, kRndBytes * nInst));
+    CHECK_ACL(aclrtMallocHost((void **)&rndH, rndTotal));
     CHECK_ACL(aclrtMallocHost((void **)&sigH, kSigBytesAligned * nInst));
     CHECK_ACL(aclrtMallocHost((void **)&wsH, kWsBytes * nInst));
     CHECK_ACL(aclrtMallocHost((void **)&mlenH, 4 * nInst));
@@ -168,7 +175,7 @@ int32_t main()
     if (!ReadFile("./input/sk.bin", rs, skH, kSkBytes * nInst) || rs != kSkBytes * nInst) {
         return 1;
     }
-    if (!ReadFile("./input/rnd.bin", rs, rndH, kRndBytes * nInst) || rs != kRndBytes * nInst) {
+    if (!ReadFile("./input/rnd.bin", rs, rndH, rndTotal) || rs != rndTotal) {
         return 1;
     }
     if (!ReadFile("./input/mlen.bin", rs, mlenH, 4 * nInst) || rs != 4 * nInst) {
@@ -193,17 +200,17 @@ int32_t main()
     }
     CHECK_ACL(aclrtMalloc((void **)&skD, kSkBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&msgD, kMaxMsg * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
-    CHECK_ACL(aclrtMalloc((void **)&rndD, kRndBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
+    CHECK_ACL(aclrtMalloc((void **)&rndD, rndTotal, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&sigD, kSigBytesAligned * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&wsD, kWsBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&mlenD, 4 * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMemcpy(skD, kSkBytes * nInst, skH, kSkBytes * nInst, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(msgD, kMaxMsg * nInst, msgH, kMaxMsg * nInst, ACL_MEMCPY_HOST_TO_DEVICE));
-    CHECK_ACL(aclrtMemcpy(rndD, kRndBytes * nInst, rndH, kRndBytes * nInst, ACL_MEMCPY_HOST_TO_DEVICE));
+    CHECK_ACL(aclrtMemcpy(rndD, rndTotal, rndH, rndTotal, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsD, kWsBytes * nInst, wsH, kWsBytes * nInst, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(mlenD, 4 * nInst, mlenH, 4 * nInst, ACL_MEMCPY_HOST_TO_DEVICE));
     ACLRT_LAUNCH_KERNEL(aiv_mldsa_sign_gm)
-    (blockDim, stream, skD, msgD, rndD, sigD, wsD, mlenD, nInst);
+    (blockDim, stream, skD, msgD, rndD, sigD, wsD, mlenD, nInst, nIters);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(sigH, kSigBytesAligned * nInst, sigD, kSigBytesAligned * nInst,
                           ACL_MEMCPY_DEVICE_TO_HOST));
