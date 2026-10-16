@@ -1,6 +1,6 @@
 # 2026-10-16 — ML-DSA · 每核多用例（RUN_ITERS）
 
-关键字：**44+65** · **RUN_ITERS** · 每核串行多用例 · CANNLab 910B3 · 44 **18/18** · 65 **18/18** · **87 无 RUN_ITERS（未测）**
+关键字：**44+65+87** · **RUN_ITERS** · 每核串行多用例 · CANNLab 910B3 · 44 **18/18** · 65 **18/18** · 87 **契约已移植 / NPU 待重联**
 
 ## 目的
 
@@ -13,12 +13,12 @@
 | 项 | 值 |
 |----|-----|
 | 主机 | CANNLab Ascend910B3 · `ASCEND_DEVICE_ID=0` · `ts_ip=100.92.105.79` |
-| tip | Verify `e7f08c89` · KeyGen/Sign `54f32fd3` |
-| stamp | Verify `…T033051Z` · KeyGen/Sign `mldsa44_ops_run_iters_20261016T034544Z` |
-| 脚本 | `scripts/hidevlab/mldsa44_verify_run_iters_lean.sh` · `mldsa44_ops_run_iters_lean.sh` |
-| 原始 TSV | [`artifacts-mldsa44-verify-run-iters-results.tsv`](artifacts-mldsa44-verify-run-iters-results.tsv) · [`artifacts-mldsa44-ops-run-iters-results.tsv`](artifacts-mldsa44-ops-run-iters-results.tsv) |
+| tip | 44 Verify `e7f08c89` · 44 KG/Sign `54f32fd3` · 65 `9daed363` |
+| stamp | 44 Ver `…T033051Z` · 44 KG/Sign `…T034544Z` · 65 `mldsa65_ops_run_iters_20261016T035755Z` |
+| 脚本 | `mldsa44_*_run_iters_lean.sh` · `mldsa_ops_run_iters_lean.sh`（`PS_LIST`） |
+| 原始 TSV | [`…-verify-…`](artifacts-mldsa44-verify-run-iters-results.tsv) · [`…-ops-44…`](artifacts-mldsa44-ops-run-iters-results.tsv) · [`…-ops-65…`](artifacts-mldsa65-ops-run-iters-results.tsv) |
 
-对照表6（R=1 · N=40 AIV）：KeyGen **50928** · Sign **12658** · Verify **40664** ops/s。
+对照表6（R=1 · N=40 AIV）：44 KG **50928** / Sign **12658** / Ver **40664**；65 KG **29745** / Sign **18932** / Ver **25160**。
 
 ## Verify（先跑 · 6/6 PASS）
 
@@ -53,21 +53,47 @@
 | 40 | 8 | 64139.100 | 8017 | 4989 |
 | 40 | 32 | 178657.500 | 5583 | **7165** |
 
+## ML-DSA-65（18/18 PASS · stamp `…T035755Z`）
+
+| op | N | R | ΣTD (µs) | ops/s |
+|----|--:|--:|---------:|------:|
+| keygen | 8 | 2 | 2641.100 | 6058 |
+| keygen | 8 | 8 | 10505.760 | 6092 |
+| keygen | 8 | 32 | 41849.780 | 6117 |
+| keygen | 40 | 2 | 2653.980 | 30143 |
+| keygen | 40 | 8 | 10512.220 | 30441 |
+| keygen | 40 | 32 | 41958.860 | **30506** |
+| sign | 8 | 2 | 31237.900 | 512 |
+| sign | 8 | 8 | 96932.540 | 660 |
+| sign | 8 | 32 | 284932.460 | 898 |
+| sign | 40 | 2 | 35136.280 | 2277 |
+| sign | 40 | 8 | 112185.820 | 2852 |
+| sign | 40 | 32 | 294109.900 | **4352** |
+| verify | 8 | 2 | 3145.200 | 5087 |
+| verify | 8 | 8 | 12465.380 | 5134 |
+| verify | 8 | 32 | 49862.520 | 5134 |
+| verify | 40 | 2 | 3149.940 | 25397 |
+| verify | 40 | 8 | 12518.720 | 25562 |
+| verify | 40 | 32 | 49970.540 | **25615** |
+
 ## 读数
 
-| 算子 | 相对表6（N=40 R=1） | R 怎么取 |
-|------|---------------------|----------|
-| **Verify** | R=32 → 42271（约 **+4%**） | **R=8 已平台** |
-| **KeyGen** | R=32 → 53926（约 **+6%**） | **R=8 已平台** |
-| **Sign** | R=32 → 7165（**低于**表6 12658） | 仍随 R 升；拒采 κ 被多 rnd 平均，单次 ACVP（表6）偏轻；**测吞吐应用 R≥8（更好 R=32）** |
+| 参数 | 算子 | N=40 R=32 vs 表6 R=1 | R 怎么取 |
+|------|------|----------------------|----------|
+| 44 | Verify | 42271 / 40664 · ~**+4%** | R=8 平台 |
+| 44 | KeyGen | 53926 / 50928 · ~**+6%** | R=8 平台 |
+| 44 | Sign | 7165 / 12658 · 低于单向量 | R≥8（更好 32）平均 κ |
+| 65 | Verify | 25615 / 25160 · ~**+2%** | R=8 平台 |
+| 65 | KeyGen | 30506 / 29745 · ~**+3%** | R=8 平台 |
+| 65 | Sign | 4352 / 18932 · 低于单向量 | 同 44：多 rnd 平均 κ |
 
-- KeyGen/Verify：阶段 0 串行多用例只摊 launch，**不是**算力加速；R=8 够。  
-- Sign：`RUN_ITERS>1` 换 rnd → κ 均值更接近真实负载；表6 单向量不能当平均吞吐。满核 ops/s 随 R 升是固定开销 + κ 平均，不是跨槽批。  
-- 核间无同步；ΣTD 由最慢核决定。
+- KeyGen/Verify：阶段 0 只摊 launch；**R=8 够**。  
+- Sign：吞吐口径用多 rnd；勿与表6 单 ACVP 横比当回归。  
+- **87**：stable 树尚无 `RUN_ITERS`（仅 `MULTI_INST`），本次未测；要同矩阵需先移植契约。
 
 ## 复现
 
 ```bash
-NS="8 40" RS="2 8 32" OPS="keygen sign verify" ROOT=/mnt/workspace/ascendc \
-  bash scripts/hidevlab/mldsa44_ops_run_iters_lean.sh
+PS_LIST="65" NS="8 40" RS="2 8 32" OPS="keygen sign verify" ROOT=/mnt/workspace/ascendc \
+  bash scripts/hidevlab/mldsa_ops_run_iters_lean.sh
 ```
