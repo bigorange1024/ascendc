@@ -54,8 +54,8 @@ echo -e "N\tR\tstatus\ttask_dur_us\tmean_us\tops_per_s\tlog" >"$TSV"
   echo "- 口径: ΣTD µs；mean=ΣTD/(N×R)；ops/s=(N×R)/(ΣTD×1e-6)；**禁 host wall**"
   echo "- 矩阵: N∈{${NS}} × R∈{${RS}}（默认不含 R=1）"
   echo
-  echo "| N | R | status | ΣTD (µs) | mean (µs) | ops/s |"
-  echo "|--:|--:|--------|---------:|----------:|------:|"
+  echo "| 并行 AIV 数（MULTI_INST） | 每核串行次数（RUN_ITERS） | 状态 | 真机任务耗时 ΣTD（µs） | 整片均摊 mean（µs） | 吞吐（ops/s） |"
+  echo "|--------------------------:|--------------------------:|------|-----------------------:|-------------------:|--------------:|"
 } >"$SUMMARY"
 
 extract_taskdur() {

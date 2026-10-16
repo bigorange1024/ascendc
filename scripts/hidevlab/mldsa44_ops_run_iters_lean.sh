@@ -48,8 +48,8 @@ echo -e "op\tN\tR\tstatus\ttask_dur_us\tmean_us\tops_per_s\tlog" >"$TSV"
   echo "- 语义: blockDim=N；每 AIV 串行 R 次完整算子"
   echo "- 口径: ΣTD µs；mean=ΣTD/(N×R)；ops/s=(N×R)/(ΣTD×1e-6)；**禁 host wall**"
   echo
-  echo "| op | N | R | status | ΣTD (µs) | mean (µs) | ops/s |"
-  echo "|----|--:|--:|--------|---------:|----------:|------:|"
+  echo "| 算子 | 并行 AIV 数（MULTI_INST） | 每核串行次数（RUN_ITERS） | 状态 | 真机任务耗时 ΣTD（µs） | 整片均摊 mean（µs） | 吞吐（ops/s） |"
+  echo "|------|--------------------------:|--------------------------:|------|-----------------------:|-------------------:|--------------:|"
 } >"$SUMMARY"
 
 extract_taskdur() {
