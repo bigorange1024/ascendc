@@ -17,7 +17,8 @@
 
 namespace SlhBridgeMultiCore {
 
-constexpr uint32_t kMaxCores = 20U;
+/** 910B 满 AIV=40；N>本值时 Host 只汇前 kMaxCores → 假绿（P2a 曾踩） */
+constexpr uint32_t kMaxCores = 40U;
 constexpr uint32_t kPassStrideBytes = 32U;
 
 /** tiling 头向上取整到 32B，保证首颗 pass 槽 GM 地址 ≡0 mod 32。 */
