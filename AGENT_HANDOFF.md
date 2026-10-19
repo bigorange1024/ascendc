@@ -2,18 +2,19 @@
 
 **日期**：2026-10-19  
 **分支**：`main`  
-**机时**：**不用了**（横切已写回；吞吐向哈希探针未开 NPU；禁 keepalive）
+**机时**：**不用了**（P2a 仅 SIM/CPU；多 AIV 真并行待 NPU；禁 keepalive）
 
-## ★ 决策锁定 — 吞吐向哈希（跨 203/204/205）
+## ★ 进行中 — P2a 吞吐向哈希（跨 203/204/205）
 
-| 项 | 选择 |
+| 项 | 状态 |
 |----|------|
-| KPI | **单核独立 HashF/s**（为可复用 hash，非纯 205 满核 ops/s） |
-| 路径 | **先多 AIV 分独立哈希，后可选单核 L 路置换** |
-| 第一刀 | WOTS 同一步（`len` 路 F） |
-| 红线 | 暂不定；对照 `L×PermuteFast` / 串行 OneShot |
-| 落点 | `ascendc-tests/`；不进 examples/stable |
-| 日志 | [`qa/2026-10/2026-10-19-吞吐向哈希下一步-决策.md`](qa/2026-10/2026-10-19-吞吐向哈希下一步-决策.md) |
+| KPI | 单核独立 HashF/s |
+| 探针 | `bridge_oneshot_shard` |
+| CPU | shard `1:35`×5 AIV **PASS** |
+| SIM 单核 | batch 1/5/7/35 **PASS** · tick/msg≈5.9k–6.6k |
+| SIM 多 AIV | **阻塞**：稳定仅 1/N 核对拍；旧 oneshot MI>1 假绿 |
+| 下一刀 | NPU ΣTD（「要用」）后再议 P2b |
+| 日志 | [`qa/2026-10/2026-10-19-P2a-多AIV分片OneShot-SIM.md`](qa/2026-10/2026-10-19-P2a-多AIV分片OneShot-SIM.md) |
 
 ## ★ 当日完成 — SHAKE-192/256 横切实验（incubating）
 

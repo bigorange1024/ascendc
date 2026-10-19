@@ -39,6 +39,16 @@ CPU+SIM PASS（含扫线至 64）。
 → **单核 Batch 最优 = N×OneShot 无拷贝（1 AIV）**；六参数统一 **batch=35**。  
 详：[`qa/2026-10/2026-10-10-SLH-DSA-SHAKE六参数单核OneShot矩阵.md`](../../qa/2026-10/2026-10-10-SLH-DSA-SHAKE六参数单核OneShot矩阵.md)。
 
+## P2a `bridge_oneshot_shard`（2026-10-19）
+
+| 环境 | 结果 |
+|------|------|
+| CPU `batch=35` `MULTI_INST=5` | **PASS** |
+| SIM 单核 oneshot `batch∈{1,5,7,35}` | **PASS** · tick/msg≈5.9k–6.6k（L≥5） |
+| SIM shard 多 AIV 全核对拍 | **FAIL** · 稳定仅 1/N 核绿；见 [`qa/2026-10/2026-10-19-P2a-多AIV分片OneShot-SIM.md`](../../qa/2026-10/2026-10-19-P2a-多AIV分片OneShot-SIM.md) |
+
+注意：`bridge_oneshot`+`MULTI_INST>1` 只采 core0 pass → **不能**当多核正确性证据。
+
 ## E4 FORS leaves（`fors_leaves` · 128f k=33）
 
 | 环境 | 结果 |

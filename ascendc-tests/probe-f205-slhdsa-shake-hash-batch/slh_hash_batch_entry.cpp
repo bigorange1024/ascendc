@@ -1,11 +1,13 @@
 /**
  * @file slh_hash_batch_entry.cpp
- * @brief Bridge / WOTS / FORS / sign_dispatch / OneShot / Process 多核 核入口。
+ * @brief Bridge / WOTS / FORS / sign_dispatch / OneShot / Process / OneShot-shard 核入口。
  */
 #include "shake_general_tiling_data.h"
 
 #if defined(SLH_PROBE_BRIDGE_ONESHOT)
 #include "slh_bridge_oneshot_ub.hpp"
+#elif defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+#include "slh_bridge_oneshot_shard_ub.hpp"
 #elif defined(SLH_PROBE_BRIDGE_PROCESS)
 #include "slh_bridge_process_ub.hpp"
 #elif defined(SLH_PROBE_FORS_ONESHOT)
@@ -20,33 +22,58 @@
 #include "slh_hash_batch_ub.hpp"
 #endif
 
-#if defined(SLH_PROBE_BRIDGE_PROCESS)
+#if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
 /* tiling 后紧跟 per-core pass[20]；host/核约定同一布局 */
-constexpr uint32_t kBridgeProcessMaxCores = 20U;
+constexpr uint32_t kBridgeMultiCoreMaxCores = 20U;
 #endif
 
 extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
 {
-#if defined(SLH_PROBE_BRIDGE_PROCESS)
-    const uint32_t localPass = SlhBridgeProcess::RunActiveCaseProcess();
+#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+    /* P2a：各 block 写 corePass[bid]；仅 subBlock0 干活（每 AIC 双 AIV 时避免互踩） */
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+    if (g_coreType == AscendC::AIC) {
+        return;
+    }
+    if (AscendC::GetSubBlockIdx() != 0) {
+        return;
+    }
+    __gm__ uint32_t *tp = reinterpret_cast<__gm__ uint32_t *>(tiling);
+    const uint32_t bd = tp[4]; /* tiling.blockDim */
+    const uint32_t blockIdx = AscendC::GetBlockIdx();
+    if (bd == 0U || blockIdx >= bd) {
+        return;
+    }
+    const uint32_t localPass = SlhBridgeOneShotShard::RunActiveCaseOneShotShard(bd);
+    __gm__ uint32_t *corePass = tp + (sizeof(ShakeGeneralTilingData) / sizeof(uint32_t));
+    if (blockIdx < kBridgeMultiCoreMaxCores) {
+        corePass[blockIdx] = localPass;
+    }
+    if (blockIdx == 0U) {
+        tp[6] = bd;
+        tp[7] = localPass;
+        tp[8] = localPass;
+    }
+#elif defined(SLH_PROBE_BRIDGE_PROCESS)
+    const uint32_t localPass = (SlhBridgeProcess::RunActiveCaseProcess());
     const uint32_t blockIdx = AscendC::GetBlockIdx();
     __gm__ uint32_t *tp = reinterpret_cast<__gm__ uint32_t *>(tiling);
     __gm__ uint32_t *corePass = tp + (sizeof(ShakeGeneralTilingData) / sizeof(uint32_t));
-    if (blockIdx < kBridgeProcessMaxCores) {
+    if (blockIdx < kBridgeMultiCoreMaxCores) {
         corePass[blockIdx] = localPass;
     }
     AscendC::SyncAll();
     if (blockIdx == 0U) {
         const uint32_t bd = tp[4]; /* tiling.blockDim */
         uint32_t all = (bd > 0U) ? 1U : 0U;
-        for (uint32_t i = 0; i < bd && i < kBridgeProcessMaxCores; ++i) {
+        for (uint32_t i = 0; i < bd && i < kBridgeMultiCoreMaxCores; ++i) {
             if (corePass[i] != 1U) {
                 all = 0U;
             }
         }
-        tp[8] = all;          /* reserved2 = 总 pass */
-        tp[7] = corePass[0];  /* reserved1 = core0 localPass（诊断） */
-        tp[6] = bd;           /* reserved0 = 参与核数（诊断） */
+        tp[8] = all;
+        tp[7] = corePass[0];
+        tp[6] = bd;
     }
 #else
     /* bridge_oneshot 等：MULTI_INST=N → 每 AIV 各跑完整 batch；仅 AIV0 写 pass */

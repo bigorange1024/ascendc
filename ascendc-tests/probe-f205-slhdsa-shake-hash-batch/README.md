@@ -6,6 +6,7 @@ SLH 批哈希砖块探针（`T-SLHDSA-SHAKE-VEC`）。
 |-------------|------|------|
 | `bridge` | E1：短消息 ProcessInline batch（**1 AIV**） | `C-SLHDSA-SHAKE-BATCH-BRIDGE` |
 | `bridge_oneshot` | **单核最优**：N×栈上 OneShot（**1 AIV**；`SLH_PARAM` 六组；Batch 统一 35） | （perf / 矩阵） |
+| `bridge_oneshot_shard` | **P2a**：`MULTI_INST=N` 分片 OneShot（stride）；Host 汇总 `corePass` | 吞吐填满 · CPU 绿；SIM 多核见 STATUS |
 | `bridge_process` | 多核 `Process()`（batch=35→**9 AIV**；CPU 绿 / SIM 未过） | （多核实验） |
 | `wots_leaf0` | E2/E3：WOTS+ PKgen leaf0 批 | `C-SLHDSA-WOTS-BATCH-SIM` |
 | `fors_leaves` | E4：FORS k 路叶子 PRF+F 批 | `C-SLHDSA-FORS-BATCH-SIM` |

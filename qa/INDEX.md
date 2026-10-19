@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-19 — [P2a 多 AIV 分片 OneShot · SIM](2026-10/2026-10-19-P2a-多AIV分片OneShot-SIM.md)
+关键字：**bridge_oneshot_shard** · CPU 5/5 PASS · SIM 单核 tick∝L · **SIM 多核仅 1/N 绿** · 待 NPU
+
 ### 2026-10-19 — [吞吐向哈希下一步 · 决策](2026-10/2026-10-19-吞吐向哈希下一步-决策.md)
 关键字：**KPI=单核独立 HashF/s** · 复用 203/204 · 先多 AIV 后可选 MB · 第一刀 WOTS 同一步 · 红线看实验 · 探针不进 examples
 

@@ -25,10 +25,10 @@ struct CaseMeta {
     uint32_t outLen;
 };
 
-#if defined(SLH_PROBE_BRIDGE_PROCESS)
-constexpr uint32_t kBridgeProcessMaxCores = 20U;
+#if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+constexpr uint32_t kBridgeMultiCoreMaxCores = 20U;
 constexpr size_t kTilingBytes =
-    sizeof(ShakeGeneralTilingData) + kBridgeProcessMaxCores * sizeof(uint32_t);
+    sizeof(ShakeGeneralTilingData) + kBridgeMultiCoreMaxCores * sizeof(uint32_t);
 #else
 constexpr size_t kTilingBytes = sizeof(ShakeGeneralTilingData);
 #endif
@@ -73,6 +73,12 @@ int32_t main(int32_t argc, char *argv[])
     tilingHost.reserved0 = 0U;
     tilingHost.reserved1 = 0U;
     tilingHost.reserved2 = 0U;
+#elif defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+    /* P2a：MULTI_INST=N → N 个 AIV 分片跑 batch（每核 OneShot 子集） */
+    tilingHost.blockDim = nInst;
+    tilingHost.reserved0 = 0U;
+    tilingHost.reserved1 = 0U;
+    tilingHost.reserved2 = 0U;
 #else
     /* bridge_oneshot：MULTI_INST=N → 每 AIV 各跑完整 batch */
     tilingHost.blockDim = nInst;
@@ -89,10 +95,28 @@ int32_t main(int32_t argc, char *argv[])
     uint8_t *tiling = static_cast<uint8_t *>(AscendC::GmAlloc(kTilingBytes));
     std::memset(tiling, 0, kTilingBytes);
     std::memcpy(tiling, &tilingHost, sizeof(tilingHost));
+#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+    /* 未写核保持 0，便于 Host 判定漏跑 */
+#endif
 
     ICPU_RUN_KF(slh_hash_batch, kCpuLaunchBlockDim, tiling);
 
     std::memcpy(&tilingHost, tiling, sizeof(tilingHost));
+#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+    {
+        const uint32_t *corePass =
+            reinterpret_cast<const uint32_t *>(tiling + sizeof(ShakeGeneralTilingData));
+        uint32_t all = (tilingHost.blockDim > 0U) ? 1U : 0U;
+        for (uint32_t i = 0; i < tilingHost.blockDim && i < kBridgeMultiCoreMaxCores; ++i) {
+            if (corePass[i] != 1U) {
+                all = 0U;
+            }
+        }
+        tilingHost.reserved2 = all;
+        tilingHost.reserved1 = corePass[0];
+        tilingHost.reserved0 = tilingHost.blockDim;
+    }
+#endif
     const uint32_t pass = tilingHost.reserved2;
     if (!WriteFile("./output/device_pass.bin", &pass, sizeof(pass))) {
         return 4;
@@ -118,6 +142,24 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(tilingHostBuf, kTilingBytes, tilingDev, kTilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     std::memcpy(&tilingHost, tilingHostBuf, sizeof(tilingHost));
+#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+    {
+        const uint32_t *corePass = reinterpret_cast<const uint32_t *>(
+            tilingHostBuf + sizeof(ShakeGeneralTilingData));
+        uint32_t all = (tilingHost.blockDim > 0U) ? 1U : 0U;
+        std::cout << "[main] shard corePass:";
+        for (uint32_t i = 0; i < tilingHost.blockDim && i < kBridgeMultiCoreMaxCores; ++i) {
+            std::cout << " " << corePass[i];
+            if (corePass[i] != 1U) {
+                all = 0U;
+            }
+        }
+        std::cout << "\n";
+        tilingHost.reserved2 = all;
+        tilingHost.reserved1 = corePass[0];
+        tilingHost.reserved0 = tilingHost.blockDim;
+    }
+#endif
 
     const uint32_t pass = tilingHost.reserved2;
     if (!WriteFile("./output/device_pass.bin", &pass, sizeof(pass))) {
@@ -137,8 +179,8 @@ int32_t main(int32_t argc, char *argv[])
                   << " reserved1(core0)=" << tilingHost.reserved1 << "\n";
         return 5;
     }
-#if defined(SLH_PROBE_BRIDGE_PROCESS)
-    std::cout << "[main] bridge_process cores=" << tilingHost.reserved0
+#if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+    std::cout << "[main] multi-core probe cores=" << tilingHost.reserved0
               << " core0_pass=" << tilingHost.reserved1 << "\n";
 #endif
     return 0;
