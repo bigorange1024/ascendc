@@ -51,6 +51,15 @@ CPU+SIM PASS（含扫线至 64）。
 
 注意：`bridge_oneshot`+`MULTI_INST>1` 只采 core0 pass → **不能**当多核正确性证据。
 
+## P2b `bridge_oneshot_mb`（2026-10-19）· **KILL**
+
+| L | CPU | NPU ΣTD vs oneshot |
+|--:|-----|-------------------:|
+| 2 | PASS | **0.44×**（更慢） |
+| 4 | PASS | **0.36×** |
+
+见 [`qa/2026-10/2026-10-19-P2b-Keccak-SoA-MB.md`](../../qa/2026-10/2026-10-19-P2b-Keccak-SoA-MB.md)。
+
 ## E4 FORS leaves（`fors_leaves` · 128f k=33）
 
 | 环境 | 结果 |

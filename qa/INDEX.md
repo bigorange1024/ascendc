@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-19 — [P2b Keccak SoA MB · KILL](2026-10/2026-10-19-P2b-Keccak-SoA-MB.md)
+关键字：**PermuteFastMb** · L=2/4 corr 绿 · vs_oneshot **0.44/0.36** · **KILL**（同 SHA2 MB）· stamp `…T121400Z`
+
 ### 2026-10-19 — [P2a 多 AIV 分片 OneShot · NPU](2026-10/2026-10-19-P2a-多AIV分片OneShot-NPU.md)
 关键字：**WriteCorePassSlot32** · 去 subBlock 误杀 · 闸门 1/5/7 全绿 · lean N=7 η≈4.48 · HashF/s≈1.61e6 · stamp `…T115717Z`
 
