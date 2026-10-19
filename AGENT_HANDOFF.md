@@ -13,6 +13,7 @@
 | stamp | `slhdsa_batch_allparams_stable_20261019T030135Z` |
 | 读数 | SHAKE-128* K8/K1 ≈1.12–1.24×；其余 ≈1.0×（与表 B 同口径） |
 | 日志 | [`qa/2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](qa/2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md) |
+| 主表 | [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) §7/§8 **表 B** 已换成 stable 2026-10-19 msprof 数 |
 
 ## ★ 下一主线 — FIPS 203 / 204 批处理
 

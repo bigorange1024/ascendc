@@ -1,7 +1,7 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-19（stable 合入 `BATCH_INST`；NPU 复测 **108/108 PASS**）  
-**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** 为 `BATCH_INST` 全参数矩阵（表内数值仍为 2026-10-15；stable 同日复测见 [`2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
+**刷新**：2026-10-19（stable `BATCH_INST` 表 B · msprof 实采 **108/108 PASS**）  
+**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `…T030135Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
 
@@ -28,7 +28,7 @@
 | **表 A · 单用例** | 单核单用例 | 满核每核单用例 |
 | **表 B · Batch** | 单核 `BATCH_INST` K=1 | 单核 `BATCH_INST` K=8（吞吐比） |
 
-端到端 §7/§8：表 A = stable 满核单用例；表 B = `BATCH_INST`（Sign **无**满核 Batch；KG/Ver 满核仍见表 A）。stable 合入说明见 [`2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md`](2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md)。HashF 探针 `batch=35` **≠** E2E `BATCH_INST`，见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
+端到端 §7/§8：表 A = stable 满核单用例（2026-10-11）；表 B = stable `BATCH_INST`（2026-10-19 msprof；Sign **无**满核 Batch；KG/Ver 满核 lean 见复测日志）。合入说明 [`2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md`](2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md) · NPU 复测 [`2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。HashF 探针 `batch=35` **≠** E2E `BATCH_INST`，见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
 
 **章节地图（与 KEM 同构）**
 
@@ -235,34 +235,35 @@
 
 读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.91–0.98**。s 档 Sign 单核数秒～十余秒（高树）。
 
-### 表 B · 单核 `BATCH_INST` K=1 vs K=8（incubating · 2026-10-15）
+### 表 B · 单核 `BATCH_INST` K=1 vs K=8（stable · 2026-10-19）
 
-> **表 B（E2E Batch）**：同核连续 K 份完整算子；吞吐 = `(N×K)/(ΣTD×10⁻⁶)`。  
-> 树：`examples/incubating/slh-dsa/shake/…` · 口径：SHAKE-128\* 跨槽 Hash 批；192/256 核内串行槽。  
-> 脚本：`scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh` · stamp `slhdsa_batch_allparams_retest_20261015T005622Z` · **108/108 PASS**。  
-> Sign **不做**满核 Batch；KG/Ver 满核每核单用例仍见 **表 A**。  
-> 原始：[`2026-10/artifacts-slhdsa-batch-inst-allparams-retest-results.tsv`](2026-10/artifacts-slhdsa-batch-inst-allparams-retest-results.tsv) · 覆盖 [`…-coverage.md`](2026-10/artifacts-slhdsa-batch-inst-allparams-retest-coverage.md)。
+> **表 B（E2E Batch）**：同核连续 K 份完整算子；ΣTD = **msprof** `Task Duration` 加总（µs）；吞吐 = `(N×K)/(ΣTD×10⁻⁶)`。  
+> 树：`examples/stable/slh-dsa/shake/…` · 口径：SHAKE-128\* 跨槽 Hash 批；192/256 核内串行槽。  
+> 脚本：`TREE=stable bash scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh` · stamp `slhdsa_batch_allparams_stable_20261019T030135Z` · CANNLab 910B3 · **108/108 PASS**。  
+> Sign **不做**满核 Batch；KG/Ver 满核每核单用例仍见 **表 A**（另有 lean `N=40 K=1` 见复测日志）。  
+> 原始：[`2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv) · 链结果 [`…-results.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-results.tsv) · 日志 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。  
+> 前版 incubating 同口径对照：`slhdsa_batch_allparams_retest_20261015T005622Z`。
 
 | 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（ops/s） | 单核 Batch K=8（µs） | K=8 吞吐（ops/s） | 吞吐比 K8/K1 |
 |--------|------|------|---------------:|------------------:|---------------------:|------------------:|-------------:|
-| shake-128s | KeyGen | AIV | 1102104.660 | 1 | 7139079.960 | 1 | 1.24× |
-| shake-128s | Sign | AIV | 8536976.920 | 0 | 55327035.720 | 0 | 1.24× |
-| shake-128s | Verify | AIV | 7854.520 | 127 | 55507.800 | 144 | 1.13× |
-| shake-128f | KeyGen | AIV | 17228.560 | 58 | 111566.140 | 72 | 1.24× |
-| shake-128f | Sign | AIV | 407228.440 | 2 | 2657389.900 | 3 | 1.23× |
-| shake-128f | Verify | AIV | 22269.880 | 45 | 158586.540 | 50 | 1.12× |
-| shake-192s | KeyGen | AIV | 1699985.020 | 1 | 13764491.120 | 1 | 0.99× |
-| shake-192s | Sign | AIV | 15414248.380 | 0 | 123950660.260 | 0 | 1.00× |
-| shake-192s | Verify | AIV | 11909.260 | 84 | 98563.320 | 81 | 0.97× |
-| shake-192f | KeyGen | AIV | 26571.060 | 38 | 215076.260 | 37 | 0.99× |
-| shake-192f | Sign | AIV | 689881.580 | 1 | 5550071.880 | 1 | 0.99× |
-| shake-192f | Verify | AIV | 35682.980 | 28 | 283080.980 | 28 | 1.01× |
-| shake-256s | KeyGen | AIV | 1184651.700 | 1 | 9534282.580 | 1 | 0.99× |
-| shake-256s | Sign | AIV | 14118868.760 | 0 | 113046312.220 | 0 | 1.00× |
-| shake-256s | Verify | AIV | 18802.040 | 53 | 149609.560 | 53 | 1.01× |
-| shake-256f | KeyGen | AIV | 74048.960 | 14 | 595900.380 | 13 | 0.99× |
-| shake-256f | Sign | AIV | 1499096.740 | 1 | 11996888.480 | 1 | 1.00× |
-| shake-256f | Verify | AIV | 38043.600 | 26 | 299771.380 | 27 | 1.02× |
+| shake-128s | KeyGen | AIV | 1102080.400 | 1 | 7139137.920 | 1 | 1.24× |
+| shake-128s | Sign | AIV | 8537122.560 | 0 | 55381947.880 | 0 | 1.23× |
+| shake-128s | Verify | AIV | 7847.880 | 127 | 55444.600 | 144 | 1.13× |
+| shake-128f | KeyGen | AIV | 17228.300 | 58 | 111567.440 | 72 | 1.24× |
+| shake-128f | Sign | AIV | 407213.700 | 2 | 2662594.400 | 3 | 1.22× |
+| shake-128f | Verify | AIV | 22273.800 | 45 | 158567.500 | 50 | 1.12× |
+| shake-192s | KeyGen | AIV | 1699965.240 | 1 | 13764570.740 | 1 | 0.99× |
+| shake-192s | Sign | AIV | 15415362.880 | 0 | 123949798.420 | 0 | 1.00× |
+| shake-192s | Verify | AIV | 11908.500 | 84 | 98559.480 | 81 | 0.97× |
+| shake-192f | KeyGen | AIV | 26570.880 | 38 | 215078.200 | 37 | 0.99× |
+| shake-192f | Sign | AIV | 689953.180 | 1 | 5550053.960 | 1 | 0.99× |
+| shake-192f | Verify | AIV | 35777.220 | 28 | 283285.760 | 28 | 1.01× |
+| shake-256s | KeyGen | AIV | 1184653.860 | 1 | 9534233.580 | 1 | 0.99× |
+| shake-256s | Sign | AIV | 14118832.440 | 0 | 113046105.400 | 0 | 1.00× |
+| shake-256s | Verify | AIV | 18802.420 | 53 | 149597.080 | 53 | 1.01× |
+| shake-256f | KeyGen | AIV | 74049.400 | 14 | 595904.020 | 13 | 0.99× |
+| shake-256f | Sign | AIV | 1499154.220 | 1 | 11996823.340 | 1 | 1.00× |
+| shake-256f | Verify | AIV | 38040.940 | 26 | 299780.400 | 27 | 1.02× |
 
 读数：SHAKE-**128\*** 跨槽批吞吐比约 **1.12–1.24×**；192/256（串行槽）≈**1.0×**。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)（`batch=35` ≠ 本表 `BATCH_INST`）。
 
@@ -298,33 +299,33 @@
 
 读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.88–0.97**。s 档 Sign 最重。
 
-### 表 B · 单核 `BATCH_INST` K=1 vs K=8（incubating · 2026-10-15）
+### 表 B · 单核 `BATCH_INST` K=1 vs K=8（stable · 2026-10-19）
 
-> **表 B（E2E Batch）**：SHA2 阶段 0 为核内**串行槽**（K 份完整用例顺序执行），预期吞吐比≈**1.0×**。  
-> 树：`examples/incubating/slh-dsa/sha2/…` · 同链 stamp `slhdsa_batch_allparams_retest_20261015T005622Z` · **108/108 PASS**。  
+> **表 B（E2E Batch）**：SHA2 阶段 0 为核内**串行槽**（K 份完整用例顺序执行），预期吞吐比≈**1.0×**；ΣTD = **msprof** Task Duration。  
+> 树：`examples/stable/slh-dsa/sha2/…` · 同链 stamp `slhdsa_batch_allparams_stable_20261019T030135Z` · **108/108 PASS**。  
 > Sign **不做**满核 Batch；KG/Ver 满核见表 A。  
-> 原始：[`2026-10/artifacts-slhdsa-batch-inst-allparams-retest-results.tsv`](2026-10/artifacts-slhdsa-batch-inst-allparams-retest-results.tsv)。
+> 原始：[`2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv) · 日志 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。
 
 | 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（ops/s） | 单核 Batch K=8（µs） | K=8 吞吐（ops/s） | 吞吐比 K8/K1 |
 |--------|------|------|---------------:|------------------:|---------------------:|------------------:|-------------:|
-| sha2-128s | KeyGen | AIV | 830308.440 | 1 | 6642767.580 | 1 | 1.00× |
-| sha2-128s | Sign | AIV | 6624709.040 | 0 | 53000342.920 | 0 | 1.00× |
-| sha2-128s | Verify | AIV | 6353.640 | 157 | 53595.840 | 149 | 0.95× |
-| sha2-128f | KeyGen | AIV | 12987.160 | 77 | 103846.500 | 77 | 1.00× |
-| sha2-128f | Sign | AIV | 318199.960 | 3 | 2545032.780 | 3 | 1.00× |
-| sha2-128f | Verify | AIV | 19231.760 | 52 | 152462.920 | 52 | 1.01× |
-| sha2-192s | KeyGen | AIV | 1243359.180 | 1 | 9946806.420 | 1 | 1.00× |
-| sha2-192s | Sign | AIV | 11838004.000 | 0 | 94603404.740 | 0 | 1.01× |
-| sha2-192s | Verify | AIV | 9937.040 | 101 | 78316.560 | 102 | 1.02× |
-| sha2-192f | KeyGen | AIV | 19446.180 | 51 | 155505.400 | 51 | 1.00× |
-| sha2-192f | Sign | AIV | 528987.640 | 2 | 4233602.840 | 2 | 1.00× |
-| sha2-192f | Verify | AIV | 28683.700 | 35 | 228392.760 | 35 | 1.00× |
-| sha2-256s | KeyGen | AIV | 842927.740 | 1 | 6743586.400 | 1 | 1.00× |
-| sha2-256s | Sign | AIV | 10600705.060 | 0 | 84822867.240 | 0 | 1.00× |
-| sha2-256s | Verify | AIV | 14996.920 | 67 | 119928.480 | 67 | 1.00× |
-| sha2-256f | KeyGen | AIV | 52706.080 | 19 | 421554.060 | 19 | 1.00× |
-| sha2-256f | Sign | AIV | 1114763.400 | 1 | 8917476.240 | 1 | 1.00× |
-| sha2-256f | Verify | AIV | 29971.340 | 33 | 237842.440 | 34 | 1.01× |
+| sha2-128s | KeyGen | AIV | 830339.560 | 1 | 6642319.620 | 1 | 1.00× |
+| sha2-128s | Sign | AIV | 6625349.460 | 0 | 53001524.420 | 0 | 1.00× |
+| sha2-128s | Verify | AIV | 6356.240 | 157 | 53608.700 | 149 | 0.95× |
+| sha2-128f | KeyGen | AIV | 12986.500 | 77 | 103851.980 | 77 | 1.00× |
+| sha2-128f | Sign | AIV | 318188.960 | 3 | 2545216.020 | 3 | 1.00× |
+| sha2-128f | Verify | AIV | 19228.140 | 52 | 152451.620 | 52 | 1.01× |
+| sha2-192s | KeyGen | AIV | 1243274.420 | 1 | 9946304.240 | 1 | 1.00× |
+| sha2-192s | Sign | AIV | 11827632.760 | 0 | 94608035.920 | 0 | 1.00× |
+| sha2-192s | Verify | AIV | 9936.080 | 101 | 78337.140 | 102 | 1.01× |
+| sha2-192f | KeyGen | AIV | 19445.420 | 51 | 155510.800 | 51 | 1.00× |
+| sha2-192f | Sign | AIV | 529428.340 | 2 | 4233637.740 | 2 | 1.00× |
+| sha2-192f | Verify | AIV | 28688.960 | 35 | 228420.680 | 35 | 1.00× |
+| sha2-256s | KeyGen | AIV | 842950.980 | 1 | 6743564.340 | 1 | 1.00× |
+| sha2-256s | Sign | AIV | 10590610.580 | 0 | 84725964.580 | 0 | 1.00× |
+| sha2-256s | Verify | AIV | 14996.200 | 67 | 119891.340 | 67 | 1.00× |
+| sha2-256f | KeyGen | AIV | 52707.100 | 19 | 421596.960 | 19 | 1.00× |
+| sha2-256f | Sign | AIV | 1114766.560 | 1 | 8920260.400 | 1 | 1.00× |
+| sha2-256f | Verify | AIV | 29970.780 | 33 | 237852.160 | 34 | 1.01× |
 
 读数：SHA2 表 B 吞吐比≈**1.0×**（串行槽，符合阶段 0）；与 SHAKE-128\* 跨槽批 **分列**对照。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
 
