@@ -10,8 +10,11 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-19 — [P2a 多 AIV 分片 OneShot · NPU](2026-10/2026-10-19-P2a-多AIV分片OneShot-NPU.md)
+关键字：**WriteCorePassSlot32** · 去 subBlock 误杀 · 闸门 1/5/7 全绿 · lean N=7 η≈4.48 · HashF/s≈1.61e6 · stamp `…T115717Z`
+
 ### 2026-10-19 — [P2a 多 AIV 分片 OneShot · SIM](2026-10/2026-10-19-P2a-多AIV分片OneShot-SIM.md)
-关键字：**bridge_oneshot_shard** · 根因=标量写 corePass · **WriteCorePassSlot32** · Cloud CPU MI=1/5/7 全绿 · 待 cannlab NPU
+关键字：**bridge_oneshot_shard** · 根因链同 NPU · Cloud CPU 全绿 · SIM 多核曾阻塞（标量写）
 
 ### 2026-10-19 — [吞吐向哈希下一步 · 决策](2026-10/2026-10-19-吞吐向哈希下一步-决策.md)
 关键字：**KPI=单核独立 HashF/s** · 复用 203/204 · 先多 AIV 后可选 MB · 第一刀 WOTS 同一步 · 红线看实验 · 探针不进 examples

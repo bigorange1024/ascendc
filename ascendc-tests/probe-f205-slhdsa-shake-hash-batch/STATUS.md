@@ -43,11 +43,11 @@ CPU+SIM PASS（含扫线至 64）。
 
 | 环境 | 结果 |
 |------|------|
-| CPU `batch=35` `MULTI_INST∈{1,5,7}` | **PASS** · `corePass` 全 1（修后） |
+| CPU `batch=35` `MULTI_INST∈{1,5,7,40}` | **PASS** · `corePass` 全 1 |
 | SIM 单核 oneshot `batch∈{1,5,7,35}` | **PASS** · tick/msg≈5.9k–6.6k（L≥5） |
-| NPU/SIM 多 AIV（修前） | **FAIL** · 仅 1/N 槽可见；根因=标量写 `corePass` |
-| 修复 | `WriteCorePassSlot32`（32B DataCopy）+ Host 汇总；见 qa P2a 纪要 |
-| cannlab NPU 复测 | **待** `MULTI_INST∈{1,5,7}` |
+| NPU 闸门 MI=1/5/7 | **PASS** · tip `4b86591c`+ |
+| NPU lean 矩阵 | **真加速** · N=7 η≈4.48 · HashF/s≈1.61e6；见 qa NPU 篇 |
+| 修复 | `WriteCorePassSlot32` + 禁 subBlock 误杀 + `kMaxCores=40` |
 
 注意：`bridge_oneshot`+`MULTI_INST>1` 只采 core0 pass → **不能**当多核正确性证据。
 

@@ -253,7 +253,13 @@ def gen_sign_dispatch() -> int:
 
 def main() -> int:
     probe = os.environ.get("SLH_PROBE", "bridge")
-    if probe in ("bridge", "bridge_oneshot", "bridge_oneshot_shard", "bridge_process"):
+    if probe in (
+        "bridge",
+        "bridge_oneshot",
+        "bridge_oneshot_mb",
+        "bridge_oneshot_shard",
+        "bridge_process",
+    ):
         return gen_bridge()
     if probe == "wots_leaf0":
         return gen_wots()
@@ -263,8 +269,8 @@ def main() -> int:
         return gen_sign_dispatch()
     print(
         f"bad SLH_PROBE={probe} "
-        f"(bridge|bridge_oneshot|bridge_oneshot_shard|bridge_process|wots_leaf0|fors_leaves|"
-        f"fors_leaves_serial|fors_leaves_oneshot|sign_dispatch)",
+        f"(bridge|bridge_oneshot|bridge_oneshot_mb|bridge_oneshot_shard|bridge_process|"
+        f"wots_leaf0|fors_leaves|fors_leaves_serial|fors_leaves_oneshot|sign_dispatch)",
         file=sys.stderr,
     )
     return 2

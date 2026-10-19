@@ -6,6 +6,8 @@
 
 #if defined(SLH_PROBE_BRIDGE_ONESHOT)
 #include "slh_bridge_oneshot_ub.hpp"
+#elif defined(SLH_PROBE_BRIDGE_ONESHOT_MB)
+#include "slh_bridge_oneshot_mb_ub.hpp"
 #elif defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
 #include "slh_bridge_multicore_layout.hpp"
 #include "slh_bridge_oneshot_shard_ub.hpp"
@@ -96,6 +98,8 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
     uint32_t pass = 0U;
 #if defined(SLH_PROBE_BRIDGE_ONESHOT)
     pass = SlhBridgeOneShot::RunActiveCaseOneShot();
+#elif defined(SLH_PROBE_BRIDGE_ONESHOT_MB)
+    pass = (SlhBridgeOneShotMb::RunActiveCaseOneShotMb());
 #elif defined(SLH_PROBE_FORS_ONESHOT)
     if (bid != 0U) {
         return;
@@ -122,7 +126,7 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
     }
     pass = SlhHashBatch::RunActiveCaseUb();
 #endif
-#if defined(SLH_PROBE_BRIDGE_ONESHOT)
+#if defined(SLH_PROBE_BRIDGE_ONESHOT) || defined(SLH_PROBE_BRIDGE_ONESHOT_MB)
     if (bid == 0U) {
         tp[8] = pass;
     }
