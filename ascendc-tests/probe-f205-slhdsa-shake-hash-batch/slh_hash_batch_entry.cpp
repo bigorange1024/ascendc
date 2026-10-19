@@ -67,8 +67,10 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
     }
     const uint32_t localPass = SlhBridgeOneShotShard::RunActiveCaseOneShotShard(bd);
     if (blockIdx < SlhBridgeMultiCore::kMaxCores) {
-        __gm__ uint8_t *slot = reinterpret_cast<__gm__ uint8_t *>(tiling) +
-                               SlhBridgeMultiCore::PassSlotOffset(blockIdx);
+        /* 偏移用 constexpr 常量内联，避免核内调 Host 符号 PassSlotOffset（ccec 报错） */
+        const uint32_t off = static_cast<uint32_t>(SlhBridgeMultiCore::kTilingHdrBytes) +
+                             blockIdx * static_cast<uint32_t>(SlhBridgeMultiCore::kPassStrideBytes);
+        __gm__ uint8_t *slot = reinterpret_cast<__gm__ uint8_t *>(tiling) + off;
         WriteCorePassSlot32(slot, localPass);
     }
 #elif defined(SLH_PROBE_BRIDGE_PROCESS)
@@ -76,8 +78,9 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
     const uint32_t localPass = (SlhBridgeProcess::RunActiveCaseProcess());
     const uint32_t blockIdx = AscendC::GetBlockIdx();
     if (blockIdx < SlhBridgeMultiCore::kMaxCores) {
-        __gm__ uint8_t *slot = reinterpret_cast<__gm__ uint8_t *>(tiling) +
-                               SlhBridgeMultiCore::PassSlotOffset(blockIdx);
+        const uint32_t off = static_cast<uint32_t>(SlhBridgeMultiCore::kTilingHdrBytes) +
+                             blockIdx * static_cast<uint32_t>(SlhBridgeMultiCore::kPassStrideBytes);
+        __gm__ uint8_t *slot = reinterpret_cast<__gm__ uint8_t *>(tiling) + off;
         WriteCorePassSlot32(slot, localPass);
     }
 #else

@@ -26,8 +26,12 @@ constexpr size_t kTilingHdrBytes =
 
 constexpr size_t kTilingBytes = kTilingHdrBytes + static_cast<size_t>(kMaxCores) * kPassStrideBytes;
 
-/** Host：第 i 核 pass 槽相对 tiling 缓冲起始的字节偏移。 */
-constexpr size_t PassSlotOffset(uint32_t coreIdx)
+/**
+ * 第 i 核 pass 槽字节偏移。
+ * 注意：勿在本头写 `__aicore__` 函数（Host g++ / 未含 kernel_operator 时不识别）；
+ * Device 侧直接用 kTilingHdrBytes + bid * kPassStrideBytes（constexpr 常量可进核）。
+ */
+inline size_t PassSlotOffset(uint32_t coreIdx)
 {
     return kTilingHdrBytes + static_cast<size_t>(coreIdx) * kPassStrideBytes;
 }
