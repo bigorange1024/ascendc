@@ -10,7 +10,8 @@
 
 namespace slh_shake {
 
-constexpr uint32_t kN = 16U; /* batch 路径仍用 128 宽；标量路径用 prm.n */
+/** 本树批横切宽 = SHAKE-192* 的 n（实验：从 128 的 16 放开到 24）。标量仍用 prm.n。 */
+constexpr uint32_t kN = 24U;
 constexpr uint32_t kLgW = 4U;
 constexpr uint32_t kW = 16U;
 constexpr uint32_t kLen2 = 3U;

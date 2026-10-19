@@ -787,7 +787,7 @@ __attribute__((noinline)) __aicore__ void RunKeygenBatchK(
     uint32_t meta1, uint32_t meta2, uint32_t K)
 {
     const uint32_t n = prm.n;
-    /* 跨槽 XmssNode 批路径按 kN=16；其它 n 回退串行槽。 */
+    /* 本树 kN=24：跨槽 XmssNode 批；其它 n 串行槽。 */
     if (n != slh_shake::kN) {
         for (uint32_t j = 0; j < K; ++j) {
             RunKeygenSlot(gKeys[j], gSigs[j], gAuxs[j], gMetas[j], id, prm, meta0, meta1, meta2);
@@ -931,7 +931,7 @@ __attribute__((noinline)) __aicore__ void RunSignBatchK(
     __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n,
     uint32_t msgLen, uint32_t meta0, uint32_t meta1, uint32_t meta2, uint32_t K)
 {
-    /* 跨签名批 Hash 路径按 kN=16；其它 n 回退串行槽（仍每核完成 K 份完整 σ）。 */
+    /* 本树 kN=24：SHAKE-192* 走跨槽批；其它 n 仍串行槽。 */
     if (n != slh_shake::kN) {
         for (uint32_t j = 0; j < K; ++j) {
             RunSignSlotSerial(gKeys[j], gSigs[j], gAuxs[j], gMetas[j], id, prm, n, msgLen, meta0,
@@ -1073,7 +1073,7 @@ __attribute__((noinline)) __aicore__ void RunVerifyBatchK(
     __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n,
     uint32_t msgLen, uint32_t meta0, uint32_t meta1, uint32_t meta2, uint32_t K)
 {
-    /* 跨槽 Fors/XmssPk 批路径按 kN=16；其它 n 回退串行槽。 */
+    /* 本树 kN=24：跨槽 Fors/XmssPk 批；其它 n 串行槽。 */
     if (n != slh_shake::kN) {
         for (uint32_t j = 0; j < K; ++j) {
             RunVerifySlot(gKeys[j], gSigs[j], gAuxs[j], gMetas[j], id, prm, n, msgLen, meta0, meta1,

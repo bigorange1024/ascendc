@@ -8,7 +8,7 @@
  * 阶段 B3：跨签名批 WotsSign + XmssPkFromSig（变长链按步稠密收批 + HashT/H）。
  *
  * 须在 namespace slh_shake 内、且已 include slh_fors_prf_batch.hpp 后引入。
- * 批路径按 kN=16（SHAKE-128*）尺寸。
+ * 本树实验：批路径按 kN=24（SHAKE-192*）；tile=2 控制 WOTS 横切 UB。
  */
 #pragma once
 
@@ -20,13 +20,14 @@
 constexpr uint32_t kMaxBatchInst = 8U;
 
 /** HashH 消息：pk_seed || ADRS || m1 || m2 */
-constexpr uint32_t kForsHMsg = kN + 32U + 2U * kN;  // 80
+constexpr uint32_t kForsHMsg = kN + 32U + 2U * kN;  // n=24 → 104
 
-/** SHAKE-128 WOTS len = Len(16)=35；B2 横切 UB 按 tile≤2·len。 */
-constexpr uint32_t kWotsLen128 = 35U;
-constexpr uint32_t kWotsMsgT128 = kN + 32U + kWotsLen128 * kN;  // 608
-constexpr uint32_t kHtCrossTile = 4U;
-constexpr uint32_t kHtCrossFBatchMax = kHtCrossTile * kWotsLen128;  // 140
+/** SHAKE-192 WOTS len = Len(24)=51；名字沿用 kWotsLen128 以免改 aiv 引用点。 */
+constexpr uint32_t kWotsLen128 = 51U;
+constexpr uint32_t kWotsMsgT128 = kN + 32U + kWotsLen128 * kN;  // 1280
+/** 192 横切：tile=2（tile=4 时 FBatch·Tmsg 偏大，先保守）。 */
+constexpr uint32_t kHtCrossTile = 2U;
+constexpr uint32_t kHtCrossFBatchMax = kHtCrossTile * kWotsLen128;  // 102
 
 /** 按 stride 打包 HashF/PRF 行（pk||ADRS||m1）；stride ≥ kForsPrfMsgF。 */
 __aicore__ inline void ForsHashFPackRow(AscendC::LocalTensor<uint8_t> &xUb, uint32_t row,

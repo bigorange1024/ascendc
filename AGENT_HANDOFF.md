@@ -15,10 +15,15 @@
 | 日志 | [`qa/2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](qa/2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md) |
 | 主表 | [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) §7/§8 **表 B** 已换成 stable 2026-10-19 msprof 数 |
 
+## ★ 进行中 — SHAKE-192 横切实验（incubating）
+
+[`qa/2026-10/2026-10-19-SLH-DSA-SHAKE-192横切实验.md`](qa/2026-10/2026-10-19-SLH-DSA-SHAKE-192横切实验.md)  
+`shake-192f` × KG/Sign/Ver：`kN=24` tile=2 · **CPU PASS** · **NPU msprof 待上机**（看 K8/K1 是否≥1.05× 再谈晋级）。
+
 ## ★ 下一主线 — FIPS 203 / 204 批处理
 
 见 [`qa/2026-10/2026-10-19-FIPS203-204批处理下一步.md`](qa/2026-10/2026-10-19-FIPS203-204批处理下一步.md)。  
-205 已收尾；等用户拍板 204=`RUN_ITERS` 文档化 vs 独立槽，203 先 Decaps lean。
+205 stable 已收尾；192 横切为可选优化实验。
 
 ## ★ 仍有效 — ML-DSA `RUN_ITERS`（2026-10-16）
 
