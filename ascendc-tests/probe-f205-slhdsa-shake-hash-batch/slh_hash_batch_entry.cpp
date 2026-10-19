@@ -51,12 +51,10 @@ __aicore__ inline void WriteCorePassSlot32(__gm__ uint8_t *slotGm, uint32_t pass
 extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
 {
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
-    /* P2a：各 AIV 写独立 32B corePass 槽；仅 subBlock0（双 AIV/AIC 时避免互踩） */
+    /* P2a：AIV_ONLY 下 blockDim=N → N 个独立 AIV；禁 GetSubBlockIdx 过滤
+     * （NPU 曾见 corePass=1 0 1 0 1：奇数核被误 return，槽保持 0） */
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (g_coreType == AscendC::AIC) {
-        return;
-    }
-    if (AscendC::GetSubBlockIdx() != 0) {
         return;
     }
     __gm__ uint32_t *tp = reinterpret_cast<__gm__ uint32_t *>(tiling);
