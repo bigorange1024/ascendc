@@ -2,8 +2,9 @@
  * @file aiv_slh_sha2.cpp
  * @brief AscendC AIV：SLH-DSA-SHA2 六参数 KeyGen / WOTS / Sign / Verify。
  *
- * MULTI_INST：blockDim=N；AIV[bid] 跑第 bid 份完整用例（bid≥nInst 则 return）。
- * 缓冲按实例步进：key@128 · aux@160 · sig@kMaxSig · meta@32。
+ * MULTI_INST=N → blockDim=N；BATCH_INST=K → 每 AIV 连续完成 K 份完整用例。
+ * 总槽 T=N·K；SHA2 批路径阶段 0：串行槽循环（跨槽 Hash 批后续）。
+ * 缓冲按槽步进：key@128 · aux@160 · sig@kMaxSig · meta@32。
  *
  * meta 槽 32B：[0]=ParamId [1]=Mode [2]=msg_len [3]=out_len 或 verify 结果。
  * 写出用 WriteMetaSlot32（禁标量写 meta[3]）。
@@ -58,23 +59,33 @@ __aicore__ inline void WriteMetaSlot32(__gm__ uint32_t *gMeta, uint32_t w0, uint
 } // namespace
 
 extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbuf, GM_ADDR auxbuf,
-                                                   GM_ADDR meta, uint32_t nInst)
+                                                   GM_ADDR meta, uint32_t nCores, uint32_t batchK)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (g_coreType == AscendC::AIC) {
         return;
     }
     const uint32_t bid = AscendC::GetBlockIdx();
-    if (bid >= nInst) {
+    if (bid >= nCores || batchK == 0U) {
         return;
     }
+    if (batchK > 8U) {
+        batchK = 8U;
+    }
 
-    __gm__ uint8_t *gKey = reinterpret_cast<__gm__ uint8_t *>(keybuf) + bid * kKeyStride;
-    __gm__ uint8_t *gSig =
-        reinterpret_cast<__gm__ uint8_t *>(sigbuf) + bid * slh_sha2::kMaxSig;
-    __gm__ uint8_t *gAux = reinterpret_cast<__gm__ uint8_t *>(auxbuf) + bid * kAuxStride;
-    __gm__ uint32_t *gMeta =
-        reinterpret_cast<__gm__ uint32_t *>(meta) + bid * kMetaStrideWords;
+    const uint32_t slot0 = bid * batchK;
+    __gm__ uint8_t *gKey0 = reinterpret_cast<__gm__ uint8_t *>(keybuf) + slot0 * kKeyStride;
+    __gm__ uint8_t *gSig0 =
+        reinterpret_cast<__gm__ uint8_t *>(sigbuf) + slot0 * slh_sha2::kMaxSig;
+    __gm__ uint8_t *gAux0 = reinterpret_cast<__gm__ uint8_t *>(auxbuf) + slot0 * kAuxStride;
+    __gm__ uint32_t *gMeta0 =
+        reinterpret_cast<__gm__ uint32_t *>(meta) + slot0 * kMetaStrideWords;
+
+    for (uint32_t j = 0; j < batchK; ++j) {
+    __gm__ uint8_t *gKey = gKey0 + j * kKeyStride;
+    __gm__ uint8_t *gSig = gSig0 + j * slh_sha2::kMaxSig;
+    __gm__ uint8_t *gAux = gAux0 + j * kAuxStride;
+    __gm__ uint32_t *gMeta = gMeta0 + j * kMetaStrideWords;
 
     const uint32_t meta0 = gMeta[0];
     const uint32_t meta1 = gMeta[1];
@@ -103,7 +114,7 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
             gAux[i] = sk[i];
         }
         WriteMetaSlot32(gMeta, meta0, meta1, meta2, pkB);
-        return;
+        continue;
     }
 
     if (mode == static_cast<uint32_t>(slh_sha2::Mode::Wots)) {
@@ -124,7 +135,7 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
             gAux[i] = 0;
         }
         WriteMetaSlot32(gMeta, meta0, meta1, meta2, n);
-        return;
+        continue;
     }
 
     if (mode == static_cast<uint32_t>(slh_sha2::Mode::Sign)) {
@@ -161,7 +172,7 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
             off += sxSz;
         }
         WriteMetaSlot32(gMeta, meta0, meta1, meta2, off);
-        return;
+        continue;
     }
 
     if (mode == static_cast<uint32_t>(slh_sha2::Mode::Verify)) {
@@ -202,14 +213,16 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
         const uint32_t result =
             (slh_sha2::MemCmp(node, c.pk_root, n) == 0 && off == want) ? 1U : 0U;
         WriteMetaSlot32(gMeta, meta0, meta1, meta2, result);
-        return;
+        continue;
+    }
     }
 }
 
 #ifndef __CCE_KT_TEST__
 extern "C" void aiv_slh_sha2_do(uint32_t blockDim, void *l2ctrl, void *stream, uint8_t *keybuf,
-                                uint8_t *sigbuf, uint8_t *auxbuf, uint8_t *meta, uint32_t nInst)
+                                uint8_t *sigbuf, uint8_t *auxbuf, uint8_t *meta, uint32_t nCores,
+                                uint32_t batchK)
 {
-    aiv_slh_sha2<<<blockDim, l2ctrl, stream>>>(keybuf, sigbuf, auxbuf, meta, nInst);
+    aiv_slh_sha2<<<blockDim, l2ctrl, stream>>>(keybuf, sigbuf, auxbuf, meta, nCores, batchK);
 }
 #endif

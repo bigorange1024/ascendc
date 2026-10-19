@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 SLH-DSA-SHA2 六参数 KeyGen/WOTS/Sign/Verify 输入与 liboqs golden（MULTI_INST）。"""
+"""生成 SLH-DSA-SHA2 KeyGen/WOTS/Sign/Verify 输入与 liboqs golden（MULTI_INST×BATCH_INST）。"""
 from __future__ import annotations
 
 import os
@@ -26,6 +26,7 @@ else:
 PARAM = os.environ.get("SLH_PARAM", "128f")
 MODE = os.environ.get("SLH_MODE", "keygen")
 MULTI_INST = int(os.environ.get("MULTI_INST", "1"))
+BATCH_INST = int(os.environ.get("BATCH_INST", "1"))
 MODES = {"keygen": 0, "wots": 1, "sign": 2, "verify": 3}
 PARAMS = {
     "128s": (0, 16, 32, 64, 48, 7856),
@@ -117,6 +118,10 @@ def main() -> int:
     if MULTI_INST < 1 or MULTI_INST > 64:
         print(f"bad MULTI_INST={MULTI_INST}", file=sys.stderr)
         return 2
+    if BATCH_INST < 1 or BATCH_INST > 8:
+        print(f"bad BATCH_INST={BATCH_INST}", file=sys.stderr)
+        return 2
+    n_slots = MULTI_INST * BATCH_INST
     param_id, n, pk_sz, sk_sz, seed_sz, sig_len = PARAMS[PARAM]
     mode_id = MODES[MODE]
     inp = ROOT / "input"
@@ -139,7 +144,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="slh_sha2_golden_") as td:
         work = Path(td)
-        for i in range(MULTI_INST):
+        for i in range(n_slots):
             seeds = seeds_for(seed_sz, i)
             got = run_golden_one(golden, MODE, seeds, n, work)
             metas += struct.pack(
@@ -184,7 +189,7 @@ def main() -> int:
 
     print(
         f"[gen_data] SLH-DSA-SHA2-{PARAM} mode={MODE} MULTI_INST={MULTI_INST} "
-        f"n={n} sig={sig_len}"
+        f"BATCH_INST={BATCH_INST} slots={n_slots} n={n} sig={sig_len}"
     )
     return 0
 

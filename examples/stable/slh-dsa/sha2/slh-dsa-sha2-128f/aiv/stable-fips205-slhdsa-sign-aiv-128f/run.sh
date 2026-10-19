@@ -14,7 +14,8 @@ RUN_MODE="cpu"
 CCEC_ARCH="dav-c220"
 export SLH_PARAM="128f"  # pinned by directory
 export SLH_MODE="sign"  # pinned by directory
-export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N；每 AIV 1 份完整用例
+export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N（核数）
+export BATCH_INST="${BATCH_INST:-1}"   # 每核 K 份完整用例（阶段 0：串行槽）
 
 SHORT=r:,v:,i:,a:
 LONG=run-mode:,soc-version:,install-path:,aiv:
@@ -66,7 +67,7 @@ elif [ "${RUN_MODE}" = "npu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/lib64:${LD_LIBRARY_PATH:-}
 fi
 
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST}"
 
 rm -rf "${CURRENT_DIR}/build" "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
 mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
@@ -90,6 +91,11 @@ if [ "${RUN_MODE}" = "sim" ]; then
   source "${REPO_ROOT}/scripts/camodel_sim_log.sh" "${CURRENT_DIR}"
 fi
 
+cd "${CURRENT_DIR}"
+
+# 防并发/半失败残留：kernel 前再确保目录存在（WriteFile 不建父目录）
+mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
+cd "${CURRENT_DIR}"
 case "${RUN_MODE}" in
 cpu) "./${FILE_NAME}_cpu" ;;
 sim | npu) bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" "./${FILE_NAME}_npu" ;;
@@ -101,4 +107,4 @@ if [ "${RUN_MODE}" = "sim" ]; then
 fi
 
 python3 "${CURRENT_DIR}/verify_result.py"
-echo "[SUCCESS] $(basename "${CURRENT_DIR}") (${RUN_MODE}, ${SLH_PARAM}, ${SLH_MODE}, MULTI_INST=${MULTI_INST})"
+echo "[SUCCESS] $(basename "${CURRENT_DIR}") (${RUN_MODE}, ${SLH_PARAM}, ${SLH_MODE}, MULTI_INST=${MULTI_INST}, BATCH_INST=${BATCH_INST})"
