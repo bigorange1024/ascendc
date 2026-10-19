@@ -27,8 +27,8 @@ stamp：`/opt/cursor/artifacts/slh_stable_batch_cpu_smoke_20261019T024100Z` · *
 | sha2-128f Sign/Ver | 1×1、1×8 |
 | shake-192f Ver | 1×2 |
 
-NPU 全参数复测：**CANNLab 关机**，下次上机用 `TREE=stable bash scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh`。
+NPU 全参数复测：**108/108 PASS**（2026-10-19 CANNLab）— 见 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。
 
 ## 主表
 
-`qa/pqc_operators_perf.md` §7/§8 表 B 数值仍为 2026-10-15 incubating 同机矩阵；stable 合入后语义对齐，数值待同机对照刷新。
+`qa/pqc_operators_perf.md` §7/§8 表 B 仍保留 2026-10-15 矩阵作对照；stable 同日 msprof 复测已绿，读数与表 B 同量级（128\* 约 1.12–1.24×）。

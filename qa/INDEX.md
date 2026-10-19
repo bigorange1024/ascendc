@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-19 — [SLH-DSA stable BATCH_INST NPU 复测](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)
+关键字：**stable** · CANNLab · msprof ΣTD · **108/108 PASS** · stamp `…T030135Z`
+
 ### 2026-10-19 — [SLH-DSA stable 合入 BATCH_INST](2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md)
 关键字：**stable** · FIPS205 收尾 · 36 树合入 `BATCH_INST` · CPU 11/11 · 脚本 `TREE=stable`
 
