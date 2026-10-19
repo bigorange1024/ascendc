@@ -1,0 +1,35 @@
+/**
+ * @file slh_bridge_multicore_layout.hpp
+ * @brief Bridge 多核 pass 槽布局（Host / Device 共用）。
+ *
+ * 背景：NPU/SIM 上标量 `__gm__ uint32` 写 corePass[bid] 仅 1/N 可见（其余保持 Host 初值 0）；
+ * CPU 孪生无此问题。对齐 ML-DSA WriteOk / SLH WriteMetaSlot32：每核 **32B** DataCopy 槽。
+ *
+ * 布局：`[ShakeGeneralTilingData | pad→32B对齐 | corePassSlot[0..MaxCores) × 32B]`
+ * 每槽 word0 = localPass（1=本核对拍通过）；其余填 0。
+ */
+#pragma once
+
+#include "shake_general_tiling_data.h"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace SlhBridgeMultiCore {
+
+constexpr uint32_t kMaxCores = 20U;
+constexpr uint32_t kPassStrideBytes = 32U;
+
+/** tiling 头向上取整到 32B，保证首颗 pass 槽 GM 地址 ≡0 mod 32。 */
+constexpr size_t kTilingHdrBytes =
+    ((sizeof(ShakeGeneralTilingData) + (kPassStrideBytes - 1U)) / kPassStrideBytes) * kPassStrideBytes;
+
+constexpr size_t kTilingBytes = kTilingHdrBytes + static_cast<size_t>(kMaxCores) * kPassStrideBytes;
+
+/** Host：第 i 核 pass 槽相对 tiling 缓冲起始的字节偏移。 */
+constexpr size_t PassSlotOffset(uint32_t coreIdx)
+{
+    return kTilingHdrBytes + static_cast<size_t>(coreIdx) * kPassStrideBytes;
+}
+
+}  // namespace SlhBridgeMultiCore

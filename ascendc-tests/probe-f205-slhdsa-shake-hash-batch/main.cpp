@@ -11,6 +11,10 @@
 #include <cstring>
 #include <iostream>
 
+#if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+#include "slh_bridge_multicore_layout.hpp"
+#endif
+
 #ifndef __CCE_KT_TEST__
 #include "acl/acl.h"
 extern "C" void slh_hash_batch_do(uint32_t coreDim, void *l2ctrl, void *stream, uint8_t *tiling);
@@ -26,11 +30,41 @@ struct CaseMeta {
 };
 
 #if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
-constexpr uint32_t kBridgeMultiCoreMaxCores = 20U;
-constexpr size_t kTilingBytes =
-    sizeof(ShakeGeneralTilingData) + kBridgeMultiCoreMaxCores * sizeof(uint32_t);
+constexpr size_t kTilingBytes = SlhBridgeMultiCore::kTilingBytes;
 #else
 constexpr size_t kTilingBytes = sizeof(ShakeGeneralTilingData);
+#endif
+
+#if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+/** 从 32B/核 pass 槽汇总 reserved0/1/2；打印 corePass（shard）。 */
+static void AggregateCorePass(ShakeGeneralTilingData *tilingHost, const uint8_t *tilingBuf, bool print)
+{
+    const uint32_t bd = tilingHost->blockDim;
+    uint32_t all = (bd > 0U) ? 1U : 0U;
+    uint32_t core0 = 0U;
+    if (print) {
+        std::cout << "[main] shard corePass:";
+    }
+    for (uint32_t i = 0; i < bd && i < SlhBridgeMultiCore::kMaxCores; ++i) {
+        uint32_t v = 0U;
+        std::memcpy(&v, tilingBuf + SlhBridgeMultiCore::PassSlotOffset(i), sizeof(v));
+        if (print) {
+            std::cout << " " << v;
+        }
+        if (i == 0U) {
+            core0 = v;
+        }
+        if (v != 1U) {
+            all = 0U;
+        }
+    }
+    if (print) {
+        std::cout << "\n";
+    }
+    tilingHost->reserved2 = all;
+    tilingHost->reserved1 = core0;
+    tilingHost->reserved0 = bd;
+}
 #endif
 
 static bool ReadMeta(CaseMeta *meta)
@@ -102,20 +136,8 @@ int32_t main(int32_t argc, char *argv[])
     ICPU_RUN_KF(slh_hash_batch, kCpuLaunchBlockDim, tiling);
 
     std::memcpy(&tilingHost, tiling, sizeof(tilingHost));
-#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
-    {
-        const uint32_t *corePass =
-            reinterpret_cast<const uint32_t *>(tiling + sizeof(ShakeGeneralTilingData));
-        uint32_t all = (tilingHost.blockDim > 0U) ? 1U : 0U;
-        for (uint32_t i = 0; i < tilingHost.blockDim && i < kBridgeMultiCoreMaxCores; ++i) {
-            if (corePass[i] != 1U) {
-                all = 0U;
-            }
-        }
-        tilingHost.reserved2 = all;
-        tilingHost.reserved1 = corePass[0];
-        tilingHost.reserved0 = tilingHost.blockDim;
-    }
+#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS)
+    AggregateCorePass(&tilingHost, tiling, true);
 #endif
     const uint32_t pass = tilingHost.reserved2;
     if (!WriteFile("./output/device_pass.bin", &pass, sizeof(pass))) {
@@ -142,23 +164,8 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(tilingHostBuf, kTilingBytes, tilingDev, kTilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     std::memcpy(&tilingHost, tilingHostBuf, sizeof(tilingHost));
-#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
-    {
-        const uint32_t *corePass = reinterpret_cast<const uint32_t *>(
-            tilingHostBuf + sizeof(ShakeGeneralTilingData));
-        uint32_t all = (tilingHost.blockDim > 0U) ? 1U : 0U;
-        std::cout << "[main] shard corePass:";
-        for (uint32_t i = 0; i < tilingHost.blockDim && i < kBridgeMultiCoreMaxCores; ++i) {
-            std::cout << " " << corePass[i];
-            if (corePass[i] != 1U) {
-                all = 0U;
-            }
-        }
-        std::cout << "\n";
-        tilingHost.reserved2 = all;
-        tilingHost.reserved1 = corePass[0];
-        tilingHost.reserved0 = tilingHost.blockDim;
-    }
+#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS)
+    AggregateCorePass(&tilingHost, tilingHostBuf, true);
 #endif
 
     const uint32_t pass = tilingHost.reserved2;

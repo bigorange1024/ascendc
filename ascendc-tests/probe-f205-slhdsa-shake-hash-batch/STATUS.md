@@ -43,9 +43,11 @@ CPU+SIM PASS（含扫线至 64）。
 
 | 环境 | 结果 |
 |------|------|
-| CPU `batch=35` `MULTI_INST=5` | **PASS** |
+| CPU `batch=35` `MULTI_INST∈{1,5,7}` | **PASS** · `corePass` 全 1（修后） |
 | SIM 单核 oneshot `batch∈{1,5,7,35}` | **PASS** · tick/msg≈5.9k–6.6k（L≥5） |
-| SIM shard 多 AIV 全核对拍 | **FAIL** · 稳定仅 1/N 核绿；见 [`qa/2026-10/2026-10-19-P2a-多AIV分片OneShot-SIM.md`](../../qa/2026-10/2026-10-19-P2a-多AIV分片OneShot-SIM.md) |
+| NPU/SIM 多 AIV（修前） | **FAIL** · 仅 1/N 槽可见；根因=标量写 `corePass` |
+| 修复 | `WriteCorePassSlot32`（32B DataCopy）+ Host 汇总；见 qa P2a 纪要 |
+| cannlab NPU 复测 | **待** `MULTI_INST∈{1,5,7}` |
 
 注意：`bridge_oneshot`+`MULTI_INST>1` 只采 core0 pass → **不能**当多核正确性证据。
 

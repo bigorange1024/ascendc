@@ -3,7 +3,7 @@
  * @brief P2a：同形短消息 × batch，按 AIV 下标 stride 分片，每核 OneShot。
  *
  * 分片：b = bid, bid+nCores, ...（WOTS 同一步 len 路独立 F 的模型）。
- * SIM 多 AIV：需 Host 汇总全部 corePass；见 qa 实验日志（SIM 上曾仅 1/N 核对拍绿）。
+ * pass 落盘：入口 `WriteCorePassSlot32`（32B DataCopy）；禁标量写 corePass。
  */
 #pragma once
 

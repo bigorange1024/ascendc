@@ -26,14 +26,15 @@
 
 读数：L≥5 时近似线性；L=1 固定开销占比高。原始：`/opt/cursor/artifacts/p2a_sim_oneshot_scale/`。
 
-### SIM 多 AIV 正确性（阻塞）
+### SIM / NPU 多 AIV 正确性（已定位 · 2026-10-19 晚）
 
-- `corePass` 例：`MULTI_INST=5` → `0 0 1 0 0`（仅 block 2 绿）；`MI=2` → `0 1`；模式稳定可复现。  
-- 即使每核跑**完整** batch（诊断 `SLH_SHARD_FULL`）仍仅 1/N 绿 → 非分片公式 bug。  
-- 试过：去 `SyncAll`、Host 汇总、`GetSubBlockIdx()==0`、消息栈拷贝 — **未解**。  
-- 既有 `bridge_oneshot` + `MULTI_INST>1` **只写 core0 的 pass** → 对多核正确性是 **假绿**（本轮已证实非 core0 常挂）。
-
-结论：**本探针 + 当前 camodel SIM 不能作为 P2a「多 AIV 填满」的正确性/吞吐判据**；CPU 分片逻辑成立；真并行收益待 **NPU ΣTD**。
+- 旧现象：`corePass` 仅 **1/N** 为 1（SIM `0 0 1 0 0`；NPU MI=5 `0 0 0 0 1`、MI=7 `0 0 1 0 0 0 0`）；CPU 全绿。  
+- 即使每核跑**完整** batch（`SLH_SHARD_FULL`）仍仅 1/N → **非分片公式**。  
+- 试过：去 `SyncAll`、Host 汇总、`GetSubBlockIdx()==0`、消息栈拷贝 — 未解，因未改 **落盘路径**。  
+- **根因**：`corePass[bid] = localPass` 标量 `__gm__` 写；NPU/SIM DCache 不落 GM（同类：ML-DSA WriteOk / SLH WriteMetaSlot32）。其余槽保持 Host 初值 0，故「随机」仅 1 槽可见。  
+- **修复**：`WriteCorePassSlot32`（UB→GM DataCopy，每核 32B 槽；tiling 头 pad→32 对齐）+ Host 读槽 word0。  
+- Cloud CPU 复验：MI=1/5/7 · `corePass` 全 1 · PASS。  
+- **待 cannlab NPU**：`MULTI_INST∈{1,5,7}` 复测（`ASCENDC_CASE_SUPPORTS_NPU=1`）。
 
 ## 工程产物
 
