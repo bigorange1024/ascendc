@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 2026-10-19 — [SLH-DSA SHAKE-192/256 横切实验](2026-10/2026-10-19-SLH-DSA-SHAKE-192横切实验.md)
-关键字：**incubating** · 192f n=24 · 256f/s n=32 · tile=2 · CPU 全绿 · NPU 同机对照待测
+关键字：**incubating** · 192f n=24 · 256f/s n=32 · tile=2 · CPU 全绿 · NPU **9/9 PASS** · K8/K1≈0.99–1.12× · **闸门未过不晋级** · stamp `…T074303Z`
 
 ### 2026-10-19 — [SLH-DSA stable BATCH_INST NPU 复测](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)
 关键字：**stable** · CANNLab · msprof ΣTD · **108/108 PASS** · stamp `…T030135Z`
