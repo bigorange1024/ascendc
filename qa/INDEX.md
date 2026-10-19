@@ -47,7 +47,7 @@
 关键字：**SHA2 六参数** · ADRSc/state_seeded/HMAC/MGF1 · library/sha2_kernel · CPU 全 PASS · SIM wots · 消 bswap+栈溢出
 
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
-关键字：**现行唯一性能表** · KEM/DSA + SLH 端到端 §7/§8（表 A stable + 表 B `BATCH_INST`）· HashF Bridge 探针见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
+关键字：**现行唯一性能表** · KEM/DSA + SLH 端到端 §7/§8（表 A 2026-10-11 + 表 B stable `BATCH_INST` 2026-10-19 msprof）· HashF Bridge 探针见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
 ### 2026-10-09 — [SLH-DSA 最优哈希路径结论](2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md)
 关键字：**最优=OneShot+PermuteFast** · Bridge 无拷贝 **202421** · PI 批非 SIM 默认
