@@ -22,6 +22,9 @@ BUDGET_BUILD="${BUDGET_BUILD:-600}"
 BUDGET_PROF="${BUDGET_PROF:-600}"
 BATCH="${BATCH:-35}"
 PARAM="${PARAM:-128f}"
+# 默认：对照 oneshot_n1 + shard 分片矩阵；可 OVERRIDE：NS_SHARD="1 5 7"
+NS_SHARD="${NS_SHARD:-1 2 4 5 7 8 10 20 40}"
+RUN_ONESHOT_N1="${RUN_ONESHOT_N1:-1}"
 PROBE="${ROOT}/ascendc-tests/probe-f205-slhdsa-shake-hash-batch"
 BIN_NAME="slh_hash_batch_npu"
 LOG="${OUT}/p2a_npu.log"
@@ -169,11 +172,13 @@ run_one() {
 }
 
 # 对照：单核完整 batch OneShot
-run_one bridge_oneshot 1 oneshot_n1
-# 分片：1/5/7（35=5×7）
-run_one bridge_oneshot_shard 1 shard_n1
-run_one bridge_oneshot_shard 5 shard_n5
-run_one bridge_oneshot_shard 7 shard_n7
+if [[ "${RUN_ONESHOT_N1}" == "1" ]]; then
+  run_one bridge_oneshot 1 oneshot_n1
+fi
+# 分片矩阵（默认含 1/5/7 + 扩扫）
+for n in ${NS_SHARD}; do
+  run_one bridge_oneshot_shard "${n}" "shard_n${n}"
+done
 
 {
   echo
