@@ -17,9 +17,15 @@ exec > >(tee -a "$LOG") 2>&1
 echo "===== retry failed from ${CHAIN_OUT} ====="
 [[ -f "$TSV" ]] || { echo "FATAL: missing $TSV"; exit 3; }
 
+TREE="${TREE:-stable}"   # stable | incubating
 case_dir() {
   local hash="$1" p="$2" mode="$3"
-  echo "${ROOT}/examples/incubating/slh-dsa/${hash}/slh-dsa-${hash}-${p}/aiv/exp-fips205-slhdsa-${mode}-aiv-${p}"
+  local prefix="stable" kind="stable"
+  if [[ "$TREE" == "incubating" ]]; then
+    prefix="exp"
+    kind="incubating"
+  fi
+  echo "${ROOT}/examples/${kind}/slh-dsa/${hash}/slh-dsa-${hash}-${p}/aiv/${prefix}-fips205-slhdsa-${mode}-aiv-${p}"
 }
 
 pass=0

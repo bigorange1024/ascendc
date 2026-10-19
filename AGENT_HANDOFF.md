@@ -1,37 +1,38 @@
 # AGENT_HANDOFF
 
-**日期**：2026-10-16  
-**分支**：`cursor/slh-sha2-stable-wave2`（已 push · PR #31）  
-**机时**：**CANNLab 已关机**（用户 2026-10-16 收束）；下次上机重新 bootstrap，`which_npu.sh` 选机，勿写死主机名。
+**日期**：2026-10-19  
+**分支**：`cursor/slh-sha2-stable-wave2`（PR #31）  
+**机时**：**CANNLab 已关机**；下次上机重新 bootstrap，`which_npu.sh` 选机。
 
-## ★ 当日完成 — ML-DSA 每核 `RUN_ITERS`
+## ★ 当日完成 — FIPS 205 stable 合入 `BATCH_INST`（收尾）
 
 | 项 | 状态 |
 |----|------|
-| 范围 | stable AIV · ps∈{44,65,87} × {keygen,sign,verify} × N∈{8,40} × R∈{2,8,32} |
-| 结果 | **54/54 PASS**（各 18） |
-| 87 契约 | 新移植 `MULTI_INST×RUN_ITERS`（Host+entry+gen_data）；CPU+NPU 均 PASS |
-| 读数 | KG/Ver：R=8 平台（相对表6 R=1 约 +2–6%）；Sign：多 rnd 平均 κ，吞吐勿与表6 单向量横比 |
-| 日志 | [`qa/2026-10/2026-10-16-ML-DSA-44-Verify-每核RUN_ITERS计划.md`](qa/2026-10/2026-10-16-ML-DSA-44-Verify-每核RUN_ITERS计划.md) |
-| 脚本 | `scripts/hidevlab/mldsa_ops_run_iters_lean.sh` |
+| 范围 | stable × HASH∈{shake,sha2} × 六参数 × KG/Sign/Ver = **36** |
+| 来源 | incubating 已验收契约原样合入；默认 `BATCH_INST=1` |
+| 脚本 | `TREE=stable`（默认）· `slhdsa_batch_*` |
+| CPU 冒烟 | **11/11 PASS**（shake-128f 三算子×{1,8}；sha2-128f Sign/Ver×{1,8}；shake-192f Ver 1×2） |
+| NPU | 关机未复测；下次 `TREE=stable bash scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh` |
+| 日志 | [`qa/2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md`](qa/2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md) |
 
-## ★ 机时纪律（钉死）
+## ★ 下一主线 — FIPS 203 / 204 批处理
 
-CONNECT_OK → sync → **整链不停** → STATUS → 本地 commit。例外才停。  
-测完 **禁止** keepalive。关机后禁止空转 `agent_connect`。
+见 [`qa/2026-10/2026-10-19-FIPS203-204批处理下一步.md`](qa/2026-10/2026-10-19-FIPS203-204批处理下一步.md)。
 
-## ★ 仍有效基线 — SLH `BATCH_INST`（2026-10-15）
+要点：
+- **204**：已有 `RUN_ITERS`（摊 launch）；独立槽 `BATCH_INST` 需用户拍板是否开探针。
+- **203**：尚无核内多用例 → 优先 Decaps `RUN_ITERS` lean。
+- **205**：非阻塞；仅上机时补 stable NPU 链。
 
-**范围**：HASH∈{shake,sha2} × 六参数 × KG/Sign/Ver = **36**；NPU 加固复测 **108/108 PASS**  
-`slhdsa_batch_allparams_retest_20261015T005622Z`。主表 §7/§8 表 B；HashF Bridge 已迁出主表至 `qa/2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`。
+## ★ 仍有效 — ML-DSA `RUN_ITERS`（2026-10-16）
 
-链：
-- 全参数 BATCH：`scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh`
-- Sign only：`scripts/hidevlab/slhdsa_batch_e2e_npu_chain.sh`
-- KeyGen+Verify 128f：`scripts/hidevlab/slhdsa_batch_kv_e2e_npu_chain.sh`
+stable AIV · 44/65/87 × 三算子 × N∈{8,40} × R∈{2,8,32} · **54/54 PASS**  
+[`qa/2026-10/2026-10-16-ML-DSA-44-Verify-每核RUN_ITERS计划.md`](qa/2026-10/2026-10-16-ML-DSA-44-Verify-每核RUN_ITERS计划.md)
 
-### 口径
+## ★ 仍有效基线 — SLH `BATCH_INST` 读数（2026-10-15）
 
-- SHAKE-128*（n=16）：跨槽 Hash 批  
-- SHAKE-192/256 与 SHA2：核内串行槽  
-- ΣTD µs；`ops/s=(N×K)/(ΣTD×1e-6)`；禁 host wall  
+incubating NPU **108/108 PASS** · 主表 §7/§8 表 B；stable 2026-10-19 同契约。
+
+## ★ 机时纪律
+
+CONNECT_OK → sync → **整链不停** → STATUS → commit。测完禁 keepalive。问机状态首句只能「要用 / 不用了」。

@@ -11,7 +11,14 @@ ROOT="${ROOT:-/workspace/ascendc}"
 OUT="${OUT:-/workspace/user_data/slhdsa_batch_kv_e2e_$(date -u +%Y%m%dT%H%M%SZ)}"
 SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
-BASE="${ROOT}/examples/incubating/slh-dsa/shake/slh-dsa-shake-128f/aiv"
+TREE="${TREE:-stable}"   # stable | incubating
+_CASE_PREFIX="stable"
+_CASE_KIND="stable"
+if [[ "$TREE" == "incubating" ]]; then
+  _CASE_PREFIX="exp"
+  _CASE_KIND="incubating"
+fi
+BASE="${ROOT}/examples/${_CASE_KIND}/slh-dsa/shake/slh-dsa-shake-128f/aiv"
 LEAN_SH="${ROOT}/scripts/hidevlab/slhdsa_batch_inst_lean_taskdur.sh"
 CORR_PAIRS="${CORR_PAIRS:-1:1 1:4 1:8 2:2}"
 # KeyGen 轻量 → 满核可跑；Verify 重 → 默认仍含 40×1/40×8
@@ -103,8 +110,8 @@ run_lean() {
   fi
 }
 
-KG_DIR="${BASE}/exp-fips205-slhdsa-keygen-aiv-128f"
-VF_DIR="${BASE}/exp-fips205-slhdsa-verify-aiv-128f"
+KG_DIR="${BASE}/${_CASE_PREFIX}-fips205-slhdsa-keygen-aiv-128f"
+VF_DIR="${BASE}/${_CASE_PREFIX}-fips205-slhdsa-verify-aiv-128f"
 
 run_corr keygen "$KG_DIR"
 run_lean keygen "$KG_DIR" "$LEAN_PAIRS_KEYGEN"

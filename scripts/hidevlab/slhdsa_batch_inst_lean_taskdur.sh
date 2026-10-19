@@ -17,7 +17,14 @@ BUDGET_BUILD="${BUDGET_BUILD:-900}"
 BUDGET_PROF="${BUDGET_PROF:-900}"
 SLH_MODE="${SLH_MODE:-sign}"
 OP_NAME="${OP_NAME:-$SLH_MODE}"
-CASE_DIR="${CASE_DIR:-${ROOT}/examples/incubating/slh-dsa/shake/slh-dsa-shake-128f/aiv/exp-fips205-slhdsa-${SLH_MODE}-aiv-128f}"
+TREE="${TREE:-stable}"   # stable | incubating
+_CASE_PREFIX="stable"
+_CASE_KIND="stable"
+if [[ "$TREE" == "incubating" ]]; then
+  _CASE_PREFIX="exp"
+  _CASE_KIND="incubating"
+fi
+CASE_DIR="${CASE_DIR:-${ROOT}/examples/${_CASE_KIND}/slh-dsa/shake/slh-dsa-shake-128f/aiv/${_CASE_PREFIX}-fips205-slhdsa-${SLH_MODE}-aiv-128f}"
 # sha2 trees → slhdsa_sha2_npu；shake → slhdsa_shake_npu（勿依赖已存在二进制）
 if [[ -z "${BIN_NAME:-}" ]]; then
   if [[ "$CASE_DIR" == *"/sha2/"* || "$CASE_DIR" == *"/slh-dsa-sha2-"* ]]; then

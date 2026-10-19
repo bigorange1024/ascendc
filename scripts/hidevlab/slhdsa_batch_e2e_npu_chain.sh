@@ -11,7 +11,14 @@ ROOT="${ROOT:-/workspace/ascendc}"
 OUT="${OUT:-/workspace/user_data/slhdsa_batch_e2e_chain_$(date -u +%Y%m%dT%H%M%SZ)}"
 SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
-CASE_DIR="${CASE_DIR:-${ROOT}/examples/incubating/slh-dsa/shake/slh-dsa-shake-128f/aiv/exp-fips205-slhdsa-sign-aiv-128f}"
+TREE="${TREE:-stable}"   # stable | incubating
+_CASE_PREFIX="stable"
+_CASE_KIND="stable"
+if [[ "$TREE" == "incubating" ]]; then
+  _CASE_PREFIX="exp"
+  _CASE_KIND="incubating"
+fi
+CASE_DIR="${CASE_DIR:-${ROOT}/examples/${_CASE_KIND}/slh-dsa/shake/slh-dsa-shake-128f/aiv/${_CASE_PREFIX}-fips205-slhdsa-sign-aiv-128f}"
 LEAN_SH="${ROOT}/scripts/hidevlab/slhdsa_batch_inst_lean_taskdur.sh"
 # 正确性对拍
 CORR_PAIRS="${CORR_PAIRS:-1:1 1:4 1:8 2:2}"

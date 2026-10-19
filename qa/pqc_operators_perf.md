@@ -1,7 +1,7 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-15（SLH 端到端表 B · `BATCH_INST=K`）  
-**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** 另收 incubating `BATCH_INST` 全参数矩阵（与 stable 表 A 分列）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
+**刷新**：2026-10-19（stable 合入 `BATCH_INST`；表 B 数值仍为 2026-10-15 同机矩阵）  
+**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** 为 `BATCH_INST` 全参数矩阵（采数时在 incubating；2026-10-19 起 stable 同契约，`TREE=stable` 可复测）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
 
@@ -28,7 +28,7 @@
 | **表 A · 单用例** | 单核单用例 | 满核每核单用例 |
 | **表 B · Batch** | 单核 `BATCH_INST` K=1 | 单核 `BATCH_INST` K=8（吞吐比） |
 
-端到端 §7/§8：表 A = stable 满核矩阵；表 B = incubating `BATCH_INST`（Sign **无**满核 Batch；KG/Ver 满核仍见表 A）。HashF 探针 `batch=35` **≠** E2E `BATCH_INST`，见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
+端到端 §7/§8：表 A = stable 满核单用例；表 B = `BATCH_INST`（Sign **无**满核 Batch；KG/Ver 满核仍见表 A）。stable 合入说明见 [`2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md`](2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md)。HashF 探针 `batch=35` **≠** E2E `BATCH_INST`，见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
 
 **章节地图（与 KEM 同构）**
 

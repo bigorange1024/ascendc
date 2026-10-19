@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# SLH-DSA incubating · 全部参数组 × KeyGen/Sign/Verify · BATCH_INST NPU 整链
+# SLH-DSA · 全部参数组 × KeyGen/Sign/Verify · BATCH_INST NPU 整链
 #
+# 默认 TREE=stable（2026-10-19 已合入 BATCH_INST）；TREE=incubating 可回落实验树。
 # HASH∈{shake,sha2} × PARAM∈{128s,128f,192s,192f,256s,256f} × MODE∈{keygen,sign,verify}
 # 默认 CORR：1:1 1:8；LEAN：1:1 1:8（Sign 不做满核；KG/Ver 可选 FULLCHIP=1）
 #
@@ -11,6 +12,7 @@ ROOT="${ROOT:-/workspace/ascendc}"
 OUT="${OUT:-/workspace/user_data/slhdsa_batch_allparams_$(date -u +%Y%m%dT%H%M%SZ)}"
 SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
+TREE="${TREE:-stable}"   # stable | incubating
 HASHES="${HASHES:-shake sha2}"
 PARAMS="${PARAMS:-128s 128f 192s 192f 256s 256f}"
 MODES="${MODES:-keygen sign verify}"
@@ -56,7 +58,13 @@ pass=0
 
 case_dir() {
   local hash="$1" p="$2" mode="$3"
-  echo "${ROOT}/examples/incubating/slh-dsa/${hash}/slh-dsa-${hash}-${p}/aiv/exp-fips205-slhdsa-${mode}-aiv-${p}"
+  local prefix="stable"
+  local kind="stable"
+  if [[ "$TREE" == "incubating" ]]; then
+    prefix="exp"
+    kind="incubating"
+  fi
+  echo "${ROOT}/examples/${kind}/slh-dsa/${hash}/slh-dsa-${hash}-${p}/aiv/${prefix}-fips205-slhdsa-${mode}-aiv-${p}"
 }
 
 for hash in $HASHES; do
