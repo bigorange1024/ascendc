@@ -15,10 +15,12 @@
 | 日志 | [`qa/2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](qa/2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md) |
 | 主表 | [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) §7/§8 **表 B** 已换成 stable 2026-10-19 msprof 数 |
 
-## ★ 进行中 — SHAKE-192 横切实验（incubating）
+## ★ 进行中 — SHAKE-192/256 横切实验（incubating）
 
 [`qa/2026-10/2026-10-19-SLH-DSA-SHAKE-192横切实验.md`](qa/2026-10/2026-10-19-SLH-DSA-SHAKE-192横切实验.md)  
-`shake-192f` × KG/Sign/Ver：`kN=24` tile=2 · **CPU PASS** · **NPU msprof 待上机**（看 K8/K1 是否≥1.05× 再谈晋级）。
+- 192f：`kN=24` tile=2 · CPU PASS  
+- 256f/s：`kN=32` tile=2 · CPU **12/12 PASS**  
+- **NPU**：开机后 192f+256f/s 同机 `1:1 vs 1:8` msprof（≥1.05× 再晋级）
 
 ## ★ 下一主线 — FIPS 203 / 204 批处理
 
