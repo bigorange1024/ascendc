@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip（本轮 bulk 接线后）  
+**分支**：`main` · tip `e3c61691`（docs）/ `d98ac900`（wire）  
 **机时**：**不用了**（stable WOTS_PK 接线+文档齐；无新 NPU lean）
 
 ## ★ 本轮
