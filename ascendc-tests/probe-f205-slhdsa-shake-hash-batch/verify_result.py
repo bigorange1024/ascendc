@@ -205,7 +205,7 @@ def main() -> int:
     if not probe and (ROOT / "manifest.json").is_file():
         probe = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8")).get("probe", "bridge")
     probe = probe or "bridge"
-    if probe in ("wots_leaf0", "wots_leaf0_shard"):
+    if probe in ("wots_leaf0", "wots_leaf0_shard", "wots_ht_d_shard"):
         return verify_wots()
     if probe in ("fors_leaves", "fors_leaves_serial", "fors_leaves_oneshot", "fors_leaves_shard"):
         return verify_fors()

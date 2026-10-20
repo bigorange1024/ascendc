@@ -10,6 +10,7 @@ SLH 批哈希砖块探针（`T-SLHDSA-SHAKE-VEC`）。
 | `bridge_process` | 多核 `Process()`（batch=35→**9 AIV**；CPU 绿 / SIM 未过） | （多核实验） |
 | `wots_leaf0` | E2/E3：WOTS+ PKgen leaf0 批 | `C-SLHDSA-WOTS-BATCH-SIM` |
 | `wots_leaf0_shard` | WOTS leaf0 · `MULTI_INST=N` chain 分片 · ProcessInline | NPU η≈15.5 @N=35 |
+| `wots_ht_d_shard` | HT 量级：d=22×leaf0 chain 分片 | Sign 大头稀释估 |
 | `fors_leaves` | E4：FORS k 路叶子 PRF+F 批 | `C-SLHDSA-FORS-BATCH-SIM` |
 | `fors_leaves_shard` | FORS 同层 · `MULTI_INST=N` 树 stride 分片 · ProcessInline | NPU η≈7.54 @N=33 |
 | `fors_leaves_serial` | E4 对照：ProcessInline batch=1 | （同族基线） |

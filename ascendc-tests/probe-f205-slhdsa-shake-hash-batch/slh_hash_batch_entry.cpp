@@ -1,6 +1,6 @@
 /**
  * @file slh_hash_batch_entry.cpp
- * @brief Bridge / WOTS / FORS / sign_dispatch / OneShot / Process / OneShot-shard 核入口。
+ * @brief Bridge / WOTS / FORS / sign_dispatch / OneShot / Process / shard 核入口。
  */
 #include "shake_general_tiling_data.h"
 
@@ -23,6 +23,9 @@
 #include "slh_sign_dispatch_shard_ub.hpp"
 #elif defined(SLH_PROBE_FORS) || defined(SLH_PROBE_FORS_SERIAL)
 #include "slh_fors_batch_ub.hpp"
+#elif defined(SLH_PROBE_WOTS_HT_D_SHARD)
+#include "slh_bridge_multicore_layout.hpp"
+#include "slh_wots_ht_d_shard_ub.hpp"
 #elif defined(SLH_PROBE_WOTS_SHARD)
 #include "slh_bridge_multicore_layout.hpp"
 #include "slh_wots_oneshot_shard_ub.hpp"
@@ -37,7 +40,7 @@
 
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD) || \
-    defined(SLH_PROBE_SIGN_DISPATCH_SHARD)
+    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
 /**
  * 写本核 32B pass 槽（UB→GM DataCopy）。
  * 禁标量 `__gm__ uint32` 写：NPU/SIM MULTI_INST 下仅 1/N 槽可见（见 qa P2a）。
@@ -64,8 +67,9 @@ __aicore__ inline void WriteCorePassSlot32(__gm__ uint8_t *slotGm, uint32_t pass
 extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
 {
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_WOTS_SHARD) || \
-    defined(SLH_PROBE_FORS_SHARD) || defined(SLH_PROBE_SIGN_DISPATCH_SHARD)
-    /* P2a / WOTS / FORS / sign_dispatch shard：AIV_ONLY · 禁 GetSubBlockIdx 误杀；32B pass 槽 */
+    defined(SLH_PROBE_FORS_SHARD) || defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || \
+    defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    /* shard 族：AIV_ONLY · 禁 GetSubBlockIdx 误杀；32B pass 槽 */
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (g_coreType == AscendC::AIC) {
         return;
@@ -79,6 +83,9 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
 #if defined(SLH_PROBE_WOTS_SHARD)
     const uint32_t localPass =
         SlhWotsOneShotShard::RunLeaf0OneShotShard(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));
+#elif defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    const uint32_t localPass =
+        SlhWotsHtDShard::RunHtDShard(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));
 #elif defined(SLH_PROBE_FORS_SHARD)
     const uint32_t localPass =
         SlhForsOneShotShard::RunForsLeavesShard(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));
@@ -95,7 +102,6 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
         WriteCorePassSlot32(slot, localPass);
     }
 #elif defined(SLH_PROBE_BRIDGE_PROCESS)
-    /* 各核写 32B pass 槽；Host stream sync 后汇总（与 shard 同布局） */
     const uint32_t localPass = (SlhBridgeProcess::RunActiveCaseProcess());
     const uint32_t blockIdx = AscendC::GetBlockIdx();
     if (blockIdx < SlhBridgeMultiCore::kMaxCores) {
@@ -105,14 +111,13 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
         WriteCorePassSlot32(slot, localPass);
     }
 #else
-    /* bridge_oneshot 等：MULTI_INST=N → 每 AIV 各跑完整 batch；仅 AIV0 写 pass */
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (g_coreType == AscendC::AIC) {
         return;
     }
     __gm__ uint32_t *tp = reinterpret_cast<__gm__ uint32_t *>(tiling);
     const uint32_t bid = AscendC::GetBlockIdx();
-    const uint32_t nInst = tp[4]; /* tiling.blockDim */
+    const uint32_t nInst = tp[4];
     if (nInst > 0U && bid >= nInst) {
         return;
     }
