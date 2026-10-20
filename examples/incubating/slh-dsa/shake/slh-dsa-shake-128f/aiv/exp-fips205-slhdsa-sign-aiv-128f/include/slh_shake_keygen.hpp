@@ -346,6 +346,34 @@ __aicore__ inline void WotsPkFromSig(Ctx &c, uint8_t *pk, const uint8_t *sig, co
 #include "slh_wots_pk_batch.hpp"
 #endif
 
+/**
+ * 当前 ADRS keypair 下填满 tmp[len·n] = 全链终点（未 HashT）。
+ * 多 AIV 叶分片时可改为「每核写 GM chain 槽」；归约仍走 Host 同步（禁 SyncAll）。
+ */
+__aicore__ inline void WotsPkChainsFill(Ctx &c, uint8_t *tmp
+#if defined(SLH_WOTS_PK_BATCH)
+                                        ,
+                                        WotsPkBatchScratch *batchScratch
+#endif
+)
+{
+    const uint32_t n = c.prm.n;
+    const uint32_t len = Len(n);
+    const uint32_t w1 = kW - 1U;
+#if defined(SLH_WOTS_PK_BATCH)
+    if (batchScratch != nullptr && n == kN && len == kLen) {
+        WotsPkChainsFillBatch(c, *batchScratch, tmp);
+        return;
+    }
+#endif
+    uint8_t *skp = tmp;
+    for (uint32_t k = 0; k < len; ++k) {
+        AdrsSetChain(c, k);
+        WotsChain(c, skp, w1);
+        skp += n;
+    }
+}
+
 __aicore__ inline void XmssNode(Ctx &c, uint8_t *node, uint32_t i, uint32_t z)
 {
     const uint32_t n = c.prm.n;
@@ -354,31 +382,23 @@ __aicore__ inline void XmssNode(Ctx &c, uint8_t *node, uint32_t i, uint32_t z)
     uint8_t tmp[kMaxLen * kMaxN];
     int p = -1;
     i <<= z;
-    const uint32_t w1 = kW - 1U;
     const uint32_t leaves = 1U << z;
 #if defined(SLH_WOTS_PK_BATCH)
     /* 128f n=16：单叶 35 链 ProcessInline；scratch 跨叶复用（禁 SyncAll） */
     WotsPkBatchScratch wotsPkScratch{};
-    const bool usePkBatch = (n == kN && len == kLen);
-    if (usePkBatch) {
+    WotsPkBatchScratch *batchPtr = nullptr;
+    if (n == kN && len == kLen) {
         WotsPkBatchInit(wotsPkScratch);
+        batchPtr = &wotsPkScratch;
     }
 #endif
     for (uint32_t j = 0; j < leaves; ++j) {
         AdrsSetKeyPair(c, i);
 #if defined(SLH_WOTS_PK_BATCH)
-        if (usePkBatch) {
-            WotsPkChainsFillBatch(c, wotsPkScratch, tmp);
-        } else
+        WotsPkChainsFill(c, tmp, batchPtr);
+#else
+        WotsPkChainsFill(c, tmp);
 #endif
-        {
-            uint8_t *skp = tmp;
-            for (uint32_t k = 0; k < len; ++k) {
-                AdrsSetChain(c, k);
-                WotsChain(c, skp, w1);
-                skp += n;
-            }
-        }
         AdrsSetTypeClearNotKp(c, ADRS_WOTS_PK);
         uint8_t *h0 = (p >= 0) ? h[p] : node;
         p++;
