@@ -9,7 +9,9 @@ SLH 批哈希砖块探针（`T-SLHDSA-SHAKE-VEC`）。
 | `bridge_oneshot_shard` | **P2a**：`MULTI_INST=N` 分片 OneShot（stride）；Host 汇总 `corePass` | 吞吐填满 · CPU 绿；SIM 多核见 STATUS |
 | `bridge_process` | 多核 `Process()`（batch=35→**9 AIV**；CPU 绿 / SIM 未过） | （多核实验） |
 | `wots_leaf0` | E2/E3：WOTS+ PKgen leaf0 批 | `C-SLHDSA-WOTS-BATCH-SIM` |
+| `wots_leaf0_shard` | WOTS leaf0 · `MULTI_INST=N` chain 分片 · ProcessInline | NPU η≈15.5 @N=35 |
 | `fors_leaves` | E4：FORS k 路叶子 PRF+F 批 | `C-SLHDSA-FORS-BATCH-SIM` |
+| `fors_leaves_shard` | FORS 同层 · `MULTI_INST=N` 树 stride 分片 · ProcessInline | NPU η≈7.54 @N=33 |
 | `fors_leaves_serial` | E4 对照：ProcessInline batch=1 | （同族基线） |
 | `fors_leaves_oneshot` | 公平基线：FORS 叶子全 OneShot | （perf 对照） |
 | `sign_dispatch` | E5a：同核挂 WOTS+FORS 批（非完整 Sign） | 预备 · 不关 SIGN-VEC |
