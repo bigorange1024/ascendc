@@ -32,6 +32,18 @@ endif()
 if(NOT DEFINED slh_wots_pk_batch)
   set(slh_wots_pk_batch "OFF")
 endif()
+if(NOT DEFINED slh_wots_leaf_shard)
+  set(slh_wots_leaf_shard "OFF")
+endif()
+if(NOT DEFINED slh_xmss_auth_shard)
+  set(slh_xmss_auth_shard "OFF")
+endif()
+if(NOT DEFINED slh_xmss_auth_selfcheck)
+  set(slh_xmss_auth_selfcheck "ON")
+endif()
+if(NOT DEFINED slh_sign_auth_shard)
+  set(slh_sign_auth_shard "OFF")
+endif()
 
 set(SMOKE_NAME "slhdsa_shake")
 set(REPO_ROOT "${CMAKE_SOURCE_DIR}/../../../../../../..")
@@ -54,7 +66,26 @@ if(slh_wots_pk_batch STREQUAL "ON" OR slh_wots_pk_batch STREQUAL "1" OR slh_wots
   list(APPEND SLH_BATCH_DEFS SLH_WOTS_PK_BATCH)
   list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_WOTS_PK_BATCH")
 endif()
-message(STATUS "slhdsa-shake-device product=${product_type} run_mode=${run_mode} fors_prf=${slh_fors_prf_batch} wots_pk=${slh_wots_pk_batch}")
+if(slh_wots_leaf_shard STREQUAL "ON" OR slh_wots_leaf_shard STREQUAL "1" OR slh_wots_leaf_shard STREQUAL "on")
+  list(APPEND SLH_BATCH_DEFS SLH_WOTS_LEAF_SHARD)
+  list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_WOTS_LEAF_SHARD")
+endif()
+if(slh_xmss_auth_shard STREQUAL "ON" OR slh_xmss_auth_shard STREQUAL "1" OR slh_xmss_auth_shard STREQUAL "on")
+  list(APPEND SLH_BATCH_DEFS SLH_XMSS_AUTH_SHARD)
+  list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_XMSS_AUTH_SHARD")
+  # Host 两段 launch / slot0 共享与 leaf shard 同构
+  list(APPEND SLH_BATCH_DEFS SLH_WOTS_LEAF_SHARD)
+  list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_WOTS_LEAF_SHARD")
+endif()
+if(slh_xmss_auth_selfcheck STREQUAL "ON" OR slh_xmss_auth_selfcheck STREQUAL "1" OR slh_xmss_auth_selfcheck STREQUAL "on")
+  list(APPEND SLH_BATCH_DEFS SLH_XMSS_AUTH_SELFCHECK)
+  list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_XMSS_AUTH_SELFCHECK")
+endif()
+if(slh_sign_auth_shard STREQUAL "ON" OR slh_sign_auth_shard STREQUAL "1" OR slh_sign_auth_shard STREQUAL "on")
+  list(APPEND SLH_BATCH_DEFS SLH_SIGN_AUTH_SHARD)
+  list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_SIGN_AUTH_SHARD")
+endif()
+message(STATUS "slhdsa-shake-device product=${product_type} run_mode=${run_mode} fors_prf=${slh_fors_prf_batch} wots_pk=${slh_wots_pk_batch} wots_leaf_shard=${slh_wots_leaf_shard} xmss_auth_shard=${slh_xmss_auth_shard} auth_selfcheck=${slh_xmss_auth_selfcheck} sign_auth_shard=${slh_sign_auth_shard}")
 
 set(ASCENDC_INC_LIST
   "-I${install_path}/include"
@@ -111,6 +142,6 @@ else()
       "-L${install_path}/tools/tikicpulib/lib/${tikicpu_lib_device}"
       "-o" ${CMAKE_SOURCE_DIR}/${SMOKE_NAME}_npu
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "Building ${SMOKE_NAME}_npu (${run_mode}, fors=${slh_fors_prf_batch} wots=${slh_wots_pk_batch})"
+    COMMENT "Building ${SMOKE_NAME}_npu (${run_mode}, fors=${slh_fors_prf_batch} wots=${slh_wots_pk_batch} sign_auth=${slh_sign_auth_shard})"
   )
 endif()

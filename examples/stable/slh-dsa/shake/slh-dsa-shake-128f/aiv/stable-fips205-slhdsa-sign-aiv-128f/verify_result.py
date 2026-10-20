@@ -18,10 +18,21 @@ GEOM = {
 }
 
 
+def _flag_on(name: str) -> bool:
+    v = os.environ.get(name, "0")
+    return v not in ("0", "OFF", "off", "false", "FALSE", "")
+
+
 def main() -> int:
     n_cores = int(os.environ.get("MULTI_INST", "1"))
     batch_k = int(os.environ.get("BATCH_INST", "1"))
-    n_slots = n_cores * batch_k
+    # leaf/xmss/sign auth shard：1 数据槽；MULTI_INST 只表示分片核数
+    shard = (
+        _flag_on("SLH_WOTS_LEAF_SHARD")
+        or _flag_on("SLH_XMSS_AUTH_SHARD")
+        or _flag_on("SLH_SIGN_AUTH_SHARD")
+    )
+    n_slots = batch_k if shard else (n_cores * batch_k)
     meta_slot = 32
     meta = (ROOT / "input/meta.bin").read_bytes()
     if len(meta) != meta_slot * n_slots:
@@ -30,6 +41,18 @@ def main() -> int:
     param_id, mode_id, _msg_len, _ = struct.unpack("<IIII", meta[:16])
     mode = {0: "keygen", 1: "wots", 2: "sign", 3: "verify"}[mode_id]
     n, pk_sz, sk_sz, sig_len = GEOM[param_id]
+
+    if _flag_on("SLH_XMSS_AUTH_SHARD"):
+        match = (ROOT / "output/auth_match.bin").read_bytes()
+        if match != b"\x01":
+            print(f"[FAIL] xmss auth shard match={match!r}")
+            return 1
+        print(f"[OK] xmss_auth_shard self-check ×1 (N={n_cores})")
+        print(
+            f"[SUCCESS] AscendC SHAKE xmss_auth_shard param_id={param_id} "
+            f"MULTI_INST={n_cores} BATCH_INST={batch_k}"
+        )
+        return 0
 
     if mode in ("keygen", "wots"):
         got_pk = (ROOT / "output/pk.bin").read_bytes()
