@@ -113,8 +113,10 @@ int32_t main()
 {
     const uint32_t nCores = ParseU32Env("MULTI_INST", 1U, 1U, 64U);
     const uint32_t batchK = ParseU32Env("BATCH_INST", 1U, 1U, kMaxBatchInst);
-    const bool leafShardReq = EnvFlagOn("SLH_WOTS_LEAF_SHARD");
-    /* leaf shard：数据槽=1（golden）；blockDim=nCores 分 chain */
+    const bool leafShardReq =
+        EnvFlagOn("SLH_WOTS_LEAF_SHARD") || EnvFlagOn("SLH_XMSS_AUTH_SHARD");
+    const bool xmssAuthShard = EnvFlagOn("SLH_XMSS_AUTH_SHARD");
+    /* leaf/xmss auth shard：数据槽=1（golden）；blockDim=nCores 分 chain */
     const uint32_t nSlots = leafShardReq ? batchK : (nCores * batchK);
     const uint32_t blockDim = nCores;
 
@@ -321,6 +323,15 @@ int32_t main()
             std::memcpy(vOut.data() + i * 4, metaAll.data() + i * kMetaBytes + 12, 4);
         }
         WriteFile("./output/verify.bin", vOut.data(), vOut.size());
+    }
+    if (xmssAuthShard) {
+        const uint8_t match = auxHost.empty() ? 0 : auxHost[0];
+        WriteFile("./output/auth_match.bin", &match, 1);
+        if (match != 1U) {
+            std::fprintf(stderr, "[FAIL] xmss auth shard self-check (aux[0]=%u)\n", match);
+            return 5;
+        }
+        std::printf("[main] xmss_auth_shard self-check PASS (7 leaves vs scalar XmssNode)\n");
     }
     std::printf("[main] done mode=%s MULTI_INST=%u BATCH_INST=%u slots=%u\n", ModeName(mode), nCores,
                 batchK, nSlots);

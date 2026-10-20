@@ -77,20 +77,27 @@ else
   export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-0}"
 fi
 export SLH_WOTS_LEAF_SHARD="${SLH_WOTS_LEAF_SHARD:-0}"
+export SLH_XMSS_AUTH_SHARD="${SLH_XMSS_AUTH_SHARD:-0}"
 _flag_on() { case "$1" in 0|OFF|off|false|FALSE) echo OFF ;; *) echo ON ;; esac; }
 _FORS_PRF_BATCH="$(_flag_on "${SLH_FORS_PRF_BATCH}")"
 _WOTS_PK_BATCH="$(_flag_on "${SLH_WOTS_PK_BATCH}")"
 _WOTS_LEAF_SHARD="$(_flag_on "${SLH_WOTS_LEAF_SHARD}")"
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH} WOTS_LEAF_SHARD=${_WOTS_LEAF_SHARD}"
+_XMSS_AUTH_SHARD="$(_flag_on "${SLH_XMSS_AUTH_SHARD}")"
+# xmss auth 切片复用 leaf shard 的 Host 两段 launch / 单槽 gen
+if [ "${_XMSS_AUTH_SHARD}" = "ON" ]; then
+  _WOTS_LEAF_SHARD=ON
+  export SLH_WOTS_LEAF_SHARD=1
+fi
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH} WOTS_LEAF_SHARD=${_WOTS_LEAF_SHARD} XMSS_AUTH_SHARD=${_XMSS_AUTH_SHARD}"
 
 rm -rf "${CURRENT_DIR}/build" "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
 mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
-# leaf shard：1 份 golden / 1 数据槽；MULTI_INST 仅作 blockDim（chain 分片核数）
+# leaf/xmss auth shard：1 份 golden / 1 数据槽；MULTI_INST 仅作 blockDim
 _LAUNCH_MI="${MULTI_INST}"
 _GEN_MI="${MULTI_INST}"
 if [ "${_WOTS_LEAF_SHARD}" = "ON" ]; then
   if [ "${SLH_MODE}" != "wots" ]; then
-    echo "[ERROR] SLH_WOTS_LEAF_SHARD requires SLH_MODE=wots" >&2
+    echo "[ERROR] SLH_WOTS_LEAF_SHARD/XMSS_AUTH_SHARD requires SLH_MODE=wots" >&2
     exit 2
   fi
   _GEN_MI=1
@@ -107,6 +114,7 @@ cmake -S "${CURRENT_DIR}" -B "${CURRENT_DIR}/build" \
   -Dslh_fors_prf_batch="${_FORS_PRF_BATCH}" \
   -Dslh_wots_pk_batch="${_WOTS_PK_BATCH}" \
   -Dslh_wots_leaf_shard="${_WOTS_LEAF_SHARD}" \
+  -Dslh_xmss_auth_shard="${_XMSS_AUTH_SHARD}" \
   -Dinstall_path="${_ASCEND_INSTALL_PATH}"
 cmake --build "${CURRENT_DIR}/build" -j"$(nproc)"
 if [ "${RUN_MODE}" = "sim" ]; then

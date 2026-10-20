@@ -15,6 +15,9 @@
 #if defined(SLH_WOTS_LEAF_SHARD)
 #include "slh_wots_leaf_shard_pk.hpp"
 #endif
+#if defined(SLH_XMSS_AUTH_SHARD)
+#include "slh_xmss_auth_shard_pk.hpp"
+#endif
 
 #include <cstdint>
 
@@ -876,8 +879,18 @@ __attribute__((noinline)) __aicore__ void RunWotsSlot(__gm__ uint8_t *gKey, __gm
         slh_shake::AdrsZero(c);
         slh_shake::AdrsSetLayer(c, c.prm.d - 1U);
         slh_shake::AdrsSetKeyPair(c, 0U);
-        const uint32_t ok =
-            slh_shake::WotsLeafShardPk::RunWotsLeaf0ShardPk(c, gSig, nCores, phase);
+        uint32_t ok = 0U;
+#if defined(SLH_XMSS_AUTH_SHARD)
+        /* iLeaf=0 一层 XMSS auth（7 叶）；自检 vs 标量 XmssNode */
+        ok = slh_shake::XmssAuthShardPk::RunXmssAuthShardPk(c, gSig, nCores, phase, 0U);
+        if (phase == slh_shake::XmssAuthShardPk::kPhasePk) {
+            gAux[0] = static_cast<uint8_t>(ok != 0U ? 1U : 0U);
+            if (ok != 0U) {
+                WriteMetaSlot32(gMeta, meta0, meta1, meta2, c.prm.hp * n);
+            }
+        }
+#else
+        ok = slh_shake::WotsLeafShardPk::RunWotsLeaf0ShardPk(c, gSig, nCores, phase);
         if (phase == slh_shake::WotsLeafShardPk::kPhasePk && ok != 0U) {
             for (uint32_t i = n; i < slh_shake::PkBytes(prm); ++i) {
                 gSig[i] = 0;
@@ -887,6 +900,7 @@ __attribute__((noinline)) __aicore__ void RunWotsSlot(__gm__ uint8_t *gKey, __gm
             }
             WriteMetaSlot32(gMeta, meta0, meta1, meta2, n);
         }
+#endif
         return;
     }
 #else
