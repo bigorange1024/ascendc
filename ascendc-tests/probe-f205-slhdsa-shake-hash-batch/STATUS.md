@@ -51,6 +51,17 @@ CPU+SIM PASS（含扫线至 64）。
 
 注意：`bridge_oneshot`+`MULTI_INST>1` 只采 core0 pass → **不能**当多核正确性证据。
 
+## WOTS `wots_leaf0_shard`（2026-10-20）
+
+| N | NPU ΣTD (µs) | η | leaf0/s |
+|--:|-------------:|--:|--------:|
+| 1 | 1755 | 1.00 | 570 |
+| 5 | 365 | 4.81 | 2743 |
+| 7 | 265 | 6.63 | 3777 |
+| 35 | 114 | **15.45** | **8806** |
+
+见 [`qa/2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md`](../../qa/2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md)。
+
 ## P2b `bridge_oneshot_mb`（2026-10-19）· **KILL**
 
 | L | CPU | NPU ΣTD vs oneshot |

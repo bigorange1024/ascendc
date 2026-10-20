@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-20 — [WOTS leaf0 分片多 AIV · NPU](2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md)
+关键字：**wots_leaf0_shard** · ProcessInline · N=35 η≈15.5 · leaf0/s≈8.8k · stamp `…T030106Z`
+
 ### 2026-10-19 — [P2b Keccak SoA MB · KILL](2026-10/2026-10-19-P2b-Keccak-SoA-MB.md)
 关键字：**PermuteFastMb** · L=2/4 corr 绿 · vs_oneshot **0.44/0.36** · **KILL**（同 SHA2 MB）· stamp `…T121400Z`
 
