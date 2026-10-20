@@ -68,7 +68,7 @@ elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${SIM_LIB}:${LD_LIBRARY_PATH:-}
 fi
 
-# SIM 最优仍是 OneShot（见 qa 2026-10-09）。NPU 上 n=16 批加速见 2026-10-20；本参数树 n≠16 热路径仍标量，默认关。
+# FORS 批默认关。WOTS_PK：已接线 kN=32/kLen=67；默认仍关，待 NPU A/B。
 export SLH_FORS_PRF_BATCH="${SLH_FORS_PRF_BATCH:-0}"
 export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-0}"
 _flag_on() { case "$1" in 0|OFF|off|false|FALSE) echo OFF ;; *) echo ON ;; esac; }

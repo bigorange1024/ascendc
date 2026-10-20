@@ -10,7 +10,7 @@
 
 namespace slh_shake {
 
-constexpr uint32_t kN = 16U; /* batch 路径仍用 128 宽；标量路径用 prm.n */
+constexpr uint32_t kN = 32U; /* WOTS_PK / 跨槽批宽 = prm.n for this tree */
 constexpr uint32_t kLgW = 4U;
 constexpr uint32_t kW = 16U;
 constexpr uint32_t kLen2 = 3U;
