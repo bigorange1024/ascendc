@@ -12,7 +12,7 @@
 #include <iostream>
 
 #if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
-    defined(SLH_PROBE_WOTS_SHARD)
+    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD)
 #include "slh_bridge_multicore_layout.hpp"
 #endif
 
@@ -31,14 +31,14 @@ struct CaseMeta {
 };
 
 #if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
-    defined(SLH_PROBE_WOTS_SHARD)
+    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD)
 constexpr size_t kTilingBytes = SlhBridgeMultiCore::kTilingBytes;
 #else
 constexpr size_t kTilingBytes = sizeof(ShakeGeneralTilingData);
 #endif
 
 #if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
-    defined(SLH_PROBE_WOTS_SHARD)
+    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD)
 /** 从 32B/核 pass 槽汇总 reserved0/1/2；打印 corePass（shard）。 */
 static void AggregateCorePass(ShakeGeneralTilingData *tilingHost, const uint8_t *tilingBuf, bool print)
 {
@@ -110,8 +110,9 @@ int32_t main(int32_t argc, char *argv[])
     tilingHost.reserved0 = 0U;
     tilingHost.reserved1 = 0U;
     tilingHost.reserved2 = 0U;
-#elif defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_WOTS_SHARD)
-    /* P2a / WOTS shard：MULTI_INST=N → N 个 AIV stride 分片 */
+#elif defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_WOTS_SHARD) || \
+    defined(SLH_PROBE_FORS_SHARD)
+    /* P2a / WOTS / FORS shard：MULTI_INST=N → N 个 AIV stride 分片 */
     tilingHost.blockDim = nInst;
     tilingHost.reserved0 = 0U;
     tilingHost.reserved1 = 0U;
@@ -140,7 +141,7 @@ int32_t main(int32_t argc, char *argv[])
 
     std::memcpy(&tilingHost, tiling, sizeof(tilingHost));
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS) || \
-    defined(SLH_PROBE_WOTS_SHARD)
+    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD)
     AggregateCorePass(&tilingHost, tiling, true);
 #endif
     const uint32_t pass = tilingHost.reserved2;
@@ -169,7 +170,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemcpy(tilingHostBuf, kTilingBytes, tilingDev, kTilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     std::memcpy(&tilingHost, tilingHostBuf, sizeof(tilingHost));
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS) || \
-    defined(SLH_PROBE_WOTS_SHARD)
+    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD)
     AggregateCorePass(&tilingHost, tilingHostBuf, true);
 #endif
 
@@ -192,7 +193,7 @@ int32_t main(int32_t argc, char *argv[])
         return 5;
     }
 #if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
-    defined(SLH_PROBE_WOTS_SHARD)
+    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD)
     std::cout << "[main] multi-core probe cores=" << tilingHost.reserved0
               << " core0_pass=" << tilingHost.reserved1 << "\n";
 #endif

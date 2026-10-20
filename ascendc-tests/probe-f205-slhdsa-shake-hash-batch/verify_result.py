@@ -207,7 +207,7 @@ def main() -> int:
     probe = probe or "bridge"
     if probe in ("wots_leaf0", "wots_leaf0_shard"):
         return verify_wots()
-    if probe in ("fors_leaves", "fors_leaves_serial", "fors_leaves_oneshot"):
+    if probe in ("fors_leaves", "fors_leaves_serial", "fors_leaves_oneshot", "fors_leaves_shard"):
         return verify_fors()
     if probe == "sign_dispatch":
         return verify_sign_dispatch()
