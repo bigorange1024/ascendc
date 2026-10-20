@@ -2,7 +2,7 @@
  * @file slh_wots_pk_batch.hpp
  * @brief E5c：WOTS 全链 PK — len 路同一步 PRF/F 收批；供 XmssNode / WotsPkgenLeaf0。
  *
- * 调度：1×PRF(batch=35) + 15×F(batch=35)；禁跨 chain 深度假批。
+ * 调度：1×PRF(batch=kLen=67) + 15×F(batch=kLen)；禁跨 chain 深度假批；禁跨 chain 深度假批。
  * 本头由 slh_shake_keygen.hpp 在 namespace slh_shake 内 include。
  */
 #pragma once
@@ -13,8 +13,10 @@
 
 #include "kernel_operator.h"
 
-constexpr uint32_t kWotsMsgF = kN + 32U + kN;         // 64
-constexpr uint32_t kWotsMsgT = kN + 32U + kLen * kN;   // 608
+/** n=kN=32 → len=67（须在 namespace slh_shake 内 include）。 */
+constexpr uint32_t kLen = (8U * kN) / kLgW + kLen2;
+constexpr uint32_t kWotsMsgF = kN + 32U + kN;         // 96
+constexpr uint32_t kWotsMsgT = kN + 32U + kLen * kN;   // 2208
 constexpr uint32_t kWotsW1 = kW - 1U;                  // 15
 
 struct WotsPkBatchScratch {
