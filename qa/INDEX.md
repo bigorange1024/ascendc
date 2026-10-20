@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-20 — [FIPS205 Sign 热路径分片稀释](2026-10/2026-10-20-FIPS205-Sign热路径分片稀释.md)
+关键字：**sign_dispatch_shard** · η@35≈18 · 包仅 **0.5% Sign** · 稀释钉死 · stamp `…T043842Z`
+
 ### 2026-10-20 — [FORS leaves 分片多 AIV · NPU](2026-10/2026-10-20-FORS-leaves-分片多AIV-NPU.md)
 关键字：**fors_leaves_shard** · ProcessInline PRF+F · N=33 η≈7.54 · fors_batch/s≈35.8k · stamp `…T034843Z`
 
