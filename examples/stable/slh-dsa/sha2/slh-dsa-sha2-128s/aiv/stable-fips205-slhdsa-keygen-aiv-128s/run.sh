@@ -74,7 +74,18 @@ echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${
 
 rm -rf "${CURRENT_DIR}/build" "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
 mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
-python3 "${CURRENT_DIR}/gen_data.py"
+_LAUNCH_MI="${MULTI_INST}"
+_GEN_MI="${MULTI_INST}"
+if [ "${_KEYGEN_LEAF_SHARD}" = "ON" ]; then
+  if [ "${SLH_MODE}" != "keygen" ]; then
+    echo "[ERROR] SLH_KEYGEN_LEAF_SHARD requires SLH_MODE=keygen" >&2
+    exit 2
+  fi
+  _GEN_MI=1
+  export BATCH_INST=1
+fi
+MULTI_INST="${_GEN_MI}" BATCH_INST="${BATCH_INST}" python3 "${CURRENT_DIR}/gen_data.py"
+export MULTI_INST="${_LAUNCH_MI}"
 
 cmake -S "${CURRENT_DIR}" -B "${CURRENT_DIR}/build" \
   -Dproduct_type="${SOC_VERSION}" \

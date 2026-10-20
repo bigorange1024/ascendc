@@ -18,10 +18,16 @@ GEOM = {
 }
 
 
+def _flag_on(name: str) -> bool:
+    v = os.environ.get(name, "0")
+    return v not in ("0", "OFF", "off", "false", "FALSE", "")
+
+
 def main() -> int:
     n_cores = int(os.environ.get("MULTI_INST", "1"))
     batch_k = int(os.environ.get("BATCH_INST", "1"))
-    n_slots = n_cores * batch_k
+    shard = _flag_on("SLH_VERIFY_WOTS_SHARD")
+    n_slots = batch_k if shard else (n_cores * batch_k)
     meta_slot = 32
     meta = (ROOT / "input/meta.bin").read_bytes()
     if len(meta) != meta_slot * n_slots:
