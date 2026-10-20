@@ -93,8 +93,10 @@ static bool ReadMeta(CaseMeta *meta)
 /**
  * 两段 launch：① MULTI_INST 写 chain；② blockDim=1 ShakeT。
  * 段间 Host 同步替代设备 SyncAll（NPU 硬/软 SyncAll 均不可用，见 hpp 头注释）。
+ * SLH_HT_D>1：Host 循环多层（估 HT 层内「分片→同步→归约」；层间无真消息依赖）。
+ * @return true 本层两段均 PASS
  */
-static void RunWotsShardPkTwoLaunch(ShakeGeneralTilingData *tilingHost, uint8_t *tilingBuf,
+static bool RunWotsShardPkTwoLaunch(ShakeGeneralTilingData *tilingHost, uint8_t *tilingBuf, bool verbose,
 #ifdef __CCE_KT_TEST__
                                     uint8_t *tilingGm
 #else
@@ -121,12 +123,14 @@ static void RunWotsShardPkTwoLaunch(ShakeGeneralTilingData *tilingHost, uint8_t 
 #endif
     std::memcpy(tilingHost, tilingBuf, sizeof(*tilingHost));
     tilingHost->blockDim = nShard;
-    AggregateCorePass(tilingHost, tilingBuf, true);
+    AggregateCorePass(tilingHost, tilingBuf, verbose);
     if (tilingHost->reserved2 != 1U) {
         std::cerr << "[FAIL] phase-shard corePass not all 1\n";
-        return;
+        return false;
     }
-    std::cout << "[main] phase-shard OK → Host sync → phase-pk (blockDim=1)\n";
+    if (verbose) {
+        std::cout << "[main] phase-shard OK → Host sync → phase-pk (blockDim=1)\n";
+    }
 
     /* —— Phase 2：core0 ShakeT（保留 GM chain 槽；只刷 tiling 头 phase） —— */
     tilingHost->blockDim = 1U;
@@ -146,9 +150,9 @@ static void RunWotsShardPkTwoLaunch(ShakeGeneralTilingData *tilingHost, uint8_t 
     CHECK_ACL(aclrtMemcpy(tilingBuf, kTilingBytes, tilingDev, kTilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
 #endif
     std::memcpy(tilingHost, tilingBuf, sizeof(*tilingHost));
-    /* 汇总：phase1 各核 pass 已在槽内；phase2 覆写 slot0。要求 slot0=1 且其余核仍为 1。 */
     tilingHost->blockDim = nShard;
-    AggregateCorePass(tilingHost, tilingBuf, true);
+    AggregateCorePass(tilingHost, tilingBuf, verbose);
+    return tilingHost->reserved2 == 1U;
 }
 #endif
 
@@ -172,6 +176,17 @@ int32_t main(int32_t argc, char *argv[])
         }
     }
 
+    uint32_t htD = 1U;
+#if defined(SLH_PROBE_WOTS_SHARD_PK)
+    if (const char *e = std::getenv("SLH_HT_D")) {
+        char *end = nullptr;
+        unsigned long v = std::strtoul(e, &end, 10);
+        if (end != e && *end == '\0' && v >= 1ul && v <= 64ul) {
+            htD = static_cast<uint32_t>(v);
+        }
+    }
+#endif
+
     ShakeGeneralTilingData tilingHost{};
     FillShakeTiling(&tilingHost, meta.batch, meta.maxMsgLen, meta.outLen, SHAKE256_RATE_BYTES);
 #if defined(SLH_PROBE_BRIDGE_PROCESS)
@@ -192,7 +207,7 @@ int32_t main(int32_t argc, char *argv[])
 
     std::cout << "[main] SLH-hash-batch batch=" << meta.batch << " maxMsgLen=" << meta.maxMsgLen
               << " outLen=" << meta.outLen << " blockDim=" << tilingHost.blockDim << " rate=" << tilingHost.rate
-              << " MULTI_INST=" << nInst << " (UB self-check, no GM x/y)\n";
+              << " MULTI_INST=" << nInst << " SLH_HT_D=" << htD << " (UB self-check, no GM x/y)\n";
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
@@ -201,7 +216,19 @@ int32_t main(int32_t argc, char *argv[])
 #if defined(SLH_PROBE_WOTS_SHARD_PK)
     uint8_t *tilingHostBuf = static_cast<uint8_t *>(std::malloc(kTilingBytes));
     std::memset(tilingHostBuf, 0, kTilingBytes);
-    RunWotsShardPkTwoLaunch(&tilingHost, tilingHostBuf, tiling);
+    for (uint32_t layer = 0U; layer < htD; ++layer) {
+        tilingHost.blockDim = nInst;
+        const bool verbose = (htD == 1U) || (layer == 0U) || (layer + 1U == htD);
+        if (htD > 1U) {
+            std::cout << "[main] HT layer " << layer << "/" << htD << "\n";
+        }
+        if (!RunWotsShardPkTwoLaunch(&tilingHost, tilingHostBuf, verbose, tiling)) {
+            std::cerr << "[FAIL] HT layer " << layer << " two-launch\n";
+            std::free(tilingHostBuf);
+            AscendC::GmFree(tiling);
+            return 5;
+        }
+    }
     std::free(tilingHostBuf);
 #else
     std::memcpy(tiling, &tilingHost, sizeof(tilingHost));
@@ -240,7 +267,22 @@ int32_t main(int32_t argc, char *argv[])
     std::memset(tilingHostBuf, 0, kTilingBytes);
 
 #if defined(SLH_PROBE_WOTS_SHARD_PK)
-    RunWotsShardPkTwoLaunch(&tilingHost, tilingHostBuf, tilingDev, stream);
+    for (uint32_t layer = 0U; layer < htD; ++layer) {
+        tilingHost.blockDim = nInst;
+        const bool verbose = (htD == 1U) || (layer == 0U) || (layer + 1U == htD);
+        if (htD > 1U) {
+            std::cout << "[main] HT layer " << layer << "/" << htD << "\n";
+        }
+        if (!RunWotsShardPkTwoLaunch(&tilingHost, tilingHostBuf, verbose, tilingDev, stream)) {
+            std::cerr << "[FAIL] HT layer " << layer << " two-launch\n";
+            CHECK_ACL(aclrtFree(tilingDev));
+            CHECK_ACL(aclrtFreeHost(tilingHostBuf));
+            CHECK_ACL(aclrtDestroyStream(stream));
+            CHECK_ACL(aclrtResetDevice(deviceId));
+            CHECK_ACL(aclFinalize());
+            return 5;
+        }
+    }
 #else
     std::memcpy(tilingHostBuf, &tilingHost, sizeof(tilingHost));
     CHECK_ACL(aclrtMemcpy(tilingDev, kTilingBytes, tilingHostBuf, kTilingBytes, ACL_MEMCPY_HOST_TO_DEVICE));
