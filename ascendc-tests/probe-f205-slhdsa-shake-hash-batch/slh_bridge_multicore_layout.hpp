@@ -37,4 +37,10 @@ inline size_t PassSlotOffset(uint32_t coreIdx)
     return kTilingHdrBytes + static_cast<size_t>(coreIdx) * kPassStrideBytes;
 }
 
+/** WOTS leaf0 shard：pass 槽后再接 35×32B chain 终值槽（Host/Device 共用尺寸）。 */
+constexpr uint32_t kWotsLen = 35U;
+constexpr uint32_t kWotsChainStrideBytes = 32U;
+constexpr size_t kWotsShardTilingBytes =
+    kTilingBytes + static_cast<size_t>(kWotsLen) * kWotsChainStrideBytes;
+
 }  // namespace SlhBridgeMultiCore
