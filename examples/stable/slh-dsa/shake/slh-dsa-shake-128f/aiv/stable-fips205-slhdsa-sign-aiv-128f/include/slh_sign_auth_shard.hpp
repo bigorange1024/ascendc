@@ -2,8 +2,10 @@
  * @file slh_sign_auth_shard.hpp
  * @brief Sign HT auth 多 AIV：Host 相位 FORS / AUTH_SHARD / AUTH_REDUCE（禁 SyncAll）。
  *
- * GM：σ 体 [0, sigLen) · chain 槽 @kSignChainBase（7×35×32）· 跨 launch 状态 @kSignStateOff。
- * 128f：sig=17088 · chain 20000..27840 · state 48000..（kMaxSig=49856）。
+ * GM：σ 体 [0, sigLen) · chain 槽 @ChainBase · 跨 launch 状态 @StateOff。
+ * 布局按 ParamId（须落在 kMaxSig 内；256f 树须抬高 kMaxSig，见 params）。
+ *
+ * 旁路叶数 = (1<<hp)−1：128f/192f=7 · 256f=15 · s 族更大（另开 workspace）。
  */
 #pragma once
 
@@ -16,30 +18,69 @@ constexpr uint32_t kPhaseFors = 10U;
 constexpr uint32_t kPhaseAuthShard = 11U;
 constexpr uint32_t kPhaseAuthReduce = 12U;
 
-constexpr uint32_t kSignChainBase = 20000U;
-constexpr uint32_t kSignStateOff = 48000U;
 constexpr uint32_t kChainStride = 32U;
-constexpr uint32_t kLen128 = 35U;
-constexpr uint32_t kAuthLeaves = 7U;
+/* 状态块按 kMaxN 对齐：n=16/24/32 均不踩 iTree（旧版 iTree@16 仅适用于 128f）。 */
 constexpr uint32_t kStatePk = 0U;
-constexpr uint32_t kStateITree = 16U; /* 8 B */
-constexpr uint32_t kStateILeaf = 24U; /* 4 B */
-constexpr uint32_t kStateLayer = 28U; /* 4 B */
-constexpr uint32_t kStateOff = 32U;   /* 4 B */
-constexpr uint32_t kStateBytes = 36U;
+constexpr uint32_t kStateITree = kMaxN;          /* 8 B */
+constexpr uint32_t kStateILeaf = kMaxN + 8U;     /* 4 B */
+constexpr uint32_t kStateLayer = kMaxN + 12U;    /* 4 B */
+constexpr uint32_t kStateOff = kMaxN + 16U;      /* 4 B */
+constexpr uint32_t kStateBytes = kMaxN + 20U;
+
+/** 已测 128f 保留 20000/48000；192f/256f 紧贴 σ 体后对齐。 */
+__aicore__ inline void LayoutFor(ParamId id, uint32_t *chainBase, uint32_t *stateOff)
+{
+    switch (id) {
+    case ParamId::Shake192f:
+        *chainBase = 36000U;
+        *stateOff = 48000U;
+        break;
+    case ParamId::Shake256f:
+        /* σ=49856 · 15×67×32=32160 → 链@50048 · 态@82208；kMaxSig≥82272 */
+        *chainBase = 50048U;
+        *stateOff = 82208U;
+        break;
+    case ParamId::Shake128s:
+    case ParamId::Shake192s:
+    case ParamId::Shake256s:
+        /* s 族旁路叶 ≥255：须独立 workspace，此处占位防误用 */
+        *chainBase = 0U;
+        *stateOff = 0U;
+        break;
+    default: /* 128f */
+        *chainBase = 20000U;
+        *stateOff = 48000U;
+        break;
+    }
+}
 
 __aicore__ inline bool IsSignAuthPhase(uint32_t phase)
 {
     return phase == kPhaseFors || phase == kPhaseAuthShard || phase == kPhaseAuthReduce;
 }
 
-__aicore__ inline uint32_t ChainOff(uint32_t leafOrd, uint32_t chainIdx)
+__aicore__ inline bool LayoutOk(ParamId id, const Params &prm)
 {
-    return kSignChainBase + (leafOrd * kLen128 + chainIdx) * kChainStride;
+    uint32_t cb = 0, so = 0;
+    LayoutFor(id, &cb, &so);
+    if (cb == 0U || so == 0U) {
+        return false;
+    }
+    const uint32_t leaves = (1U << prm.hp) - 1U;
+    const uint32_t len = Len(prm.n);
+    const uint32_t chainEnd = cb + leaves * len * kChainStride;
+    return chainEnd <= so && (so + kStateBytes) <= kMaxSig && prm.n == kN;
 }
 
-__aicore__ inline void WriteChainRow(__gm__ uint8_t *gSig, uint32_t leafOrd, uint32_t chainIdx,
-                                     const uint8_t *row, AscendC::LocalTensor<uint32_t> &slotUb)
+__aicore__ inline uint32_t ChainOff(uint32_t chainBase, uint32_t leafOrd, uint32_t chainIdx,
+                                    uint32_t len)
+{
+    return chainBase + (leafOrd * len + chainIdx) * kChainStride;
+}
+
+__aicore__ inline void WriteChainRow(__gm__ uint8_t *gSig, uint32_t chainBase, uint32_t leafOrd,
+                                     uint32_t chainIdx, uint32_t len, const uint8_t *row,
+                                     AscendC::LocalTensor<uint32_t> &slotUb)
 {
     const uint32_t n = kN;
     const uint32_t stride = kChainStride;
@@ -54,21 +95,24 @@ __aicore__ inline void WriteChainRow(__gm__ uint8_t *gSig, uint32_t leafOrd, uin
         slotUb.SetValue(static_cast<int32_t>(ww), v);
     }
     AscendC::GlobalTensor<uint32_t> gt;
-    gt.SetGlobalBuffer(reinterpret_cast<__gm__ uint32_t *>(gSig + ChainOff(leafOrd, chainIdx)),
-                       stride / 4U);
+    gt.SetGlobalBuffer(
+        reinterpret_cast<__gm__ uint32_t *>(gSig + ChainOff(chainBase, leafOrd, chainIdx, len)),
+        stride / 4U);
     AscendC::PipeBarrier<PIPE_ALL>();
     AscendC::DataCopy(gt, slotUb, static_cast<int32_t>(stride / 4U));
     AscendC::PipeBarrier<PIPE_ALL>();
 }
 
-__aicore__ inline void ReadChainRow(__gm__ uint8_t *gSig, uint32_t leafOrd, uint32_t chainIdx,
-                                    uint8_t *row, AscendC::LocalTensor<uint32_t> &slotUb)
+__aicore__ inline void ReadChainRow(__gm__ uint8_t *gSig, uint32_t chainBase, uint32_t leafOrd,
+                                    uint32_t chainIdx, uint32_t len, uint8_t *row,
+                                    AscendC::LocalTensor<uint32_t> &slotUb)
 {
     const uint32_t n = kN;
     const uint32_t stride = kChainStride;
     AscendC::GlobalTensor<uint32_t> gt;
-    gt.SetGlobalBuffer(reinterpret_cast<__gm__ uint32_t *>(gSig + ChainOff(leafOrd, chainIdx)),
-                       stride / 4U);
+    gt.SetGlobalBuffer(
+        reinterpret_cast<__gm__ uint32_t *>(gSig + ChainOff(chainBase, leafOrd, chainIdx, len)),
+        stride / 4U);
     AscendC::PipeBarrier<PIPE_ALL>();
     AscendC::DataCopy(slotUb, gt, static_cast<int32_t>(stride / 4U));
     AscendC::PipeBarrier<PIPE_ALL>();
@@ -80,10 +124,10 @@ __aicore__ inline void ReadChainRow(__gm__ uint8_t *gSig, uint32_t leafOrd, uint
     }
 }
 
-__aicore__ inline void StateStore(__gm__ uint8_t *gSig, const uint8_t *pkFors, uint64_t iTree,
-                                  uint32_t iLeaf, uint32_t layer, uint32_t off)
+__aicore__ inline void StateStore(__gm__ uint8_t *gSig, uint32_t stateOff, const uint8_t *pkFors,
+                                  uint64_t iTree, uint32_t iLeaf, uint32_t layer, uint32_t off)
 {
-    __gm__ uint8_t *st = gSig + kSignStateOff;
+    __gm__ uint8_t *st = gSig + stateOff;
     for (uint32_t i = 0; i < kN; ++i) {
         st[kStatePk + i] = pkFors[i];
     }
@@ -97,10 +141,10 @@ __aicore__ inline void StateStore(__gm__ uint8_t *gSig, const uint8_t *pkFors, u
     }
 }
 
-__aicore__ inline void StateLoad(__gm__ uint8_t *gSig, uint8_t *pkFors, uint64_t *iTree,
-                                 uint32_t *iLeaf, uint32_t *layer, uint32_t *off)
+__aicore__ inline void StateLoad(__gm__ uint8_t *gSig, uint32_t stateOff, uint8_t *pkFors,
+                                 uint64_t *iTree, uint32_t *iLeaf, uint32_t *layer, uint32_t *off)
 {
-    __gm__ uint8_t *st = gSig + kSignStateOff;
+    __gm__ uint8_t *st = gSig + stateOff;
     for (uint32_t i = 0; i < kN; ++i) {
         pkFors[i] = st[kStatePk + i];
     }
@@ -129,10 +173,13 @@ __aicore__ inline uint32_t RunFors(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig, _
         return 1U;
     }
     Params prm = GetParams(id);
-    const uint32_t n = prm.n;
-    if (n != kN || prm.hp != 3U) {
+    uint32_t chainBase = 0, stateOff = 0;
+    LayoutFor(id, &chainBase, &stateOff);
+    (void)chainBase;
+    if (!LayoutOk(id, prm)) {
         return 0U;
     }
+    const uint32_t n = prm.n;
     uint8_t sk[kMaxSk];
     uint8_t msg[kMaxMsg];
     uint8_t addrnd[kMaxN];
@@ -161,11 +208,11 @@ __aicore__ inline uint32_t RunFors(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig, _
     for (uint32_t i = 0; i < forsSz; ++i) {
         gSig[n + i] = forsBuf[i];
     }
-    StateStore(gSig, pkFors, iTree, iLeaf, 0U, head);
+    StateStore(gSig, stateOff, pkFors, iTree, iLeaf, 0U, head);
     return 1U;
 }
 
-/** phase=AUTH_SHARD：本层 7 叶 × owned chains → GM 槽。 */
+/** phase=AUTH_SHARD：本层旁路叶 × owned chains → GM 槽。 */
 __aicore__ inline uint32_t RunAuthShard(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig, ParamId id,
                                         uint32_t nCores)
 {
@@ -174,11 +221,13 @@ __aicore__ inline uint32_t RunAuthShard(__gm__ uint8_t *gKey, __gm__ uint8_t *gS
         return 1U;
     }
     Params prm = GetParams(id);
-    const uint32_t n = prm.n;
-    const uint32_t len = Len(n);
-    if (n != kN || len != kLen128 || prm.hp != 3U) {
+    uint32_t chainBase = 0, stateOff = 0;
+    LayoutFor(id, &chainBase, &stateOff);
+    if (!LayoutOk(id, prm)) {
         return 0U;
     }
+    const uint32_t n = prm.n;
+    const uint32_t len = Len(n);
     uint8_t sk[kMaxSk];
     const uint32_t skB = SkBytes(prm);
     for (uint32_t i = 0; i < skB; ++i) {
@@ -187,10 +236,9 @@ __aicore__ inline uint32_t RunAuthShard(__gm__ uint8_t *gKey, __gm__ uint8_t *gS
     uint8_t pkFors[kMaxN];
     uint64_t iTree = 0;
     uint32_t iLeaf = 0, layer = 0, off = 0;
-    StateLoad(gSig, pkFors, &iTree, &iLeaf, &layer, &off);
+    StateLoad(gSig, stateOff, pkFors, &iTree, &iLeaf, &layer, &off);
     (void)pkFors;
     (void)off;
-    (void)kAuthLeaves;
 
     Ctx c{};
     InitFromSk(c, id, sk);
@@ -207,7 +255,7 @@ __aicore__ inline uint32_t RunAuthShard(__gm__ uint8_t *gKey, __gm__ uint8_t *gS
     const uint32_t w1 = kW - 1U;
     const uint32_t idx = iLeaf;
     uint32_t leafOrd = 0U;
-    uint8_t row[kN];
+    uint8_t row[kMaxN];
     for (uint32_t j = 0; j < hp; ++j) {
         uint32_t i = ((idx >> j) ^ 1U) << j;
         const uint32_t leaves = 1U << j;
@@ -216,7 +264,7 @@ __aicore__ inline uint32_t RunAuthShard(__gm__ uint8_t *gKey, __gm__ uint8_t *gS
             for (uint32_t k = bid; k < len; k += nCores) {
                 AdrsSetChain(c, k);
                 WotsChain(c, row, w1);
-                WriteChainRow(gSig, leafOrd, k, row, slotUb);
+                WriteChainRow(gSig, chainBase, leafOrd, k, len, row, slotUb);
             }
             leafOrd++;
             i++;
@@ -237,11 +285,13 @@ __aicore__ inline uint32_t RunAuthReduce(__gm__ uint8_t *gKey, __gm__ uint8_t *g
         return 1U;
     }
     Params prm = GetParams(id);
-    const uint32_t n = prm.n;
-    const uint32_t len = Len(n);
-    if (n != kN || len != kLen128 || prm.hp != 3U) {
+    uint32_t chainBase = 0, stateOff = 0;
+    LayoutFor(id, &chainBase, &stateOff);
+    if (!LayoutOk(id, prm)) {
         return 0U;
     }
+    const uint32_t n = prm.n;
+    const uint32_t len = Len(n);
     uint8_t sk[kMaxSk];
     const uint32_t skB = SkBytes(prm);
     for (uint32_t i = 0; i < skB; ++i) {
@@ -250,7 +300,7 @@ __aicore__ inline uint32_t RunAuthReduce(__gm__ uint8_t *gKey, __gm__ uint8_t *g
     uint8_t pkFors[kMaxN];
     uint64_t iTree = 0;
     uint32_t iLeaf = 0, layer = 0, off = 0;
-    StateLoad(gSig, pkFors, &iTree, &iLeaf, &layer, &off);
+    StateLoad(gSig, stateOff, pkFors, &iTree, &iLeaf, &layer, &off);
 
     Ctx c{};
     InitFromSk(c, id, sk);
@@ -277,7 +327,7 @@ __aicore__ inline uint32_t RunAuthReduce(__gm__ uint8_t *gKey, __gm__ uint8_t *g
         for (uint32_t t = 0; t < leaves; ++t) {
             AdrsSetKeyPair(c, i);
             for (uint32_t k = 0; k < len; ++k) {
-                ReadChainRow(gSig, leafOrd, k, tmp + k * n, slotUb);
+                ReadChainRow(gSig, chainBase, leafOrd, k, len, tmp + k * n, slotUb);
             }
             AdrsSetTypeClearNotKp(c, ADRS_WOTS_PK);
             uint8_t *h0 = (p >= 0) ? h[p] : node;
@@ -315,10 +365,10 @@ __aicore__ inline uint32_t RunAuthReduce(__gm__ uint8_t *gKey, __gm__ uint8_t *g
         iLeaf = static_cast<uint32_t>(iTree & ((1U << c.prm.hp) - 1U));
         iTree >>= c.prm.hp;
         layer++;
-        StateStore(gSig, pkFors, iTree, iLeaf, layer, off);
+        StateStore(gSig, stateOff, pkFors, iTree, iLeaf, layer, off);
         *outSigLen = 0U; /* 未完成 */
     } else {
-        StateStore(gSig, pkFors, iTree, iLeaf, layer, off);
+        StateStore(gSig, stateOff, pkFors, iTree, iLeaf, layer, off);
         *outSigLen = off;
     }
     return 1U;

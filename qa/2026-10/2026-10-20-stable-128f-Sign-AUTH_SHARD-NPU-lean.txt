@@ -1,0 +1,27 @@
+# Sign Host · AUTH 7-leaf ×22 · NPU lean ΣTD
+- stamp: stable_sign_auth_shard_128f_npu_20261020T104107Z
+- tip: 47cf5341
+- SOC=Ascend910B3 SIGN_BASE_US=346208（WOTS_PK_BATCH=ON） SIGN_OFF_US=407218
+- baseline=单 launch Sign；shard=FORS+22×(SHARD→sync→REDUCE)；禁 wall
+
+| tag | mode | N | corr | status | ΣTD (µs) | η | %SignON | Δ vs ON |
+|-----|------|--:|------|--------|---------:|--:|--------:|---------:|
+| sign_baseline_N1 | baseline | 1 | PASS | PASS | 351798.200 | 1.00 | 101.61% | 0.00% |
+| sign_shard_N1 | shard | 1 | PASS | PASS | 393532.920 | 1.00 | 113.67% | +11.86% |
+| sign_shard_N5 | shard | 5 | PASS | PASS | 138779.140 | 2.84 | 40.09% | -60.55% |
+| sign_shard_N7 | shard | 7 | PASS | PASS | 120545.680 | 3.26 | 34.82% | -65.73% |
+| sign_shard_N35 | shard | 35 | PASS | PASS | 84340.760 | 4.67 | 24.36% | -76.03% |
+
+## 读数
+- SIGN_BASE_US(表内 ON 名义)=346208；实测 baseline N1 ΣTD=351798.200
+- shard N1 ΣTD=393532.920；η=shard_N1/shard_N
+- vs OFF(407218)：若有 N35 再算整签相对旧基线
+
+pass=5 fail=0
+====
+tag	mode	N	corr	status	task_dur_us	eta	pct_of_sign_on	delta_vs_on	log
+sign_baseline_N1	baseline	1	PASS	PASS	351798.200	1.00	101.61	0.00%	/mnt/workspace/user_data/stable_sign_auth_shard_128f_npu_20261020T104107Z/sign_baseline_N1.log
+sign_shard_N1	shard	1	PASS	PASS	393532.920	1.00	113.67	+11.86%	/mnt/workspace/user_data/stable_sign_auth_shard_128f_npu_20261020T104107Z/sign_shard_N1.log
+sign_shard_N5	shard	5	PASS	PASS	138779.140	2.84	40.09	-60.55%	/mnt/workspace/user_data/stable_sign_auth_shard_128f_npu_20261020T104107Z/sign_shard_N5.log
+sign_shard_N7	shard	7	PASS	PASS	120545.680	3.26	34.82	-65.73%	/mnt/workspace/user_data/stable_sign_auth_shard_128f_npu_20261020T104107Z/sign_shard_N7.log
+sign_shard_N35	shard	35	PASS	PASS	84340.760	4.67	24.36	-76.03%	/mnt/workspace/user_data/stable_sign_auth_shard_128f_npu_20261020T104107Z/sign_shard_N35.log
