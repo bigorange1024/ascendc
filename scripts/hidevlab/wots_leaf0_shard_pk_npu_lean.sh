@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# WOTS leaf0 shard_pk · NPU lean ΣTD（chain 分片 → SyncAll → core0 ShakeT PK）
-# 对照：wots_leaf0_shard（无 SyncAll/T）同 N；看归约开销是否吃掉 η
+# WOTS leaf0 shard_pk · NPU lean ΣTD（两段 Host launch：写链 → sync → ShakeT PK）
+# 对照：wots_leaf0_shard（无 PK 归约）同 N；看第二段 + Host 同步开销
+# 注：设备 SyncAll 不可用（硬=507015 / 软 MI>1 挂死）→ ΣTD 含两次 kernel launch
 #
-# 口径：ΣTD ← msprof；leaf0/s=1e6/ΣTD；η=ΣTD(pk_N1)/ΣTD(N)；禁 wall
+# 口径：ΣTD ← msprof（两段合计）；leaf0/s=1e6/ΣTD；η=ΣTD(pk_N1)/ΣTD(N)；禁 wall
 set -uo pipefail
 ROOT="${ROOT:-/mnt/workspace/ascendc}"
 OUT="${OUT:-/mnt/workspace/user_data/wots_leaf0_shard_pk_npu_$(date -u +%Y%m%dT%H%M%SZ)}"
