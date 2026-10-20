@@ -1,18 +1,20 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `7cfab87d`+  
-**机时**：**要用**（Sign Host 串 22 层 auth 分片 · 禁 keepalive）
+**分支**：`main` · tip `3b1b08bb`+  
+**机时**：**不用了**（Sign Host 22 层整签 lean 已采齐）
 
 ## ★ 已交付
 
-1. Sign `WOTS_PK_BATCH`：**407218→346208 µs（−15%）**  
-2. leaf0 两段 launch；**XMSS auth 7 叶** η@35≈**22.6**（N1=14985 → N35=664 µs）  
-3. qa：`…Sign-XMSS-auth-7叶分片.md` · stamp `…T075227Z`
+1. Sign `WOTS_PK_BATCH`：407218→346208 µs（−15%）  
+2. XMSS auth 7 叶垂直切片 η@35≈22.6  
+3. **Sign Host `SLH_SIGN_AUTH_SHARD`**：整签 N35 **84407** µs（vs 实测 ON 351929：**−76%**；vs OFF 407218：**−79%**）  
+4. qa：`…Sign-Host-auth-22层分片.md` · stamp `sign_auth_shard_npu_20261020T081648Z`
 
-## ★ 下一刀
+## ★ 可选下一刀（非阻塞）
 
-Sign Host：FORS 后对 `layer=0..21` 跑 auth 7 叶 SHARD→sync→REDUCE + WotsSign/PkFromSig；整签 lean vs 346208。
+- 摊 FORS / 22×WotsSign / 合并 Host launch 降税（当前剩余 ~84 ms）  
+- 满核 `MULTI_INST×BATCH_INST` 与 auth shard 组合
 
 ## ★ 机时纪律
 

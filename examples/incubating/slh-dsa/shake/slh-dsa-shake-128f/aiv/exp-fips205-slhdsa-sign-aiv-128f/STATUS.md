@@ -17,17 +17,29 @@
 | stamp | `sign_wots_pk_batch_sign_npu_20261020T071415Z` |
 | qa | `qa/2026-10/2026-10-20-FIPS205-Sign-XmssNode-WOTS_PK批.md` |
 
-## HT auth 多 AIV
+## HT auth 多 AIV / Sign Host
 
-契约：`include/slh_sign_auth_shard_design.hpp`。
+契约：`include/slh_sign_auth_shard_design.hpp` · 实现：`slh_sign_auth_shard.hpp`。
 
 | 切片 | 状态 |
 |------|------|
 | `SLH_WOTS_LEAF_SHARD` leaf0 | CPU/NPU N=1/5/7 corr 绿 |
 | `SLH_XMSS_AUTH_SHARD` 7 叶 | lean η@35≈**22.6**（N1=14985→N35=664 µs）；stamp `…T075227Z` |
-| Sign Host ×22 层 | **待做** |
+| **`SLH_SIGN_AUTH_SHARD` ×22 层** | **整签 N35 ΣTD=84407 µs（vs 实测 ON 351929：−76%）**；stamp `…T081648Z` |
 
-禁设备 SyncAll；lean 须 `SLH_XMSS_AUTH_SELFCHECK=0`。
+禁设备 SyncAll；垂直切片 lean 须 `SLH_XMSS_AUTH_SELFCHECK=0`。
+
+### 2026-10-20 · Sign Host 22 层（整签）
+
+| N | mode | ΣTD (µs) | vs ON |
+|--:|------|---------:|------:|
+| 1 | baseline | 351929 | — |
+| 1 | shard | 393604 | +11.8% |
+| 5 | shard | 138818 | −60.6% |
+| 7 | shard | 120583 | −65.7% |
+| **35** | **shard** | **84407** | **−76.0%** |
+
+qa：`qa/2026-10/2026-10-20-FIPS205-Sign-Host-auth-22层分片.md`
 
 ## 端到端 Batch（B3 + tile=4）
 
