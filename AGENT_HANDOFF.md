@@ -1,14 +1,14 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `9bf05aaa`+  
-**机时**：**要用**（HT×shard_pk 两段归约稀释 · 禁 keepalive）
+**分支**：`main` · tip `d330efe1`+  
+**机时**：**不用了**（HT×shard_pk lean 4/4 完 · 禁 keepalive）
 
-## ★ 进行中
+## ★ 刚完成
 
-`wots_leaf0_shard_pk` + `SLH_HT_D=22`：每层两段 Host launch（写链→同步→ShakeT）。  
-估「含归约」的 HT 稀释上界 vs 仅 chain 的 `wots_ht_d_shard`。
+`SLH_HT_D=22` × 两段 shard_pk：η@35≈15.4；%Sign 9.8→0.64；  
+vs 仅 chain +712 µs @N=35；整签稀释上界 **仍 ~9%**（含归约）。
 
-## ★ 机时纪律
+## ★ 下一刀（冷）
 
-首句「要用 / 不用了」。测完禁 keepalive。
+incubating Sign：层内「分片→流同步→单核归约」接 WotsSign；禁硬 SyncAll。

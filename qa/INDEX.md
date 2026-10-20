@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-20 — [FIPS205 HT×shard_pk 含归约稀释](2026-10/2026-10-20-FIPS205-HT-shard-pk含归约稀释.md)
+关键字：**SLH_HT_D=22** · 两段×22 · η@35≈**15.4** · %Sign 9.8→0.64 · 整签上界仍 **~9%** · stamp `…T064352Z`
+
 ### 2026-10-20 — [WOTS leaf0 shard_pk 两段 launch · NPU](2026-10/2026-10-20-WOTS-leaf0-shard-PK两段launch-NPU.md)
 关键字：**SyncAll=507015** · 两段 Host launch · η@35≈**13.7** · vs chain Δ≈+22 µs · stamp `…T062308Z`
 
