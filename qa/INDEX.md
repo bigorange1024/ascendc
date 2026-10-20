@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 2026-10-20 — [FIPS205 stable Sign · WOTS_PK 批补测](2026-10/2026-10-20-FIPS205-stable-Sign-WOTS_PK批补测.md)
-关键字：**stable** · 首轮开关空转 → 接线后 N1K1 **−11.5%** · NPU 默认 ON · tip `ccabc5cc`
+关键字：**stable** · 首轮开关空转 → 接线后 N1K1 **−11.5%** · NPU 默认 ON · 128f/128s×KG/Sign/Ver 接线 · tip `ccabc5cc`+
 
 ### 2026-10-20 — [FIPS205 Sign Host · auth 22 层分片](2026-10/2026-10-20-FIPS205-Sign-Host-auth-22层分片.md)
 关键字：**SLH_SIGN_AUTH_SHARD** · 整签 N35 **84407** µs（vs ON 351929：**−76%**）· tip `3b1b08bb` · stamp `…T081648Z`

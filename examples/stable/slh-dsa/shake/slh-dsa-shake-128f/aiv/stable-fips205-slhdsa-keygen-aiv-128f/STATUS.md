@@ -8,6 +8,7 @@
 | Launch | AIV_ONLY · `blockDim=MULTI_INST` · 每核 `BATCH_INST=K` 份完整用例 |
 | Golden | liboqs slh_*_internal（shake） |
 | BATCH 来源 | 2026-10-19 自 incubating `exp-fips205-slhdsa-keygen-aiv-128f` 合入端到端 `BATCH_INST`（默认 K=1） |
+| WOTS_PK | **NPU 默认 ON**（2026-10-20 接线 `XmssNode`←`WotsPkChainsFillBatch`）；CPU/SIM 默认 OFF |
 
 ## 端到端 Batch
 

@@ -42,7 +42,8 @@ for b in 0..N-1:
 - **用核**：**1**  
 - **SIM tick**：**202421**（权威）
 
-端到端 device（WOTS / FORS / Sign）：**`SLH_FORS_PRF_BATCH` / `SLH_WOTS_PK_BATCH` 默认 OFF**，继续走标量 OneShot 循环 = 同一条「单核 Batch」策略。
+端到端 device（WOTS / FORS / Sign）：**SIM/CPU** 上 **`SLH_FORS_PRF_BATCH` / `SLH_WOTS_PK_BATCH` 默认 OFF**，继续走标量 OneShot 循环 = 同一条「单核 Batch」策略。  
+**NPU（SHAKE-128\* / n=16）**：`SLH_WOTS_PK_BATCH` **默认 ON**（`XmssNode` 单叶 35 链 ProcessInline；见 [`2026-10-09-SLH-DSA-最优哈希路径结论.md`](2026-10-09-SLH-DSA-最优哈希路径结论.md) 附录与 2026-10-20 qa）。
 
 ### 2.2 单核 Batch 对照矩阵（同日 SIM）
 
@@ -72,13 +73,9 @@ for b in 0..N-1:
 
 ### 2.4 单核 Batch 何时才考虑 ProcessInline？
 
-仅当同时满足（当前 **均未满足** 作默认条件）：
+**SIM 单核**：仍不满足默认条件 → **Batch = OneShot 循环**。
 
-- NPU ΣTD 上 PI 批明确快过 OneShot 循环；或  
-- `ProcessOne` 单条成本压到接近 OneShot，且批摊销仍有净收益；或  
-- 正确性/结构需要统一 UB 批接口，且可接受 SIM 变慢。
-
-在那之前：**单核 Batch = OneShot 循环**。
+**NPU（已满足其一）**：端到端 WOTS 全链 PK 批在 Sign-128f 上明确快过标量（stable −11.5% / incubating −15%）→ **NPU n=16 默认开 `SLH_WOTS_PK_BATCH`**。其余条件（压低 `ProcessOne`、统一 UB 批接口）仍后置。
 
 ---
 
