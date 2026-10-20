@@ -26,12 +26,6 @@ constexpr uint32_t kChainStrideBytes = SlhBridgeMultiCore::kWotsChainStrideBytes
 /** pass 槽区之后：chain[0..34] 各 32B */
 constexpr uint32_t kChainsGmOff = static_cast<uint32_t>(SlhBridgeMultiCore::kTilingBytes);
 
-__aicore__ inline uint32_t Rev8Be32(uint32_t x)
-{
-    return ((x & 0xFF000000U) >> 24) | ((x & 0x00FF0000U) >> 8) |
-           ((x & 0x0000FF00U) << 8) | ((x & 0x000000FFU) << 24);
-}
-
 __aicore__ inline void AdrsZero(uint8_t adrs[32])
 {
     for (uint32_t i = 0; i < 32U; ++i) {
@@ -39,13 +33,13 @@ __aicore__ inline void AdrsZero(uint8_t adrs[32])
     }
 }
 
+/** 大端写入 ADRS word；勿用 Rev8Be32 经典形态（ccec/bisheng 会降成不可选 bswap）。 */
 __aicore__ inline void AdrsSetU32(uint8_t adrs[32], uint32_t word, uint32_t val)
 {
-    const uint32_t be = Rev8Be32(val);
-    adrs[word * 4U + 0U] = static_cast<uint8_t>(be & 0xFFU);
-    adrs[word * 4U + 1U] = static_cast<uint8_t>((be >> 8) & 0xFFU);
-    adrs[word * 4U + 2U] = static_cast<uint8_t>((be >> 16) & 0xFFU);
-    adrs[word * 4U + 3U] = static_cast<uint8_t>((be >> 24) & 0xFFU);
+    adrs[word * 4U + 0U] = static_cast<uint8_t>((val >> 24) & 0xFFU);
+    adrs[word * 4U + 1U] = static_cast<uint8_t>((val >> 16) & 0xFFU);
+    adrs[word * 4U + 2U] = static_cast<uint8_t>((val >> 8) & 0xFFU);
+    adrs[word * 4U + 3U] = static_cast<uint8_t>(val & 0xFFU);
 }
 
 __aicore__ inline void ShakeF(uint8_t out[kN], const uint8_t pk_seed[kN], const uint8_t adrs[32],
