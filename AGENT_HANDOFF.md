@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip（本轮 192f WOTS_PK 后）  
+**分支**：`main` · tip `a39d2317`  
 **机时**：**不用了**（Sign-192f WOTS_PK A/B 已齐）
 
 ## ★ 本轮
