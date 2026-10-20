@@ -341,6 +341,11 @@ __aicore__ inline void WotsPkFromSig(Ctx &c, uint8_t *pk, const uint8_t *sig, co
     HashT(c, pk, tmp, len * n);
 }
 
+#if defined(SLH_WOTS_PK_BATCH)
+/* 须在 AdrsSet* 之后 include；单叶 35 链 ProcessInline（PRF+15×F） */
+#include "slh_wots_pk_batch.hpp"
+#endif
+
 __aicore__ inline void XmssNode(Ctx &c, uint8_t *node, uint32_t i, uint32_t z)
 {
     const uint32_t n = c.prm.n;
@@ -351,13 +356,28 @@ __aicore__ inline void XmssNode(Ctx &c, uint8_t *node, uint32_t i, uint32_t z)
     i <<= z;
     const uint32_t w1 = kW - 1U;
     const uint32_t leaves = 1U << z;
+#if defined(SLH_WOTS_PK_BATCH)
+    /* 128f n=16：单叶 35 链 ProcessInline；scratch 跨叶复用（禁 SyncAll） */
+    WotsPkBatchScratch wotsPkScratch{};
+    const bool usePkBatch = (n == kN && len == kLen);
+    if (usePkBatch) {
+        WotsPkBatchInit(wotsPkScratch);
+    }
+#endif
     for (uint32_t j = 0; j < leaves; ++j) {
         AdrsSetKeyPair(c, i);
-        uint8_t *skp = tmp;
-        for (uint32_t k = 0; k < len; ++k) {
-            AdrsSetChain(c, k);
-            WotsChain(c, skp, w1);
-            skp += n;
+#if defined(SLH_WOTS_PK_BATCH)
+        if (usePkBatch) {
+            WotsPkChainsFillBatch(c, wotsPkScratch, tmp);
+        } else
+#endif
+        {
+            uint8_t *skp = tmp;
+            for (uint32_t k = 0; k < len; ++k) {
+                AdrsSetChain(c, k);
+                WotsChain(c, skp, w1);
+                skp += n;
+            }
         }
         AdrsSetTypeClearNotKp(c, ADRS_WOTS_PK);
         uint8_t *h0 = (p >= 0) ? h[p] : node;
