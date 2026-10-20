@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# stable KeyGen V2 · SLH_KEYGEN_LEAF_SHARD · NPU lean ΣTD（PARAM=128f|192f|256f）
+# stable KeyGen V2 · SLH_KEYGEN_LEAF_SHARD · NPU lean ΣTD（PARAM=128f|192f|256f|128s|192s|256s）
 set -uo pipefail
 ROOT="${ROOT:-/mnt/workspace/ascendc}"
 PARAM="${PARAM:-128f}"
 OUT="${OUT:-/mnt/workspace/user_data/stable_keygen_leaf_shard_${PARAM}_npu_$(date -u +%Y%m%dT%H%M%SZ)}"
 SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
-BUDGET_BUILD="${BUDGET_BUILD:-2400}"
-BUDGET_PROF="${BUDGET_PROF:-2400}"
+# s 族叶数大（512/512/256），编译+基线更久
+BUDGET_BUILD="${BUDGET_BUILD:-3600}"
+BUDGET_PROF="${BUDGET_PROF:-3600}"
 CASE_DIR="${CASE_DIR:-${ROOT}/examples/stable/slh-dsa/shake/slh-dsa-shake-${PARAM}/aiv/stable-fips205-slhdsa-keygen-aiv-${PARAM}}"
 BIN_NAME="slhdsa_shake_npu"
 PAIRS="${PAIRS:-baseline:1 shard:1 shard:5 shard:8 shard:35}"

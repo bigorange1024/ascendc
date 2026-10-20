@@ -35,10 +35,16 @@ __aicore__ inline void LayoutFor(ParamId id, uint32_t *chainBase, uint32_t *stat
         *stateOff = 52208U; /* 67×32=2144 */
         break;
     case ParamId::Shake128s:
+        *chainBase = 10000U; /* after σ=7856; len=35×32 */
+        *stateOff = 12000U;
+        break;
     case ParamId::Shake192s:
+        *chainBase = 18000U;
+        *stateOff = 20000U;
+        break;
     case ParamId::Shake256s:
-        *chainBase = 0U;
-        *stateOff = 0U;
+        *chainBase = 32000U;
+        *stateOff = 35000U;
         break;
     default: /* 128f σ=17088 */
         *chainBase = 20000U;

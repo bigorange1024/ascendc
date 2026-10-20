@@ -29,7 +29,8 @@ __aicore__ inline void LayoutFor(ParamId id, uint32_t *chainBase)
     case ParamId::Shake128s:
     case ParamId::Shake192s:
     case ParamId::Shake256s:
-        *chainBase = 0U;
+        /* 512/512/256 叶 · 与 Sign s workspace 同量级；kMaxSig 须抬高 */
+        *chainBase = 128U;
         break;
     default:
         *chainBase = 128U; /* 128f: 8×35×32=8960 */

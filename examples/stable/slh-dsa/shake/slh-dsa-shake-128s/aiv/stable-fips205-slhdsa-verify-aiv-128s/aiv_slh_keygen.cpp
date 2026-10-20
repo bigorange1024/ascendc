@@ -12,6 +12,9 @@
  */
 #include "kernel_operator.h"
 #include "slh_shake_keygen.hpp"
+#if defined(SLH_VERIFY_WOTS_SHARD)
+#include "slh_verify_wots_shard.hpp"
+#endif
 
 #include <cstdint>
 
@@ -1023,6 +1026,47 @@ __attribute__((noinline)) __aicore__ void RunSignBatchK(
     }
 }
 
+#if defined(SLH_VERIFY_WOTS_SHARD)
+__attribute__((noinline)) __aicore__ void RunVerifyWotsShardPhase(
+    __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
+    slh_shake::ParamId id, uint32_t msgLen, uint32_t sigLen, uint32_t meta0, uint32_t meta1,
+    uint32_t meta2, uint32_t nCores, uint32_t phase)
+{
+    using namespace slh_shake::VerifyWotsShard;
+    if (phase == kPhaseFors) {
+        (void)RunFors(gKey, gSig, gAux, id, msgLen, sigLen);
+        return;
+    }
+    if (phase == kPhaseVfShard) {
+        (void)RunVfShard(gKey, gSig, id, nCores);
+        return;
+    }
+    if (phase == kPhaseVfReduce) {
+        uint32_t accept = 0U;
+        const uint32_t ok = RunVfReduce(gKey, gSig, id, &accept);
+        /* 仅末层（accept 判据已算）写 meta；中间层 accept=0 勿覆盖 */
+        if (ok != 0U && accept != 0U) {
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, 1U);
+        } else if (ok != 0U) {
+            /* accept==0：可能是中间层或末层失败；用 layer 探测：state 已存 */
+            /* 保守：若 gMeta 仍为输入 phase 字，末层失败也写 0 */
+            uint8_t node[slh_shake::kMaxN];
+            uint64_t it = 0;
+            uint32_t il = 0, lay = 0, off = 0;
+            uint32_t cb = 0, so = 0;
+            slh_shake::VerifyWotsShard::LayoutFor(id, &cb, &so);
+            (void)cb;
+            slh_shake::VerifyWotsShard::StateLoad(gSig, so, node, &it, &il, &lay, &off);
+            const slh_shake::Params prm = slh_shake::GetParams(id);
+            if (lay + 1U >= prm.d) {
+                WriteMetaSlot32(gMeta, meta0, meta1, meta2, 0U);
+            }
+        }
+        return;
+    }
+}
+#endif
+
 __attribute__((noinline)) __aicore__ void RunVerifySlot(
     __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
     slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n, uint32_t msgLen, uint32_t meta0,
@@ -1184,7 +1228,13 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
         batchK = slh_shake::kMaxBatchInst;
     }
 
-    const uint32_t slot0 = bid * batchK;
+    uint32_t slot0 = bid * batchK;
+#if defined(SLH_VERIFY_WOTS_SHARD)
+    {
+        __gm__ uint32_t *gMetaPeek = reinterpret_cast<__gm__ uint32_t *>(meta);
+        if (slh_shake::VerifyWotsShard::IsVerifyShardPhase(gMetaPeek[3])) { slot0 = 0U; }
+    }
+#endif
     __gm__ uint8_t *gKey0 = reinterpret_cast<__gm__ uint8_t *>(keybuf) + slot0 * kKeyStride;
     __gm__ uint8_t *gSig0 =
         reinterpret_cast<__gm__ uint8_t *>(sigbuf) + slot0 * slh_shake::kMaxSig;
@@ -1240,7 +1290,17 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
         } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign)) {
             RunSignSlotSerial(gKey, gSig, gAux, gMeta, id, prm, n, msgLen, meta0, meta1, meta2);
         } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Verify)) {
-            RunVerifySlot(gKey, gSig, gAux, gMeta, id, prm, n, msgLen, meta0, meta1, meta2);
+#if defined(SLH_VERIFY_WOTS_SHARD)
+            const uint32_t phase = gMeta[3];
+            if (slh_shake::VerifyWotsShard::IsVerifyShardPhase(phase)) {
+                const uint32_t sigLen = slh_shake::SigBytesFromParams(prm);
+                RunVerifyWotsShardPhase(gKey0, gSig0, gAux0, gMeta0, id, msgLen, sigLen, meta0, meta1,
+                                        meta2, nCores, phase);
+            } else
+#endif
+            {
+                RunVerifySlot(gKey, gSig, gAux, gMeta, id, prm, n, msgLen, meta0, meta1, meta2);
+            }
         }
     }
 }
