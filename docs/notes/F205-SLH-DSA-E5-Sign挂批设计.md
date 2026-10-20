@@ -13,11 +13,11 @@ CPU sign 128f/128s vs liboqs **PASS**。
 
 ### E5c device WOTS PK 同一步批
 
-`SLH_WOTS_PK_BATCH`：`XmssNode` / `WotsPkgenLeaf0` 用 1×PRF(35)+15×F(35)。  
+`SLH_WOTS_PK_BATCH`：`XmssNode` / `WotsPkgenLeaf0` 用 1×PRF(`Len`)+15×F(`Len`)（128→35 / 192→51 / 256→67）。  
 CPU keygen/sign/wots/verify **PASS**。  
 **SIM 性能：默认关闭。** 干净对照标量 OneShot **2995101** 最快；ProcessInline 批反而 +11%～23%。  
-**NPU（n=16）**：`SLH_WOTS_PK_BATCH` 默认开（2026-10-20 Sign-128f stable −11.5% / incubating −15%）。  
-详见 [`qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md`](../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md)。
+**NPU**：`SLH_WOTS_PK_BATCH` 默认开（2026-10-20：128f −11%～−15% / 192f ≈−4.2% / 256f ≈−7.1%）。  
+详见 [`qa/2026-10/2026-10-20-FIPS205-WOTS_PK批-全参数总结.md`](../qa/2026-10/2026-10-20-FIPS205-WOTS_PK批-全参数总结.md) · SIM 根因 [`qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md`](../qa/2026-10/2026-10-09-SLH-DSA-WOTS批变慢根因.md)。
 
 ## 仍待（关闭 SIGN-VEC）
 

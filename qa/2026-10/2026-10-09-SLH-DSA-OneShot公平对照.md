@@ -35,4 +35,4 @@
 
 ## CT
 
-不关 SIGN-VEC；修订性能叙事。`SLH_WOTS_PK_BATCH`：**SIM/CPU 默认 OFF**（本对照成立）；**NPU n=16 默认 ON**（2026-10-20 修订，见最优哈希路径结论附录）。
+不关 SIGN-VEC；修订性能叙事。`SLH_WOTS_PK_BATCH`：**SIM/CPU 默认 OFF**（本对照成立）；**NPU（128/192/256）默认 ON**（2026-10-20 修订，见全参数总结）。

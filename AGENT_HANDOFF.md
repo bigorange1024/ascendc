@@ -1,27 +1,31 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `7b64b1da`  
-**机时**：**不用了**（stable-256 WOTS_PK A/B 已齐）
+**分支**：`main`  
+**机时**：**不用了**（WOTS_PK 全参数系列已齐；待用户下一讨论）
 
-## ★ 本轮
+## ★ 本轮结论（讨论入口）
 
-1. stable SHAKE-**256\***：`kN` 16→32 + 接线 → Sign-256f N1K1 **−7.1%** · NPU 默认 ON  
-2. stamp `stable_sign_256f_wots_pk_batch_npu_20261020T095025Z` · tip `2757b279`  
-3. qa 续写：`…Sign-256f与stable192-WOTS_PK批.md`
+NPU 上 `XmssNode` 接 `WotsPkChainsFillBatch` 后，SHAKE **128/192/256** 整签均加速；**NPU 默认 ON**，CPU/SIM 仍 OFF。
 
-## ★ 对照（全系列）
+| 树 | n / Len | NPU Sign N1K1 vs OFF |
+|----|--------:|---------------------:|
+| 128f | 16 / 35 | incubating **−15%** · stable **−11.5%** |
+| 192f | 24 / 51 | **≈−4.2%**（inc = stable） |
+| 256f | 32 / 67 | **≈−7.1%**（inc = stable） |
 
-| 树 | NPU WOTS_PK vs OFF |
-|----|-------------------:|
-| 128f | −11%～−15% |
-| 192f | ≈−4.2% |
-| 256f | ≈−7.1% |
+总览：[`qa/2026-10/2026-10-20-FIPS205-WOTS_PK批-全参数总结.md`](qa/2026-10/2026-10-20-FIPS205-WOTS_PK批-全参数总结.md)
 
-## ★ 下一刀（可选）
+## ★ 代码状态
+
+- stable SHAKE-128/192/256 × f/s × KeyGen/Sign/Verify：已接线；192/256 已放开 `kN` 并对齐 `batch_k` tile=2  
+- incubating Sign-128f/192f/256f：已接线且 NPU 默认 ON  
+
+## ★ 可选下一刀（未开）
 
 - auth shard → stable  
-- A+B（WOTS_PK + auth shard）
+- A+B（WOTS_PK + auth shard）同机  
+- `BATCH_INST` K>1 吞吐另案（勿与本系列混谈）
 
 ## ★ 机时纪律
 

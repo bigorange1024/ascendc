@@ -43,7 +43,7 @@ for b in 0..N-1:
 - **SIM tick**：**202421**（权威）
 
 端到端 device（WOTS / FORS / Sign）：**SIM/CPU** 上 **`SLH_FORS_PRF_BATCH` / `SLH_WOTS_PK_BATCH` 默认 OFF**，继续走标量 OneShot 循环 = 同一条「单核 Batch」策略。  
-**NPU（SHAKE-128\* / n=16）**：`SLH_WOTS_PK_BATCH` **默认 ON**（`XmssNode` 单叶 35 链 ProcessInline；见 [`2026-10-09-SLH-DSA-最优哈希路径结论.md`](2026-10-09-SLH-DSA-最优哈希路径结论.md) 附录与 2026-10-20 qa）。
+**NPU（SHAKE-128/192/256）**：`SLH_WOTS_PK_BATCH` **默认 ON**（`XmssNode` 单叶 `Len(n)` 链 ProcessInline；见最优路径结论附录与 [`2026-10-20-FIPS205-WOTS_PK批-全参数总结.md`](2026-10-20-FIPS205-WOTS_PK批-全参数总结.md)）。
 
 ### 2.2 单核 Batch 对照矩阵（同日 SIM）
 
