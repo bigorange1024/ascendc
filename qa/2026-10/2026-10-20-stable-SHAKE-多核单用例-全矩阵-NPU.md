@@ -56,6 +56,8 @@ SHAKE **6 参数 × KeyGen/Sign/Verify = 18 格** 全 PASS。
 
 f 族 Sign/KeyGen/Verify V2 N=5 全 PASS。s 族叶数大，CPU 孪生过慢，改 NPU 采点（Sign/KeyGen/Verify s 全 PASS）。
 
+姐妹表（SHA2）：`qa/2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`
+
 ## tip
 
 `6ac4aca5` feat(slh-dsa): SHAKE s-family KeyGen/Verify V2 leaf/WOTS shard
