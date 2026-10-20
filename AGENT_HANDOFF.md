@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `71656524`  
+**分支**：`main` · tip `24dffc34`  
 **机时**：**不用了**（stable WOTS_PK 接线+文档齐；无新 NPU lean）
 
 ## ★ 本轮
