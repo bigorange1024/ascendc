@@ -1,31 +1,33 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `a5de967c`  
-**机时**：**不用了**（WOTS_PK 全参数系列已齐；待用户下一讨论）
+**分支**：`main` · tip（本轮推送后更新）  
+**机时**：**不用了**（SyncAll 开销隔离已齐）
 
 ## ★ 本轮结论（讨论入口）
 
-NPU 上 `XmssNode` 接 `WotsPkChainsFillBatch` 后，SHAKE **128/192/256** 整签均加速；**NPU 默认 ON**，CPU/SIM 仍 OFF。
+用 `SLH_WOTS_PK_BARRIER` 在同算量下隔离 SyncAll vs Host 两段：
 
-| 树 | n / Len | NPU Sign N1K1 vs OFF |
-|----|--------:|---------------------:|
-| 128f | 16 / 35 | incubating **−15%** · stable **−11.5%** |
-| 192f | 24 / 51 | **≈−4.2%**（inc = stable） |
-| 256f | 32 / 67 | **≈−7.1%**（inc = stable） |
+| 对照（MI=1） | ΣTD (µs) | Δ vs fused-none |
+|--------------|---------:|----------------:|
+| none（融合无屏障） | 1711.8 | 0 |
+| **soft SyncAll** | 1813.8 | **+102** |
+| **host 两段** | 1745.4 | **+34** |
+| hard SyncAll | FAIL 507015 | — |
 
-总览：[`qa/2026-10/2026-10-20-FIPS205-WOTS_PK批-全参数总结.md`](qa/2026-10/2026-10-20-FIPS205-WOTS_PK批-全参数总结.md)
+软 SyncAll @MI=5 仍挂死。**结论：不用设备 SyncAll**；签内归约继续 Host 两段（更便宜且多核可用）。
 
-## ★ 代码状态
+纪要：[`qa/2026-10/2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md`](qa/2026-10/2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md)
 
-- stable SHAKE-128/192/256 × f/s × KeyGen/Sign/Verify：已接线；192/256 已放开 `kN` 并对齐 `batch_k` tile=2  
-- incubating Sign-128f/192f/256f：已接线且 NPU 默认 ON  
+## ★ 前序（仍有效）
+
+WOTS_PK_BATCH 全参数 NPU 默认 ON：128f −11~−15%；192f −4.2%；256f −7.1%。见全参数总结。
 
 ## ★ 可选下一刀（未开）
 
 - auth shard → stable  
 - A+B（WOTS_PK + auth shard）同机  
-- `BATCH_INST` K>1 吞吐另案（勿与本系列混谈）
+- `BATCH_INST` K>1 吞吐另案
 
 ## ★ 机时纪律
 

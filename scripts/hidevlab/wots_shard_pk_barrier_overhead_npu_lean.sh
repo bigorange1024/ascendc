@@ -173,7 +173,7 @@ run_one() {
 # —— MI=1 开销隔离（主命题）——
 run_one none 1 mi1_none 1
 run_one soft 1 mi1_soft 1
-run_one hard 1 mi1_hard 1
+run_one hard 1 mi1_hard 0 "$BUDGET_SMOKE_FAIL"
 run_one host 1 mi1_host 1
 
 # —— MI=5：host 对照 + soft/hard 烟测（预期失败）——

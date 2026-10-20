@@ -71,7 +71,7 @@ CPU+SIM PASS（含扫线至 64）。
 | 7 | 308 | 5.93 | 3246 | +42 |
 | 35 | **134** | **13.67** | **7476** | +22 |
 
-设备 SyncAll 不可用（硬 507015 / 软 MI>1 挂死）。见 [`qa/2026-10/2026-10-20-WOTS-leaf0-shard-PK两段launch-NPU.md`](../../qa/2026-10/2026-10-20-WOTS-leaf0-shard-PK两段launch-NPU.md)。
+设备 SyncAll 不可用（硬 507015 / 软 MI>1 挂死）。开销隔离（MI=1）：软 SyncAll **+102 µs** vs Host 两段 **+34 µs** → **禁 SyncAll、用 Host**。见 [`qa/2026-10/2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md`](../../qa/2026-10/2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md) · [`qa/2026-10/2026-10-20-WOTS-leaf0-shard-PK两段launch-NPU.md`](../../qa/2026-10/2026-10-20-WOTS-leaf0-shard-PK两段launch-NPU.md)。
 
 ## XMSS auth `wots_xmss_auth_shard`（2026-10-20）· 154×leaf0
 
