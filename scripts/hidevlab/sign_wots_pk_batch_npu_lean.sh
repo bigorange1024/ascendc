@@ -90,6 +90,7 @@ run_one() {
     export MULTI_INST="$n" BATCH_INST="$k"
     export SLH_WOTS_PK_BATCH="$flag"
     export SLH_FORS_PRF_BATCH=0
+    export SLH_MODE=sign SLH_PARAM=128f
     export KERNEL_COMPUTE_BUDGET_SEC="${BUDGET_BUILD}"
     unset PYTHONPATH
     mkdir -p input output
@@ -120,6 +121,8 @@ run_one() {
     export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
     export MULTI_INST="$n" BATCH_INST="$k"
     export SLH_WOTS_PK_BATCH="$flag"
+    # gen_data 默认 keygen；msprof 必须显式 sign，否则读到 keygen meta → ΣTD 量纲错
+    export SLH_MODE=sign SLH_PARAM=128f
     unset PYTHONPATH
     mkdir -p input output
     python3 gen_data.py >>"$log" 2>&1
