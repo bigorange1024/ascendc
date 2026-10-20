@@ -161,7 +161,8 @@ __aicore__ inline uint32_t RunXmssAuthShardPk(Ctx &c, __gm__ uint8_t *gSig, uint
             }
         }
 
-        /* 自检：标量 XmssNode */
+#if defined(SLH_XMSS_AUTH_SELFCHECK)
+        /* 自检仅 corr 用；lean 关掉（否则 REDUCE 标量 XmssNode 淹没分片 η） */
         uint8_t authRef[kMaxHp * kMaxN];
         for (uint32_t j = 0; j < hp; ++j) {
             const uint32_t k = (idx >> j) ^ 1U;
@@ -172,11 +173,10 @@ __aicore__ inline uint32_t RunXmssAuthShardPk(Ctx &c, __gm__ uint8_t *gSig, uint
                 return 0U;
             }
         }
+#endif
         for (uint32_t i = 0; i < hp * n; ++i) {
             gSig[i] = auth[i];
         }
-        /* 兼写 leaf0 PK 形态到 gSig 前 n：用 auth[0] 占位供既有 wots 对拍口径时跳过；
-         * 真对拍靠 meta 长度 = hp*n 与 Host 读 match。 */
         return 1U;
     }
     return 0U;
