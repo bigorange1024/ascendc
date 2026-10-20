@@ -75,7 +75,7 @@ for b in 0..N-1:
 
 **SIM 单核**：仍不满足默认条件 → **Batch = OneShot 循环**。
 
-**NPU（已满足其一）**：端到端 WOTS 全链 PK 批在 Sign-128f 上明确快过标量（stable −11.5% / incubating −15%）→ **NPU n=16 默认开 `SLH_WOTS_PK_BATCH`**。其余条件（压低 `ProcessOne`、统一 UB 批接口）仍后置。
+**NPU（已满足）**：端到端 WOTS 全链 PK 批在 Sign-128/192/256 上均快过标量 → **NPU 默认开 `SLH_WOTS_PK_BATCH`**。其余条件（压低 `ProcessOne`、统一 UB 批接口）仍后置。
 
 ---
 
