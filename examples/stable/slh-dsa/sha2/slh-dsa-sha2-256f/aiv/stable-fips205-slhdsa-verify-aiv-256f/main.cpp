@@ -28,7 +28,7 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
 namespace {
 constexpr size_t kKeyBytes = 128;
 constexpr size_t kAuxBytes = 160;
-constexpr size_t kMaxSig = 52256;
+constexpr size_t kMaxSig = 52480;
 constexpr size_t kMetaBytes = 32;
 constexpr uint32_t kMaxBatchInst = 8U;
 

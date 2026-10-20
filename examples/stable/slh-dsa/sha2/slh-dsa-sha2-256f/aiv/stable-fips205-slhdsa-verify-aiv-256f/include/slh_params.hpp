@@ -24,7 +24,7 @@ constexpr uint32_t kMaxMsg = 32U;
 constexpr uint32_t kMaxPk = 64U;
 constexpr uint32_t kMaxSk = 128U;
 constexpr uint32_t kMaxSeedTriple = 96U; /* 3*32 */
-constexpr uint32_t kMaxSig = 52256U; /* + V2 shard workspace */
+constexpr uint32_t kMaxSig = 52480U; /* + V2 shard workspace */
 
 enum class ParamId : uint32_t {
     Sha2_128s = 0,
