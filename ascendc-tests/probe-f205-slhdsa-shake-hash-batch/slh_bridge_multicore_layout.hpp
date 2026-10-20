@@ -44,10 +44,18 @@ constexpr size_t kWotsShardTilingBytes =
     kTilingBytes + static_cast<size_t>(kWotsLen) * kWotsChainStrideBytes;
 
 /**
- * wots_leaf0_shard_pk 两段 Host launch：tiling.reserved0 = phase。
- * 1=分片写 chain 槽；2=core0 ShakeT（Host 在两段之间 aclrtSynchronizeStream）。
+ * wots_leaf0_shard_pk：tiling.reserved0 = phase。
+ * 0=单 launch 融合（shard→可选 SyncAll→ShakeT；见 SLH_WOTS_PK_BARRIER）；
+ * 1=分片写 chain 槽；2=core0 ShakeT（Host 两段 launch 时段间 aclrtSynchronizeStream）。
  */
+constexpr uint32_t kWotsPkPhaseFused = 0U;
 constexpr uint32_t kWotsPkPhaseShard = 1U;
 constexpr uint32_t kWotsPkPhasePk = 2U;
+
+/** 软 SyncAll GM 旗：chain 槽后再接 MaxCores×32B（Host 须清 0）。 */
+constexpr size_t kWotsSoftSyncOff = kWotsShardTilingBytes;
+constexpr size_t kWotsSoftSyncBytes =
+    static_cast<size_t>(kMaxCores) * kPassStrideBytes;
+constexpr size_t kWotsShardPkTilingBytes = kWotsSoftSyncOff + kWotsSoftSyncBytes;
 
 }  // namespace SlhBridgeMultiCore

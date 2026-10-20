@@ -15,6 +15,7 @@
 #               fors_leaves_serial|fors_leaves_oneshot|sign_dispatch|sign_dispatch_shard
 #   MULTI_INST — *_shard：分片 AIV 数（默认 1）；其它 oneshot：每核完整 batch 份数
 #   SLH_HT_D   — wots_leaf0_shard_pk：Host 循环层数（默认 1；HT 估用 22）
+#   SLH_WOTS_PK_BARRIER — host|none|soft|hard（默认 host=两段 launch；none/soft/hard=单 launch 融合）
 #   SLH_MB_L   — bridge_oneshot_mb：SoA 路数（默认 2；试 2/4）
 #   SLH_PARAM — bridge*: 128s|128f|192s|192f|256s|256f（默认 128f；决定 n）
 #               wots/fors/dispatch：目前仅 128f|128s

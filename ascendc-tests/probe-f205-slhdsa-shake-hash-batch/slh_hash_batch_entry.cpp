@@ -75,8 +75,8 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
 {
 #if defined(SLH_PROBE_WOTS_SHARD_PK)
     /*
-     * 两段 Host launch（禁设备 SyncAll）：硬 SyncAll 在 AIV_ONLY/MIX+ws 均 507015；
-     * 软 SyncAll MI=5 挂死。phase=tiling.reserved0（1=shard 写链，2=core0 ShakeT）。
+     * host：两段 Host launch（phase 1/2）。
+     * none/soft/hard：单 launch fused（phase 0）；软 SyncAll 量开销用。
      */
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (g_coreType == AscendC::AIC) {

@@ -32,8 +32,8 @@ struct CaseMeta {
 };
 
 #if defined(SLH_PROBE_WOTS_SHARD_PK)
-/* 两段 launch：pass 槽 + 35×32B chain 槽 */
-constexpr size_t kTilingBytes = SlhBridgeMultiCore::kWotsShardTilingBytes;
+/* pass 槽 + 35×32B chain 槽 + 软 SyncAll GM 旗区 */
+constexpr size_t kTilingBytes = SlhBridgeMultiCore::kWotsShardPkTilingBytes;
 #elif defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD) || defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || \
     defined(SLH_PROBE_WOTS_HT_D_SHARD) || defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
@@ -91,21 +91,21 @@ static bool ReadMeta(CaseMeta *meta)
 
 #if defined(SLH_PROBE_WOTS_SHARD_PK)
 /**
- * 两段 launch：① MULTI_INST 写 chain；② blockDim=1 ShakeT。
- * 段间 Host 同步替代设备 SyncAll（NPU 硬/软 SyncAll 均不可用，见 hpp 头注释）。
- * SLH_HT_D>1：Host 循环多层（估 HT 层内「分片→同步→归约」；层间无真消息依赖）。
- * @return true 本层两段均 PASS
+ * host：两段 launch（shard→Host sync→pk）。
+ * none/soft/hard：单 launch fused（设备侧可选 SyncAll）。
+ * SLH_HT_D>1：Host 循环多层（估 HT；层间无真消息依赖）。
  */
-static bool RunWotsShardPkTwoLaunch(ShakeGeneralTilingData *tilingHost, uint8_t *tilingBuf, bool verbose,
+static bool RunWotsShardPkOnce(ShakeGeneralTilingData *tilingHost, uint8_t *tilingBuf, bool verbose,
 #ifdef __CCE_KT_TEST__
-                                    uint8_t *tilingGm
+                               uint8_t *tilingGm
 #else
-                                    uint8_t *tilingDev, aclrtStream stream
+                               uint8_t *tilingDev, aclrtStream stream
 #endif
 )
 {
     const uint32_t nShard = tilingHost->blockDim;
 
+#if defined(SLH_WOTS_PK_BARRIER_HOST)
     /* —— Phase 1：分片写链 —— */
     tilingHost->reserved0 = SlhBridgeMultiCore::kWotsPkPhaseShard;
     tilingHost->reserved1 = 0U;
@@ -129,10 +129,10 @@ static bool RunWotsShardPkTwoLaunch(ShakeGeneralTilingData *tilingHost, uint8_t 
         return false;
     }
     if (verbose) {
-        std::cout << "[main] phase-shard OK → Host sync → phase-pk (blockDim=1)\n";
+        std::cout << "[main] phase-shard OK → Host sync → phase-pk (blockDim=1) barrier=host\n";
     }
 
-    /* —— Phase 2：core0 ShakeT（保留 GM chain 槽；只刷 tiling 头 phase） —— */
+    /* —— Phase 2：core0 ShakeT —— */
     tilingHost->blockDim = 1U;
     tilingHost->reserved0 = SlhBridgeMultiCore::kWotsPkPhasePk;
     tilingHost->reserved1 = 0U;
@@ -153,6 +153,38 @@ static bool RunWotsShardPkTwoLaunch(ShakeGeneralTilingData *tilingHost, uint8_t 
     tilingHost->blockDim = nShard;
     AggregateCorePass(tilingHost, tilingBuf, verbose);
     return tilingHost->reserved2 == 1U;
+#else
+    /* fused：单 launch；软 SyncAll 区须清 0 */
+    std::memset(tilingBuf, 0, kTilingBytes);
+    tilingHost->blockDim = nShard;
+    tilingHost->reserved0 = SlhBridgeMultiCore::kWotsPkPhaseFused;
+    tilingHost->reserved1 = 0U;
+    tilingHost->reserved2 = 0U;
+    std::memcpy(tilingBuf, tilingHost, sizeof(*tilingHost));
+    if (verbose) {
+#if defined(SLH_WOTS_PK_BARRIER_SOFT)
+        std::cout << "[main] fused launch barrier=soft MULTI_INST=" << nShard << "\n";
+#elif defined(SLH_WOTS_PK_BARRIER_HARD)
+        std::cout << "[main] fused launch barrier=hard MULTI_INST=" << nShard << "\n";
+#else
+        std::cout << "[main] fused launch barrier=none MULTI_INST=" << nShard << "\n";
+#endif
+    }
+#ifdef __CCE_KT_TEST__
+    std::memcpy(tilingGm, tilingBuf, kTilingBytes);
+    ICPU_RUN_KF(slh_hash_batch, nShard, tilingGm);
+    std::memcpy(tilingBuf, tilingGm, kTilingBytes);
+#else
+    CHECK_ACL(aclrtMemcpy(tilingDev, kTilingBytes, tilingBuf, kTilingBytes, ACL_MEMCPY_HOST_TO_DEVICE));
+    slh_hash_batch_do(nShard, nullptr, stream, tilingDev);
+    CHECK_ACL(aclrtSynchronizeStream(stream));
+    CHECK_ACL(aclrtMemcpy(tilingBuf, kTilingBytes, tilingDev, kTilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+#endif
+    std::memcpy(tilingHost, tilingBuf, sizeof(*tilingHost));
+    tilingHost->blockDim = nShard;
+    AggregateCorePass(tilingHost, tilingBuf, verbose);
+    return tilingHost->reserved2 == 1U;
+#endif
 }
 #endif
 
@@ -222,8 +254,8 @@ int32_t main(int32_t argc, char *argv[])
         if (htD > 1U) {
             std::cout << "[main] HT layer " << layer << "/" << htD << "\n";
         }
-        if (!RunWotsShardPkTwoLaunch(&tilingHost, tilingHostBuf, verbose, tiling)) {
-            std::cerr << "[FAIL] HT layer " << layer << " two-launch\n";
+        if (!RunWotsShardPkOnce(&tilingHost, tilingHostBuf, verbose, tiling)) {
+            std::cerr << "[FAIL] HT layer " << layer << " shard_pk\n";
             std::free(tilingHostBuf);
             AscendC::GmFree(tiling);
             return 5;
@@ -273,8 +305,8 @@ int32_t main(int32_t argc, char *argv[])
         if (htD > 1U) {
             std::cout << "[main] HT layer " << layer << "/" << htD << "\n";
         }
-        if (!RunWotsShardPkTwoLaunch(&tilingHost, tilingHostBuf, verbose, tilingDev, stream)) {
-            std::cerr << "[FAIL] HT layer " << layer << " two-launch\n";
+        if (!RunWotsShardPkOnce(&tilingHost, tilingHostBuf, verbose, tilingDev, stream)) {
+            std::cerr << "[FAIL] HT layer " << layer << " shard_pk\n";
             CHECK_ACL(aclrtFree(tilingDev));
             CHECK_ACL(aclrtFreeHost(tilingHostBuf));
             CHECK_ACL(aclrtDestroyStream(stream));
