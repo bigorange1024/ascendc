@@ -79,6 +79,15 @@
 ### 2026-10-19 — [FIPS203/204 批处理下一步](2026-10/2026-10-19-FIPS203-204批处理下一步.md)
 关键字：**主线转 203/204** · DSA=`RUN_ITERS` vs 独立槽 · KEM 先 Decaps lean
 
+### 2026-10-20 — [liboqs 单线程 ref vs NPU V2](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)
+关键字：**slh_dsa_c** · 墙钟 vs ΣTD · KeyGen 常胜 · Sign/Verify 多 param CPU 更快 · 主表表 C 指针
+
+### 2026-10-20 — [stable SHAKE V2 多核单用例全矩阵](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)
+关键字：**SLH_*_SHARD** · stable 同树 dual-flag · 6×3 NPU ΣTD · 对照 V1 吞吐
+
+### 2026-10-20 — [stable SHA2 V2 多核单用例全矩阵](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)
+关键字：**SHA2** · 同协议 V2 · 6×3 NPU ΣTD PASS
+
 ### 2026-10-11 — [SLH-DSA 六参数 stable 矩阵](2026-10/2026-10-11-SLH-DSA-六参数stable矩阵.md)
 关键字：**六参数** · 满核每核单用例 72/72 · HashF 满核每核 Batch 48/48 · 端到端见主表 §7/§8
 
@@ -107,7 +116,7 @@
 关键字：**SHA2 六参数** · ADRSc/state_seeded/HMAC/MGF1 · library/sha2_kernel · CPU 全 PASS · SIM wots · 消 bswap+栈溢出
 
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
-关键字：**现行唯一性能表** · KEM/DSA + SLH 端到端 §7/§8（表 A 2026-10-11 + 表 B stable `BATCH_INST` 2026-10-19 msprof）· HashF Bridge 探针见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
+关键字：**现行唯一性能表** · KEM/DSA + SLH 端到端 §7/§8（表 A 2026-10-11 + 表 B `BATCH_INST` 2026-10-19 + **表 C V2 指针** 2026-10-20）· HashF Bridge 探针见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
 ### 2026-10-09 — [SLH-DSA 最优哈希路径结论](2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md)
 关键字：**最优=OneShot+PermuteFast** · Bridge 无拷贝 **202421** · PI 批非 SIM 默认

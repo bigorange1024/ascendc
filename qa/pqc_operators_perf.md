@@ -1,6 +1,6 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-19（stable `BATCH_INST` 表 B · msprof 实采 **108/108 PASS**）  
+**刷新**：2026-10-20（补 **表 C** 指针：V2 多核单用例延迟 + liboqs 粗对比；表 A/B 仍 2026-10-11/19）  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `…T030135Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -21,14 +21,17 @@
 | 满核实例数 | AIV **40** 路；Cube **20** 路。**禁止横比**两路线满核 ops/s |
 | host `[wall_sec]` | 整机墙钟，**禁止**填性能栏 |
 
-**SLH 表怎么拆（两张，勿混）**
+**SLH 表怎么拆（三张，勿混）**
 
-| 表 | 左列 | 右列 |
+| 表 | 语义 | 开关 |
 |----|------|------|
-| **表 A · 单用例** | 单核单用例 | 满核每核单用例 |
-| **表 B · Batch** | 单核 `BATCH_INST` K=1 | 单核 `BATCH_INST` K=8（吞吐比） |
+| **表 A · 单用例（V1 多实例）** | 每核各跑完整用例；左单核 / 右满核 | `MULTI_INST=N`，默认无 shard |
+| **表 B · Batch（V1 吞吐）** | 同核连续 K 份完整算子 | `BATCH_INST=K` |
+| **表 C · 多核单用例（V2 延迟）** | **一份**用例跨核分片；禁 SyncAll | `SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽 |
 
 端到端 §7/§8：表 A = stable 满核单用例（2026-10-11）；表 B = stable `BATCH_INST`（2026-10-19 msprof；Sign **无**满核 Batch；KG/Ver 满核 lean 见复测日志）。合入说明 [`2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md`](2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md) · NPU 复测 [`2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。HashF 探针 `batch=35` **≠** E2E `BATCH_INST`，见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
+
+**表 C（V2）已落 stable 树**（同 `examples/stable/slh-dsa/{shake,sha2}/…` KeyGen/Sign/Verify，默认 flag=0；非另立算子包）。NPU ΣTD 全矩阵：[`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [`2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。与 **liboqs 单线程 C ref** 粗对比结论：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)（KeyGen 常胜 CPU；Sign/Verify 多数 param 上 CPU 持平或更快；跨平台）。
 
 **章节地图（与 KEM 同构）**
 
@@ -40,8 +43,8 @@
 | §4 | ML-KEM · 真机满核 |
 | §5 | ML-DSA · 真机单实例 |
 | §6 | ML-DSA · 真机满核 |
-| §7 | SLH-DSA-SHAKE · 表 A 单用例 + **表 B `BATCH_INST`** |
-| §8 | SLH-DSA-SHA2 · 表 A 单用例 + **表 B `BATCH_INST`** |
+| §7 | SLH-DSA-SHAKE · 表 A 单用例 + **表 B `BATCH_INST`**（表 C 见节首指针） |
+| §8 | SLH-DSA-SHA2 · 表 A 单用例 + **表 B `BATCH_INST`**（表 C 见节首指针） |
 
 ---
 
@@ -267,6 +270,12 @@
 
 读数：SHAKE-**128\*** 跨槽批吞吐比约 **1.12–1.24×**；192/256（串行槽）≈**1.0×**。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)（`batch=35` ≠ 本表 `BATCH_INST`）。
 
+### 表 C · V2 多核单用例延迟（stable · 2026-10-20 · 指针）
+
+> 同一 stable SHAKE 树 · `SLH_SIGN_AUTH_SHARD` / `SLH_KEYGEN_LEAF_SHARD` / `SLH_VERIFY_WOTS_SHARD` · @N35 ΣTD。  
+> 全矩阵与相对 ON 的 Δ：[`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)。  
+> vs liboqs 单线程 ref：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)。
+
 ## 8. SLH-DSA-SHA2 · 表 A 单用例 + 表 B `BATCH_INST`（六参数 E2E · AIV）
 
 ### 表 A · 单核单用例 + 满核每核单用例（stable · 2026-10-11）
@@ -328,4 +337,10 @@
 | sha2-256f | Verify | AIV | 29970.780 | 33 | 237852.160 | 34 | 1.01× |
 
 读数：SHA2 表 B 吞吐比≈**1.0×**（串行槽，符合阶段 0）；与 SHAKE-128\* 跨槽批 **分列**对照。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
+
+### 表 C · V2 多核单用例延迟（stable · 2026-10-20 · 指针）
+
+> 同一 stable SHA2 树 · 同协议 V2 flag · @N35 ΣTD。  
+> 全矩阵：[`2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。  
+> vs liboqs：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)。
 
