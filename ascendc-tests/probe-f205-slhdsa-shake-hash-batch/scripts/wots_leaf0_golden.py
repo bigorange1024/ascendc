@@ -22,7 +22,8 @@ def shake_f(pk_seed: bytes, adrs: bytes, m1: bytes) -> bytes:
     return hashlib.shake_256(pk_seed + adrs + m1).digest(N)
 
 
-def wots_pkgen_leaf0(seed3: bytes, param: str = "128f") -> bytes:
+def wots_pkgen_leaf0_chains(seed3: bytes, param: str = "128f") -> tuple[bytes, bytes]:
+    """返回 (pk, chains) — chains 为 len×n 字节（每条 chain 终值）。"""
     assert len(seed3) >= 48
     sk_seed = seed3[:N]
     pk_seed = seed3[2 * N : 3 * N]
@@ -44,4 +45,10 @@ def wots_pkgen_leaf0(seed3: bytes, param: str = "128f") -> bytes:
     adrs_set_u32(adrs, 4, ADRS_WOTS_PK)
     adrs_set_u32(adrs, 6, 0)
     adrs_set_u32(adrs, 7, 0)
-    return hashlib.shake_256(pk_seed + bytes(adrs) + bytes(tmp)).digest(N)
+    pk = hashlib.shake_256(pk_seed + bytes(adrs) + bytes(tmp)).digest(N)
+    return pk, bytes(tmp)
+
+
+def wots_pkgen_leaf0(seed3: bytes, param: str = "128f") -> bytes:
+    pk, _ = wots_pkgen_leaf0_chains(seed3, param=param)
+    return pk

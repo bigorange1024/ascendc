@@ -38,7 +38,7 @@ echo -e "tag\tprobe\tN\tcorr\tstatus\ttask_dur_us\teta_vs_n1\tleaf0_per_s\tappro
   echo "- stamp: $(basename "$OUT")"
   echo "- tip: $(cd "$ROOT" && git rev-parse --short HEAD 2>/dev/null || echo '?')"
   echo "- SOC=${SOC} PARAM=${PARAM}"
-  echo "- 口径：ΣTD µs；leaf0/s=1e6/ΣTD；approx HashF/s≈561/ΣTD（35×(PRF+15F)+T）；η=ΣTD(shard_N1)/ΣTD(N)；禁 wall"
+  echo "- 口径：ΣTD µs；leaf0/s=1e6/ΣTD；approx HashF/s≈560/ΣTD（35×(PRF+15F)；无 T）；η=ΣTD(shard_N1)/ΣTD(N)；禁 wall"
   echo
   echo "| tag | probe | N | corr | status | ΣTD (µs) | η | leaf0/s | ~HashF/s | corePass |"
   echo "|-----|-------|--:|------|--------|---------:|--:|--------:|---------:|----------|"

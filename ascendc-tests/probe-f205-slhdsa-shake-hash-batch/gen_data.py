@@ -18,7 +18,7 @@ from emit_toy_active_case_h import (  # noqa: E402
     emit_wots_case_h,
 )
 from fors_leaves_golden import fors_leaf_pks, fors_params  # noqa: E402
-from wots_leaf0_golden import wots_pkgen_leaf0  # noqa: E402
+from wots_leaf0_golden import wots_pkgen_leaf0, wots_pkgen_leaf0_chains  # noqa: E402
 
 N = 16  # WOTS/FORS 128 路径仍用
 
@@ -117,7 +117,7 @@ def gen_wots() -> int:
     seed3 = bytes((i * 17 + 3) & 0xFF for i in range(48))
     sk_seed = seed3[:N]
     pk_seed = seed3[2 * N : 3 * N]
-    golden = wots_pkgen_leaf0(seed3, param=param)
+    golden, chains = wots_pkgen_leaf0_chains(seed3, param=param)
     layer = (22 if param == "128f" else 7) - 1
 
     case_name = f"wots_leaf0_{param}"
@@ -130,12 +130,13 @@ def gen_wots() -> int:
     (cases / "sk_seed.bin").write_bytes(sk_seed)
     (cases / "pk_seed.bin").write_bytes(pk_seed)
     (cases / "golden_pk.bin").write_bytes(golden)
+    (cases / "golden_chains.bin").write_bytes(chains)
     (cases / "layer.bin").write_bytes(struct.pack("<I", layer))
     # host meta：占位 batch/max/out（WOTS 核自管 tiling）
     meta = struct.pack("<III", 35, 64, 16)
     (cases / "meta.bin").write_bytes(meta)
 
-    for fn in ("sk_seed.bin", "pk_seed.bin", "golden_pk.bin", "layer.bin", "meta.bin"):
+    for fn in ("sk_seed.bin", "pk_seed.bin", "golden_pk.bin", "golden_chains.bin", "layer.bin", "meta.bin"):
         (inp / fn).write_bytes((cases / fn).read_bytes())
     (outp / "golden_pk.bin").write_bytes(golden)
     (outp / "golden_y.bin").write_bytes(golden)  # verify_result 兼容

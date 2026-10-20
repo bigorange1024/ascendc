@@ -62,6 +62,8 @@ def emit_wots_case_h(case_dir: Path, out_h: Path, ns: str = "SlhWotsActive") -> 
     layer = struct.unpack("<I", (case_dir / "layer.bin").read_bytes())[0]
     if len(sk) != 16 or len(pk) != 16 or len(golden) != 16:
         raise SystemExit("wots seed/golden size mismatch")
+    chains_path = case_dir / "golden_chains.bin"
+    chains = chains_path.read_bytes() if chains_path.is_file() else b""
 
     out_h.parent.mkdir(parents=True, exist_ok=True)
     lines = [
@@ -79,9 +81,12 @@ def emit_wots_case_h(case_dir: Path, out_h: Path, ns: str = "SlhWotsActive") -> 
         "",
         *_bytes_array("kGoldenPk", golden),
         "",
-        f"}}  // namespace {ns}",
-        "",
     ]
+    if chains:
+        if len(chains) != 35 * 16:
+            raise SystemExit("wots golden_chains size mismatch")
+        lines.extend([*_bytes_array("kGoldenChains", chains), ""])
+    lines.extend([f"}}  // namespace {ns}", ""])
     out_h.write_text("\n".join(lines), encoding="utf-8")
 
 

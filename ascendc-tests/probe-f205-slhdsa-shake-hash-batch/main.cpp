@@ -30,9 +30,8 @@ struct CaseMeta {
     uint32_t outLen;
 };
 
-#if defined(SLH_PROBE_WOTS_SHARD)
-constexpr size_t kTilingBytes = SlhBridgeMultiCore::kWotsShardTilingBytes;
-#elif defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
+#if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
+    defined(SLH_PROBE_WOTS_SHARD)
 constexpr size_t kTilingBytes = SlhBridgeMultiCore::kTilingBytes;
 #else
 constexpr size_t kTilingBytes = sizeof(ShakeGeneralTilingData);
