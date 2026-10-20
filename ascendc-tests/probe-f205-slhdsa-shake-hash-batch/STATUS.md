@@ -126,3 +126,13 @@ cd ascendc-tests/probe-f205-slhdsa-shake-hash-batch
 SLH_PROBE=fors_leaves SLH_PARAM=128f bash run.sh -r sim -v Ascend910B4
 SLH_PROBE=sign_dispatch SLH_PARAM=128f bash run.sh -r sim -v Ascend910B4
 ```
+
+## HT `wots_ht_d_shard`（2026-10-20 · d=22）
+
+| N | ΣTD (µs) | η | %Sign |
+|--:|---------:|--:|------:|
+| 1 | 37624 | 1.00 | **9.24%** |
+| 35 | 1895 | **19.85** | 0.47% |
+
+见 [`qa/2026-10/2026-10-20-FIPS205-HT-WOTS分片稀释上界.md`](../../qa/2026-10/2026-10-20-FIPS205-HT-WOTS分片稀释上界.md)。
+
