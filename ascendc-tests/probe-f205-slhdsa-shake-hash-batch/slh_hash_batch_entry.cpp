@@ -26,6 +26,9 @@
 #elif defined(SLH_PROBE_WOTS_HT_D_SHARD)
 #include "slh_bridge_multicore_layout.hpp"
 #include "slh_wots_ht_d_shard_ub.hpp"
+#elif defined(SLH_PROBE_WOTS_SHARD_PK)
+#include "slh_bridge_multicore_layout.hpp"
+#include "slh_wots_oneshot_shard_pk_ub.hpp"
 #elif defined(SLH_PROBE_WOTS_SHARD)
 #include "slh_bridge_multicore_layout.hpp"
 #include "slh_wots_oneshot_shard_ub.hpp"
@@ -39,7 +42,7 @@
 #endif
 
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS) || \
-    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD) || \
+    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
     defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
 /**
  * 写本核 32B pass 槽（UB→GM DataCopy）。
@@ -67,8 +70,8 @@ __aicore__ inline void WriteCorePassSlot32(__gm__ uint8_t *slotGm, uint32_t pass
 extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
 {
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_WOTS_SHARD) || \
-    defined(SLH_PROBE_FORS_SHARD) || defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || \
-    defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
+    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
     /* shard 族：AIV_ONLY · 禁 GetSubBlockIdx 误杀；32B pass 槽 */
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (g_coreType == AscendC::AIC) {
@@ -80,7 +83,11 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
     if (bd == 0U || blockIdx >= bd) {
         return;
     }
-#if defined(SLH_PROBE_WOTS_SHARD)
+#if defined(SLH_PROBE_WOTS_SHARD_PK)
+    /* SyncAll：凡 launch 的 AIV 必须进 RunLeaf0ShardPk（内部全核同进） */
+    const uint32_t localPass =
+        SlhWotsOneShotShardPk::RunLeaf0ShardPk(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));
+#elif defined(SLH_PROBE_WOTS_SHARD)
     const uint32_t localPass =
         SlhWotsOneShotShard::RunLeaf0OneShotShard(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));
 #elif defined(SLH_PROBE_WOTS_HT_D_SHARD)

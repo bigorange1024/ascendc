@@ -265,7 +265,7 @@ def main() -> int:
         "bridge_process",
     ):
         return gen_bridge()
-    if probe in ("wots_leaf0", "wots_leaf0_shard", "wots_ht_d_shard"):
+    if probe in ("wots_leaf0", "wots_leaf0_shard", "wots_leaf0_shard_pk", "wots_ht_d_shard"):
         return gen_wots()
     if probe in ("fors_leaves", "fors_leaves_serial", "fors_leaves_oneshot", "fors_leaves_shard"):
         return gen_fors()
@@ -274,8 +274,8 @@ def main() -> int:
     print(
         f"bad SLH_PROBE={probe} "
         f"(bridge|bridge_oneshot|bridge_oneshot_mb|bridge_oneshot_shard|bridge_process|"
-        f"wots_leaf0|wots_leaf0_shard|wots_ht_d_shard|fors_leaves|fors_leaves_serial|fors_leaves_oneshot|"
-        f"fors_leaves_shard|sign_dispatch|sign_dispatch_shard)",
+        f"wots_leaf0|wots_leaf0_shard|wots_leaf0_shard_pk|wots_ht_d_shard|fors_leaves|fors_leaves_serial|"
+        f"fors_leaves_oneshot|fors_leaves_shard|sign_dispatch|sign_dispatch_shard)",
         file=sys.stderr,
     )
     return 2

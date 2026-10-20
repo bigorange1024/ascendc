@@ -1,26 +1,13 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `a2db587e`+  
-**机时**：**不用了**（HT d=22 WOTS 分片 NPU 已收；禁 keepalive）
+**分支**：`main` · tip `d0c3fc82`+  
+**机时**：**要用**（WOTS shard→SyncAll→PK · 禁 keepalive）
 
-## ★ 本轮结论（人话）
+## ★ 进行中
 
-| 问 | 答 |
-|----|-----|
-| 分片有没有加速？ | **有**：d=22×WOTS 单核→35 核约 **20×** |
-| 这块活占整签多少？ | 单核约 **9.2%**（上界） |
-| 整签会不会变快？ | **探针上估约快 9%**；**交付 Sign 尚未接线** → 用户现在跑 Sign **还感受不到** |
-
-日志：[`qa/2026-10/2026-10-20-FIPS205-HT-WOTS分片稀释上界.md`](qa/2026-10/2026-10-20-FIPS205-HT-WOTS分片稀释上界.md)
-
-## ★ 对照 · 小包稀释（已收）
-
-sign_dispatch 包仅 **0.5%** Sign → 切不动整签。
-
-## ★ 下一主线（冷）
-
-device Sign 内 WotsSign **SyncAll 多 AIV** 真接线，再测整签 ΣTD。
+`wots_leaf0_shard_pk`：chain 分片 → GM 槽 → SyncAll → core0 ShakeT 对拍 golden PK。  
+打通签内接线前提；再对 NPU lean。
 
 ## ★ 机时纪律
 
