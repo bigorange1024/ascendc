@@ -1,8 +1,8 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `3b1b08bb`+  
-**机时**：**不用了**（Sign Host 22 层整签 lean 已采齐）
+**分支**：`main` · tip `48417180`+  
+**机时**：**要用**（stable Sign · WOTS_PK_BATCH A/B 补测 → 再定默认）
 
 ## ★ 已交付
 
