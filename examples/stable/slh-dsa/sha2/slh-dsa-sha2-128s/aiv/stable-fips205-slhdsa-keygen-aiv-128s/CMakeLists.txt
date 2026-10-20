@@ -36,7 +36,17 @@ if(NOT EXISTS "${SIM_LIB_DIR}")
   set(SIM_LIB_DIR "${install_path}/toolkit/tools/simulator/${sim_device}/lib")
 endif()
 
-message(STATUS "slhdsa-sha2-device product=${product_type} run_mode=${run_mode}")
+
+if(NOT DEFINED slh_keygen_leaf_shard)
+  set(slh_keygen_leaf_shard "OFF")
+endif()
+set(SLH_SHARD_DEFS "")
+set(SLH_SHARD_CCEC_DEFS "")
+if(slh_keygen_leaf_shard STREQUAL "ON" OR slh_keygen_leaf_shard STREQUAL "1" OR slh_keygen_leaf_shard STREQUAL "on")
+  list(APPEND SLH_SHARD_DEFS SLH_KEYGEN_LEAF_SHARD)
+  list(APPEND SLH_SHARD_CCEC_DEFS "-DSLH_KEYGEN_LEAF_SHARD")
+endif()
+message(STATUS "slhdsa-sha2-device product=${product_type} run_mode=${run_mode} slh_keygen_leaf_shard=${slh_keygen_leaf_shard}")
 
 set(ASCENDC_INC_LIST
   "-I${install_path}/include"
@@ -58,14 +68,14 @@ if(run_mode STREQUAL "cpu")
   add_library(slhdsa_sha2_kernel_cpu SHARED ${KERNEL_ENTRY})
   target_include_directories(slhdsa_sha2_kernel_cpu PRIVATE
     ${SHA2_INC} ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR} ${install_path}/include)
-  target_compile_definitions(slhdsa_sha2_kernel_cpu PRIVATE ASCENDC_CPU_DEBUG)
+  target_compile_definitions(slhdsa_sha2_kernel_cpu PRIVATE ASCENDC_CPU_DEBUG ${SLH_SHARD_DEFS})
   target_compile_options(slhdsa_sha2_kernel_cpu PRIVATE -g -O2 -std=c++17)
   target_link_libraries(slhdsa_sha2_kernel_cpu PUBLIC tikicpulib::${product_type})
 
   add_executable(${SMOKE_NAME}_cpu ${CMAKE_SOURCE_DIR}/main.cpp)
   target_include_directories(${SMOKE_NAME}_cpu PRIVATE
     ${SHA2_INC} ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR} ${install_path}/include)
-  target_compile_definitions(${SMOKE_NAME}_cpu PRIVATE ASCENDC_CPU_DEBUG)
+  target_compile_definitions(${SMOKE_NAME}_cpu PRIVATE ASCENDC_CPU_DEBUG ${SLH_SHARD_DEFS})
   target_compile_options(${SMOKE_NAME}_cpu PRIVATE -g -std=c++17)
   target_link_libraries(${SMOKE_NAME}_cpu PRIVATE slhdsa_sha2_kernel_cpu ascendcl tikicpulib::${product_type})
   set_target_properties(${SMOKE_NAME}_cpu PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
@@ -84,7 +94,7 @@ else()
 
   add_custom_target(${SMOKE_NAME}_npu ALL
     COMMAND ccec -x cce ${KERNEL_ENTRY} -x c++ ${CMAKE_SOURCE_DIR}/main.cpp
-      ${ASCENDC_INC_LIST}
+      ${ASCENDC_INC_LIST} ${SLH_SHARD_CCEC_DEFS}
       "-O2" "-std=c++17" ${CCEC_RUNTIME_OPTS}
       "-L${install_path}/lib64" "-lascendcl" "-lerror_manager" "-lstdc++"
       "--cce-aicore-arch=${ccec_aicore_arch}"

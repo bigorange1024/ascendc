@@ -13,6 +13,9 @@
  */
 #include "kernel_operator.h"
 #include "slh_sha2_keygen.hpp"
+#if defined(SLH_VERIFY_WOTS_SHARD)
+#include "slh_verify_wots_shard.hpp"
+#endif
 
 #include <cstdint>
 
@@ -58,6 +61,32 @@ __aicore__ inline void WriteMetaSlot32(__gm__ uint32_t *gMeta, uint32_t w0, uint
 }
 } // namespace
 
+#if defined(SLH_VERIFY_WOTS_SHARD)
+__attribute__((noinline)) __aicore__ void RunVerifyWotsShardPhase(
+    __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
+    slh_sha2::ParamId id, uint32_t msgLen, uint32_t sigLen, uint32_t meta0, uint32_t meta1,
+    uint32_t meta2, uint32_t nCores, uint32_t phase)
+{
+    using namespace slh_sha2::VerifyWotsShard;
+    if (phase == kPhaseFors) {
+        (void)RunFors(gKey, gSig, gAux, id, msgLen, sigLen);
+        return;
+    }
+    if (phase == kPhaseVfShard) {
+        (void)RunVfShard(gKey, gSig, id, nCores);
+        return;
+    }
+    if (phase == kPhaseVfReduce) {
+        uint32_t accept = 0U;
+        const uint32_t ok = RunVfReduce(gKey, gSig, id, &accept);
+        if (ok != 0U) {
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, accept);
+        }
+        return;
+    }
+}
+#endif
+
 extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbuf, GM_ADDR auxbuf,
                                                    GM_ADDR meta, uint32_t nCores, uint32_t batchK)
 {
@@ -73,7 +102,16 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
         batchK = 8U;
     }
 
-    const uint32_t slot0 = bid * batchK;
+    uint32_t slot0 = bid * batchK;
+#if defined(SLH_VERIFY_WOTS_SHARD)
+    {
+        __gm__ uint32_t *gMetaPeek = reinterpret_cast<__gm__ uint32_t *>(meta);
+        const uint32_t phasePeek = gMetaPeek[3];
+        if (slh_sha2::VerifyWotsShard::IsVerifyShardPhase(phasePeek)) {
+            slot0 = 0U;
+        }
+    }
+#endif
     __gm__ uint8_t *gKey0 = reinterpret_cast<__gm__ uint8_t *>(keybuf) + slot0 * kKeyStride;
     __gm__ uint8_t *gSig0 =
         reinterpret_cast<__gm__ uint8_t *>(sigbuf) + slot0 * slh_sha2::kMaxSig;
@@ -176,6 +214,15 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
     }
 
     if (mode == static_cast<uint32_t>(slh_sha2::Mode::Verify)) {
+#if defined(SLH_VERIFY_WOTS_SHARD)
+        const uint32_t phase = gMeta[3];
+        if (slh_sha2::VerifyWotsShard::IsVerifyShardPhase(phase)) {
+            const uint32_t sigLen = slh_sha2::SigBytesFromParams(prm);
+            RunVerifyWotsShardPhase(gKey0, gSig0, gAux0, gMeta0, id, msgLen, sigLen, meta0, meta1,
+                                    meta2, nCores, phase);
+            continue;
+        }
+#endif
         uint8_t pk[slh_sha2::kMaxPk];
         uint8_t msg[slh_sha2::kMaxMsg];
         uint8_t r[slh_sha2::kMaxN];

@@ -13,6 +13,9 @@
  */
 #include "kernel_operator.h"
 #include "slh_sha2_keygen.hpp"
+#if defined(SLH_KEYGEN_LEAF_SHARD)
+#include "slh_keygen_leaf_shard.hpp"
+#endif
 
 #include <cstdint>
 
@@ -58,6 +61,28 @@ __aicore__ inline void WriteMetaSlot32(__gm__ uint32_t *gMeta, uint32_t w0, uint
 }
 } // namespace
 
+#if defined(SLH_KEYGEN_LEAF_SHARD)
+__attribute__((noinline)) __aicore__ void RunKeygenLeafShardPhase(
+    __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
+    slh_sha2::ParamId id, uint32_t meta0, uint32_t meta1, uint32_t meta2, uint32_t nCores,
+    uint32_t phase)
+{
+    using namespace slh_sha2::KeygenLeafShard;
+    if (phase == kPhaseShard) {
+        (void)RunKgShard(gKey, gSig, id, nCores);
+        return;
+    }
+    if (phase == kPhaseReduce) {
+        uint32_t pkLen = 0U;
+        const uint32_t ok = RunKgReduce(gKey, gSig, gAux, id, &pkLen);
+        if (ok != 0U && pkLen != 0U) {
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, pkLen);
+        }
+        return;
+    }
+}
+#endif
+
 extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbuf, GM_ADDR auxbuf,
                                                    GM_ADDR meta, uint32_t nCores, uint32_t batchK)
 {
@@ -73,7 +98,16 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
         batchK = 8U;
     }
 
-    const uint32_t slot0 = bid * batchK;
+    uint32_t slot0 = bid * batchK;
+#if defined(SLH_KEYGEN_LEAF_SHARD)
+    {
+        __gm__ uint32_t *gMetaPeek = reinterpret_cast<__gm__ uint32_t *>(meta);
+        const uint32_t phasePeek = gMetaPeek[3];
+        if (slh_sha2::KeygenLeafShard::IsKeygenShardPhase(phasePeek)) {
+            slot0 = 0U;
+        }
+    }
+#endif
     __gm__ uint8_t *gKey0 = reinterpret_cast<__gm__ uint8_t *>(keybuf) + slot0 * kKeyStride;
     __gm__ uint8_t *gSig0 =
         reinterpret_cast<__gm__ uint8_t *>(sigbuf) + slot0 * slh_sha2::kMaxSig;
@@ -97,6 +131,14 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
     const uint32_t n = prm.n;
 
     if (mode == static_cast<uint32_t>(slh_sha2::Mode::Keygen)) {
+#if defined(SLH_KEYGEN_LEAF_SHARD)
+        const uint32_t phase = gMeta[3];
+        if (slh_sha2::KeygenLeafShard::IsKeygenShardPhase(phase)) {
+            RunKeygenLeafShardPhase(gKey0, gSig0, gAux0, gMeta0, id, meta0, meta1, meta2, nCores,
+                                    phase);
+            continue;
+        }
+#endif
         uint8_t seed3[slh_sha2::kMaxSeedTriple];
         uint8_t pk[slh_sha2::kMaxPk];
         uint8_t sk[slh_sha2::kMaxSk];

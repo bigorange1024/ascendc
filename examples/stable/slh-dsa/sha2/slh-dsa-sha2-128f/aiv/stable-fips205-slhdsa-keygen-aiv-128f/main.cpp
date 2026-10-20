@@ -91,13 +91,37 @@ const char *ParamName(uint32_t id)
     static const char *names[] = {"128s", "128f", "192s", "192f", "256s", "256f"};
     return (id <= 5U) ? names[id] : "?";
 }
+
+bool EnvFlagOn(const char *name)
+{
+    const char *e = std::getenv(name);
+    if (e == nullptr || e[0] == '\0') {
+        return false;
+    }
+    return !(e[0] == '0' && e[1] == '\0') && std::strcmp(e, "OFF") != 0 && std::strcmp(e, "off") != 0;
+}
+
+static void SetMetaPhase(std::vector<uint8_t> &metaAll, uint32_t nSlots, uint32_t phase)
+{
+    for (uint32_t i = 0; i < nSlots; ++i) {
+        std::memcpy(metaAll.data() + i * kMetaBytes + 12, &phase, sizeof(phase));
+    }
+}
+
+/** ParamId order 128s,128f,192s,192f,256s,256f → d */
+static uint32_t HtLayers(uint32_t paramId)
+{
+    static const uint32_t dTab[] = {7U, 22U, 7U, 22U, 8U, 17U};
+    return (paramId <= 5U) ? dTab[paramId] : 22U;
+}
 } // namespace
 
 int32_t main()
 {
     const uint32_t nCores = ParseU32Env("MULTI_INST", 1U, 1U, 64U);
     const uint32_t batchK = ParseU32Env("BATCH_INST", 1U, 1U, kMaxBatchInst);
-    const uint32_t nSlots = nCores * batchK;
+    const bool kgLeafShardReq = EnvFlagOn("SLH_KEYGEN_LEAF_SHARD");
+    const uint32_t nSlots = kgLeafShardReq ? batchK : (nCores * batchK);
     const uint32_t blockDim = nCores;
 
     size_t rs = 0;
@@ -111,6 +135,11 @@ int32_t main()
     uint32_t meta0[4] = {0, 0, 0, 0};
     std::memcpy(meta0, metaAll.data(), sizeof(meta0));
     const uint32_t mode = meta0[1];
+    const bool kgLeafShard = kgLeafShardReq && (mode == 0U);
+    if (kgLeafShardReq && mode != 0U) {
+        std::fprintf(stderr, "[FAIL] SLH_KEYGEN_LEAF_SHARD requires mode=keygen\n");
+        return 2;
+    }
     const ParamGeom g = Geom(meta0[0]);
 
     std::vector<uint8_t> keyHost(kKeyBytes * nSlots, 0);
@@ -178,8 +207,9 @@ int32_t main()
     }
 
     std::printf("[main] SLH-DSA-SHA2-%s AscendC · mode=%s ParamId=%u MULTI_INST=%u BATCH_INST=%u "
-                "slots=%u\n",
-                ParamName(meta0[0]), ModeName(mode), meta0[0], nCores, batchK, nSlots);
+                "slots=%u keygen_leaf_shard=%u\n",
+                ParamName(meta0[0]), ModeName(mode), meta0[0], nCores, batchK, nSlots,
+                kgLeafShard ? 1U : 0U);
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
@@ -190,8 +220,20 @@ int32_t main()
     std::memcpy(key, keyHost.data(), kKeyBytes * nSlots);
     std::memcpy(aux, auxHost.data(), kAuxBytes * nSlots);
     std::memcpy(sig, sigHost.data(), kMaxSig * nSlots);
-    std::memcpy(meta, metaAll.data(), kMetaBytes * nSlots);
-    ICPU_RUN_KF(aiv_slh_sha2, blockDim, key, sig, aux, meta, nCores, batchK);
+    if (kgLeafShard) {
+        constexpr uint32_t kPhaseShard = 20U;
+        constexpr uint32_t kPhaseReduce = 21U;
+        SetMetaPhase(metaAll, nSlots, kPhaseShard);
+        std::memcpy(meta, metaAll.data(), kMetaBytes * nSlots);
+        ICPU_RUN_KF(aiv_slh_sha2, blockDim, key, sig, aux, meta, nCores, batchK);
+        SetMetaPhase(metaAll, nSlots, kPhaseReduce);
+        std::memcpy(meta, metaAll.data(), kMetaBytes * nSlots);
+        ICPU_RUN_KF(aiv_slh_sha2, 1, key, sig, aux, meta, 1U, batchK);
+        std::printf("[main] keygen_leaf_shard two-launch OK (cpu twin)\n");
+    } else {
+        std::memcpy(meta, metaAll.data(), kMetaBytes * nSlots);
+        ICPU_RUN_KF(aiv_slh_sha2, blockDim, key, sig, aux, meta, nCores, batchK);
+    }
     std::memcpy(metaAll.data(), meta, kMetaBytes * nSlots);
     std::memcpy(sigHost.data(), sig, kMaxSig * nSlots);
     std::memcpy(auxHost.data(), aux, kAuxBytes * nSlots);
@@ -223,10 +265,26 @@ int32_t main()
                           ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(dSig, kMaxSig * nSlots, sigHost.data(), kMaxSig * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
-    CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
-                          ACL_MEMCPY_HOST_TO_DEVICE));
-    aiv_slh_sha2_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
-    CHECK_ACL(aclrtSynchronizeStream(stream));
+    if (kgLeafShard) {
+        constexpr uint32_t kPhaseShard = 20U;
+        constexpr uint32_t kPhaseReduce = 21U;
+        SetMetaPhase(metaAll, nSlots, kPhaseShard);
+        CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
+                              ACL_MEMCPY_HOST_TO_DEVICE));
+        aiv_slh_sha2_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
+        CHECK_ACL(aclrtSynchronizeStream(stream));
+        SetMetaPhase(metaAll, nSlots, kPhaseReduce);
+        CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
+                              ACL_MEMCPY_HOST_TO_DEVICE));
+        aiv_slh_sha2_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+        CHECK_ACL(aclrtSynchronizeStream(stream));
+        std::printf("[main] keygen_leaf_shard two-launch OK (npu)\n");
+    } else {
+        CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
+                              ACL_MEMCPY_HOST_TO_DEVICE));
+        aiv_slh_sha2_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
+        CHECK_ACL(aclrtSynchronizeStream(stream));
+    }
     CHECK_ACL(aclrtMemcpy(metaAll.data(), kMetaBytes * nSlots, dMeta, kMetaBytes * nSlots,
                           ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(sigHost.data(), kMaxSig * nSlots, dSig, kMaxSig * nSlots,

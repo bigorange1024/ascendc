@@ -16,6 +16,9 @@ export SLH_PARAM="128s"  # pinned by directory
 export SLH_MODE="verify"  # pinned by directory
 export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N（核数）
 export BATCH_INST="${BATCH_INST:-1}"   # 每核 K 份完整用例（阶段 0：串行槽）
+export SLH_VERIFY_WOTS_SHARD="${SLH_VERIFY_WOTS_SHARD:-0}"
+_flag_on() { case "$1" in 1|ON|on|true|TRUE|yes|YES) echo ON;; *) echo OFF;; esac; }
+_VERIFY_WOTS_SHARD="$(_flag_on "${SLH_VERIFY_WOTS_SHARD}")"
 
 SHORT=r:,v:,i:,a:
 LONG=run-mode:,soc-version:,install-path:,aiv:
@@ -67,7 +70,7 @@ elif [ "${RUN_MODE}" = "npu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/lib64:${LD_LIBRARY_PATH:-}
 fi
 
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST} VERIFY_WOTS_SHARD=${_VERIFY_WOTS_SHARD}"
 
 rm -rf "${CURRENT_DIR}/build" "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
 mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
@@ -79,6 +82,7 @@ cmake -S "${CURRENT_DIR}" -B "${CURRENT_DIR}/build" \
   -Dtikicpu_lib_device="${SOC_VERSION}" \
   -Dccec_aicore_arch="${CCEC_ARCH}" \
   -Drun_mode="${RUN_MODE}" \
+  -Dslh_verify_wots_shard="${_VERIFY_WOTS_SHARD}" \
   -Dinstall_path="${_ASCEND_INSTALL_PATH}"
 cmake --build "${CURRENT_DIR}/build" -j
 

@@ -10,6 +10,7 @@
 
 namespace slh_sha2 {
 
+constexpr uint32_t kN = 32U; /* tree-pinned n for shard LayoutOk */
 constexpr uint32_t kLgW = 4U;
 constexpr uint32_t kW = 16U;
 constexpr uint32_t kLen2 = 3U;
@@ -23,7 +24,7 @@ constexpr uint32_t kMaxMsg = 32U;
 constexpr uint32_t kMaxPk = 64U;
 constexpr uint32_t kMaxSk = 128U;
 constexpr uint32_t kMaxSeedTriple = 96U; /* 3*32 */
-constexpr uint32_t kMaxSig = 49856U;     /* sha2-256f */
+constexpr uint32_t kMaxSig = 52256U; /* + V2 shard workspace */
 
 enum class ParamId : uint32_t {
     Sha2_128s = 0,
