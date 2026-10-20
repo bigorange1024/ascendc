@@ -201,10 +201,11 @@ def gen_sign_dispatch() -> int:
     seed3 = bytes((i * 17 + 3) & 0xFF for i in range(48))
     sk_seed = seed3[:N]
     pk_seed = seed3[2 * N : 3 * N]
-    wots_pk = wots_pkgen_leaf0(seed3, param=param)
+    wots_pk, wots_chains = wots_pkgen_leaf0_chains(seed3, param=param)
     leaves = fors_leaf_pks(seed3, param=param)
     trees, a = fors_params(param)
     layer = (22 if param == "128f" else 7) - 1
+    probe = os.environ.get("SLH_PROBE", "sign_dispatch")
 
     case_name = f"sign_dispatch_{param}"
     cases = ROOT / "cases" / case_name
@@ -216,6 +217,7 @@ def gen_sign_dispatch() -> int:
     (cases / "sk_seed.bin").write_bytes(sk_seed)
     (cases / "pk_seed.bin").write_bytes(pk_seed)
     (cases / "golden_pk.bin").write_bytes(wots_pk)
+    (cases / "golden_chains.bin").write_bytes(wots_chains)
     (cases / "golden_leaves.bin").write_bytes(leaves)
     (cases / "layer.bin").write_bytes(struct.pack("<I", layer))
     (cases / "fors_meta.bin").write_bytes(struct.pack("<II", trees, a))
@@ -225,6 +227,7 @@ def gen_sign_dispatch() -> int:
         "sk_seed.bin",
         "pk_seed.bin",
         "golden_pk.bin",
+        "golden_chains.bin",
         "golden_leaves.bin",
         "layer.bin",
         "fors_meta.bin",
@@ -237,7 +240,7 @@ def gen_sign_dispatch() -> int:
 
     emit_sign_dispatch_case_h(cases, ROOT / "auto_gen" / "toy_active_case.h")
     manifest = {
-        "probe": "sign_dispatch",
+        "probe": probe,
         "param": param,
         "wots_pk_hex": wots_pk.hex(),
         "trees": trees,
@@ -246,7 +249,7 @@ def gen_sign_dispatch() -> int:
     }
     (ROOT / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(
-        f"[gen_data] sign_dispatch SLH_PARAM={param} wots={wots_pk.hex()} "
+        f"[gen_data] {probe} SLH_PARAM={param} wots={wots_pk.hex()} "
         f"k={trees} leaves0={leaves[:16].hex()}"
     )
     return 0
@@ -266,13 +269,13 @@ def main() -> int:
         return gen_wots()
     if probe in ("fors_leaves", "fors_leaves_serial", "fors_leaves_oneshot", "fors_leaves_shard"):
         return gen_fors()
-    if probe == "sign_dispatch":
+    if probe in ("sign_dispatch", "sign_dispatch_shard"):
         return gen_sign_dispatch()
     print(
         f"bad SLH_PROBE={probe} "
         f"(bridge|bridge_oneshot|bridge_oneshot_mb|bridge_oneshot_shard|bridge_process|"
         f"wots_leaf0|wots_leaf0_shard|fors_leaves|fors_leaves_serial|fors_leaves_oneshot|"
-        f"fors_leaves_shard|sign_dispatch)",
+        f"fors_leaves_shard|sign_dispatch|sign_dispatch_shard)",
         file=sys.stderr,
     )
     return 2

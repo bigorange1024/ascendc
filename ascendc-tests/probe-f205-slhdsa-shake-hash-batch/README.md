@@ -15,5 +15,6 @@ SLH 批哈希砖块探针（`T-SLHDSA-SHAKE-VEC`）。
 | `fors_leaves_serial` | E4 对照：ProcessInline batch=1 | （同族基线） |
 | `fors_leaves_oneshot` | 公平基线：FORS 叶子全 OneShot | （perf 对照） |
 | `sign_dispatch` | E5a：同核挂 WOTS+FORS 批（非完整 Sign） | 预备 · 不关 SIGN-VEC |
+| `sign_dispatch_shard` | E5a 分片：WOTS+FORS 同 launch stride | Sign 热路径包 · 稀释估 |
 
 详见 [`STATUS.md`](STATUS.md)。

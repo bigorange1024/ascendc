@@ -1,35 +1,22 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `366fdb02`+  
-**机时**：**不用了**（FORS leaves 分片 NPU 已收；禁 keepalive）
+**分支**：`main` · tip `8c668741`+  
+**机时**：**要用**（FIPS205 Sign 热路径分片/稀释 · 禁 keepalive）
 
-## ★ 完成 — FORS leaves 多 AIV 分片
+## ★ 进行中 — FIPS205 实现优化（上机不停）
 
-| 项 | 状态 |
+| 项 | 计划 |
 |----|------|
-| 探针 | `fors_leaves_shard` · ProcessInline PRF+F |
-| CPU | MI=1/5/7/33 **全绿** |
-| NPU | MI=1/5/7/33 **全绿** · stamp `…T034843Z` |
-| 峰值 | N=33 η≈**7.54** · fors_batch/s≈**35.8k** · ~HashF/s≈**2.36e6** |
-| 日志 | [`qa/2026-10/2026-10-20-FORS-leaves-分片多AIV-NPU.md`](qa/2026-10/2026-10-20-FORS-leaves-分片多AIV-NPU.md) |
+| 1 | `sign_dispatch_shard`：同 launch 挂 WOTS+FORS 分片 |
+| 2 | NPU lean vs `sign_dispatch` 单核 · 量热路径包加速 |
+| 3 | 对照 incubating/stable Sign ΣTD · 估稀释 |
+| 4 | 能接到 device 批的再接一刀；收口写 qa |
 
-## ★ 完成 — WOTS leaf0 多 AIV 分片
+## ★ 已完成砖块
 
-| 项 | 状态 |
-|----|------|
-| 探针 | `wots_leaf0_shard` · ProcessInline |
-| NPU | MI=1/5/7/35 **全绿** · 峰值 η≈15.5 · leaf0/s≈8.8k |
-| 日志 | [`qa/2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md`](qa/2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md) |
-
-## ★ 仍有效 — P2a Bridge / P2b KILL
-
-见 2026-10-19 qa；P2b SoA 不重开。
-
-## ★ 下一主线（冷）
-
-203/204 独立批摸底；端到端 Sign 稀释后置。
+WOTS leaf0 shard η≈15.5 · FORS leaves shard η≈7.5 · P2b KILL
 
 ## ★ 机时纪律
 
-问机状态首句只能「要用 / 不用了」。测完禁 keepalive。
+首句「要用 / 不用了」。测完禁 keepalive。
