@@ -57,7 +57,11 @@ PY
 
 N1_SHARD_TD=""; ON_TD=""; pass=0; fail=0
 run_one() {
-  local mode="$1" n="$2" tag="kg_${mode}_N${n}" log="$OUT/${tag}.log" lean="$OUT/lean/${tag}"
+  local mode="$1"
+  local n="$2"
+  local tag="kg_${mode}_N${n}"
+  local log="$OUT/${tag}.log"
+  local lean="$OUT/lean/${tag}"
   local st=FAIL td=NA eta=NA dlt=NA corr=FAIL shard_flag=0
   mkdir -p "$lean"
   [[ "$mode" == "shard" ]] && shard_flag=1
