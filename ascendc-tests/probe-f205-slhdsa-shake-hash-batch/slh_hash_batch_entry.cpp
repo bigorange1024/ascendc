@@ -69,10 +69,34 @@ __aicore__ inline void WriteCorePassSlot32(__gm__ uint8_t *slotGm, uint32_t pass
 
 extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
 {
-#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_WOTS_SHARD) || \
-    defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
-    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
-    /* shard 族：AIV_ONLY · 禁 GetSubBlockIdx 误杀；32B pass 槽 */
+#if defined(SLH_PROBE_WOTS_SHARD_PK)
+    /*
+     * 两段 Host launch（禁设备 SyncAll）：硬 SyncAll 在 AIV_ONLY/MIX+ws 均 507015；
+     * 软 SyncAll MI=5 挂死。phase=tiling.reserved0（1=shard 写链，2=core0 ShakeT）。
+     */
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
+    if (g_coreType == AscendC::AIC) {
+        return;
+    }
+    __gm__ uint32_t *tp = reinterpret_cast<__gm__ uint32_t *>(tiling);
+    const uint32_t bd = tp[4];
+    const uint32_t phase = tp[6]; /* reserved0 */
+    const uint32_t blockIdx = AscendC::GetBlockIdx();
+    if (bd == 0U || blockIdx >= bd) {
+        return;
+    }
+    const uint32_t localPass = SlhWotsOneShotShardPk::RunLeaf0ShardPk(
+        bd, reinterpret_cast<__gm__ uint8_t *>(tiling), phase);
+    if (blockIdx < SlhBridgeMultiCore::kMaxCores) {
+        const uint32_t off = static_cast<uint32_t>(SlhBridgeMultiCore::kTilingHdrBytes) +
+                             blockIdx * static_cast<uint32_t>(SlhBridgeMultiCore::kPassStrideBytes);
+        __gm__ uint8_t *slot = reinterpret_cast<__gm__ uint8_t *>(tiling) + off;
+        WriteCorePassSlot32(slot, localPass);
+    }
+#elif defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_WOTS_SHARD) || \
+    defined(SLH_PROBE_FORS_SHARD) || defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || \
+    defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    /* 无 SyncAll 的 shard 族：AIV_ONLY */
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (g_coreType == AscendC::AIC) {
         return;
@@ -83,11 +107,7 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
     if (bd == 0U || blockIdx >= bd) {
         return;
     }
-#if defined(SLH_PROBE_WOTS_SHARD_PK)
-    /* SyncAll：凡 launch 的 AIV 必须进 RunLeaf0ShardPk（内部全核同进） */
-    const uint32_t localPass =
-        SlhWotsOneShotShardPk::RunLeaf0ShardPk(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));
-#elif defined(SLH_PROBE_WOTS_SHARD)
+#if defined(SLH_PROBE_WOTS_SHARD)
     const uint32_t localPass =
         SlhWotsOneShotShard::RunLeaf0OneShotShard(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));
 #elif defined(SLH_PROBE_WOTS_HT_D_SHARD)

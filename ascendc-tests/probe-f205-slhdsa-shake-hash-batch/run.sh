@@ -110,8 +110,8 @@ cmake -S "${CURRENT_DIR}" -B build \
     -Dinstall_path="${_ASCEND_INSTALL_PATH}"
 cmake --build build -j
 
-if [ "${RUN_MODE}" = "sim" ]; then
-    # WOTS leaf0 / FORS serial 较重；给足预算
+# 防挂死预算：sim/npu 同档；sim_env 仅 sim
+if [ "${RUN_MODE}" = "sim" ] || [ "${RUN_MODE}" = "npu" ]; then
     case "${SLH_PROBE}" in
     wots_leaf0 | wots_leaf0_shard | wots_leaf0_shard_pk | wots_ht_d_shard | fors_leaves_serial | fors_leaves_oneshot | sign_dispatch | sign_dispatch_shard)
         export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-3600}"
@@ -123,6 +123,8 @@ if [ "${RUN_MODE}" = "sim" ]; then
         export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-120}"
         ;;
     esac
+fi
+if [ "${RUN_MODE}" = "sim" ]; then
     # shellcheck source=/dev/null
     source "${REPO_ROOT}/scripts/sim_env.sh"
     sim_env_export "${CURRENT_DIR}" "${REPO_ROOT}"

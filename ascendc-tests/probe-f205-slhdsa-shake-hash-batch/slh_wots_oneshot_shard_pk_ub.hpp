@@ -1,8 +1,15 @@
 /**
  * @file slh_wots_oneshot_shard_pk_ub.hpp
- * @brief WOTS leaf0：chain 分片 → GM 槽 → SyncAll<AIV> → core0 ShakeT 对拍 kGoldenPk。
+ * @brief WOTS leaf0：chain 分片 → GM 槽；Host 流同步后再 launch core0 ShakeT。
  *
- * 这是签内接线的最小完整切面（有归约），相对仅对拍 chain 的 shard。
+ * NPU 根因（stage + 复测，cannlab Ascend910B3）：
+ * - 硬 SyncAll() + AIV_ONLY → 507015。
+ * - 硬 SyncAll() + MIX_AIV_1_0（含 SetSysWorkspaceForce 16MiB）→ 仍 507015。
+ * - 软 SyncAll + AIV_ONLY：MI=1 PASS，MI=5 挂死（exit 124，软同步忙等）。
+ * - 算链+写槽无 SyncAll → PASS；chain-only `wots_leaf0_shard` PASS。
+ *
+ * 修复：禁设备 SyncAll；**两段 Host launch**——① MULTI_INST 写 chain 槽+pass；
+ * ② blockDim=1 读槽 ShakeT。phase 存在 tiling.reserved0（1=shard，2=pk）。
  */
 #pragma once
 
@@ -13,6 +20,10 @@
 #include "kernel_operator.h"
 
 namespace SlhWotsOneShotShardPk {
+
+/** 与 SlhBridgeMultiCore::kWotsPkPhase* 同值（tiling.reserved0）。 */
+constexpr uint32_t kPhaseShard = SlhBridgeMultiCore::kWotsPkPhaseShard;
+constexpr uint32_t kPhasePk = SlhBridgeMultiCore::kWotsPkPhasePk;
 
 using SlhWotsBatch::kN;
 using SlhWotsBatch::kLen;
@@ -27,52 +38,58 @@ using SlhWotsBatch::PackFRow;
 using SlhWotsBatch::RunBatchF;
 using SlhWotsBatch::RunShakeT;
 
-__aicore__ inline size_t ChainSlotOff(uint32_t chainIdx)
+__aicore__ inline uint32_t ChainSlotOff(uint32_t chainIdx)
 {
-    return SlhBridgeMultiCore::kTilingBytes +
-           static_cast<size_t>(chainIdx) * SlhBridgeMultiCore::kWotsChainStrideBytes;
+    return static_cast<uint32_t>(SlhBridgeMultiCore::kTilingBytes) +
+           chainIdx * SlhBridgeMultiCore::kWotsChainStrideBytes;
 }
 
-/** 32B DataCopy 写一颗 chain 终值（前 16B 有效）。 */
-__aicore__ inline void WriteChainSlot32(__gm__ uint8_t *slotGm, const uint8_t chain[kN])
+__aicore__ inline void WriteChainRowFromUb(__gm__ uint8_t *tilingBase, uint32_t chainIdx,
+                                           AscendC::LocalTensor<uint8_t> &chainUb, uint32_t row,
+                                           AscendC::LocalTensor<uint32_t> &slotUb)
 {
-    AscendC::TPipe pipe;
-    AscendC::TBuf<AscendC::TPosition::VECCALC> buf;
-    pipe.InitBuffer(buf, SlhBridgeMultiCore::kWotsChainStrideBytes);
-    AscendC::LocalTensor<uint8_t> ub = buf.Get<uint8_t>();
-    for (uint32_t i = 0; i < SlhBridgeMultiCore::kWotsChainStrideBytes; ++i) {
-        ub.SetValue(static_cast<int32_t>(i), 0);
+    constexpr uint32_t kWords = SlhBridgeMultiCore::kWotsChainStrideBytes / 4U;
+    for (uint32_t w = 0; w < kWords; ++w) {
+        slotUb.SetValue(static_cast<int32_t>(w), 0U);
     }
     for (uint32_t i = 0; i < kN; ++i) {
-        ub.SetValue(static_cast<int32_t>(i), chain[i]);
+        const uint32_t w = i / 4U;
+        const uint32_t sh = (i % 4U) * 8U;
+        uint32_t v = slotUb.GetValue(static_cast<int32_t>(w));
+        v |= static_cast<uint32_t>(chainUb.GetValue(static_cast<int32_t>(row * kN + i))) << sh;
+        slotUb.SetValue(static_cast<int32_t>(w), v);
     }
-    AscendC::GlobalTensor<uint8_t> gt;
-    gt.SetGlobalBuffer(slotGm, SlhBridgeMultiCore::kWotsChainStrideBytes);
+    AscendC::GlobalTensor<uint32_t> gt;
+    gt.SetGlobalBuffer(reinterpret_cast<__gm__ uint32_t *>(tilingBase + ChainSlotOff(chainIdx)), kWords);
     AscendC::PipeBarrier<PIPE_ALL>();
-    AscendC::DataCopy(gt, ub, static_cast<int32_t>(SlhBridgeMultiCore::kWotsChainStrideBytes));
+    AscendC::DataCopy(gt, slotUb, static_cast<int32_t>(kWords));
     AscendC::PipeBarrier<PIPE_ALL>();
 }
 
-__aicore__ inline void ReadChainSlot32(__gm__ uint8_t *slotGm, uint8_t chain[kN])
+__aicore__ inline void ReadChainRowToUb(__gm__ uint8_t *tilingBase, uint32_t chainIdx,
+                                        AscendC::LocalTensor<uint8_t> &chainUb, uint32_t row,
+                                        AscendC::LocalTensor<uint32_t> &slotUb)
 {
-    AscendC::TPipe pipe;
-    AscendC::TBuf<AscendC::TPosition::VECCALC> buf;
-    pipe.InitBuffer(buf, SlhBridgeMultiCore::kWotsChainStrideBytes);
-    AscendC::LocalTensor<uint8_t> ub = buf.Get<uint8_t>();
-    AscendC::GlobalTensor<uint8_t> gt;
-    gt.SetGlobalBuffer(slotGm, SlhBridgeMultiCore::kWotsChainStrideBytes);
+    constexpr uint32_t kWords = SlhBridgeMultiCore::kWotsChainStrideBytes / 4U;
+    AscendC::GlobalTensor<uint32_t> gt;
+    gt.SetGlobalBuffer(reinterpret_cast<__gm__ uint32_t *>(tilingBase + ChainSlotOff(chainIdx)), kWords);
     AscendC::PipeBarrier<PIPE_ALL>();
-    AscendC::DataCopy(ub, gt, static_cast<int32_t>(SlhBridgeMultiCore::kWotsChainStrideBytes));
+    AscendC::DataCopy(slotUb, gt, static_cast<int32_t>(kWords));
     AscendC::PipeBarrier<PIPE_ALL>();
     for (uint32_t i = 0; i < kN; ++i) {
-        chain[i] = ub.GetValue(static_cast<int32_t>(i));
+        const uint32_t w = i / 4U;
+        const uint32_t sh = (i % 4U) * 8U;
+        const uint32_t v = slotUb.GetValue(static_cast<int32_t>(w));
+        chainUb.SetValue(static_cast<int32_t>(row * kN + i),
+                         static_cast<uint8_t>((v >> sh) & 0xffU));
     }
 }
 
 /**
- * @return 本核 pass（1=OK）。空核/无工作核仍必须走到 SyncAll。
+ * @param phase kPhaseShard | kPhasePk（来自 tiling.reserved1）
+ * @return 本核 pass（1=OK）
  */
-__aicore__ inline uint32_t RunLeaf0ShardPk(uint32_t nCores, __gm__ uint8_t *tilingBase)
+__aicore__ inline uint32_t RunLeaf0ShardPk(uint32_t nCores, __gm__ uint8_t *tilingBase, uint32_t phase)
 {
     const uint32_t bid = AscendC::GetBlockIdx();
     uint32_t localPass = 1U;
@@ -81,115 +98,13 @@ __aicore__ inline uint32_t RunLeaf0ShardPk(uint32_t nCores, __gm__ uint8_t *tili
         return 0U;
     }
 
-    /* 有工作的核：算 chain 子集 → 栈暂存 →（pipe 析构后）写 GM 槽 */
-    if (bid < nCores) {
-        uint32_t localN = 0U;
-        for (uint32_t k = bid; k < kLen; k += nCores) {
-            localN++;
+    if (phase == kPhasePk) {
+        if (bid != 0U) {
+            return 1U;
         }
-        if (localN > 0U) {
-            uint8_t localChains[kLen * kN];
-            uint32_t localIdxs[kLen];
-            uint32_t localPassTmp = 1U;
-            {
-                uint8_t pk_seed[kN];
-                uint8_t sk_seed[kN];
-                for (uint32_t i = 0; i < kN; ++i) {
-                    sk_seed[i] = SlhWotsActive::kSkSeed[i];
-                    pk_seed[i] = SlhWotsActive::kPkSeed[i];
-                }
-
-                AscendC::TPipe pipe;
-                AscendC::TBuf<AscendC::TPosition::VECCALC> xBuf;
-                AscendC::TBuf<AscendC::TPosition::VECCALC> lenBuf;
-                AscendC::TBuf<AscendC::TPosition::VECCALC> stagingBuf;
-                AscendC::TBuf<AscendC::TPosition::VECCALC> yBuf;
-                AscendC::TBuf<AscendC::TPosition::VECCALC> chainBuf;
-                pipe.InitBuffer(xBuf, ShakeXofUb::CeilAlign32(localN * kMsgF));
-                pipe.InitBuffer(lenBuf, ShakeXofUb::CeilAlign32(localN * static_cast<uint32_t>(sizeof(uint32_t))));
-                pipe.InitBuffer(stagingBuf, ShakeXofKernel::SHAKE_XOF_STAGING_BYTES);
-                pipe.InitBuffer(yBuf, ShakeXofUb::CeilAlign32(localN * kN));
-                pipe.InitBuffer(chainBuf, ShakeXofUb::CeilAlign32(localN * kN));
-                AscendC::LocalTensor<uint8_t> xUb = xBuf.Get<uint8_t>();
-                AscendC::LocalTensor<uint32_t> lenUb = lenBuf.Get<uint32_t>();
-                AscendC::LocalTensor<uint8_t> stagingUb = stagingBuf.Get<uint8_t>();
-                AscendC::LocalTensor<uint8_t> yUb = yBuf.Get<uint8_t>();
-                AscendC::LocalTensor<uint8_t> chainUb = chainBuf.Get<uint8_t>();
-
-                uint8_t adrs[32];
-                AdrsZero(adrs);
-                AdrsSetU32(adrs, 0U, SlhWotsActive::kLayer);
-                AdrsSetU32(adrs, 5U, 0U);
-
-                {
-                    uint32_t row = 0U;
-                    for (uint32_t k = bid; k < kLen; k += nCores) {
-                        AdrsSetU32(adrs, 4U, kAdrsWotsPrf);
-                        AdrsSetU32(adrs, 6U, k);
-                        AdrsSetU32(adrs, 7U, 0U);
-                        PackFRow(xUb, row, pk_seed, adrs, sk_seed);
-                        row++;
-                    }
-                    RunBatchF(xUb, lenUb, yUb, stagingUb, localN);
-                    for (uint32_t i = 0; i < localN * kN; ++i) {
-                        chainUb.SetValue(i, yUb.GetValue(i));
-                    }
-                }
-                for (uint32_t j = 0; j < kW1; ++j) {
-                    uint32_t row = 0U;
-                    for (uint32_t k = bid; k < kLen; k += nCores) {
-                        AdrsSetU32(adrs, 4U, kAdrsWotsHash);
-                        AdrsSetU32(adrs, 6U, k);
-                        AdrsSetU32(adrs, 7U, j);
-                        uint8_t m1[kN];
-                        for (uint32_t i = 0; i < kN; ++i) {
-                            m1[i] = chainUb.GetValue(row * kN + i);
-                        }
-                        PackFRow(xUb, row, pk_seed, adrs, m1);
-                        row++;
-                    }
-                    RunBatchF(xUb, lenUb, yUb, stagingUb, localN);
-                    for (uint32_t i = 0; i < localN * kN; ++i) {
-                        chainUb.SetValue(i, yUb.GetValue(i));
-                    }
-                }
-
-                uint32_t row = 0U;
-                for (uint32_t k = bid; k < kLen; k += nCores) {
-                    localIdxs[row] = k;
-                    for (uint32_t i = 0; i < kN; ++i) {
-                        localChains[row * kN + i] = chainUb.GetValue(row * kN + i);
-                        if (localChains[row * kN + i] != SlhWotsActive::kGoldenChains[k * kN + i]) {
-                            localPassTmp = 0U;
-                        }
-                    }
-                    row++;
-                }
-            } /* 算链 TPipe 析构 */
-
-            localPass = localPassTmp;
-            for (uint32_t row = 0; row < localN; ++row) {
-                WriteChainSlot32(tilingBase + ChainSlotOff(localIdxs[row]), &localChains[row * kN]);
-            }
-        }
-    }
-
-    /* 全核同进：禁部分核提前 return */
-    AscendC::SyncAll</*isAIVOnly=*/true>();
-
-    /* core0：先读槽到栈（独立短 TPipe），再开 ShakeT 大 pipe — 禁嵌套 */
-    if (bid == 0U && localPass == 1U) {
         uint8_t pk_seed[kN];
-        uint8_t chainsFlat[kLen * kN];
         for (uint32_t i = 0; i < kN; ++i) {
             pk_seed[i] = SlhWotsActive::kPkSeed[i];
-        }
-        for (uint32_t k = 0; k < kLen; ++k) {
-            uint8_t c[kN];
-            ReadChainSlot32(tilingBase + ChainSlotOff(k), c);
-            for (uint32_t i = 0; i < kN; ++i) {
-                chainsFlat[k * kN + i] = c[i];
-            }
         }
 
         AscendC::TPipe pipe;
@@ -198,6 +113,7 @@ __aicore__ inline uint32_t RunLeaf0ShardPk(uint32_t nCores, __gm__ uint8_t *tili
         AscendC::TBuf<AscendC::TPosition::VECCALC> stagingBuf;
         AscendC::TBuf<AscendC::TPosition::VECCALC> yBuf;
         AscendC::TBuf<AscendC::TPosition::VECCALC> chainBuf;
+        AscendC::TBuf<AscendC::TPosition::VECCALC> slotBuf;
         const uint32_t xBytes =
             (kLen * kMsgF > SlhWotsBatch::kMsgT) ? (kLen * kMsgF) : SlhWotsBatch::kMsgT;
         pipe.InitBuffer(xBuf, ShakeXofUb::CeilAlign32(xBytes));
@@ -205,14 +121,16 @@ __aicore__ inline uint32_t RunLeaf0ShardPk(uint32_t nCores, __gm__ uint8_t *tili
         pipe.InitBuffer(stagingBuf, ShakeXofKernel::SHAKE_XOF_STAGING_BYTES);
         pipe.InitBuffer(yBuf, ShakeXofUb::CeilAlign32(kLen * kN));
         pipe.InitBuffer(chainBuf, ShakeXofUb::CeilAlign32(kLen * kN));
+        pipe.InitBuffer(slotBuf, SlhBridgeMultiCore::kWotsChainStrideBytes);
         AscendC::LocalTensor<uint8_t> xUb = xBuf.Get<uint8_t>();
         AscendC::LocalTensor<uint32_t> lenUb = lenBuf.Get<uint32_t>();
         AscendC::LocalTensor<uint8_t> stagingUb = stagingBuf.Get<uint8_t>();
         AscendC::LocalTensor<uint8_t> yUb = yBuf.Get<uint8_t>();
         AscendC::LocalTensor<uint8_t> chainUb = chainBuf.Get<uint8_t>();
+        AscendC::LocalTensor<uint32_t> slotUb = slotBuf.Get<uint32_t>();
 
-        for (uint32_t i = 0; i < kLen * kN; ++i) {
-            chainUb.SetValue(i, chainsFlat[i]);
+        for (uint32_t k = 0; k < kLen; ++k) {
+            ReadChainRowToUb(tilingBase, k, chainUb, k, slotUb);
         }
 
         uint8_t adrs[32];
@@ -224,9 +142,102 @@ __aicore__ inline uint32_t RunLeaf0ShardPk(uint32_t nCores, __gm__ uint8_t *tili
         AdrsSetU32(adrs, 7U, 0U);
         RunShakeT(xUb, lenUb, yUb, stagingUb, pk_seed, adrs, chainUb);
         for (uint32_t i = 0; i < kN; ++i) {
-            if (yUb.GetValue(i) != SlhWotsActive::kGoldenPk[i]) {
+            if (yUb.GetValue(static_cast<int32_t>(i)) != SlhWotsActive::kGoldenPk[i]) {
                 localPass = 0U;
             }
+        }
+        return localPass;
+    }
+
+    /* phase shard（默认）：分片算链 + 写 GM 槽 + 对拍 kGoldenChains */
+    if (bid >= nCores) {
+        return 0U;
+    }
+
+    uint32_t localN = 0U;
+    for (uint32_t k = bid; k < kLen; k += nCores) {
+        localN++;
+    }
+    if (localN == 0U) {
+        return 1U;
+    }
+
+    uint8_t pk_seed[kN];
+    uint8_t sk_seed[kN];
+    for (uint32_t i = 0; i < kN; ++i) {
+        sk_seed[i] = SlhWotsActive::kSkSeed[i];
+        pk_seed[i] = SlhWotsActive::kPkSeed[i];
+    }
+
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> xBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> lenBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> stagingBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> yBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> chainBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> slotBuf;
+    pipe.InitBuffer(xBuf, ShakeXofUb::CeilAlign32(localN * kMsgF));
+    pipe.InitBuffer(lenBuf, ShakeXofUb::CeilAlign32(localN * static_cast<uint32_t>(sizeof(uint32_t))));
+    pipe.InitBuffer(stagingBuf, ShakeXofKernel::SHAKE_XOF_STAGING_BYTES);
+    pipe.InitBuffer(yBuf, ShakeXofUb::CeilAlign32(localN * kN));
+    pipe.InitBuffer(chainBuf, ShakeXofUb::CeilAlign32(localN * kN));
+    pipe.InitBuffer(slotBuf, SlhBridgeMultiCore::kWotsChainStrideBytes);
+    AscendC::LocalTensor<uint8_t> xUb = xBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint32_t> lenUb = lenBuf.Get<uint32_t>();
+    AscendC::LocalTensor<uint8_t> stagingUb = stagingBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> yUb = yBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> chainUb = chainBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint32_t> slotUb = slotBuf.Get<uint32_t>();
+
+    uint8_t adrs[32];
+    AdrsZero(adrs);
+    AdrsSetU32(adrs, 0U, SlhWotsActive::kLayer);
+    AdrsSetU32(adrs, 5U, 0U);
+
+    {
+        uint32_t row = 0U;
+        for (uint32_t k = bid; k < kLen; k += nCores) {
+            AdrsSetU32(adrs, 4U, kAdrsWotsPrf);
+            AdrsSetU32(adrs, 6U, k);
+            AdrsSetU32(adrs, 7U, 0U);
+            PackFRow(xUb, row, pk_seed, adrs, sk_seed);
+            row++;
+        }
+        RunBatchF(xUb, lenUb, yUb, stagingUb, localN);
+        for (uint32_t i = 0; i < localN * kN; ++i) {
+            chainUb.SetValue(static_cast<int32_t>(i), yUb.GetValue(static_cast<int32_t>(i)));
+        }
+    }
+    for (uint32_t j = 0; j < kW1; ++j) {
+        uint32_t row = 0U;
+        for (uint32_t k = bid; k < kLen; k += nCores) {
+            AdrsSetU32(adrs, 4U, kAdrsWotsHash);
+            AdrsSetU32(adrs, 6U, k);
+            AdrsSetU32(adrs, 7U, j);
+            uint8_t m1[kN];
+            for (uint32_t i = 0; i < kN; ++i) {
+                m1[i] = chainUb.GetValue(static_cast<int32_t>(row * kN + i));
+            }
+            PackFRow(xUb, row, pk_seed, adrs, m1);
+            row++;
+        }
+        RunBatchF(xUb, lenUb, yUb, stagingUb, localN);
+        for (uint32_t i = 0; i < localN * kN; ++i) {
+            chainUb.SetValue(static_cast<int32_t>(i), yUb.GetValue(static_cast<int32_t>(i)));
+        }
+    }
+
+    {
+        uint32_t row = 0U;
+        for (uint32_t k = bid; k < kLen; k += nCores) {
+            for (uint32_t i = 0; i < kN; ++i) {
+                const uint8_t b = chainUb.GetValue(static_cast<int32_t>(row * kN + i));
+                if (b != SlhWotsActive::kGoldenChains[k * kN + i]) {
+                    localPass = 0U;
+                }
+            }
+            WriteChainRowFromUb(tilingBase, k, chainUb, row, slotUb);
+            row++;
         }
     }
 

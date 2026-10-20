@@ -43,4 +43,11 @@ constexpr uint32_t kWotsChainStrideBytes = 32U;
 constexpr size_t kWotsShardTilingBytes =
     kTilingBytes + static_cast<size_t>(kWotsLen) * kWotsChainStrideBytes;
 
+/**
+ * wots_leaf0_shard_pk 两段 Host launch：tiling.reserved0 = phase。
+ * 1=分片写 chain 槽；2=core0 ShakeT（Host 在两段之间 aclrtSynchronizeStream）。
+ */
+constexpr uint32_t kWotsPkPhaseShard = 1U;
+constexpr uint32_t kWotsPkPhasePk = 2U;
+
 }  // namespace SlhBridgeMultiCore

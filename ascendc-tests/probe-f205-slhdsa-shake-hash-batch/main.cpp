@@ -32,7 +32,7 @@ struct CaseMeta {
 };
 
 #if defined(SLH_PROBE_WOTS_SHARD_PK)
-/* SyncAll→PK：pass 槽后还需 35×32B chain 槽 */
+/* 两段 launch：pass 槽 + 35×32B chain 槽 */
 constexpr size_t kTilingBytes = SlhBridgeMultiCore::kWotsShardTilingBytes;
 #elif defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD) || defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || \
@@ -89,6 +89,69 @@ static bool ReadMeta(CaseMeta *meta)
     return meta->batch > 0 && meta->maxMsgLen > 0 && meta->outLen > 0;
 }
 
+#if defined(SLH_PROBE_WOTS_SHARD_PK)
+/**
+ * 两段 launch：① MULTI_INST 写 chain；② blockDim=1 ShakeT。
+ * 段间 Host 同步替代设备 SyncAll（NPU 硬/软 SyncAll 均不可用，见 hpp 头注释）。
+ */
+static void RunWotsShardPkTwoLaunch(ShakeGeneralTilingData *tilingHost, uint8_t *tilingBuf,
+#ifdef __CCE_KT_TEST__
+                                    uint8_t *tilingGm
+#else
+                                    uint8_t *tilingDev, aclrtStream stream
+#endif
+)
+{
+    const uint32_t nShard = tilingHost->blockDim;
+
+    /* —— Phase 1：分片写链 —— */
+    tilingHost->reserved0 = SlhBridgeMultiCore::kWotsPkPhaseShard;
+    tilingHost->reserved1 = 0U;
+    tilingHost->reserved2 = 0U;
+    std::memcpy(tilingBuf, tilingHost, sizeof(*tilingHost));
+#ifdef __CCE_KT_TEST__
+    std::memcpy(tilingGm, tilingBuf, kTilingBytes);
+    ICPU_RUN_KF(slh_hash_batch, nShard, tilingGm);
+    std::memcpy(tilingBuf, tilingGm, kTilingBytes);
+#else
+    CHECK_ACL(aclrtMemcpy(tilingDev, kTilingBytes, tilingBuf, kTilingBytes, ACL_MEMCPY_HOST_TO_DEVICE));
+    slh_hash_batch_do(nShard, nullptr, stream, tilingDev);
+    CHECK_ACL(aclrtSynchronizeStream(stream));
+    CHECK_ACL(aclrtMemcpy(tilingBuf, kTilingBytes, tilingDev, kTilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+#endif
+    std::memcpy(tilingHost, tilingBuf, sizeof(*tilingHost));
+    tilingHost->blockDim = nShard;
+    AggregateCorePass(tilingHost, tilingBuf, true);
+    if (tilingHost->reserved2 != 1U) {
+        std::cerr << "[FAIL] phase-shard corePass not all 1\n";
+        return;
+    }
+    std::cout << "[main] phase-shard OK → Host sync → phase-pk (blockDim=1)\n";
+
+    /* —— Phase 2：core0 ShakeT（保留 GM chain 槽；只刷 tiling 头 phase） —— */
+    tilingHost->blockDim = 1U;
+    tilingHost->reserved0 = SlhBridgeMultiCore::kWotsPkPhasePk;
+    tilingHost->reserved1 = 0U;
+    tilingHost->reserved2 = 0U;
+    std::memcpy(tilingBuf, tilingHost, sizeof(*tilingHost));
+#ifdef __CCE_KT_TEST__
+    std::memcpy(tilingGm, tilingBuf, sizeof(*tilingHost));
+    ICPU_RUN_KF(slh_hash_batch, 1U, tilingGm);
+    std::memcpy(tilingBuf, tilingGm, kTilingBytes);
+#else
+    CHECK_ACL(aclrtMemcpy(tilingDev, sizeof(*tilingHost), tilingBuf, sizeof(*tilingHost),
+                          ACL_MEMCPY_HOST_TO_DEVICE));
+    slh_hash_batch_do(1U, nullptr, stream, tilingDev);
+    CHECK_ACL(aclrtSynchronizeStream(stream));
+    CHECK_ACL(aclrtMemcpy(tilingBuf, kTilingBytes, tilingDev, kTilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+#endif
+    std::memcpy(tilingHost, tilingBuf, sizeof(*tilingHost));
+    /* 汇总：phase1 各核 pass 已在槽内；phase2 覆写 slot0。要求 slot0=1 且其余核仍为 1。 */
+    tilingHost->blockDim = nShard;
+    AggregateCorePass(tilingHost, tilingBuf, true);
+}
+#endif
+
 int32_t main(int32_t argc, char *argv[])
 {
     (void)argc;
@@ -112,20 +175,17 @@ int32_t main(int32_t argc, char *argv[])
     ShakeGeneralTilingData tilingHost{};
     FillShakeTiling(&tilingHost, meta.batch, meta.maxMsgLen, meta.outLen, SHAKE256_RATE_BYTES);
 #if defined(SLH_PROBE_BRIDGE_PROCESS)
-    /* 多核 Process：沿用 FillShakeTiling 的 blockDim（batch=35 → 9） */
     tilingHost.reserved0 = 0U;
     tilingHost.reserved1 = 0U;
     tilingHost.reserved2 = 0U;
 #elif defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_WOTS_SHARD) || \
     defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
     defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
-    /* P2a / WOTS / FORS / sign_dispatch shard：MULTI_INST=N → N 个 AIV stride 分片 */
     tilingHost.blockDim = nInst;
     tilingHost.reserved0 = 0U;
     tilingHost.reserved1 = 0U;
     tilingHost.reserved2 = 0U;
 #else
-    /* bridge_oneshot：MULTI_INST=N → 每 AIV 各跑完整 batch */
     tilingHost.blockDim = nInst;
     tilingHost.reserved2 = 0U;
 #endif
@@ -136,21 +196,22 @@ int32_t main(int32_t argc, char *argv[])
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
-    const uint32_t kCpuLaunchBlockDim = tilingHost.blockDim;
     uint8_t *tiling = static_cast<uint8_t *>(AscendC::GmAlloc(kTilingBytes));
     std::memset(tiling, 0, kTilingBytes);
+#if defined(SLH_PROBE_WOTS_SHARD_PK)
+    uint8_t *tilingHostBuf = static_cast<uint8_t *>(std::malloc(kTilingBytes));
+    std::memset(tilingHostBuf, 0, kTilingBytes);
+    RunWotsShardPkTwoLaunch(&tilingHost, tilingHostBuf, tiling);
+    std::free(tilingHostBuf);
+#else
     std::memcpy(tiling, &tilingHost, sizeof(tilingHost));
-#if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD)
-    /* 未写核保持 0，便于 Host 判定漏跑 */
-#endif
-
-    ICPU_RUN_KF(slh_hash_batch, kCpuLaunchBlockDim, tiling);
-
+    ICPU_RUN_KF(slh_hash_batch, tilingHost.blockDim, tiling);
     std::memcpy(&tilingHost, tiling, sizeof(tilingHost));
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS) || \
-    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
+    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD) || \
     defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
     AggregateCorePass(&tilingHost, tiling, true);
+#endif
 #endif
     const uint32_t pass = tilingHost.reserved2;
     if (!WriteFile("./output/device_pass.bin", &pass, sizeof(pass))) {
@@ -160,6 +221,13 @@ int32_t main(int32_t argc, char *argv[])
 #else
     CHECK_ACL(aclInit(nullptr));
     int32_t deviceId = 0;
+    if (const char *e = std::getenv("ASCEND_DEVICE_ID")) {
+        char *end = nullptr;
+        long v = std::strtol(e, &end, 10);
+        if (end != e && *end == '\0' && v >= 0 && v <= 15) {
+            deviceId = static_cast<int32_t>(v);
+        }
+    }
     CHECK_ACL(aclrtSetDevice(deviceId));
     aclrtStream stream = nullptr;
     CHECK_ACL(aclrtCreateStream(&stream));
@@ -170,17 +238,21 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMallocHost(reinterpret_cast<void **>(&tilingHostBuf), kTilingBytes));
     CHECK_ACL(aclrtMalloc(reinterpret_cast<void **>(&tilingDev), kTilingBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     std::memset(tilingHostBuf, 0, kTilingBytes);
+
+#if defined(SLH_PROBE_WOTS_SHARD_PK)
+    RunWotsShardPkTwoLaunch(&tilingHost, tilingHostBuf, tilingDev, stream);
+#else
     std::memcpy(tilingHostBuf, &tilingHost, sizeof(tilingHost));
     CHECK_ACL(aclrtMemcpy(tilingDev, kTilingBytes, tilingHostBuf, kTilingBytes, ACL_MEMCPY_HOST_TO_DEVICE));
-
     slh_hash_batch_do(tilingHost.blockDim, nullptr, stream, tilingDev);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(tilingHostBuf, kTilingBytes, tilingDev, kTilingBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     std::memcpy(&tilingHost, tilingHostBuf, sizeof(tilingHost));
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS) || \
-    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
+    defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD) || \
     defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
     AggregateCorePass(&tilingHost, tilingHostBuf, true);
+#endif
 #endif
 
     const uint32_t pass = tilingHost.reserved2;
