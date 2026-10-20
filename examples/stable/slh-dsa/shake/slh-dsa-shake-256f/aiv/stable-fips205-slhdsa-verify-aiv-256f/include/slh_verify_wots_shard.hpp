@@ -175,7 +175,16 @@ __aicore__ inline uint32_t RunFors(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig, _
     uint64_t iTree = 0;
     uint32_t iLeaf = 0;
     const uint32_t forsSz = n * prm.k * (1U + prm.a);
-    (void)VerifyForsPart(id, pk, msg, ml, gSig, gSig + n, pkFors, &iTree, &iLeaf);
+    /* ccec：VerifyForsPart 参数须 Local；先把 R‖FORS 从 GM 拷入栈 */
+    uint8_t rLoc[kMaxN];
+    uint8_t forsLoc[kMaxK * (1U + kMaxA) * kMaxN];
+    for (uint32_t i = 0; i < n; ++i) {
+        rLoc[i] = gSig[i];
+    }
+    for (uint32_t i = 0; i < forsSz; ++i) {
+        forsLoc[i] = gSig[n + i];
+    }
+    (void)VerifyForsPart(id, pk, msg, ml, rLoc, forsLoc, pkFors, &iTree, &iLeaf);
     const uint32_t head = n + forsSz;
     StateStore(gSig, stateOff, pkFors, iTree, iLeaf, 0U, head);
     return 1U;
