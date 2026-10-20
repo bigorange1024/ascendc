@@ -1,18 +1,20 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `1f341372`+  
-**机时**：**要用**（Sign 内 HT auth 多 AIV 叶分片 · 禁 keepalive）
+**分支**：`main` · tip 将进 `WotsPkChainsFill` 切面 + NPU 默认批  
+**机时**：**要用**（Sign HT auth 多 AIV · 禁 keepalive）
 
-## ★ 刚完成
+## ★ 已交付（本轮）
 
-incubating shake-128f Sign：`XmssNode` 接 `WotsPkChainsFillBatch`（`SLH_WOTS_PK_BATCH`）。  
-NPU N1K1：OFF **407218** → ON **346208** µs（**−15%** / 1.176×）。qa：`2026-10-20-FIPS205-Sign-XmssNode-WOTS_PK批.md`。
+- `XmssNode` ← `WotsPkChainsFillBatch`；NPU Sign **407218→346208 µs（−15%）**
+- NPU `run.sh` 默认 `SLH_WOTS_PK_BATCH=1`；lean 须 `SLH_MODE=sign`
+- qa：`2026-10-20-FIPS205-Sign-XmssNode-WOTS_PK批.md`
+- 多 AIV 设计契约：`slh_sign_auth_shard_design.hpp`；`WotsPkChainsFill` 已抽出
 
-## ★ 进行中 / 下一刀
+## ★ 进行中
 
-探针 auth 分片上界 ~65% Sign / η≈19 尚未进真签；本刀仅单 AIV ProcessInline。  
-下一刀：Sign 内 HT auth 叶 **多 AIV 分片** + Host/两段 launch 归约（**禁硬 SyncAll**）。
+按契约实现 Host 每层 SHARD→sync→REDUCE；接真 `iLeaf`/ADRS；整签 lean vs 346208。  
+禁硬 SyncAll（507015）。
 
 ## ★ 机时纪律
 
