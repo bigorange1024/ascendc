@@ -62,6 +62,17 @@ CPU+SIM PASS（含扫线至 64）。
 
 见 [`qa/2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md`](../../qa/2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md)。
 
+## WOTS `wots_leaf0_shard_pk`（2026-10-20）· 两段 Host launch
+
+| N | ΣTD (µs) | η | leaf0/s | vs chain Δ |
+|--:|---------:|--:|--------:|-----------:|
+| 1 | 1828 | 1.00 | 547 | +72 |
+| 5 | 407 | 4.49 | 2458 | +43 |
+| 7 | 308 | 5.93 | 3246 | +42 |
+| 35 | **134** | **13.67** | **7476** | +22 |
+
+设备 SyncAll 不可用（硬 507015 / 软 MI>1 挂死）。见 [`qa/2026-10/2026-10-20-WOTS-leaf0-shard-PK两段launch-NPU.md`](../../qa/2026-10/2026-10-20-WOTS-leaf0-shard-PK两段launch-NPU.md)。
+
 ## FORS `fors_leaves_shard`（2026-10-20）
 
 | N | NPU ΣTD (µs) | η | fors_batch/s |

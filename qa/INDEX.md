@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-20 — [WOTS leaf0 shard_pk 两段 launch · NPU](2026-10/2026-10-20-WOTS-leaf0-shard-PK两段launch-NPU.md)
+关键字：**SyncAll=507015** · 两段 Host launch · η@35≈**13.7** · vs chain Δ≈+22 µs · stamp `…T062308Z`
+
 ### 2026-10-20 — [FIPS205 HT-WOTS 分片稀释上界](2026-10/2026-10-20-FIPS205-HT-WOTS分片稀释上界.md)
 关键字：**wots_ht_d_shard** · d=22 · N1=**9.2% Sign** · η@35≈**19.9** · 整签上界约 **−9%** · stamp `…T045940Z`
 

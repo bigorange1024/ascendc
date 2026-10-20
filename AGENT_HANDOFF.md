@@ -1,14 +1,14 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `d0c3fc82`+  
-**机时**：**要用**（WOTS shard→SyncAll→PK · 禁 keepalive）
+**分支**：`main` · tip `93b6f676`+  
+**机时**：**不用了**（shard_pk lean 8/8 完 · 禁 keepalive）
 
-## ★ 进行中
+## ★ 刚完成
 
-`wots_leaf0_shard_pk`：chain 分片 → GM 槽 → SyncAll → core0 ShakeT 对拍 golden PK。  
-打通签内接线前提；再对 NPU lean。
+`wots_leaf0_shard_pk`：设备 SyncAll 不可用 → **两段 Host launch**。  
+NPU η@35≈13.7；vs chain Δ≈+22 µs。qa 已写。
 
-## ★ 机时纪律
+## ★ 下一刀（冷）
 
-首句「要用 / 不用了」。测完禁 keepalive。
+签内 WotsSign 按「分片→GM→流同步→单核归约」接线；或继续满核吞吐。
