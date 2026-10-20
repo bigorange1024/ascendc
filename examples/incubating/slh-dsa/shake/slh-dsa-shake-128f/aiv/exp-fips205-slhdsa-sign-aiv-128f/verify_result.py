@@ -26,8 +26,12 @@ def _flag_on(name: str) -> bool:
 def main() -> int:
     n_cores = int(os.environ.get("MULTI_INST", "1"))
     batch_k = int(os.environ.get("BATCH_INST", "1"))
-    # leaf/xmss auth shard：1 数据槽；MULTI_INST 只表示分片核数
-    shard = _flag_on("SLH_WOTS_LEAF_SHARD") or _flag_on("SLH_XMSS_AUTH_SHARD")
+    # leaf/xmss/sign auth shard：1 数据槽；MULTI_INST 只表示分片核数
+    shard = (
+        _flag_on("SLH_WOTS_LEAF_SHARD")
+        or _flag_on("SLH_XMSS_AUTH_SHARD")
+        or _flag_on("SLH_SIGN_AUTH_SHARD")
+    )
     n_slots = batch_k if shard else (n_cores * batch_k)
     meta_slot = 32
     meta = (ROOT / "input/meta.bin").read_bytes()

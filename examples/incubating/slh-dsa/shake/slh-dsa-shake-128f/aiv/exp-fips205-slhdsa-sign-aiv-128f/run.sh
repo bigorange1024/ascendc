@@ -78,6 +78,7 @@ else
 fi
 export SLH_WOTS_LEAF_SHARD="${SLH_WOTS_LEAF_SHARD:-0}"
 export SLH_XMSS_AUTH_SHARD="${SLH_XMSS_AUTH_SHARD:-0}"
+export SLH_SIGN_AUTH_SHARD="${SLH_SIGN_AUTH_SHARD:-0}"
 # corr 默认开自检；lean 设 SLH_XMSS_AUTH_SELFCHECK=0
 export SLH_XMSS_AUTH_SELFCHECK="${SLH_XMSS_AUTH_SELFCHECK:-1}"
 _flag_on() { case "$1" in 0|OFF|off|false|FALSE) echo OFF ;; *) echo ON ;; esac; }
@@ -85,17 +86,18 @@ _FORS_PRF_BATCH="$(_flag_on "${SLH_FORS_PRF_BATCH}")"
 _WOTS_PK_BATCH="$(_flag_on "${SLH_WOTS_PK_BATCH}")"
 _WOTS_LEAF_SHARD="$(_flag_on "${SLH_WOTS_LEAF_SHARD}")"
 _XMSS_AUTH_SHARD="$(_flag_on "${SLH_XMSS_AUTH_SHARD}")"
+_SIGN_AUTH_SHARD="$(_flag_on "${SLH_SIGN_AUTH_SHARD}")"
 _XMSS_AUTH_SELFCHECK="$(_flag_on "${SLH_XMSS_AUTH_SELFCHECK}")"
 # xmss auth 切片复用 leaf shard 的 Host 两段 launch / 单槽 gen
 if [ "${_XMSS_AUTH_SHARD}" = "ON" ]; then
   _WOTS_LEAF_SHARD=ON
   export SLH_WOTS_LEAF_SHARD=1
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH} WOTS_LEAF_SHARD=${_WOTS_LEAF_SHARD} XMSS_AUTH_SHARD=${_XMSS_AUTH_SHARD} AUTH_SELFCHECK=${_XMSS_AUTH_SELFCHECK}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH} WOTS_LEAF_SHARD=${_WOTS_LEAF_SHARD} XMSS_AUTH_SHARD=${_XMSS_AUTH_SHARD} SIGN_AUTH_SHARD=${_SIGN_AUTH_SHARD} AUTH_SELFCHECK=${_XMSS_AUTH_SELFCHECK}"
 
 rm -rf "${CURRENT_DIR}/build" "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
 mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
-# leaf/xmss auth shard：1 份 golden / 1 数据槽；MULTI_INST 仅作 blockDim
+# leaf/xmss/sign auth shard：1 份 golden / 1 数据槽；MULTI_INST 仅作 blockDim
 _LAUNCH_MI="${MULTI_INST}"
 _GEN_MI="${MULTI_INST}"
 if [ "${_WOTS_LEAF_SHARD}" = "ON" ]; then
@@ -104,6 +106,14 @@ if [ "${_WOTS_LEAF_SHARD}" = "ON" ]; then
     exit 2
   fi
   _GEN_MI=1
+fi
+if [ "${_SIGN_AUTH_SHARD}" = "ON" ]; then
+  if [ "${SLH_MODE}" != "sign" ]; then
+    echo "[ERROR] SLH_SIGN_AUTH_SHARD requires SLH_MODE=sign" >&2
+    exit 2
+  fi
+  _GEN_MI=1
+  export BATCH_INST=1
 fi
 MULTI_INST="${_GEN_MI}" BATCH_INST="${BATCH_INST}" python3 "${CURRENT_DIR}/gen_data.py"
 export MULTI_INST="${_LAUNCH_MI}"
@@ -119,6 +129,7 @@ cmake -S "${CURRENT_DIR}" -B "${CURRENT_DIR}/build" \
   -Dslh_wots_leaf_shard="${_WOTS_LEAF_SHARD}" \
   -Dslh_xmss_auth_shard="${_XMSS_AUTH_SHARD}" \
   -Dslh_xmss_auth_selfcheck="${_XMSS_AUTH_SELFCHECK}" \
+  -Dslh_sign_auth_shard="${_SIGN_AUTH_SHARD}" \
   -Dinstall_path="${_ASCEND_INSTALL_PATH}"
 cmake --build "${CURRENT_DIR}/build" -j"$(nproc)"
 if [ "${RUN_MODE}" = "sim" ]; then

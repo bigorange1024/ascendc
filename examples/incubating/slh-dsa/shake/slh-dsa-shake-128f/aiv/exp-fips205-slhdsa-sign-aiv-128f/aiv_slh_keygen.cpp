@@ -18,6 +18,9 @@
 #if defined(SLH_XMSS_AUTH_SHARD)
 #include "slh_xmss_auth_shard_pk.hpp"
 #endif
+#if defined(SLH_SIGN_AUTH_SHARD)
+#include "slh_sign_auth_shard.hpp"
+#endif
 
 #include <cstdint>
 
@@ -919,6 +922,32 @@ __attribute__((noinline)) __aicore__ void RunWotsSlot(__gm__ uint8_t *gKey, __gm
     WriteMetaSlot32(gMeta, meta0, meta1, meta2, n);
 }
 
+#if defined(SLH_SIGN_AUTH_SHARD)
+__attribute__((noinline)) __aicore__ void RunSignAuthShardPhase(
+    __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
+    slh_shake::ParamId id, uint32_t msgLen, uint32_t meta0, uint32_t meta1, uint32_t meta2,
+    uint32_t nCores, uint32_t phase)
+{
+    using namespace slh_shake::SignAuthShard;
+    if (phase == kPhaseFors) {
+        (void)RunFors(gKey, gSig, gAux, id, msgLen);
+        return;
+    }
+    if (phase == kPhaseAuthShard) {
+        (void)RunAuthShard(gKey, gSig, id, nCores);
+        return;
+    }
+    if (phase == kPhaseAuthReduce) {
+        uint32_t sigLen = 0U;
+        const uint32_t ok = RunAuthReduce(gKey, gSig, id, &sigLen);
+        if (ok != 0U && sigLen != 0U) {
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, sigLen);
+        }
+        return;
+    }
+}
+#endif
+
 __attribute__((noinline)) __aicore__ void RunSignSlotSerial(
     __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
     slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n, uint32_t msgLen, uint32_t meta0,
@@ -1231,13 +1260,20 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
     }
 
     uint32_t slot0 = bid * batchK;
-#if defined(SLH_WOTS_LEAF_SHARD)
+#if defined(SLH_WOTS_LEAF_SHARD) || defined(SLH_SIGN_AUTH_SHARD)
     /* 分片相位：全核共享 slot0（仅 1 份 key/sig/meta）；先窥 meta[3] */
     {
         __gm__ uint32_t *gMetaPeek = reinterpret_cast<__gm__ uint32_t *>(meta);
         const uint32_t phasePeek = gMetaPeek[3];
-        if (phasePeek == slh_shake::WotsLeafShardPk::kPhaseShard ||
-            phasePeek == slh_shake::WotsLeafShardPk::kPhasePk) {
+        bool share = false;
+#if defined(SLH_WOTS_LEAF_SHARD)
+        share = share || (phasePeek == slh_shake::WotsLeafShardPk::kPhaseShard ||
+                          phasePeek == slh_shake::WotsLeafShardPk::kPhasePk);
+#endif
+#if defined(SLH_SIGN_AUTH_SHARD)
+        share = share || slh_shake::SignAuthShard::IsSignAuthPhase(phasePeek);
+#endif
+        if (share) {
             slot0 = 0U;
         }
     }
@@ -1305,7 +1341,16 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
                 RunWotsSlot(gKey, gSig, gAux, gMeta, id, prm, n, meta0, meta1, meta2, nCores);
             }
         } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign)) {
-            RunSignSlotSerial(gKey, gSig, gAux, gMeta, id, prm, n, msgLen, meta0, meta1, meta2);
+#if defined(SLH_SIGN_AUTH_SHARD)
+            const uint32_t phase = gMeta[3];
+            if (slh_shake::SignAuthShard::IsSignAuthPhase(phase)) {
+                RunSignAuthShardPhase(gKey0, gSig0, gAux0, gMeta0, id, msgLen, meta0, meta1, meta2,
+                                      nCores, phase);
+            } else
+#endif
+            {
+                RunSignSlotSerial(gKey, gSig, gAux, gMeta, id, prm, n, msgLen, meta0, meta1, meta2);
+            }
         } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Verify)) {
             RunVerifySlot(gKey, gSig, gAux, gMeta, id, prm, n, msgLen, meta0, meta1, meta2);
         }
