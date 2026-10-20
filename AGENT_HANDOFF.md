@@ -1,19 +1,17 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `e5652b3c`+  
-**机时**：**要用**（Sign HT auth 多 AIV · 禁 keepalive）
+**分支**：`main` · tip `5e244bf8`  
+**机时**：**要用**（抬 leaf shard → HT auth / 整签 · 禁 keepalive）
 
 ## ★ 已交付
 
-Sign `XmssNode`←`WotsPkChainsFillBatch`：NPU **407218→346208 µs（−15%）**。  
-NPU 默认 `SLH_WOTS_PK_BATCH=1`（corr 绿）。qa：`…Sign-XmssNode-WOTS_PK批.md`。
+1. Sign `XmssNode`←`WotsPkChainsFillBatch`：NPU **407218→346208 µs（−15%）**；NPU 默认批 ON  
+2. **垂直切片** `SLH_WOTS_LEAF_SHARD`：Host 两段 launch（禁 SyncAll）；CPU/NPU **N=1/5/7** wots corr 全绿
 
-## ★ 下一刀（进行中）
+## ★ 下一刀
 
-多 AIV auth：契约 `slh_sign_auth_shard_design.hpp`。  
-实现要点：kernel **加 workspace GM**（aux 160B 不够 35×32 chain 槽）+ Host 每层两段 launch；禁 SyncAll。  
-垂直切片建议：先 Wots leaf0 两段 launch，再抬到 HT 7 叶/层。
+把 leaf0 两段 launch 抬到 HT 每层 7 auth 叶 → 整签；契约见 `slh_sign_auth_shard_design.hpp`。
 
 ## ★ 机时纪律
 
