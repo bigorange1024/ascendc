@@ -90,6 +90,12 @@ run_one() {
   ) >"$log" 2>&1
   local rc=$?
   cp="$(extract_corepass "$log")"
+  # 编译宏是否真正进了 NPU 二进制（防 ccec 漏 -D）
+  if [[ "$barrier" == "host" ]]; then
+    grep -qE 'barrier=host|phase-shard OK' "$log" || note="macro_miss"
+  else
+    grep -qE "barrier=${barrier}" "$log" || note="macro_miss"
+  fi
   if grep -qE '\[SUCCESS\] probe-f205' "$log" && [[ $rc -eq 0 ]]; then
     corr=PASS
     if [[ "$expect_ok" == "1" ]]; then
@@ -113,10 +119,10 @@ run_one() {
         td="$(extract_taskdur "$lean")"
       else
         tail -30 "${lean}/msprof.log" 2>/dev/null || true
-        note="msprof_miss"
+        note="${note:+$note;}msprof_miss"
       fi
     else
-      note="unexpected_PASS"
+      note="${note:+$note;}unexpected_PASS"
     fi
   else
     if [[ "$expect_ok" == "0" ]]; then
@@ -134,6 +140,15 @@ run_one() {
     echo "CORR_FAIL ${tag} rc=${rc}"
     tail -40 "$log" || true
     note="rc=${rc}"
+  fi
+  if [[ "$note" == *macro_miss* ]]; then
+    st=FAIL
+    td=NA
+    fail=$((fail+1))
+    echo -e "${tag}\t${barrier}\t${n}\t${corr}\t${st}\t${td}\t${dlt}\t${lps}\t${cp}\t${note}\t${log}" >>"$TSV"
+    echo "| ${tag} | ${barrier} | ${n} | ${corr} | ${st} | ${td} | ${dlt} | ${lps} | ${cp:-—} | ${note} |" >>"$SUMMARY"
+    echo "RESULT ${tag} corr=${corr} ${st} note=${note} (abort lean: macro miss)"
+    return 0
   fi
   if [[ "$td" != "NA" ]]; then
     st=PASS
