@@ -64,6 +64,10 @@ ROOT=/mnt/workspace/ascendc SOC_VERSION=Ascend910B3 ASCENDC_CASE_SUPPORTS_NPU=1 
 
 原始：`/opt/cursor/artifacts/wots_leaf0_shard_pk_npu/` · 远端 `…T062308Z`
 
+## 开销续测（同日）
+
+隔离读数见 [`2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md`](2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md)：软 SyncAll **+102 µs** vs Host 两段 **+34 µs** → **不用 SyncAll**。
+
 ## 下一刀
 
 - 把「两段 Host / 流同步归约」接到 incubating Sign 的 WotsSign/Xmss 叶（冷路径）  
