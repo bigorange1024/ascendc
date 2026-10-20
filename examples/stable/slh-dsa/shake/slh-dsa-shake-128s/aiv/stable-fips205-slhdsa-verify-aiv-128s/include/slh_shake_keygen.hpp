@@ -341,6 +341,39 @@ __aicore__ inline void WotsPkFromSig(Ctx &c, uint8_t *pk, const uint8_t *sig, co
     HashT(c, pk, tmp, len * n);
 }
 
+#if defined(SLH_WOTS_PK_BATCH)
+/* 须在 AdrsSet* 之后 include；单叶 35 链 ProcessInline（PRF+15×F） */
+#include "slh_wots_pk_batch.hpp"
+#endif
+
+/**
+ * 当前 ADRS keypair 下填满 tmp[len·n] = 全链终点（未 HashT）。
+ * ON：n=16 走 WotsPkChainsFillBatch；OFF / 其它 n：标量 WotsChain。
+ */
+__aicore__ inline void WotsPkChainsFill(Ctx &c, uint8_t *tmp
+#if defined(SLH_WOTS_PK_BATCH)
+                                        ,
+                                        WotsPkBatchScratch *batchScratch
+#endif
+)
+{
+    const uint32_t n = c.prm.n;
+    const uint32_t len = Len(n);
+    const uint32_t w1 = kW - 1U;
+#if defined(SLH_WOTS_PK_BATCH)
+    if (batchScratch != nullptr && n == kN && len == kLen) {
+        WotsPkChainsFillBatch(c, *batchScratch, tmp);
+        return;
+    }
+#endif
+    uint8_t *skp = tmp;
+    for (uint32_t k = 0; k < len; ++k) {
+        AdrsSetChain(c, k);
+        WotsChain(c, skp, w1);
+        skp += n;
+    }
+}
+
 __aicore__ inline void XmssNode(Ctx &c, uint8_t *node, uint32_t i, uint32_t z)
 {
     const uint32_t n = c.prm.n;
@@ -349,16 +382,23 @@ __aicore__ inline void XmssNode(Ctx &c, uint8_t *node, uint32_t i, uint32_t z)
     uint8_t tmp[kMaxLen * kMaxN];
     int p = -1;
     i <<= z;
-    const uint32_t w1 = kW - 1U;
     const uint32_t leaves = 1U << z;
+#if defined(SLH_WOTS_PK_BATCH)
+    /* n=16：单叶 35 链 ProcessInline；scratch 跨叶复用 */
+    WotsPkBatchScratch wotsPkScratch{};
+    WotsPkBatchScratch *batchPtr = nullptr;
+    if (n == kN && len == kLen) {
+        WotsPkBatchInit(wotsPkScratch);
+        batchPtr = &wotsPkScratch;
+    }
+#endif
     for (uint32_t j = 0; j < leaves; ++j) {
         AdrsSetKeyPair(c, i);
-        uint8_t *skp = tmp;
-        for (uint32_t k = 0; k < len; ++k) {
-            AdrsSetChain(c, k);
-            WotsChain(c, skp, w1);
-            skp += n;
-        }
+#if defined(SLH_WOTS_PK_BATCH)
+        WotsPkChainsFill(c, tmp, batchPtr);
+#else
+        WotsPkChainsFill(c, tmp);
+#endif
         AdrsSetTypeClearNotKp(c, ADRS_WOTS_PK);
         uint8_t *h0 = (p >= 0) ? h[p] : node;
         p++;

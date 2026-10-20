@@ -13,6 +13,8 @@
 
 #include "kernel_operator.h"
 
+/** 128 宽 batch 路径：n=kN → len=35（须在 namespace slh_shake 内、见过 kN/kLgW/kLen2 后 include）。 */
+constexpr uint32_t kLen = (8U * kN) / kLgW + kLen2;
 constexpr uint32_t kWotsMsgF = kN + 32U + kN;         // 64
 constexpr uint32_t kWotsMsgT = kN + 32U + kLen * kN;   // 608
 constexpr uint32_t kWotsW1 = kW - 1U;                  // 15
