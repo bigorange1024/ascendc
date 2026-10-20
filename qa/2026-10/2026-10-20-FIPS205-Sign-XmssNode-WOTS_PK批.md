@@ -7,7 +7,7 @@
 | **整签 N1K1（本刀）** | **有，约 15%** | OFF 407218 → ON **346208** µs（Δ −61 ms） |
 | **相对 auth 分片上界 ~60%** | 未吃满 | 本刀是**单 AIV ProcessInline**；多 AIV 叶分片仍是下一闸 |
 | **正确性** | 绿 | CPU + NPU Sign σ=17088 PASS |
-| **默认开关** | 仍 OFF | SIM 历史偏慢；**NPU 建议显式 `SLH_WOTS_PK_BATCH=1`** |
+| **默认开关** | **NPU 默认 ON** | CPU/SIM 仍默认 OFF（SIM 历史偏慢）；NPU 默认已 corr 绿 |
 
 ## 命题
 
@@ -63,4 +63,5 @@ ROOT=/mnt/workspace/ascendc SOC_VERSION=Ascend910B3 SIGN_BASE_US=407195 \
 ## 下一闸门
 
 Sign 内 HT auth 叶 **多 AIV 分片**（探针已证 ~65% Sign / η≈19）；归约走 Host/两段 launch，**禁硬 SyncAll**。  
-可选：NPU 默认打开 `SLH_WOTS_PK_BATCH`（与 SIM 默认 OFF 分轨）。
+NPU `run.sh` 已默认 `SLH_WOTS_PK_BATCH=1`（CPU/SIM 仍 OFF）。  
+多 AIV：见 `slh_sign_auth_shard_design.hpp`（Host 每层 SHARD→sync→REDUCE；需另加 workspace GM，aux@160 不够装 35×32 chain 槽）。
