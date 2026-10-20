@@ -59,4 +59,5 @@ ROOT=/mnt/workspace/ascendc SOC_VERSION=Ascend910B3 ASCENDC_CASE_SUPPORTS_NPU=1 
 
 ## 下一闸门
 
-incubating Sign：优先接 **XmssNode / auth 叶** 的 chain 分片（收益远大于只切 WotsSign）；归约走 Host/流同步，禁硬 SyncAll。
+incubating Sign：优先接 **XmssNode / auth 叶** 的 chain 分片（收益远大于只切 WotsSign）；归约走 Host/流同步，禁硬 SyncAll。  
+**进度（同日）**：单 AIV `SLH_WOTS_PK_BATCH` 已接线，整签 **−15%**（见 `2026-10-20-FIPS205-Sign-XmssNode-WOTS_PK批.md`）；多 AIV 叶分片仍待进真签。

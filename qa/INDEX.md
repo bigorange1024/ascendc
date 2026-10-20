@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-20 — [FIPS205 Sign · XmssNode WOTS_PK 批](2026-10/2026-10-20-FIPS205-Sign-XmssNode-WOTS_PK批.md)
+关键字：**SLH_WOTS_PK_BATCH** · Sign N1K1 **407218→346208**（**−15%**）· CPU/NPU 绿 · tip `1f341372`
+
 ### 2026-10-20 — [FIPS205 XMSS auth×WOTS 分片稀释](2026-10/2026-10-20-FIPS205-XMSS-auth-WOTS分片稀释.md)
 关键字：**154×leaf0** · %Sign **64.6%** · η@35≈**18.9** · 整签上界约 **−60%** · stamp `…T065407Z`
 
