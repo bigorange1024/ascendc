@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `c65b4ec2`  
+**分支**：`main` · tip `c4dadfcf`  
 **机时**：**不用了**（SyncAll 开销隔离已齐）
 
 ## ★ 本轮结论（讨论入口）
