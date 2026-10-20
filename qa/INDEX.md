@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-20 — [FIPS205 Sign-192f · WOTS_PK 批](2026-10/2026-10-20-FIPS205-Sign-192f-WOTS_PK批.md)
+关键字：**incubating** · kN=24/kLen=51 · N1K1 **−4.2%** · NPU 默认 ON · tip `f68ad6ab` · stamp `…T092651Z`
+
 ### 2026-10-20 — [FIPS205 stable Sign · WOTS_PK 批补测](2026-10/2026-10-20-FIPS205-stable-Sign-WOTS_PK批补测.md)
 关键字：**stable** · 首轮开关空转 → 接线后 N1K1 **−11.5%** · NPU 默认 ON · 128f/128s×KG/Sign/Ver 接线 · tip `ccabc5cc`+
 

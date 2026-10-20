@@ -19,7 +19,8 @@
 | [`mldsa_aiv_fullchip_taskdur.sh`](mldsa_aiv_fullchip_taskdur.sh) · [`mldsa_stable_cube_fullchip_taskdur.sh`](mldsa_stable_cube_fullchip_taskdur.sh) | AIV/Cube 满核 lean ΣTD |
 | [`slhdsa_aiv_fullchip_taskdur.sh`](slhdsa_aiv_fullchip_taskdur.sh) | SLH-DSA stable AIV 单核+满核 lean ΣTD（`HASH=shake|sha2`） |
 | [`slhdsa_npu_lean_taskdur.sh`](slhdsa_npu_lean_taskdur.sh) | SLH-DSA 实验探针 NPU lean ΣTD（128s/f × KG/Sign/Ver） |
-| [`sign_wots_pk_batch_npu_lean.sh`](sign_wots_pk_batch_npu_lean.sh) | incubating Sign · `SLH_WOTS_PK_BATCH` A/B NPU lean ΣTD（须 `SLH_MODE=sign`） |
+| [`sign_wots_pk_batch_npu_lean.sh`](sign_wots_pk_batch_npu_lean.sh) | incubating Sign-128f · `SLH_WOTS_PK_BATCH` A/B NPU lean ΣTD（须 `SLH_MODE=sign`） |
+| [`sign_192f_wots_pk_batch_npu_lean.sh`](sign_192f_wots_pk_batch_npu_lean.sh) | incubating Sign-192f · kN=24/kLen=51 WOTS_PK A/B NPU lean ΣTD |
 | [`sha2_npu_lean_taskdur.sh`](sha2_npu_lean_taskdur.sh) | SHA2 toy 单核 NPU lean ΣTD |
 | [`sha2_hash_batch_npu_lean_taskdur.sh`](sha2_hash_batch_npu_lean_taskdur.sh) | SLH-DSA-SHA2 HashF Bridge 六参数 × batch=1/35 NPU lean ΣTD |
 

@@ -1,22 +1,28 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `24dffc34`  
-**机时**：**不用了**（stable WOTS_PK 接线+文档齐；无新 NPU lean）
+**分支**：`main` · tip（本轮 192f WOTS_PK 后）  
+**机时**：**不用了**（Sign-192f WOTS_PK A/B 已齐）
 
 ## ★ 本轮
 
-1. stable Sign-128f 补测：未接线 ON≈OFF；接线后 **397818→352134 µs（−11.5%）**  
-2. 扩展接线：SHAKE-**128f/128s** × KeyGen/Sign/Verify → `XmssNode`←`WotsPkChainsFillBatch`；**NPU 默认 ON**（`d98ac900`）  
-3. 192/256：仅 `kLen` + 注释（默认仍关）  
-4. qa：`…stable-Sign-WOTS_PK批补测.md` · `2026-10-09` 最优路径 **NPU 附录**（SIM 结论不推翻）（`1eb2f80a`）  
-5. CPU twin WOTS_PK=1：128f KeyGen / 128s Sign / 128f Verify **PASS**×5
+1. incubating Sign-**192f**：`kN=24` 已在；接线 `XmssNode`←`WotsPkChainsFillBatch`（kLen=51）  
+2. NPU N1K1：**675594→647055 µs（−4.2%）** · corr 双绿 · stamp `…T092651Z`  
+3. **NPU 默认 ON**（CPU/SIM 仍 OFF）；stable-192 **未**改（仍 kN=16）  
+4. qa：`…Sign-192f-WOTS_PK批.md`
+
+## ★ 对照
+
+| 树 | NPU WOTS_PK vs OFF |
+|----|-------------------:|
+| incubating/stable 128f | −11%～−15% |
+| incubating 192f | **−4.2%** |
 
 ## ★ 下一刀（可选）
 
-- 192/256 WOTS_PK 批路径（n≠16）  
-- `SLH_SIGN_AUTH_SHARD` → stable  
-- A+B（WOTS_PK + auth shard）同机
+- incubating Sign-256f 同刀（kN=32）  
+- stable-192/256：先放开 `kN` 再接线  
+- auth shard → stable
 
 ## ★ 机时纪律
 

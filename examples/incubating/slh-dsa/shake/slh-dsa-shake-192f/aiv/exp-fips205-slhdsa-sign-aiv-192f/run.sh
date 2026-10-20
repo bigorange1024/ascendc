@@ -68,9 +68,13 @@ elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${SIM_LIB}:${LD_LIBRARY_PATH:-}
 fi
 
-# FORS 批默认关。WOTS_PK：本树已接线（kN=24/kLen=51）；默认仍关，待 NPU A/B 后再议默认 ON
+# FORS 批默认关。WOTS_PK：NPU 默认开（kN=24/kLen=51；N1K1 −4.2% @910B3）；CPU/SIM 仍关
 export SLH_FORS_PRF_BATCH="${SLH_FORS_PRF_BATCH:-0}"
-export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-0}"
+if [ "${RUN_MODE}" = "npu" ]; then
+  export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-1}"
+else
+  export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-0}"
+fi
 _flag_on() { case "$1" in 0|OFF|off|false|FALSE) echo OFF ;; *) echo ON ;; esac; }
 _FORS_PRF_BATCH="$(_flag_on "${SLH_FORS_PRF_BATCH}")"
 _WOTS_PK_BATCH="$(_flag_on "${SLH_WOTS_PK_BATCH}")"
