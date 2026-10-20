@@ -64,4 +64,4 @@ ROOT=/mnt/workspace/ascendc SOC_VERSION=Ascend910B3 SIGN_BASE_US=407195 \
 
 Sign 内 HT auth 叶 **多 AIV 分片**（探针已证 ~65% Sign / η≈19）；归约走 Host/两段 launch，**禁硬 SyncAll**。  
 NPU `run.sh` 已默认 `SLH_WOTS_PK_BATCH=1`（CPU/SIM 仍 OFF）。  
-多 AIV：见 `slh_sign_auth_shard_design.hpp`（Host 每层 SHARD→sync→REDUCE；需另加 workspace GM，aux@160 不够装 35×32 chain 槽）。
+多 AIV 垂直切片（同日 tip `5e244bf8`）：`SLH_WOTS_LEAF_SHARD` Wots leaf0 Host 两段 launch；chain 槽复用 gSig；CPU/NPU N=1/5/7 corr 绿。抬 HT auth / 整签仍待做。

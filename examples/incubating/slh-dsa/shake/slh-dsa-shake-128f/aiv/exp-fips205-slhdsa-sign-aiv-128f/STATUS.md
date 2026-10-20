@@ -17,10 +17,11 @@
 | stamp | `sign_wots_pk_batch_sign_npu_20261020T071415Z` |
 | qa | `qa/2026-10/2026-10-20-FIPS205-Sign-XmssNode-WOTS_PK批.md` |
 
-## 下一刀 · HT auth 多 AIV（设计）
+## 下一刀 · HT auth 多 AIV
 
 契约头：`include/slh_sign_auth_shard_design.hpp`。  
-Host 每层两段 launch（shard→流同步→reduce）；禁设备 SyncAll。探针上界 ~60% vs 旧 407 ms 仍待接线实测。
+**垂直切片已通**：`SLH_WOTS_LEAF_SHARD` + `slh_wots_leaf_shard_pk.hpp` — Host 两段 launch，chain 槽在 gSig；CPU/NPU N=1/5/7 wots corr 绿（tip `5e244bf8`）。  
+下一步：抬到每层 7 auth 叶 → 整签；禁设备 SyncAll。
 
 ## 端到端 Batch（B3 + tile=4）
 
