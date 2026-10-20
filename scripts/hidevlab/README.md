@@ -23,6 +23,7 @@
 | [`sign_192f_wots_pk_batch_npu_lean.sh`](sign_192f_wots_pk_batch_npu_lean.sh) | incubating Sign-192f · kN=24/kLen=51 WOTS_PK A/B NPU lean ΣTD |
 | [`sign_256f_wots_pk_batch_npu_lean.sh`](sign_256f_wots_pk_batch_npu_lean.sh) | incubating Sign-256f · kN=32/kLen=67 WOTS_PK A/B NPU lean ΣTD |
 | [`stable_sign_192f_wots_pk_batch_npu_lean.sh`](stable_sign_192f_wots_pk_batch_npu_lean.sh) | stable Sign-192f · kN=24 WOTS_PK A/B NPU lean ΣTD |
+| [`stable_sign_256f_wots_pk_batch_npu_lean.sh`](stable_sign_256f_wots_pk_batch_npu_lean.sh) | stable Sign-256f · kN=32/kLen=67 WOTS_PK A/B NPU lean ΣTD |
 | [`sha2_npu_lean_taskdur.sh`](sha2_npu_lean_taskdur.sh) | SHA2 toy 单核 NPU lean ΣTD |
 | [`sha2_hash_batch_npu_lean_taskdur.sh`](sha2_hash_batch_npu_lean_taskdur.sh) | SLH-DSA-SHA2 HashF Bridge 六参数 × batch=1/35 NPU lean ΣTD |
 

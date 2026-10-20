@@ -48,3 +48,23 @@ corr：四格均 PASS。口径 ΣTD←msprof；禁 wall。
 ## 机时
 
 本刀交付齐 → **不用了**。
+
+---
+
+## 续 · stable Sign-256f（同日）
+
+| 项 | 值 |
+|----|-----|
+| 改动 | `kN` 16→32；batch_k len=67/tile=2；XmssNode 接线；256f/256s × KG/Sign/Ver |
+| stamp | `stable_sign_256f_wots_pk_batch_npu_20261020T095025Z` · tip `2757b279` |
+| NPU N1K1 | OFF **1468109** → ON **1364286** µs（**−7.07%**） |
+| 默认 | **NPU 默认 ON**（与 incubating 256f 一致） |
+| CPU | Sign/KeyGen/Verify WOTS_PK=1 **PASS** |
+
+### 全系列对照（更新）
+
+| 树 | 相对加速 |
+|----|--------:|
+| 128f | −11%～−15% |
+| 192f | ≈−4.2% |
+| incubating/stable **256f** | **≈−7.1%** |

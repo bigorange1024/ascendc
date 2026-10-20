@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 2026-10-20 — [FIPS205 Sign-256f + stable-192 · WOTS_PK 批](2026-10/2026-10-20-FIPS205-Sign-256f与stable192-WOTS_PK批.md)
-关键字：**256f −7.1%** · **stable-192f −4.2%** · kN 放开 · NPU 默认 ON · tip `5fd98295`
+关键字：**inc/stable 256f −7.1%** · **stable-192f −4.2%** · kN 放开 · NPU 默认 ON · tip `2757b279`
 
 ### 2026-10-20 — [FIPS205 Sign-192f · WOTS_PK 批](2026-10/2026-10-20-FIPS205-Sign-192f-WOTS_PK批.md)
 关键字：**incubating** · kN=24/kLen=51 · N1K1 **−4.2%** · NPU 默认 ON · tip `f68ad6ab` · stamp `…T092651Z`
