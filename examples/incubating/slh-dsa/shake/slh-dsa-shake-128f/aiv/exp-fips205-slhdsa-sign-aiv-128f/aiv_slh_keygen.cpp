@@ -12,6 +12,9 @@
  */
 #include "kernel_operator.h"
 #include "slh_shake_keygen.hpp"
+#if defined(SLH_WOTS_LEAF_SHARD)
+#include "slh_wots_leaf_shard_pk.hpp"
+#endif
 
 #include <cstdint>
 
@@ -852,7 +855,8 @@ __attribute__((noinline)) __aicore__ void RunWotsSlot(__gm__ uint8_t *gKey, __gm
                                                        __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
                                                        slh_shake::ParamId id,
                                                        const slh_shake::Params &prm, uint32_t n,
-                                                       uint32_t meta0, uint32_t meta1, uint32_t meta2)
+                                                       uint32_t meta0, uint32_t meta1, uint32_t meta2,
+                                                       uint32_t nCores)
 {
     uint8_t seed3[slh_shake::kMaxSeedTriple];
     uint8_t wots[slh_shake::kMaxN];
@@ -860,6 +864,34 @@ __attribute__((noinline)) __aicore__ void RunWotsSlot(__gm__ uint8_t *gKey, __gm
     for (uint32_t i = 0; i < seedBytes; ++i) {
         seed3[i] = gKey[i];
     }
+#if defined(SLH_WOTS_LEAF_SHARD)
+    /* meta 第 4 字 = phase（1=shard 2=pk）；Host 两段 launch，禁 SyncAll */
+    const uint32_t phase = gMeta[3];
+    if (phase == slh_shake::WotsLeafShardPk::kPhaseShard ||
+        phase == slh_shake::WotsLeafShardPk::kPhasePk) {
+        slh_shake::Ctx c{};
+        c.prm = slh_shake::GetParams(id);
+        slh_shake::MemCpy(c.sk_seed, seed3, n);
+        slh_shake::MemCpy(c.pk_seed, seed3 + 2U * n, n);
+        slh_shake::AdrsZero(c);
+        slh_shake::AdrsSetLayer(c, c.prm.d - 1U);
+        slh_shake::AdrsSetKeyPair(c, 0U);
+        const uint32_t ok =
+            slh_shake::WotsLeafShardPk::RunWotsLeaf0ShardPk(c, gSig, nCores, phase);
+        if (phase == slh_shake::WotsLeafShardPk::kPhasePk && ok != 0U) {
+            for (uint32_t i = n; i < slh_shake::PkBytes(prm); ++i) {
+                gSig[i] = 0;
+            }
+            for (uint32_t i = 0; i < slh_shake::SkBytes(prm); ++i) {
+                gAux[i] = 0;
+            }
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, n);
+        }
+        return;
+    }
+#else
+    (void)nCores;
+#endif
     slh_shake::WotsPkgenLeaf0(id, seed3, wots);
     for (uint32_t i = 0; i < n; ++i) {
         gSig[i] = wots[i];
@@ -1184,7 +1216,18 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
         batchK = slh_shake::kMaxBatchInst;
     }
 
-    const uint32_t slot0 = bid * batchK;
+    uint32_t slot0 = bid * batchK;
+#if defined(SLH_WOTS_LEAF_SHARD)
+    /* 分片相位：全核共享 slot0（仅 1 份 key/sig/meta）；先窥 meta[3] */
+    {
+        __gm__ uint32_t *gMetaPeek = reinterpret_cast<__gm__ uint32_t *>(meta);
+        const uint32_t phasePeek = gMetaPeek[3];
+        if (phasePeek == slh_shake::WotsLeafShardPk::kPhaseShard ||
+            phasePeek == slh_shake::WotsLeafShardPk::kPhasePk) {
+            slot0 = 0U;
+        }
+    }
+#endif
     __gm__ uint8_t *gKey0 = reinterpret_cast<__gm__ uint8_t *>(keybuf) + slot0 * kKeyStride;
     __gm__ uint8_t *gSig0 =
         reinterpret_cast<__gm__ uint8_t *>(sigbuf) + slot0 * slh_shake::kMaxSig;
@@ -1236,7 +1279,17 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
         if (mode == static_cast<uint32_t>(slh_shake::Mode::Keygen)) {
             RunKeygenSlot(gKey, gSig, gAux, gMeta, id, prm, meta0, meta1, meta2);
         } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Wots)) {
-            RunWotsSlot(gKey, gSig, gAux, gMeta, id, prm, n, meta0, meta1, meta2);
+#if defined(SLH_WOTS_LEAF_SHARD)
+            const uint32_t phase = gMeta[3];
+            if (phase == slh_shake::WotsLeafShardPk::kPhaseShard ||
+                phase == slh_shake::WotsLeafShardPk::kPhasePk) {
+                /* 分片：所有核共享 slot0（同一叶 chain 槽） */
+                RunWotsSlot(gKey0, gSig0, gAux0, gMeta0, id, prm, n, meta0, meta1, meta2, nCores);
+            } else
+#endif
+            {
+                RunWotsSlot(gKey, gSig, gAux, gMeta, id, prm, n, meta0, meta1, meta2, nCores);
+            }
         } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign)) {
             RunSignSlotSerial(gKey, gSig, gAux, gMeta, id, prm, n, msgLen, meta0, meta1, meta2);
         } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Verify)) {

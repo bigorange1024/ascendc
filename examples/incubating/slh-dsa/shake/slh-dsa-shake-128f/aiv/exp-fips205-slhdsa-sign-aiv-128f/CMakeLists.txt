@@ -32,6 +32,9 @@ endif()
 if(NOT DEFINED slh_wots_pk_batch)
   set(slh_wots_pk_batch "OFF")
 endif()
+if(NOT DEFINED slh_wots_leaf_shard)
+  set(slh_wots_leaf_shard "OFF")
+endif()
 
 set(SMOKE_NAME "slhdsa_shake")
 set(REPO_ROOT "${CMAKE_SOURCE_DIR}/../../../../../../..")
@@ -54,7 +57,11 @@ if(slh_wots_pk_batch STREQUAL "ON" OR slh_wots_pk_batch STREQUAL "1" OR slh_wots
   list(APPEND SLH_BATCH_DEFS SLH_WOTS_PK_BATCH)
   list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_WOTS_PK_BATCH")
 endif()
-message(STATUS "slhdsa-shake-device product=${product_type} run_mode=${run_mode} fors_prf=${slh_fors_prf_batch} wots_pk=${slh_wots_pk_batch}")
+if(slh_wots_leaf_shard STREQUAL "ON" OR slh_wots_leaf_shard STREQUAL "1" OR slh_wots_leaf_shard STREQUAL "on")
+  list(APPEND SLH_BATCH_DEFS SLH_WOTS_LEAF_SHARD)
+  list(APPEND SLH_BATCH_CCEC_DEFS "-DSLH_WOTS_LEAF_SHARD")
+endif()
+message(STATUS "slhdsa-shake-device product=${product_type} run_mode=${run_mode} fors_prf=${slh_fors_prf_batch} wots_pk=${slh_wots_pk_batch} wots_leaf_shard=${slh_wots_leaf_shard}")
 
 set(ASCENDC_INC_LIST
   "-I${install_path}/include"

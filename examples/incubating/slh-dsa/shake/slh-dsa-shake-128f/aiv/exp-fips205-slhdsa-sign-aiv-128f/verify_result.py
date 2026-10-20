@@ -18,10 +18,16 @@ GEOM = {
 }
 
 
+def _flag_on(name: str) -> bool:
+    v = os.environ.get(name, "0")
+    return v not in ("0", "OFF", "off", "false", "FALSE", "")
+
+
 def main() -> int:
     n_cores = int(os.environ.get("MULTI_INST", "1"))
     batch_k = int(os.environ.get("BATCH_INST", "1"))
-    n_slots = n_cores * batch_k
+    # leaf shard：1 数据槽；MULTI_INST 只表示分片核数
+    n_slots = batch_k if _flag_on("SLH_WOTS_LEAF_SHARD") else (n_cores * batch_k)
     meta_slot = 32
     meta = (ROOT / "input/meta.bin").read_bytes()
     if len(meta) != meta_slot * n_slots:

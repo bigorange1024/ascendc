@@ -15,7 +15,8 @@ SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 CCEC_ARCH="dav-c220"
 export SLH_PARAM="128f"  # pinned by directory
-export SLH_MODE="sign"  # pinned by directory  # keygen|wots|sign|verify（SIM 建议 wots；sign/verify 先 CPU）
+# 默认可被 SLH_WOTS_LEAF_SHARD 冒烟覆盖为 wots
+export SLH_MODE="${SLH_MODE:-sign}"
 export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N（核数）
 export BATCH_INST="${BATCH_INST:-1}"   # 每核 K 份完整用例；Sign 且 K>1 走跨签名批 FORS_PRF
 
@@ -75,14 +76,27 @@ if [ "${RUN_MODE}" = "npu" ]; then
 else
   export SLH_WOTS_PK_BATCH="${SLH_WOTS_PK_BATCH:-0}"
 fi
+export SLH_WOTS_LEAF_SHARD="${SLH_WOTS_LEAF_SHARD:-0}"
 _flag_on() { case "$1" in 0|OFF|off|false|FALSE) echo OFF ;; *) echo ON ;; esac; }
 _FORS_PRF_BATCH="$(_flag_on "${SLH_FORS_PRF_BATCH}")"
 _WOTS_PK_BATCH="$(_flag_on "${SLH_WOTS_PK_BATCH}")"
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH}"
+_WOTS_LEAF_SHARD="$(_flag_on "${SLH_WOTS_LEAF_SHARD}")"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} SLH_PARAM=${SLH_PARAM} SLH_MODE=${SLH_MODE} MULTI_INST=${MULTI_INST} BATCH_INST=${BATCH_INST} FORS_PRF=${_FORS_PRF_BATCH} WOTS_PK=${_WOTS_PK_BATCH} WOTS_LEAF_SHARD=${_WOTS_LEAF_SHARD}"
 
 rm -rf "${CURRENT_DIR}/build" "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
 mkdir -p "${CURRENT_DIR}/input" "${CURRENT_DIR}/output"
-python3 "${CURRENT_DIR}/gen_data.py"
+# leaf shard：1 份 golden / 1 数据槽；MULTI_INST 仅作 blockDim（chain 分片核数）
+_LAUNCH_MI="${MULTI_INST}"
+_GEN_MI="${MULTI_INST}"
+if [ "${_WOTS_LEAF_SHARD}" = "ON" ]; then
+  if [ "${SLH_MODE}" != "wots" ]; then
+    echo "[ERROR] SLH_WOTS_LEAF_SHARD requires SLH_MODE=wots" >&2
+    exit 2
+  fi
+  _GEN_MI=1
+fi
+MULTI_INST="${_GEN_MI}" BATCH_INST="${BATCH_INST}" python3 "${CURRENT_DIR}/gen_data.py"
+export MULTI_INST="${_LAUNCH_MI}"
 
 cmake -S "${CURRENT_DIR}" -B "${CURRENT_DIR}/build" \
   -Dproduct_type="${SOC_VERSION}" \
@@ -92,6 +106,7 @@ cmake -S "${CURRENT_DIR}" -B "${CURRENT_DIR}/build" \
   -Drun_mode="${RUN_MODE}" \
   -Dslh_fors_prf_batch="${_FORS_PRF_BATCH}" \
   -Dslh_wots_pk_batch="${_WOTS_PK_BATCH}" \
+  -Dslh_wots_leaf_shard="${_WOTS_LEAF_SHARD}" \
   -Dinstall_path="${_ASCEND_INSTALL_PATH}"
 cmake --build "${CURRENT_DIR}/build" -j"$(nproc)"
 if [ "${RUN_MODE}" = "sim" ]; then
