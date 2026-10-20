@@ -48,7 +48,7 @@ echo -e "tag\twots_pk\tN\tK\tcorr\tstatus\ttask_dur_us\tops_per_s\tpct_of_sign\t
   echo "- stamp: $(basename "$OUT")"
   echo "- tip: $(cd "$ROOT" && git rev-parse --short HEAD 2>/dev/null || echo '?')"
   echo "- SOC=${SOC} SIGN_BASE_US=${SIGN_BASE_US}"
-  echo "- case: $(basename "$CASE_DIR") N1K1；kN=32 kLen=51 XmssNode batch vs 标量"
+  echo "- case: $(basename "$CASE_DIR") N1K1；kN=32 kLen=67 XmssNode batch vs 标量"
   echo "- 口径：ΣTD µs；ops/s=(N×K)/(ΣTD×1e-6)；%Sign=ΣTD/SIGN_BASE；禁 wall"
   echo
   echo "| tag | WOTS_PK | N | K | corr | status | ΣTD (µs) | ops/s | %Sign | Δ vs OFF |"

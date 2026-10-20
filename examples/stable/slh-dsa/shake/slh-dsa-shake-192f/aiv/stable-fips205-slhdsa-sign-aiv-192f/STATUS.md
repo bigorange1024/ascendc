@@ -7,7 +7,18 @@
 | 算子 | sign |
 | Launch | AIV_ONLY · `blockDim=MULTI_INST` · 每核 `BATCH_INST=K` 份完整用例 |
 | Golden | liboqs slh_*_internal（shake） |
+| WOTS_PK | **NPU 默认 ON**（2026-10-20 `kN=24` + `XmssNode`←`WotsPkChainsFillBatch`；Sign −4.2%）；CPU/SIM 默认 OFF |
 | BATCH 来源 | 2026-10-19 自 incubating `exp-fips205-slhdsa-sign-aiv-192f` 合入端到端 `BATCH_INST`（默认 K=1） |
+
+
+## 2026-10-20 · WOTS_PK_BATCH
+
+| WOTS_PK | ΣTD (µs) | vs OFF |
+|--------:|---------:|-------:|
+| 0 | 675571 | — |
+| **1** | **647020** | **−4.2%** |
+
+stamp `stable_sign_192f_wots_pk_batch_npu_20261020T093641Z` · qa：`…Sign-256f与stable192-WOTS_PK批.md`
 
 ## 端到端 Batch
 
