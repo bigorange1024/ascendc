@@ -26,6 +26,9 @@
 #elif defined(SLH_PROBE_WOTS_HT_D_SHARD)
 #include "slh_bridge_multicore_layout.hpp"
 #include "slh_wots_ht_d_shard_ub.hpp"
+#elif defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
+#include "slh_bridge_multicore_layout.hpp"
+#include "slh_wots_xmss_auth_shard_ub.hpp"
 #elif defined(SLH_PROBE_WOTS_SHARD_PK)
 #include "slh_bridge_multicore_layout.hpp"
 #include "slh_wots_oneshot_shard_pk_ub.hpp"
@@ -43,7 +46,8 @@
 
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
-    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD) || \
+    defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
 /**
  * 写本核 32B pass 槽（UB→GM DataCopy）。
  * 禁标量 `__gm__ uint32` 写：NPU/SIM MULTI_INST 下仅 1/N 槽可见（见 qa P2a）。
@@ -95,7 +99,7 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
     }
 #elif defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_WOTS_SHARD) || \
     defined(SLH_PROBE_FORS_SHARD) || defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || \
-    defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_WOTS_HT_D_SHARD) || defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
     /* 无 SyncAll 的 shard 族：AIV_ONLY */
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     if (g_coreType == AscendC::AIC) {
@@ -113,6 +117,9 @@ extern "C" __global__ __aicore__ void slh_hash_batch(GM_ADDR tiling)
 #elif defined(SLH_PROBE_WOTS_HT_D_SHARD)
     const uint32_t localPass =
         SlhWotsHtDShard::RunHtDShard(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));
+#elif defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
+    const uint32_t localPass =
+        SlhWotsXmssAuthShard::RunXmssAuthHtShard(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));
 #elif defined(SLH_PROBE_FORS_SHARD)
     const uint32_t localPass =
         SlhForsOneShotShard::RunForsLeavesShard(bd, reinterpret_cast<__gm__ uint8_t *>(tiling));

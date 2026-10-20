@@ -13,7 +13,7 @@
 
 #if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
-    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD) || defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
 #include "slh_bridge_multicore_layout.hpp"
 #endif
 
@@ -36,7 +36,7 @@ struct CaseMeta {
 constexpr size_t kTilingBytes = SlhBridgeMultiCore::kWotsShardTilingBytes;
 #elif defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD) || defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || \
-    defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_WOTS_HT_D_SHARD) || defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
 constexpr size_t kTilingBytes = SlhBridgeMultiCore::kTilingBytes;
 #else
 constexpr size_t kTilingBytes = sizeof(ShakeGeneralTilingData);
@@ -44,7 +44,7 @@ constexpr size_t kTilingBytes = sizeof(ShakeGeneralTilingData);
 
 #if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
-    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD) || defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
 /** 从 32B/核 pass 槽汇总 reserved0/1/2；打印 corePass（shard）。 */
 static void AggregateCorePass(ShakeGeneralTilingData *tilingHost, const uint8_t *tilingBuf, bool print)
 {
@@ -195,7 +195,7 @@ int32_t main(int32_t argc, char *argv[])
     tilingHost.reserved2 = 0U;
 #elif defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_WOTS_SHARD) || \
     defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
-    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD) || defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
     tilingHost.blockDim = nInst;
     tilingHost.reserved0 = 0U;
     tilingHost.reserved1 = 0U;
@@ -236,7 +236,7 @@ int32_t main(int32_t argc, char *argv[])
     std::memcpy(&tilingHost, tiling, sizeof(tilingHost));
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD) || \
-    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD) || defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
     AggregateCorePass(&tilingHost, tiling, true);
 #endif
 #endif
@@ -292,7 +292,7 @@ int32_t main(int32_t argc, char *argv[])
     std::memcpy(&tilingHost, tilingHostBuf, sizeof(tilingHost));
 #if defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || defined(SLH_PROBE_BRIDGE_PROCESS) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_FORS_SHARD) || \
-    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD) || defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
     AggregateCorePass(&tilingHost, tilingHostBuf, true);
 #endif
 #endif
@@ -317,7 +317,7 @@ int32_t main(int32_t argc, char *argv[])
     }
 #if defined(SLH_PROBE_BRIDGE_PROCESS) || defined(SLH_PROBE_BRIDGE_ONESHOT_SHARD) || \
     defined(SLH_PROBE_WOTS_SHARD) || defined(SLH_PROBE_WOTS_SHARD_PK) || defined(SLH_PROBE_FORS_SHARD) || \
-    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD)
+    defined(SLH_PROBE_SIGN_DISPATCH_SHARD) || defined(SLH_PROBE_WOTS_HT_D_SHARD) || defined(SLH_PROBE_WOTS_XMSS_AUTH_SHARD)
     std::cout << "[main] multi-core probe cores=" << tilingHost.reserved0
               << " core0_pass=" << tilingHost.reserved1 << "\n";
 #endif

@@ -1,14 +1,14 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `d330efe1`+  
-**机时**：**不用了**（HT×shard_pk lean 4/4 完 · 禁 keepalive）
+**分支**：`main` · tip `ece5bd8c`+  
+**机时**：**要用**（XMSS auth×WOTS 分片稀释 · 禁 keepalive）
 
-## ★ 刚完成
+## ★ 进行中
 
-`SLH_HT_D=22` × 两段 shard_pk：η@35≈15.4；%Sign 9.8→0.64；  
-vs 仅 chain +712 µs @N=35；整签稀释上界 **仍 ~9%**（含归约）。
+`wots_xmss_auth_shard`：128f 每 HT 层 auth = 1+2+4=**7** 颗满长 WOTS leaf；×d=22 → **154**×leaf0 分片。  
+相对「仅 22×WotsSign 上界」这才是 HT 大头；估 %Sign / η。
 
-## ★ 下一刀（冷）
+## ★ 机时纪律
 
-incubating Sign：层内「分片→流同步→单核归约」接 WotsSign；禁硬 SyncAll。
+首句「要用 / 不用了」。测完禁 keepalive。

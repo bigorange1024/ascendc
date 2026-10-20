@@ -11,7 +11,7 @@
 # 环境变量：
 #   SLH_BATCH — bridge 模式 batch 条数（默认 35；{1,8,35} + 扫线）
 #   SLH_PROBE — bridge|bridge_oneshot|bridge_oneshot_mb|bridge_oneshot_shard|bridge_process|
-#               wots_leaf0|wots_leaf0_shard|wots_leaf0_shard_pk|wots_ht_d_shard|fors_leaves|fors_leaves_shard|
+#               wots_leaf0|wots_leaf0_shard|wots_leaf0_shard_pk|wots_ht_d_shard|wots_xmss_auth_shard|fors_leaves|fors_leaves_shard|
 #               fors_leaves_serial|fors_leaves_oneshot|sign_dispatch|sign_dispatch_shard
 #   MULTI_INST — *_shard：分片 AIV 数（默认 1）；其它 oneshot：每核完整 batch 份数
 #   SLH_HT_D   — wots_leaf0_shard_pk：Host 循环层数（默认 1；HT 估用 22）
@@ -114,7 +114,7 @@ cmake --build build -j
 # 防挂死预算：sim/npu 同档；sim_env 仅 sim
 if [ "${RUN_MODE}" = "sim" ] || [ "${RUN_MODE}" = "npu" ]; then
     case "${SLH_PROBE}" in
-    wots_leaf0 | wots_leaf0_shard | wots_leaf0_shard_pk | wots_ht_d_shard | fors_leaves_serial | fors_leaves_oneshot | sign_dispatch | sign_dispatch_shard)
+    wots_leaf0 | wots_leaf0_shard | wots_leaf0_shard_pk | wots_ht_d_shard | wots_xmss_auth_shard | fors_leaves_serial | fors_leaves_oneshot | sign_dispatch | sign_dispatch_shard)
         export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-3600}"
         ;;
     fors_leaves | fors_leaves_shard | bridge_oneshot | bridge_oneshot_mb | bridge_oneshot_shard | bridge_process)
