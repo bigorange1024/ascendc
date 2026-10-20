@@ -62,6 +62,17 @@ CPU+SIM PASS（含扫线至 64）。
 
 见 [`qa/2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md`](../../qa/2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md)。
 
+## FORS `fors_leaves_shard`（2026-10-20）
+
+| N | NPU ΣTD (µs) | η | fors_batch/s |
+|--:|-------------:|--:|-------------:|
+| 1 | 211 | 1.00 | 4744 |
+| 5 | 51.4 | 4.10 | 19463 |
+| 7 | 40.1 | 5.26 | 24938 |
+| 33 | 28.0 | **7.54** | **35765** |
+
+CPU MI∈{1,5,7,33} 全绿。见 [`qa/2026-10/2026-10-20-FORS-leaves-分片多AIV-NPU.md`](../../qa/2026-10/2026-10-20-FORS-leaves-分片多AIV-NPU.md)。
+
 ## P2b `bridge_oneshot_mb`（2026-10-19）· **KILL**
 
 | L | CPU | NPU ΣTD vs oneshot |

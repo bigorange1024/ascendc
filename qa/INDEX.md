@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-20 — [FORS leaves 分片多 AIV · NPU](2026-10/2026-10-20-FORS-leaves-分片多AIV-NPU.md)
+关键字：**fors_leaves_shard** · ProcessInline PRF+F · N=33 η≈7.54 · fors_batch/s≈35.8k · stamp `…T034843Z`
+
 ### 2026-10-20 — [WOTS leaf0 分片多 AIV · NPU](2026-10/2026-10-20-WOTS-leaf0-分片多AIV-NPU.md)
 关键字：**wots_leaf0_shard** · ProcessInline · N=35 η≈15.5 · leaf0/s≈8.8k · stamp `…T030106Z`
 
