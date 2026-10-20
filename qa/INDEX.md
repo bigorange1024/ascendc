@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-20 — [FIPS205 Sign · XMSS auth 7 叶分片](2026-10/2026-10-20-FIPS205-Sign-XMSS-auth-7叶分片.md)
+关键字：**SLH_XMSS_AUTH_SHARD** · 7 叶 η@35≈**22.6** · N1=15ms→N35=0.66ms · 整签待串 22 层 · tip `7cfab87d`
+
 ### 2026-10-20 — [FIPS205 Sign · XmssNode WOTS_PK 批](2026-10/2026-10-20-FIPS205-Sign-XmssNode-WOTS_PK批.md)
 关键字：**SLH_WOTS_PK_BATCH** · Sign N1K1 **407218→346208**（**−15%**）· CPU/NPU 绿 · tip `1f341372`
 
