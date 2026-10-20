@@ -1,0 +1,34 @@
+====192f====
+# stable Sign V2 · AUTH_SHARD · 192f
+- stamp: stable_sign_auth_shard_192f_npu_20261020T104938Z
+- tip: ca9b8030
+- SOC=Ascend910B3 SIGN_BASE_US=900000
+
+| tag | mode | N | corr | status | ΣTD (µs) | η | %ON | Δ vs ON |
+|-----|------|--:|------|--------|---------:|--:|----:|---------:|
+| sign_baseline_N1 | baseline | 1 | PASS | PASS | 647238.720 | 1.00 | 71.92% | 0.00% |
+| sign_shard_N1 | shard | 1 | PASS | PASS | 688477.560 | 1.00 | 106.37% | +6.37% |
+| sign_shard_N5 | shard | 5 | PASS | PASS | 292225.500 | 2.36 | 45.15% | -54.85% |
+| sign_shard_N7 | shard | 7 | PASS | PASS | 262376.900 | 2.62 | 40.54% | -59.46% |
+| sign_shard_N35 | shard | 35 | PASS | PASS | 203338.280 | 3.39 | 31.42% | -68.58% |
+
+## 读数
+- 实测 baseline N1 ΣTD=647238.720; shard N1=688477.560
+pass=5 fail=0
+====256f====
+# stable Sign V2 · AUTH_SHARD · 256f
+- stamp: stable_sign_auth_shard_256f_npu_20261020T105431Z
+- tip: ca9b8030
+- SOC=Ascend910B3 SIGN_BASE_US=1500000
+
+| tag | mode | N | corr | status | ΣTD (µs) | η | %ON | Δ vs ON |
+|-----|------|--:|------|--------|---------:|--:|----:|---------:|
+| sign_baseline_N1 | baseline | 1 | PASS | PASS | 1364816.600 | 1.00 | 90.99% | 0.00% |
+| sign_shard_N1 | shard | 1 | PASS | PASS | 1481251.360 | 1.00 | 108.53% | +8.53% |
+| sign_shard_N5 | shard | 5 | PASS | PASS | 570483.060 | 2.60 | 41.80% | -58.20% |
+| sign_shard_N7 | shard | 7 | PASS | PASS | 501657.260 | 2.95 | 36.76% | -63.24% |
+| sign_shard_N35 | shard | 35 | PASS | PASS | 364118.560 | 4.07 | 26.68% | -73.32% |
+
+## 读数
+- 实测 baseline N1 ΣTD=1364816.600; shard N1=1481251.360
+pass=5 fail=0

@@ -1,0 +1,39 @@
+====VF 128f /mnt/workspace/user_data/stable_verify_wots_shard_128f_npu_20261020T112845Z====
+# stable Verify V2 · WOTS_SHARD · 128f
+- stamp: stable_verify_wots_shard_128f_npu_20261020T112845Z tip=97bf64bf
+| tag | mode | N | corr | status | ΣTD (µs) | η | Δ vs ON |
+|-----|------|--:|------|--------|---------:|--:|---------:|
+| vf_baseline_N1 | baseline | 1 | PASS | PASS | 22253.820 | 1.00 | 0.00% |
+| vf_shard_N1 | shard | 1 | PASS | PASS | 24808.900 | 1.00 | +11.48% |
+| vf_shard_N5 | shard | 5 | PASS | PASS | 8025.720 | 3.09 | -63.94% |
+| vf_shard_N7 | shard | 7 | PASS | PASS | 6684.220 | 3.71 | -69.96% |
+| vf_shard_N35 | shard | 35 | PASS | PASS | 3604.420 | 6.88 | -83.80% |
+pass=5 fail=0
+====VF 192f /mnt/workspace/user_data/stable_verify_wots_shard_192f_npu_20261020T113324Z====
+# stable Verify V2 · WOTS_SHARD · 192f
+- stamp: stable_verify_wots_shard_192f_npu_20261020T113324Z tip=97bf64bf
+| tag | mode | N | corr | status | ΣTD (µs) | η | Δ vs ON |
+|-----|------|--:|------|--------|---------:|--:|---------:|
+| vf_baseline_N1 | baseline | 1 | PASS | PASS | 35714.060 | 1.00 | 0.00% |
+| vf_shard_N1 | shard | 1 | PASS | PASS | 38702.040 | 1.00 | +8.37% |
+| vf_shard_N5 | shard | 5 | PASS | PASS | 12026.480 | 3.22 | -66.33% |
+| vf_shard_N7 | shard | 7 | PASS | PASS | 9639.640 | 4.01 | -73.01% |
+| vf_shard_N35 | shard | 35 | PASS | PASS | 5558.220 | 6.96 | -84.44% |
+pass=5 fail=0
+====VF 256f /mnt/workspace/user_data/stable_verify_wots_shard_256f_npu_20261020T113805Z====
+# stable Verify V2 · WOTS_SHARD · 256f
+- stamp: stable_verify_wots_shard_256f_npu_20261020T113805Z tip=97bf64bf
+| tag | mode | N | corr | status | ΣTD (µs) | η | Δ vs ON |
+|-----|------|--:|------|--------|---------:|--:|---------:|
+| vf_baseline_N1 | baseline | 1 | PASS | PASS | 38095.560 | 1.00 | 0.00% |
+| vf_shard_N1 | shard | 1 | PASS | PASS | 42614.460 | 1.00 | +11.86% |
+# stable Verify V2 · WOTS_SHARD · 256f
+- stamp: stable_verify_wots_shard_256f_npu_20261020T113805Z tip=97bf64bf
+| tag | mode | N | corr | status | ΣTD (µs) | η | Δ vs ON |
+|-----|------|--:|------|--------|---------:|--:|---------:|
+| vf_baseline_N1 | baseline | 1 | PASS | PASS | 38095.560 | 1.00 | 0.00% |
+| vf_shard_N1 | shard | 1 | PASS | PASS | 42614.460 | 1.00 | +11.86% |
+| vf_shard_N5 | shard | 5 | PASS | PASS | 13206.060 | 3.23 | -65.33% |
+| vf_shard_N7 | shard | 7 | PASS | PASS | 10771.460 | 3.96 | -71.73% |
+| vf_shard_N35 | shard | 35 | PASS | PASS | 6038.280 | 7.06 | -84.15% |
+pass=5 fail=0

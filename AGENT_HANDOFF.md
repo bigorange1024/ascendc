@@ -1,34 +1,26 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main`  
-**机时**：**要用**（KeyGen/Verify V2 NPU lean + s 族采点未齐）
+**分支**：`main` · tip `97bf64bf`  
+**机时**：**要用**（s 族 Sign/KeyGen/Verify NPU lean 未齐）
 
 ## ★ 本轮结论
 
-FIPS205 SHAKE **两版实现**：V1=`MULTI_INST×BATCH` 吞吐；V2=`SLH_*_SHARD` 多核单用例延迟（禁 SyncAll）。
+SHAKE **f 族** 18 算子里的 **Sign/KeyGen/Verify ×3 参数** V2 多核单用例已上 NPU，对照 V1 吞吐版：
 
-### Sign V2 NPU ΣTD @N35（vs 单核 ON）
+| 算子 | 开关 | N35 相对 ON |
+|------|------|-------------|
+| Sign | `SLH_SIGN_AUTH_SHARD` | −69%~−76% |
+| KeyGen | `SLH_KEYGEN_LEAF_SHARD` | **−94%~−95%** |
+| Verify | `SLH_VERIFY_WOTS_SHARD` | −84% |
 
-| 参数 | ON (µs) | V2 N35 (µs) | Δ |
-|------|--------:|------------:|--:|
-| 128f | 351798 | **84341** | **−76%** |
-| 192f | 647239 | **203338** | **−69%** |
-| 256f | 1364817 | **364119** | **−73%** |
-
-### 已落代码（stable）
-
-- Sign：`SLH_SIGN_AUTH_SHARD` · 六参数（s 族大 workspace）
-- KeyGen：`SLH_KEYGEN_LEAF_SHARD` · f 族 CPU PASS
-- Verify：`SLH_VERIFY_WOTS_SHARD` · f 族 CPU PASS
-
-纪要：`qa/2026-10/2026-10-20-stable-SHAKE-多核单用例-Sign-f族-NPU.md`
+全文表：`qa/2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`
 
 ## ★ 下一刀
 
-1. NPU lean：KeyGen/Verify V2 × f 族  
-2. s 族 CPU+NPU 采点  
-3. 写回 `qa/pqc_operators_perf.md` 延迟列
+1. s 族（128s/192s/256s）Sign→KeyGen→Verify V2 NPU lean  
+2. 写回 `qa/pqc_operators_perf.md` 延迟列  
+3. SHA2 同协议后置
 
 ## ★ 机时纪律
 
