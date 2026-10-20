@@ -41,11 +41,19 @@ __aicore__ inline void LayoutFor(ParamId id, uint32_t *chainBase, uint32_t *stat
         *stateOff = 82208U;
         break;
     case ParamId::Shake128s:
+        /* σ=7856 · 511×35×32=572320 → 链@8192 · 态@580512；kMaxSig≥580576 */
+        *chainBase = 8192U;
+        *stateOff = 580512U;
+        break;
     case ParamId::Shake192s:
+        /* σ=16224 · 511×51×32=835392 → 链@16384 · 态@851776；kMaxSig≥851840 */
+        *chainBase = 16384U;
+        *stateOff = 851776U;
+        break;
     case ParamId::Shake256s:
-        /* s 族旁路叶 ≥255：须独立 workspace，此处占位防误用 */
-        *chainBase = 0U;
-        *stateOff = 0U;
+        /* σ=29792 · 255×67×32=547680 → 链@32768 · 态@580448；kMaxSig≥580512 */
+        *chainBase = 32768U;
+        *stateOff = 580448U;
         break;
     default: /* 128f */
         *chainBase = 20000U;

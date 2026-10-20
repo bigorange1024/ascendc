@@ -9,29 +9,49 @@
 
 禁设备 SyncAll；屏障 = Host `aclrtSynchronizeStream`。
 
-## stable-128f Sign V2（910B3 · tip 47cf5341 + 本轮 state 布局修复）
+## NPU ΣTD（Ascend910B3 · tip ca9b8030）
 
-stamp `stable_sign_auth_shard_128f_npu_20261020T104107Z`（tip 含晋级；state@kMaxN 修复在后续 tip，128f 行为不变）
+### 128f（stamp `…T104107Z`）
 
-| tag | N | corr | ΣTD (µs) | η | Δ vs baseline ON |
-|-----|--:|------|---------:|--:|-----------------:|
-| baseline（WOTS_PK_BATCH=ON） | 1 | PASS | 351798 | 1.00 | 0 |
-| shard | 1 | PASS | 393533 | 1.00 | +11.9%（Host 环开销） |
-| shard | 5 | PASS | 138779 | 2.84 | −60.6% |
-| shard | 7 | PASS | 120546 | 3.26 | −65.7% |
-| shard | 35 | PASS | **84341** | 4.67 | **−76.0%** |
+| N | mode | ΣTD (µs) | η | Δ vs ON |
+|--:|------|---------:|--:|--------:|
+| 1 | baseline ON | 351798 | — | 0 |
+| 1 | shard | 393533 | 1.00 | +11.9% |
+| 5 | shard | 138779 | 2.84 | −60.6% |
+| 7 | shard | 120546 | 3.26 | −65.7% |
+| **35** | shard | **84341** | **4.67** | **−76.0%** |
 
-与 incubating 晋级前 N35≈84407 µs 一致。
+### 192f（stamp `…T104938Z`）
 
-## CPU 冒烟（本轮）
+| N | mode | ΣTD (µs) | η | Δ vs ON |
+|--:|------|---------:|--:|--------:|
+| 1 | baseline ON | 647239 | — | 0 |
+| 1 | shard | 688478 | 1.00 | +6.4% |
+| 5 | shard | 292226 | 2.36 | −54.9% |
+| 7 | shard | 262377 | 2.62 | −59.5% |
+| **35** | shard | **203338** | **3.39** | **−68.6%** |
 
-| 参数 | N=5 AUTH_SHARD | 结果 |
-|------|----------------|------|
-| 128f | d=22 launches=45 | PASS |
-| 192f | d=22 | PASS（修 state：iTree 改 @kMaxN，旧@16 踩 n=24） |
-| 256f | d=17 launches=35 · kMaxSig=86016 | PASS |
+### 256f（stamp `…T105431Z`）
 
-## 待采
+| N | mode | ΣTD (µs) | η | Δ vs ON |
+|--:|------|---------:|--:|--------:|
+| 1 | baseline ON | 1364817 | — | 0 |
+| 1 | shard | 1481251 | 1.00 | +8.5% |
+| 5 | shard | 570483 | 2.60 | −58.2% |
+| 7 | shard | 501657 | 2.95 | −63.2% |
+| **35** | shard | **364119** | **4.07** | **−73.3%** |
 
-- 192f / 256f NPU lean ΣTD
-- KeyGen / Verify V2 · s 族（大 workspace）
+## CPU 冒烟
+
+| 算子 | 参数 | N=5 shard | 结果 |
+|------|------|-----------|------|
+| Sign | 128f/192f/256f | AUTH_SHARD | PASS |
+| KeyGen | 128f/192f/256f | LEAF_SHARD | PASS |
+| Verify | 128f/192f/256f | WOTS_SHARD | PASS |
+| Sign | 128s（workspace≈0.57MiB） | AUTH_SHARD | 跑中 |
+
+## 开关
+
+- Sign：`SLH_SIGN_AUTH_SHARD`
+- KeyGen：`SLH_KEYGEN_LEAF_SHARD`
+- Verify：`SLH_VERIFY_WOTS_SHARD`

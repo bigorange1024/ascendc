@@ -24,7 +24,7 @@ constexpr uint32_t kMaxMsg = 32U;
 constexpr uint32_t kMaxPk = 64U;
 constexpr uint32_t kMaxSk = 128U;
 constexpr uint32_t kMaxSeedTriple = 96U; /* 3*32 */
-constexpr uint32_t kMaxSig = 49856U;     /* shake-256f */
+constexpr uint32_t kMaxSig = 86016U; /* + KeyGen leaf shard workspace */
 
 enum class ParamId : uint32_t {
     Shake128s = 0,

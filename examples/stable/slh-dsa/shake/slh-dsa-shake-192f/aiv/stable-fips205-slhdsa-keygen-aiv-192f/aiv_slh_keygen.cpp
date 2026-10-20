@@ -12,6 +12,9 @@
  */
 #include "kernel_operator.h"
 #include "slh_shake_keygen.hpp"
+#if defined(SLH_KEYGEN_LEAF_SHARD)
+#include "slh_keygen_leaf_shard.hpp"
+#endif
 
 #include <cstdint>
 
@@ -754,6 +757,28 @@ __aicore__ inline void WriteMetaSlot32(__gm__ uint32_t *gMeta, uint32_t w0, uint
 }
 
 /* noinline：避免各 mode 大栈缓冲被内联进同一帧超过 AICore 32KB。 */
+#if defined(SLH_KEYGEN_LEAF_SHARD)
+__attribute__((noinline)) __aicore__ void RunKeygenLeafShardPhase(
+    __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
+    slh_shake::ParamId id, uint32_t meta0, uint32_t meta1, uint32_t meta2, uint32_t nCores,
+    uint32_t phase)
+{
+    using namespace slh_shake::KeygenLeafShard;
+    if (phase == kPhaseShard) {
+        (void)RunKgShard(gKey, gSig, id, nCores);
+        return;
+    }
+    if (phase == kPhaseReduce) {
+        uint32_t pkLen = 0U;
+        const uint32_t ok = RunKgReduce(gKey, gSig, gAux, id, &pkLen);
+        if (ok != 0U && pkLen != 0U) {
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, pkLen);
+        }
+        return;
+    }
+}
+#endif
+
 __attribute__((noinline)) __aicore__ void RunKeygenSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig,
                                                          __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
                                                          slh_shake::ParamId id,
@@ -1184,7 +1209,13 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
         batchK = slh_shake::kMaxBatchInst;
     }
 
-    const uint32_t slot0 = bid * batchK;
+    uint32_t slot0 = bid * batchK;
+#if defined(SLH_KEYGEN_LEAF_SHARD)
+    {
+        __gm__ uint32_t *gMetaPeek = reinterpret_cast<__gm__ uint32_t *>(meta);
+        if (slh_shake::KeygenLeafShard::IsKeygenShardPhase(gMetaPeek[3])) { slot0 = 0U; }
+    }
+#endif
     __gm__ uint8_t *gKey0 = reinterpret_cast<__gm__ uint8_t *>(keybuf) + slot0 * kKeyStride;
     __gm__ uint8_t *gSig0 =
         reinterpret_cast<__gm__ uint8_t *>(sigbuf) + slot0 * slh_shake::kMaxSig;
@@ -1234,7 +1265,15 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
         __gm__ uint32_t *gMeta = gMeta0 + j * kMetaStrideWords;
 
         if (mode == static_cast<uint32_t>(slh_shake::Mode::Keygen)) {
-            RunKeygenSlot(gKey, gSig, gAux, gMeta, id, prm, meta0, meta1, meta2);
+#if defined(SLH_KEYGEN_LEAF_SHARD)
+            const uint32_t phase = gMeta[3];
+            if (slh_shake::KeygenLeafShard::IsKeygenShardPhase(phase)) {
+                RunKeygenLeafShardPhase(gKey0, gSig0, gAux0, gMeta0, id, meta0, meta1, meta2, nCores, phase);
+            } else
+#endif
+            {
+                RunKeygenSlot(gKey, gSig, gAux, gMeta, id, prm, meta0, meta1, meta2);
+            }
         } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Wots)) {
             RunWotsSlot(gKey, gSig, gAux, gMeta, id, prm, n, meta0, meta1, meta2);
         } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign)) {

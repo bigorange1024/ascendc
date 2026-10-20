@@ -1,33 +1,34 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip `c4dadfcf`  
-**机时**：**不用了**（SyncAll 开销隔离已齐）
+**分支**：`main`  
+**机时**：**要用**（KeyGen/Verify V2 NPU lean + s 族采点未齐）
 
-## ★ 本轮结论（讨论入口）
+## ★ 本轮结论
 
-用 `SLH_WOTS_PK_BARRIER` 在同算量下隔离 SyncAll vs Host 两段：
+FIPS205 SHAKE **两版实现**：V1=`MULTI_INST×BATCH` 吞吐；V2=`SLH_*_SHARD` 多核单用例延迟（禁 SyncAll）。
 
-| 对照（MI=1） | ΣTD (µs) | Δ vs fused-none |
-|--------------|---------:|----------------:|
-| none（融合无屏障） | 1711.8 | 0 |
-| **soft SyncAll** | 1813.8 | **+102** |
-| **host 两段** | 1745.4 | **+34** |
-| hard SyncAll | FAIL 507015 | — |
+### Sign V2 NPU ΣTD @N35（vs 单核 ON）
 
-软 SyncAll @MI=5 仍挂死。**结论：不用设备 SyncAll**；签内归约继续 Host 两段（更便宜且多核可用）。
+| 参数 | ON (µs) | V2 N35 (µs) | Δ |
+|------|--------:|------------:|--:|
+| 128f | 351798 | **84341** | **−76%** |
+| 192f | 647239 | **203338** | **−69%** |
+| 256f | 1364817 | **364119** | **−73%** |
 
-纪要：[`qa/2026-10/2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md`](qa/2026-10/2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md)
+### 已落代码（stable）
 
-## ★ 前序（仍有效）
+- Sign：`SLH_SIGN_AUTH_SHARD` · 六参数（s 族大 workspace）
+- KeyGen：`SLH_KEYGEN_LEAF_SHARD` · f 族 CPU PASS
+- Verify：`SLH_VERIFY_WOTS_SHARD` · f 族 CPU PASS
 
-WOTS_PK_BATCH 全参数 NPU 默认 ON：128f −11~−15%；192f −4.2%；256f −7.1%。见全参数总结。
+纪要：`qa/2026-10/2026-10-20-stable-SHAKE-多核单用例-Sign-f族-NPU.md`
 
-## ★ 可选下一刀（未开）
+## ★ 下一刀
 
-- auth shard → stable  
-- A+B（WOTS_PK + auth shard）同机  
-- `BATCH_INST` K>1 吞吐另案
+1. NPU lean：KeyGen/Verify V2 × f 族  
+2. s 族 CPU+NPU 采点  
+3. 写回 `qa/pqc_operators_perf.md` 延迟列
 
 ## ★ 机时纪律
 
