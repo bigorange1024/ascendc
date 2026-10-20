@@ -112,7 +112,7 @@ run_one() {
   if [[ "$td" != "NA" ]]; then
     st=PASS
     lps="$(python3 -c "print(f'{1e6/float(\"$td\"):.3f}')")"
-    hps="$(python3 -c "print(f'{561.0/(float(\"$td\")*1e-6):.3f}')")"
+    hps="$(python3 -c "print(f'{560.0/(float(\"$td\")*1e-6):.3f}')")"
     if [[ "$probe" == "wots_leaf0_shard" && "$n" == "1" ]]; then
       SHARD1_TD="$td"
       eta="1.000"
