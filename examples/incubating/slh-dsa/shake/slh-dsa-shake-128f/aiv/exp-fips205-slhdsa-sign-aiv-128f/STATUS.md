@@ -17,11 +17,17 @@
 | stamp | `sign_wots_pk_batch_sign_npu_20261020T071415Z` |
 | qa | `qa/2026-10/2026-10-20-FIPS205-Sign-XmssNode-WOTS_PK批.md` |
 
-## 下一刀 · HT auth 多 AIV
+## HT auth 多 AIV
 
-契约头：`include/slh_sign_auth_shard_design.hpp`。  
-**垂直切片已通**：`SLH_WOTS_LEAF_SHARD` + `slh_wots_leaf_shard_pk.hpp` — Host 两段 launch，chain 槽在 gSig；CPU/NPU N=1/5/7 wots corr 绿（tip `5e244bf8`）。  
-下一步：抬到每层 7 auth 叶 → 整签；禁设备 SyncAll。
+契约：`include/slh_sign_auth_shard_design.hpp`。
+
+| 切片 | 状态 |
+|------|------|
+| `SLH_WOTS_LEAF_SHARD` leaf0 | CPU/NPU N=1/5/7 corr 绿 |
+| `SLH_XMSS_AUTH_SHARD` 7 叶 | lean η@35≈**22.6**（N1=14985→N35=664 µs）；stamp `…T075227Z` |
+| Sign Host ×22 层 | **待做** |
+
+禁设备 SyncAll；lean 须 `SLH_XMSS_AUTH_SELFCHECK=0`。
 
 ## 端到端 Batch（B3 + tile=4）
 
