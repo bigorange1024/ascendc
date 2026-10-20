@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
 **日期**：2026-10-20  
-**分支**：`main` · tip（本轮后）  
+**分支**：`main` · tip `7b64b1da`  
 **机时**：**不用了**（stable-256 WOTS_PK A/B 已齐）
 
 ## ★ 本轮
