@@ -54,3 +54,28 @@ NPU 矩阵：[`2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-1
 | 128s Sign | 412048 | 6624172 | 877379 | 0.47× |
 
 全 36 格见 artifacts 对照表。
+
+---
+
+## 附录 · 打开 AVX / AES-NI 会怎样？（2026-10-21 补测）
+
+### liboqs FIPS205 用不用这些指令？
+
+| | |
+|--|--|
+| **AES-NI** | **不用。** SLH 只有 SHAKE/SHA2，无 AES 代码路径；`-maes` 打开后二进制仍无 `aesenc`。 |
+| **XKCP AVX2 Keccak** | **SLH 不用。** `slh_dsa_c` 自带 portable `keccak_f1600`；库内 AVX2 Keccak 属 `OQS_SHA3`，不接到 SLH。 |
+| **编译器 AVX 自动向量化** | **会。** `-O3 -march=native` 后出现大量 `ymm`；相对主口径（`-mno-avx* -mno-aes -mno-sha`）SHAKE 约 **1.26×**，SHA2 约 **1.06×**。 |
+| **SHA-NI** | 硬件/编译器可开，但 portable SHA2 C **未发出** `sha256rnds2`。 |
+
+### 同机 3 轮中位 · Sign 摘录
+
+| | 主口径（无 AVX/AES） | `-march=native` | 加速 |
+|--|-------------------:|----------------:|-----:|
+| SHAKE-128f | 33.2 ms | **26.2 ms** | 1.27× |
+| SHAKE-128s | 692 ms | **548 ms** | 1.26× |
+| SHA2-128f | 19.6 ms | **18.5 ms** | 1.06× |
+
+相对 NPU V2：native 后 CPU 更强，Sign/Verify 仍多为 CPU 更快；KeyGen 仍常见 V2 略胜（如 SHAKE-128f CPU÷V2≈1.50×）。全表：`liboqs_o3_native_vs_npu_stable.md`。
+
+> **对外主口径仍是上文「无 AES-NI / 无 AVX」表**；本附录仅回答「打开 ISA 后」的敏感度，不替换主表。
