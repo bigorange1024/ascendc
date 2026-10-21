@@ -8,12 +8,11 @@
 
 stable V1/V2 暂收口不变。
 
-## ★ liboqs 对照（已重采）
+## ★ liboqs CPU 基准（主人钉死）
 
-1. **删光**此前受污染 / 临时 liboqs 墙钟 artifacts  
-2. 清孤儿占核 `python3` 后，load1≈0.22 起测  
-3. 现行唯一 CPU 口径：`-O3 -mno-avx* -mno-aes -mno-sha` · 3 轮中位 · 36/36 QC_PASS  
-4. 记档：`qa/2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md` · `AGENTS.md` §0.0 发布铁律  
+对外 **只认** `gcc -O3 -std=c11`（不加 `-march=native` / `-mavx*` / `-maes` / `-mno-*`）。  
+理由：硬件 ISA 不一，普通 `-O3` 才配作可移植基准。  
+记档：`qa/2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md` · `AGENTS.md` §0.0。
 
 ## ★ 下一刀
 
