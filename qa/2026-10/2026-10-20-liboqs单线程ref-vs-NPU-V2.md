@@ -183,3 +183,10 @@ CPU 频率列：
 | SIM Total tick | **不**进本表 |
 | `-march=native` 耗时 | **不**替代仅 `-O3` 基准 |
 | cuPQC 式「整卡 batch ÷ 单核」 | **不是**本表 KPI（本表 = 单用例换算 op/s） |
+
+---
+
+## 7. FIPS205 实现告一段落（2026-10-21）
+
+实现侧（stable V1/V2 · 表 A/B/C · liboqs 对照）**先收口**，不再开新 Write 刀（除非点名）。  
+后续做**文档化 / 方案介绍**时，须补当前实现的**原理与流程说明**——跟踪项 **[`qa/TODO.md`](../TODO.md) · T-f205-impl-doc**（挂在 T-colleague-brief 方案介绍连带范围）。

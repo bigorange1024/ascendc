@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-10-08（**v1.0 基线** tag · 打开项仅 T-pipeline + T-colleague-brief · **main only**）
+**最近刷新**：2026-10-21（补 **T-f205-impl-doc**：FIPS205 实现告一段落，文档化/方案介绍时补原理与流程）
 
 ---
 
@@ -26,14 +26,15 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-10-08）**：**v1.0 基线**（tag `v1.0` · [`v1.0-baseline.md`](../docs/notes/v1.0-baseline.md)）：KEM Ops12 + ML-DSA aiv/cube **stable 交付完成**（CPU/SIM/NPU；性能表 stable-only §1–§6）。**SLH-DSA 仅为实验**。**无现行 Write 刀**。下一步：清理远程仓（v1.0 后不宜再推的内容）。
+**主线现状（2026-10-21）**：**v1.0 基线**仍在（tag `v1.0` · [`v1.0-baseline.md`](../docs/notes/v1.0-baseline.md)）：KEM Ops12 + ML-DSA aiv/cube **stable 交付完成**。**FIPS205 / SLH-DSA**：stable V1（满核/Batch）+ V2（多核单用例分片）**实现告一段落**（性能入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §7/§8）；**不再开新 Write 刀**，除非主人点名。文档债见 **T-f205-impl-doc**。
 
-**用户钉（2026-10-08）**：打开项只留两类——(1) **单核多用例/流水**（待研究，暂无思路）；(2) **方法论文档化 / 讲义**（待定）。其余原打开项一律迁「已关闭 / 不再做」。
+**用户钉（2026-10-08，仍有效）**：打开项主线仍是 (1) **单核多用例/流水**；(2) **方法论文档化 / 讲义**。2026-10-21 追加：**F205 实现原理/流程**须在文档化与方案介绍时补齐。
 
 | 优先级 | ID | 事项 | 状态 |
 |--------|-----|------|------|
 | **P1** | **T-pipeline** | **单核多用例 / 流水**：在同一 AI Core 或 AIV 上重叠多份算子（或系统多流 QPS），相对现行「1 launch × MULTI_INST、每核 1 份完整算子」的满核模型。契约底见 [`ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md)（满核 ΣTD 已采：KEM §4 · DSA §6）。**当前无可行思路**；禁把「单核时间×N」当吞吐，禁空转上机硬抠。 | **打开 · 待研究** |
-| **P1** | **T-colleague-brief** | **方法论文档化 / 同事向讲义**：$\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做**。含原 **T-bootstrap**（底层首用例月级耗时能否压——方法外，勿承诺）。 | **待定** |
+| **P1** | **T-colleague-brief** | **方法论文档化 / 同事向讲义**：$\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做**。含原 **T-bootstrap**（底层首用例月级耗时能否压——方法外，勿承诺）。做方案介绍时 **须连带** **T-f205-impl-doc**。 | **待定** |
+| **P2** | **T-f205-impl-doc** | **FIPS205 实现原理与流程说明（文档债）**：实现侧（stable V1/V2、SHAKE/SHA2、表 A/B/C、分片 flag、Host shard 禁 SyncAll、liboqs 对照口径）**先告一段落**；后续做**文档化 / 方案介绍**时，须补一版可读的**实现原理 + 端到端流程**（勿只堆 ΣTD 表）。素材入口：[`pqc_operators_perf.md`](pqc_operators_perf.md) §7/§8 · [`2026-10-20-FIPS205-多核单用例-两版实现计划.md`](2026-10/2026-10-20-FIPS205-多核单用例-两版实现计划.md) · [`2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · `examples/stable/slh-dsa/`。 | **打开 · 文档化时做** |
 
 ### T-pipeline — 备注（非执行清单）
 
