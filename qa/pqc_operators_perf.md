@@ -31,7 +31,7 @@
 
 端到端 §7/§8：表 A = stable 满核单用例（2026-10-11）；表 B = stable `BATCH_INST`（2026-10-19 msprof；Sign **无**满核 Batch；KG/Ver 满核 lean 见复测日志）。合入说明 [`2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md`](2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md) · NPU 复测 [`2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。HashF 探针 `batch=35` **≠** E2E `BATCH_INST`，见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
 
-**表 C（V2）已落 stable 树**（同 `examples/stable/slh-dsa/{shake,sha2}/…` KeyGen/Sign/Verify，默认 flag=0；非另立算子包）。NPU ΣTD 全矩阵：[`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [`2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。与 **liboqs 单线程 C ref** 对照（**唯一**）：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) — CPU 基准 **仅** `gcc -O3 -std=c11`（不加任何 `-m*`）· 3 轮中位 · QC_PASS。
+**表 C（V2）已落 stable 树**（同 `examples/stable/slh-dsa/{shake,sha2}/…` KeyGen/Sign/Verify，默认 flag=0；非另立算子包）。NPU ΣTD 全矩阵：[`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [`2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。与 **liboqs 单线程 C ref** 对照（**唯一**）：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) — CPU 基准 **仅** `gcc -O3 -std=c11`（不加任何 `-m*`）· 3 轮中位 · QC_PASS · **墙钟/ΣTD + cycles + ops/s**（云端 2.4 GHz；估 i7-13700K 5.4 GHz / EPYC 7313P 3.7 GHz；NPU=`10⁶/ΣTD`）。
 
 **章节地图（与 KEM 同构）**
 
