@@ -115,6 +115,7 @@ int32_t main()
     const uint32_t nCores = ParseU32Env("MULTI_INST", 1U, 1U, 64U);
     const uint32_t batchK = ParseU32Env("BATCH_INST", 1U, 1U, kMaxBatchInst);
     const bool kgLeafShardReq = EnvFlagOn("SLH_KEYGEN_LEAF_SHARD");
+    const bool asyncOrch = EnvFlagOn("SLH_ASYNC_ORCH");
     const uint32_t nSlots = kgLeafShardReq ? batchK : (nCores * batchK);
     const uint32_t blockDim = nCores;
 
@@ -201,9 +202,9 @@ int32_t main()
     }
 
     std::printf("[main] SLH-DSA-SHAKE-%s AscendC · mode=%s ParamId=%u MULTI_INST=%u BATCH_INST=%u "
-                "slots=%u keygen_leaf_shard=%u\n",
+                "slots=%u keygen_leaf_shard=%u async_orch=%u\n",
                 ParamName(meta0[0]), ModeName(mode), meta0[0], nCores, batchK, nSlots,
-                kgLeafShard ? 1U : 0U);
+                kgLeafShard ? 1U : 0U, asyncOrch ? 1U : 0U);
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
@@ -253,6 +254,11 @@ int32_t main()
     CHECK_ACL(aclrtMalloc((void **)&dSig, kMaxSig * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&dAux, kAuxBytes * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&dMeta, kMetaBytes * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
+    const size_t metaBytes = kMetaBytes * nSlots;
+    uint8_t *phaseMetaHost = nullptr;
+    if (kgLeafShard && asyncOrch) {
+        CHECK_ACL(aclrtMallocHost(reinterpret_cast<void **>(&phaseMetaHost), 2U * metaBytes));
+    }
     CHECK_ACL(aclrtMemcpy(dKey, kKeyBytes * nSlots, keyHost.data(), kKeyBytes * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(dAux, kAuxBytes * nSlots, auxHost.data(), kAuxBytes * nSlots,
@@ -261,21 +267,38 @@ int32_t main()
                           ACL_MEMCPY_HOST_TO_DEVICE));
     const auto tIo0 = std::chrono::steady_clock::now();
     uint32_t launches = 0U;
+    uint32_t syncs = 0U;
     if (kgLeafShard) {
         constexpr uint32_t kPhaseShard = 20U;
         constexpr uint32_t kPhaseReduce = 21U;
         SetMetaPhase(metaAll, nSlots, kPhaseShard);
-        CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
-                              ACL_MEMCPY_HOST_TO_DEVICE));
+        if (asyncOrch) {
+            std::memcpy(phaseMetaHost, metaAll.data(), metaBytes);
+            CHECK_ACL(aclrtMemcpyAsync(dMeta, metaBytes, phaseMetaHost, metaBytes,
+                                       ACL_MEMCPY_HOST_TO_DEVICE, stream));
+        } else {
+            CHECK_ACL(aclrtMemcpy(dMeta, metaBytes, metaAll.data(), metaBytes,
+                                  ACL_MEMCPY_HOST_TO_DEVICE));
+        }
         aiv_slh_keygen_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
         ++launches;
-        CHECK_ACL(aclrtSynchronizeStream(stream));
+        if (!asyncOrch) {
+            CHECK_ACL(aclrtSynchronizeStream(stream));
+            ++syncs;
+        }
         SetMetaPhase(metaAll, nSlots, kPhaseReduce);
-        CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
-                              ACL_MEMCPY_HOST_TO_DEVICE));
+        if (asyncOrch) {
+            std::memcpy(phaseMetaHost + metaBytes, metaAll.data(), metaBytes);
+            CHECK_ACL(aclrtMemcpyAsync(dMeta, metaBytes, phaseMetaHost + metaBytes, metaBytes,
+                                       ACL_MEMCPY_HOST_TO_DEVICE, stream));
+        } else {
+            CHECK_ACL(aclrtMemcpy(dMeta, metaBytes, metaAll.data(), metaBytes,
+                                  ACL_MEMCPY_HOST_TO_DEVICE));
+        }
         aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
         ++launches;
         CHECK_ACL(aclrtSynchronizeStream(stream));
+        ++syncs;
         std::printf("[main] keygen_leaf_shard two-launch OK (npu)\n");
     } else {
         CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
@@ -283,6 +306,7 @@ int32_t main()
         aiv_slh_keygen_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
         ++launches;
         CHECK_ACL(aclrtSynchronizeStream(stream));
+        ++syncs;
     }
     CHECK_ACL(aclrtMemcpy(metaAll.data(), kMetaBytes * nSlots, dMeta, kMetaBytes * nSlots,
                           ACL_MEMCPY_DEVICE_TO_HOST));
@@ -293,8 +317,12 @@ int32_t main()
     const auto tIo1 = std::chrono::steady_clock::now();
     const auto tioUs =
         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
-    std::printf("[T_io] us=%lld launches=%u shard=%u N=%u\n", static_cast<long long>(tioUs),
-                launches, kgLeafShard ? 1U : 0U, nCores);
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u N=%u\n",
+                static_cast<long long>(tioUs), launches, syncs, kgLeafShard ? 1U : 0U,
+                asyncOrch ? 1U : 0U, nCores);
+    if (phaseMetaHost != nullptr) {
+        CHECK_ACL(aclrtFreeHost(phaseMetaHost));
+    }
     CHECK_ACL(aclrtFree(dKey));
     CHECK_ACL(aclrtFree(dSig));
     CHECK_ACL(aclrtFree(dAux));

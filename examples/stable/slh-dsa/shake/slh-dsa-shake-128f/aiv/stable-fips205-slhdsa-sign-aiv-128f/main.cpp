@@ -125,6 +125,7 @@ int32_t main()
         EnvFlagOn("SLH_WOTS_LEAF_SHARD") || EnvFlagOn("SLH_XMSS_AUTH_SHARD");
     const bool xmssAuthShard = EnvFlagOn("SLH_XMSS_AUTH_SHARD");
     const bool signAuthShardReq = EnvFlagOn("SLH_SIGN_AUTH_SHARD");
+    const bool asyncOrch = EnvFlagOn("SLH_ASYNC_ORCH");
     /* leaf/xmss/sign auth shard：数据槽=1（golden）；blockDim=nCores 分 chain */
     const uint32_t nSlots = (leafShardReq || signAuthShardReq) ? batchK : (nCores * batchK);
     const uint32_t blockDim = nCores;
@@ -218,9 +219,9 @@ int32_t main()
     }
 
     std::printf("[main] SLH-DSA-SHAKE-%s AscendC · mode=%s ParamId=%u MULTI_INST=%u BATCH_INST=%u "
-                "slots=%u leaf_shard=%u sign_auth_shard=%u ht_d=%u\n",
+                "slots=%u leaf_shard=%u sign_auth_shard=%u ht_d=%u async_orch=%u\n",
                 ParamName(meta0[0]), ModeName(mode), meta0[0], nCores, batchK, nSlots,
-                leafShard ? 1U : 0U, signAuthShard ? 1U : 0U, htD);
+                leafShard ? 1U : 0U, signAuthShard ? 1U : 0U, htD, asyncOrch ? 1U : 0U);
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
@@ -287,6 +288,13 @@ int32_t main()
     CHECK_ACL(aclrtMalloc((void **)&dSig, kMaxSig * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&dAux, kAuxBytes * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&dMeta, kMetaBytes * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
+    const size_t metaBytes = kMetaBytes * nSlots;
+    const size_t phaseCount = 1U + 2U * htD;
+    uint8_t *phaseMetaHost = nullptr;
+    if (signAuthShard && asyncOrch) {
+        CHECK_ACL(
+            aclrtMallocHost(reinterpret_cast<void **>(&phaseMetaHost), phaseCount * metaBytes));
+    }
     CHECK_ACL(aclrtMemcpy(dKey, kKeyBytes * nSlots, keyHost.data(), kKeyBytes * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(dAux, kAuxBytes * nSlots, auxHost.data(), kAuxBytes * nSlots,
@@ -296,29 +304,50 @@ int32_t main()
     /* T_io：input 已在设备 → output 回到 Host（含 launch/sync/段间 meta/最终 D2H） */
     const auto tIo0 = std::chrono::steady_clock::now();
     uint32_t launches = 0U;
+    uint32_t syncs = 0U;
+    size_t metaStep = 0U;
+    auto copyPhase = [&](uint32_t phase) -> aclError {
+        SetMetaPhase(metaAll, nSlots, phase);
+        if (!signAuthShard || !asyncOrch) {
+            return aclrtMemcpy(dMeta, metaBytes, metaAll.data(), metaBytes,
+                               ACL_MEMCPY_HOST_TO_DEVICE);
+        }
+        uint8_t *src = phaseMetaHost + metaStep * metaBytes;
+        std::memcpy(src, metaAll.data(), metaBytes);
+        ++metaStep;
+        return aclrtMemcpyAsync(dMeta, metaBytes, src, metaBytes, ACL_MEMCPY_HOST_TO_DEVICE,
+                                stream);
+    };
     if (signAuthShard) {
         constexpr uint32_t kPhaseFors = 10U;
         constexpr uint32_t kPhaseAuthShard = 11U;
         constexpr uint32_t kPhaseAuthReduce = 12U;
-        SetMetaPhase(metaAll, nSlots, kPhaseFors);
-        CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
-                              ACL_MEMCPY_HOST_TO_DEVICE));
+        CHECK_ACL(copyPhase(kPhaseFors));
         aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
         ++launches;
-        CHECK_ACL(aclrtSynchronizeStream(stream));
+        if (!asyncOrch) {
+            CHECK_ACL(aclrtSynchronizeStream(stream));
+            ++syncs;
+        }
         for (uint32_t layer = 0; layer < htD; ++layer) {
-            SetMetaPhase(metaAll, nSlots, kPhaseAuthShard);
-            CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
-                                  ACL_MEMCPY_HOST_TO_DEVICE));
+            CHECK_ACL(copyPhase(kPhaseAuthShard));
             aiv_slh_keygen_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
             ++launches;
-            CHECK_ACL(aclrtSynchronizeStream(stream));
-            SetMetaPhase(metaAll, nSlots, kPhaseAuthReduce);
-            CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
-                                  ACL_MEMCPY_HOST_TO_DEVICE));
+            if (!asyncOrch) {
+                CHECK_ACL(aclrtSynchronizeStream(stream));
+                ++syncs;
+            }
+            CHECK_ACL(copyPhase(kPhaseAuthReduce));
             aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
             ++launches;
+            if (!asyncOrch) {
+                CHECK_ACL(aclrtSynchronizeStream(stream));
+                ++syncs;
+            }
+        }
+        if (asyncOrch) {
             CHECK_ACL(aclrtSynchronizeStream(stream));
+            ++syncs;
         }
         std::printf("[main] sign_auth_shard Host loop OK (npu, d=%u, launches=%u)\n", htD,
                     launches);
@@ -331,12 +360,14 @@ int32_t main()
         aiv_slh_keygen_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
         ++launches;
         CHECK_ACL(aclrtSynchronizeStream(stream));
+        ++syncs;
         SetMetaPhase(metaAll, nSlots, kPhasePk);
         CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
                               ACL_MEMCPY_HOST_TO_DEVICE));
         aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
         ++launches;
         CHECK_ACL(aclrtSynchronizeStream(stream));
+        ++syncs;
         std::printf("[main] leaf_shard two-launch OK (npu)\n");
     } else {
         CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
@@ -354,8 +385,12 @@ int32_t main()
     const auto tIo1 = std::chrono::steady_clock::now();
     const auto tioUs =
         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
-    std::printf("[T_io] us=%lld launches=%u shard=%u N=%u\n", static_cast<long long>(tioUs),
-                launches, signAuthShard ? 1U : 0U, nCores);
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u N=%u\n",
+                static_cast<long long>(tioUs), launches, syncs, signAuthShard ? 1U : 0U,
+                asyncOrch ? 1U : 0U, nCores);
+    if (phaseMetaHost != nullptr) {
+        CHECK_ACL(aclrtFreeHost(phaseMetaHost));
+    }
     CHECK_ACL(aclrtFree(dKey));
     CHECK_ACL(aclrtFree(dSig));
     CHECK_ACL(aclrtFree(dAux));
