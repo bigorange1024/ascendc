@@ -31,7 +31,7 @@
 
 端到端 §7/§8：表 A = stable 满核单用例（2026-10-11）；表 B = stable `BATCH_INST`（2026-10-19 msprof；Sign **无**满核 Batch；KG/Ver 满核 lean 见复测日志）。合入说明 [`2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md`](2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md) · NPU 复测 [`2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。HashF 探针 `batch=35` **≠** E2E `BATCH_INST`，见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
 
-**表 C（V2）已落 stable 树**（同 `examples/stable/slh-dsa/{shake,sha2}/…` KeyGen/Sign/Verify，默认 flag=0；非另立算子包）。NPU ΣTD 全矩阵：[`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [`2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。与 **liboqs 单线程 C ref** 粗对比结论：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)（KeyGen 常胜 CPU；Sign/Verify 多数 param 上 CPU 持平或更快；跨平台）。
+**表 C（V2）已落 stable 树**（同 `examples/stable/slh-dsa/{shake,sha2}/…` KeyGen/Sign/Verify，默认 flag=0；非另立算子包）。NPU ΣTD 全矩阵：[`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [`2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。与 **liboqs 单线程 C ref** 粗对比（对外口径 = **纯 `gcc -O3 -std=c11`**）：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)（KeyGen 常胜；Sign/Verify 多数 param 上纯 O3 CPU 更快；跨平台）。
 
 **章节地图（与 KEM 同构）**
 

@@ -1,44 +1,54 @@
 # 2026-10-20 · liboqs 单线程 C ref vs NPU V2（粗对比结论）
 
-关键字：**liboqs** · **slh_dsa_c** · 单线程墙钟 · Ascend910B3 ΣTD · V2 多核单用例
+关键字：**liboqs** · **slh_dsa_c** · **纯 `-O3`** · 单线程墙钟 · Ascend910B3 ΣTD · V2 多核单用例
 
-## 口径
+## 口径（对外主口径）
 
 | 侧 | 定义 |
 |----|------|
-| **liboqs portable ref** | `thirdparty/liboqs/.../slh_dsa_c` 纯 C，`-O2 -fno-tree-vectorize`，`taskset -c 0`，墙钟 µs（Cloud 主机 Intel Xeon ×4 / KVM） |
+| **liboqs portable ref** | `thirdparty/liboqs/.../slh_dsa_c` 纯 C **直编**；编译选项 **仅** `gcc -O3 -std=c11`（不关向量化、不夹 `-mno-*`、不走 OpenSSL/cuPQC）；`taskset -c 0`；墙钟 µs |
 | **NPU ON / V2@N35** | Ascend910B3 · msprof **ΣTD**；V2=`SLH_*_SHARD` Host 多 launch（墙钟通常 ≥ ΣTD） |
 | 限制 | **跨平台数量级**对比，非同机头对头 |
+| 主机 | Cloud agent · Intel Xeon ×4 / KVM |
 
-旁证：本树 `liboqs.so`（SHA3 AVX2/AVX512VL、SHA2→OpenSSL）与 portable 同量级。
+> 曾试过 `-O2` / `-O3`+禁 AVX 等同条件夹紧；**对外引用以本页纯 `-O3` 为准**。纯 `-O3` 与同条件 `-O2` 差约 ±3%，可忽略。
 
-原始墙钟：[`../artifacts/`](../artifacts/) 本地采点见 agent artifacts `liboqs_slh_portable_ref_wallbench.txt` / `liboqs_vs_npu_v2_compare.md`（会话产物）。NPU 矩阵：[`2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [`2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。
+NPU 矩阵：[`2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [`2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。
 
-## 量级（portable ref · 摘录）
+## 量级（纯 `-O3` · 摘录）
 
 | | SHAKE-128f | SHAKE-128s | SHA2-128f | SHA2-128s |
 |--|----------:|----------:|----------:|----------:|
-| KeyGen | 2.6 ms | 183 ms | 1.6 ms | 113 ms |
-| Sign | 66 ms | 1.1 s | 39 ms | 0.81 s |
-| Verify | 3.8 ms | 1.3 ms | 2.3 ms | 0.7 ms |
+| KeyGen | **1.4 ms** | **91 ms** | 0.86 ms | 54 ms |
+| Sign | **33 ms** | **690 ms** | 20 ms | 412 ms |
+| Verify | **1.9 ms** | **0.68 ms** | 1.2 ms | 0.40 ms |
 
-## 结论（记档）
+## 结论
 
-1. **NPU 单核 ON 相对 x86 ref 慢约 5×–16×**（设备单核哈希路径）。V2 相对 ON 的 −60%~−95% 很大一部分是在「追 CPU」。
-2. **V2@N35 vs liboqs 单线程**：优势主要在 **KeyGen（约 1×–4×）**；**Sign / Verify 多数参数上 CPU ref 更快或持平**（且 V2 为 ΣTD，Host launch 税未计入）。
-3. **取向**：V2 对「本树 NPU 单核」延迟目标成立；要对齐/超过 **x86 liboqs 单线程 C ref**，Sign/Verify 仍需减 launch 或提高片内并行。
+1. **NPU 单核 ON 相对纯 `-O3` x86 ref 慢约 10×–16×**（设备单核哈希路径）。V2 相对 ON 的大幅下降，有一半是在「追 CPU」。
+2. **V2@N35 vs 纯 `-O3` liboqs**：KeyGen 多数仍 V2 更快（约 1×–2×，SHA2 部分接近持平）；**Sign / Verify 多数参数上纯 `-O3` CPU 更快**（O3÷V2 常 < 1；且 V2 为 ΣTD）。
+3. **取向**：V2 对「本树 NPU 单核」延迟目标成立；要对齐/超过 **纯 `-O3` 单线程 C ref**，Sign/Verify 仍需减 launch 或提高片内并行。
 
-## SHAKE 对照表（µs）
+## SHAKE 对照表（µs · 纯 O3）
 
-| 参数·算子 | liboqs ref | NPU ON | NPU V2@N35 | ref÷V2 |
-|-----------|----------:|-------:|-----------:|-------:|
-| 128f KeyGen | 2598 | 14518 | **746** | 3.5× |
-| 128f Sign | 65598 | 351798 | 84341 | 0.78× |
-| 128f Verify | 3811 | 22254 | 3604 | ≈1× |
-| 128s KeyGen | 182813 | 929509 | **45788** | 4.0× |
-| 128s Sign | 1123389 | 7233129 | 990635 | ≈1.1× |
-| 128s Verify | 1288 | 7850 | 1765 | 0.73× |
-| 192f Sign | 99782 | 647239 | 203338 | 0.49× |
-| 256f Sign | 139418 | 1364817 | 364119 | 0.38× |
+| 参数·算子 | liboqs 纯O3 | NPU ON | NPU V2@N35 | O3÷V2 |
+|-----------|------------:|-------:|-----------:|------:|
+| 128f KeyGen | 1411 | 14518 | **746** | 1.89× |
+| 128f Sign | 33226 | 351798 | 84341 | 0.39× |
+| 128f Verify | 1922 | 22254 | 3604 | 0.53× |
+| 128s KeyGen | 91183 | 929509 | **45788** | 1.99× |
+| 128s Sign | 689566 | 7233129 | 990635 | 0.70× |
+| 128s Verify | 680 | 7850 | 1765 | 0.39× |
+| 192f Sign | 54251 | 647239 | 203338 | 0.27× |
+| 256f Sign | 112370 | 1364817 | 364119 | 0.31× |
 
-SHA2 同趋势（Sign/Verify 上 CPU 往往更明显）。全表见会话 compare 产物。
+## SHA2 对照表（µs · 纯 O3 · 摘录）
+
+| 参数·算子 | liboqs 纯O3 | NPU ON | NPU V2@N35 | O3÷V2 |
+|-----------|------------:|-------:|-----------:|------:|
+| 128f KeyGen | 861 | 12987 | **788** | 1.09× |
+| 128f Sign | 19976 | 318189 | 71159 | 0.28× |
+| 128f Verify | 1218 | 19227 | 3709 | 0.33× |
+| 128s Sign | 412485 | 6624172 | 877379 | 0.47× |
+
+全参数见会话产物 `liboqs_pure_o3_vs_npu_v2.md` / `liboqs_slh_pure_o3_wallbench.txt`。
