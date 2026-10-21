@@ -103,6 +103,15 @@ static bool EnvFlagOn(const char *name)
     return !(e[0] == '0' && e[1] == '\0') && std::strcmp(e, "OFF") != 0 && std::strcmp(e, "off") != 0;
 }
 
+static bool EnvFlagDefaultOn(const char *name, bool enabled)
+{
+    if (!enabled) {
+        return false;
+    }
+    const char *e = std::getenv(name);
+    return e == nullptr || e[0] == '\0' || EnvFlagOn(name);
+}
+
 static void SetMetaPhase(std::vector<uint8_t> &metaAll, uint32_t nSlots, uint32_t phase)
 {
     for (uint32_t i = 0; i < nSlots; ++i) {
@@ -125,7 +134,7 @@ int32_t main()
         EnvFlagOn("SLH_WOTS_LEAF_SHARD") || EnvFlagOn("SLH_XMSS_AUTH_SHARD");
     const bool xmssAuthShard = EnvFlagOn("SLH_XMSS_AUTH_SHARD");
     const bool signAuthShardReq = EnvFlagOn("SLH_SIGN_AUTH_SHARD");
-    const bool graphOrch = EnvFlagOn("SLH_GRAPH_ORCH");
+    const bool graphOrch = EnvFlagDefaultOn("SLH_GRAPH_ORCH", signAuthShardReq);
     const bool asyncOrch = graphOrch || EnvFlagOn("SLH_ASYNC_ORCH");
     /* leaf/xmss/sign auth shard：数据槽=1（golden）；blockDim=nCores 分 chain */
     const uint32_t nSlots = (leafShardReq || signAuthShardReq) ? batchK : (nCores * batchK);

@@ -103,6 +103,15 @@ static bool EnvFlagOn(const char *name)
     return !(e[0] == '0' && e[1] == '\0') && std::strcmp(e, "OFF") != 0 && std::strcmp(e, "off") != 0;
 }
 
+static bool EnvFlagDefaultOn(const char *name, bool enabled)
+{
+    if (!enabled) {
+        return false;
+    }
+    const char *e = std::getenv(name);
+    return e == nullptr || e[0] == '\0' || EnvFlagOn(name);
+}
+
 static void SetMetaPhase(std::vector<uint8_t> &metaAll, uint32_t nSlots, uint32_t phase)
 {
     for (uint32_t i = 0; i < nSlots; ++i) {
@@ -121,7 +130,7 @@ int32_t main()
     const uint32_t nCores = ParseU32Env("MULTI_INST", 1U, 1U, 64U);
     const uint32_t batchK = ParseU32Env("BATCH_INST", 1U, 1U, kMaxBatchInst);
     const bool vfShardReq = EnvFlagOn("SLH_VERIFY_WOTS_SHARD");
-    const bool graphOrch = EnvFlagOn("SLH_GRAPH_ORCH");
+    const bool graphOrch = EnvFlagDefaultOn("SLH_GRAPH_ORCH", vfShardReq);
     const bool asyncOrch = graphOrch || EnvFlagOn("SLH_ASYNC_ORCH");
     const uint32_t nSlots = vfShardReq ? batchK : (nCores * batchK);
     const uint32_t blockDim = nCores;
