@@ -277,6 +277,7 @@
 > **表 C**：一份用例跨核分片（`SLH_*_SHARD=1` · `MULTI_INST=35` · 禁 SyncAll）vs liboqs 单线程 C ref。  
 > 三层：① CPU 耗时 vs NPU ΣTD → ② CPU 估 cycles（`µs×2400`）→ ③ **op/s**（CPU=`f/C`；NPU=`10⁶/ΣTD`）。  
 > CPU：仅 `gcc -O3 -std=c11` · Cloud KVM 报频 **2.4 GHz**；估列 i7-13700K **5.4 GHz** / EPYC 7313P **3.7 GHz**（假设 \(C\) 不变）。  
+> **公平债**：V2 多 launch **未含** Host launch/sync（T_orch）；现 ΣTD 倍率仅作设备内核证据 → **T-f205-orch-metric**。  
 > 细节与设备：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · NPU 原始矩阵 [`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)。
 
 #### C.1 时间 + cycles（SHAKE）
