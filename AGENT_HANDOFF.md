@@ -7,7 +7,8 @@
 ## ★ FIPS205（实现告一段落）
 
 stable V1/V2 **不再开新刀**（除非点名）。  
-文档债：**T-f205-impl-doc** — 后续文档化 / 方案介绍时补**实现原理 + 流程说明**（见 [`qa/TODO.md`](qa/TODO.md)）。
+文档债：**T-f205-impl-doc**。  
+**口径债（主人钉）**：**T-f205-orch-metric** — 多 launch **只报 ΣTD 不公平**；单用例延迟须补 **T_orch**（含 launch/sync），现表 ΣTD-only 须降级或补测。
 
 ## ★ liboqs CPU 基准（主人钉死）
 
@@ -19,6 +20,6 @@ stable V1/V2 **不再开新刀**（除非点名）。
 
 ## ★ 下一刀
 
-**F203（T-f203-204-reuse-f205）**：主人钉 **Q1=Y · Q2 待分析 · Q3 单例延迟=ΣTD**。  
-下一问 = **Q1 落地账**（多路独立 XOF/SampleNTT 多 AIV 分片+归约能否拉低 ΣTD）。见纪要 §8。开 Write 等点名。  
-其余见 `qa/TODO.md`。
+**F203（T-f203-204-reuse-f205）**：主人钉 **Q1=Y · Q2 待分析**；延迟口径修订为 **T_orch（公平）+ ΣTD（分解）**，见纪要 §8.1。  
+下一问 = **Q1 落地账**（分片后 **T_orch**/ΣTD 能否↓）。开 Write 等点名。  
+其余见 `qa/TODO.md`（含 **T-f205-orch-metric**）。

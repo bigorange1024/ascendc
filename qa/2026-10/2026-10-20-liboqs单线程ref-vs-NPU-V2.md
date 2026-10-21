@@ -19,7 +19,10 @@
 | \(t_{\mu s}\) | CPU 耗时中位（仅 `gcc -O3 -std=c11` · 3 轮） |
 | \(C\) | **估** cycles \(= t_{\mu s} \times 2400\)（云端报频 2.4 GHz；非 `perf`/RDTSC） |
 | CPU op/s | \(f_{\mathrm{Hz}} / C\)（**单线程 · 单次算子**） |
-| NPU op/s | \(10^6 / \Sigma\mathrm{TD}_{\mu s}\)（**单用例**；V2 未含 Host launch 耗时） |
+| NPU op/s | \(10^6 / \Sigma\mathrm{TD}_{\mu s}\)（**单用例 · 现表仅 ΣTD**） |
+
+> **口径债（2026-10-21）**：V2 多 launch 的 sync / 段间 meta H2D / launch **未进表**。主人钉：与 ON 横比只甩 ΣTD **不公平**；须补 **T_orch**（编排窗）——见 [`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10-21-FIPS203性能拆解-第一性原理.md) §8.1 · TODO **T-f205-orch-metric**。现表 V2 倍率作 **设备内核** 证据，**不作**「用户侧单用例延迟」定案。
+
 
 CPU 频率列：
 
