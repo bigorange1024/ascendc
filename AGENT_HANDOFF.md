@@ -8,7 +8,7 @@
 
 stable V1/V2 **不再开新刀**（除非点名）。  
 文档债：**T-f205-impl-doc**。  
-**口径债（主人钉）**：**T-f205-orch-metric** — **须重测补 T_io**（非推倒 ΣTD）。优先 Sign ON vs V2；现 ΣTD 表仅作设备分解，延迟定案等 T_io。
+**口径债（主人钉）**：**T-f205-orch-metric** — 首枪已完成：SHAKE-128f Sign 3 轮 T_io 中位 ON **353669 µs / 1 launch**，V2@N35 **87421 µs / 45 launches**，端到端 **4.046×**；最坏 launch 路径未推翻优化。其余表 C 行仍按需补 T_io，ΣTD 只作设备分解。
 
 ## ★ liboqs CPU 基准（主人钉死）
 
