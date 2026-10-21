@@ -8,7 +8,7 @@
 
 stable V1/V2 **不再开新刀**（除非点名）。  
 文档债：**T-f205-impl-doc**。  
-**口径债（主人钉）**：**T-f205-orch-metric** — 多 launch **只报 ΣTD 不公平**；单用例延迟须补 **T_orch**（含 launch/sync），现表 ΣTD-only 须降级或补测。
+**口径债（主人钉）**：**T-f205-orch-metric** — 单用例延迟 = **input→output（T_io）**；只报 ΣTD 不公平。V2 或把税花在 launch 上（未测 T_io 前不作延迟定案）。
 
 ## ★ liboqs CPU 基准（主人钉死）
 
