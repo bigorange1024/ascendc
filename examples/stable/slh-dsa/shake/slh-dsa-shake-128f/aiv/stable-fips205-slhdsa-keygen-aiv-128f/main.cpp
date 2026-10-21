@@ -270,9 +270,11 @@ int32_t main()
     uint32_t launches = 0U;
     uint32_t syncs = 0U;
     aclmdlRI graphModel = nullptr;
+    long long graphSetupUs = 0;
     constexpr uint32_t kPhaseShard = 20U;
     constexpr uint32_t kPhaseReduce = 21U;
     if (kgLeafShard && graphOrch) {
+        const auto graphSetup0 = std::chrono::steady_clock::now();
         CHECK_ACL(aclmdlRICaptureBegin(stream, ACL_MODEL_RI_CAPTURE_MODE_THREAD_LOCAL));
         SetMetaPhase(metaAll, nSlots, kPhaseShard);
         std::memcpy(phaseMetaHost, metaAll.data(), metaBytes);
@@ -285,6 +287,9 @@ int32_t main()
                                    ACL_MEMCPY_HOST_TO_DEVICE, stream));
         aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
         CHECK_ACL(aclmdlRICaptureEnd(stream, &graphModel));
+        graphSetupUs = std::chrono::duration_cast<std::chrono::microseconds>(
+                           std::chrono::steady_clock::now() - graphSetup0)
+                           .count();
         launches = 2U;
         tIo0 = std::chrono::steady_clock::now();
         CHECK_ACL(aclmdlRIExecuteAsync(graphModel, stream));
@@ -340,6 +345,9 @@ int32_t main()
     std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u\n",
                 static_cast<long long>(tioUs), launches, syncs, kgLeafShard ? 1U : 0U,
                 asyncOrch ? 1U : 0U, graphOrch ? 1U : 0U, nCores);
+    if (graphOrch) {
+        std::printf("[graph_setup] us=%lld\n", graphSetupUs);
+    }
     if (graphModel != nullptr) {
         CHECK_ACL(aclmdlRIDestroy(graphModel));
     }

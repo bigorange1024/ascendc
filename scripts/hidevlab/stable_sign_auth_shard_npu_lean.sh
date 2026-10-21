@@ -104,6 +104,7 @@ run_one() {
   rc=$?
   if grep -qE '\[SUCCESS\]' "$log" && [[ $rc -eq 0 ]]; then
     corr=PASS
+    IFS=$'\t' read -r tio launches < <(extract_tio "$log")
   else
     echo "CORR_FAIL ${tag}"; tail -40 "$log"
     fail=$((fail+1))
@@ -127,7 +128,6 @@ run_one() {
         --output="$work/msprof_raw" --export=on \
       >"${lean}/msprof.log" 2>&1
   )
-  IFS=$'\t' read -r tio launches < <(extract_tio "${lean}/msprof.log")
   td="$(extract_taskdur "$work")"
   lean_case="$(find "$work" -type d -name 'PROF_*' 2>/dev/null | sort | tail -1 || true)"
   [[ -n "$lean_case" ]] && cp -a "$lean_case" "$lean/" 2>/dev/null || true
