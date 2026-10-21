@@ -2,13 +2,13 @@
 
 **日期**：2026-10-21  
 **分支**：`main`  
-**机时**：**不用了**
+**机时**：**要用**（若继续补 F205 全矩阵 T_io）
 
 ## ★ FIPS205（实现告一段落）
 
 stable V1/V2 **不再开新刀**（除非点名）。  
 文档债：**T-f205-impl-doc**。  
-**口径债（主人钉）**：**T-f205-orch-metric** — 首枪已完成：SHAKE-128f Sign 3 轮 T_io 中位 ON **353669 µs / 1 launch**，V2@N35 **87421 µs / 45 launches**，端到端 **4.046×**；最坏 launch 路径未推翻优化。其余表 C 行仍按需补 T_io，ΣTD 只作设备分解。
+**口径债（主人钉）**：**T-f205-orch-metric** — `T_io` 必须取非 profiler 运行，ΣTD 只取 profiler。SHAKE-128f 三算子 launch A/B 已完成：V2@N35 Model-RI 图重放中位 KeyGen/Sign/Verify = **1470/84030/4805 µs**，相对原同步编排 −38.39%/−3.30%/−31.56%，均 PASS。主人要求 SHAKE+SHA2 六参数 × 三算子完整补 T_io；尚未跑全矩阵。
 
 ## ★ liboqs CPU 基准（主人钉死）
 

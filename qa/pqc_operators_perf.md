@@ -277,7 +277,7 @@
 > **表 C**：一份用例跨核分片（`SLH_*_SHARD=1` · `MULTI_INST=35` · 禁 SyncAll）vs liboqs 单线程 C ref。  
 > 三层：① CPU 耗时 vs NPU ΣTD → ② CPU 估 cycles（`µs×2400`）→ ③ **op/s**（CPU=`f/C`；NPU=`10⁶/ΣTD`）。  
 > CPU：仅 `gcc -O3 -std=c11` · Cloud KVM 报频 **2.4 GHz**；估列 i7-13700K **5.4 GHz** / EPYC 7313P **3.7 GHz**（假设 \(C\) 不变）。  
-> **T_io 首枪（2026-10-21）**：SHAKE-128f Sign 3 轮中位，ON **353669 µs / 1 launch**，V2@N35 **87421 µs / 45 launches**，端到端 **4.046×（−75.28%）**；最坏 launch 路径仍净赢。仅该行完成用户侧延迟定案；其余行 ΣTD 倍率仍只作设备内核证据 → **T-f205-orch-metric**。
+> **T_io 实验（2026-10-21）**：非 profiler 采时。SHAKE-128f Sign 原 V2@N35 为 **86891 µs / 45 launches**，相对 ON **354057 µs / 1 launch** 为 **4.075×**；Model-RI 图重放后为 **84030 µs**。同轮图重放 KeyGen/Verify 为 **1470/4805 µs**。这只完成 128f 三算子机制实验；其余行仍须逐格补 T_io，ΣTD 倍率只作设备内核证据 → **T-f205-orch-metric**。
 > 细节与设备：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · NPU 原始矩阵 [`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)。
 
 #### C.1 时间 + cycles（SHAKE）

@@ -21,7 +21,7 @@
 | CPU op/s | \(f_{\mathrm{Hz}} / C\)（**单线程 · 单次算子**） |
 | NPU op/s | \(10^6 / \Sigma\mathrm{TD}_{\mu s}\)（**单用例 · 现表仅 ΣTD**） |
 
-> **T_io 补测（2026-10-21）**：launch 最多的 SHAKE-128f Sign 已完成 3 轮：ON **353669 µs / 1 launch**，V2@N35 **87421 µs / 45 launches**（中位），端到端 **4.046×**。该行已证明 launch/sync/段间 meta H2D 未推翻优化。其余行未逐项补 T_io，现表 V2 倍率仍只作 **设备内核** 证据；见 [`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10-21-FIPS203性能拆解-第一性原理.md) §8.3 · TODO **T-f205-orch-metric**。
+> **T_io 补测（2026-10-21）**：`T_io` 取非 profiler 运行。SHAKE-128f Sign 原 V2@N35 **86891 µs / 45 launches**，ON **354057 µs / 1 launch**（3 轮中位），端到端 **4.075×**；Model-RI 图重放后 5 轮中位 **84030 µs**。同轮图重放 KeyGen/Verify 为 **1470/4805 µs**，但相对 CPU 仍慢 3.9% / 2.52×。其余参数未逐项补 T_io，现表 V2 倍率仍只作 **设备内核** 证据；见 [`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10-21-FIPS203性能拆解-第一性原理.md) §8.3–8.4 · TODO **T-f205-orch-metric**。
 
 
 CPU 频率列：
