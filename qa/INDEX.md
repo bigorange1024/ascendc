@@ -79,8 +79,8 @@
 ### 2026-10-19 — [FIPS203/204 批处理下一步](2026-10/2026-10-19-FIPS203-204批处理下一步.md)
 关键字：**主线转 203/204** · DSA=`RUN_ITERS` vs 独立槽 · KEM 先 Decaps lean
 
-### 2026-10-20 — [liboqs 单线程 ref vs NPU V2](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)
-关键字：**slh_dsa_c** · 墙钟 vs ΣTD · KeyGen 常胜 · Sign/Verify 多 param CPU 更快 · 主表表 C 指针
+### 2026-10-21 — [liboqs 单线程 ref vs NPU V2](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)
+关键字：**`-O3` 无 AES-NI/AVX** · 3 轮中位 QC_PASS · 旧卡顿稿已删 · vs stable V2 ΣTD
 
 ### 2026-10-20 — [stable SHAKE V2 多核单用例全矩阵](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)
 关键字：**SLH_*_SHARD** · stable 同树 dual-flag · 6×3 NPU ΣTD · 对照 V1 吞吐
