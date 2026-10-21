@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# stable SHA2 KeyGen V2 · SLH_KEYGEN_LEAF_SHARD · NPU lean ΣTD（PARAM=128f|192f|256f|128s|192s|256s）
+# stable SHA2 KeyGen V2 · SLH_KEYGEN_LEAF_SHARD · NPU lean T_io + ΣTD（PARAM=128f|192f|256f|128s|192s|256s）
 set -uo pipefail
 ROOT="${ROOT:-/mnt/workspace/ascendc}"
 PARAM="${PARAM:-128f}"
@@ -31,12 +31,12 @@ unset PYTHONPATH
 command -v msprof >/dev/null || { echo FATAL:msprof; exit 3; }
 [[ -d "$CASE_DIR" ]] || { echo FATAL:missing "$CASE_DIR"; exit 3; }
 
-echo -e "tag\tmode\tN\tcorr\tstatus\ttask_dur_us\teta\tdelta_vs_on\tlog" >"$TSV"
+echo -e "tag\tmode\tN\tcorr\tstatus\tt_io_us\tlaunches\ttask_dur_us\teta\tdelta_vs_on\tlog" >"$TSV"
 {
   echo "# stable SHA2 KeyGen V2 · LEAF_SHARD · ${PARAM}"
   echo "- stamp: $(basename "$OUT") tip=$(cd "$ROOT" && git rev-parse --short HEAD 2>/dev/null)"
-  echo "| tag | mode | N | corr | status | ΣTD (µs) | η | Δ vs ON |"
-  echo "|-----|------|--:|------|--------|---------:|--:|---------:|"
+  echo "| tag | mode | N | corr | status | T_io (µs) | launches | ΣTD (µs) | η | Δ vs ON |"
+  echo "|-----|------|--:|------|--------|----------:|---------:|---------:|--:|---------:|"
 } >"$SUMMARY"
 
 extract_taskdur() {
@@ -56,6 +56,15 @@ print(f"{t:.3f}" if t>0 else "NA")
 PY
 }
 
+extract_tio() {
+  python3 - "$1" <<'PY'
+import re,sys
+text=open(sys.argv[1],encoding="utf-8",errors="replace").read()
+hits=re.findall(r"\[T_io\]\s+us=(\d+)\s+launches=(\d+)",text)
+print("\t".join(hits[-1]) if hits else "NA\tNA")
+PY
+}
+
 N1_SHARD_TD=""; ON_TD=""; pass=0; fail=0
 run_one() {
   local mode="$1"
@@ -63,7 +72,7 @@ run_one() {
   local tag="kg_${mode}_N${n}"
   local log="$OUT/${tag}.log"
   local lean="$OUT/lean/${tag}"
-  local st=FAIL td=NA eta=NA dlt=NA corr=FAIL shard_flag=0
+  local st=FAIL td=NA tio=NA launches=NA eta=NA dlt=NA corr=FAIL shard_flag=0
   mkdir -p "$lean"
   [[ "$mode" == "shard" ]] && shard_flag=1
   echo "===== ${tag} KEYGEN_LEAF_SHARD=${shard_flag} MULTI_INST=${n} $(date -Is) ====="
@@ -77,10 +86,13 @@ run_one() {
     unset PYTHONPATH
     timeout --foreground -k 20 "$BUDGET_BUILD" bash run.sh -r npu -v "$SOC"
   ) >"$log" 2>&1
-  if grep -qE '\[SUCCESS\]' "$log"; then corr=PASS; else
+  if grep -qE '\[SUCCESS\]' "$log"; then
+    corr=PASS
+    IFS=$'\t' read -r tio launches < <(extract_tio "$log")
+  else
     echo "CORR_FAIL"; tail -30 "$log"; fail=$((fail+1))
-    echo -e "${tag}\t${mode}\t${n}\t${corr}\tFAIL\tNA\tNA\tNA\t${log}" >>"$TSV"
-    echo "| ${tag} | ${mode} | ${n} | ${corr} | FAIL | — | — | — |" >>"$SUMMARY"; return
+    echo -e "${tag}\t${mode}\t${n}\t${corr}\tFAIL\tNA\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${tag} | ${mode} | ${n} | ${corr} | FAIL | — | — | — | — | — |" >>"$SUMMARY"; return
   fi
   local work="$OUT/_prof_${tag}"; rm -rf "$work"; mkdir -p "$work/msprof_raw"
   (
@@ -105,9 +117,9 @@ run_one() {
       [[ -n "$ON_TD" ]] && dlt="$(python3 -c "print(f'{100.0*(float(\"$td\")-float(\"$ON_TD\"))/float(\"$ON_TD\"):+.2f}%')")"
     fi
   else fail=$((fail+1)); fi
-  echo -e "${tag}\t${mode}\t${n}\t${corr}\t${st}\t${td}\t${eta}\t${dlt}\t${log}" >>"$TSV"
-  echo "| ${tag} | ${mode} | ${n} | ${corr} | ${st} | ${td} | ${eta} | ${dlt} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ΣTD=${td} η=${eta} Δ=${dlt}"
+  echo -e "${tag}\t${mode}\t${n}\t${corr}\t${st}\t${tio}\t${launches}\t${td}\t${eta}\t${dlt}\t${log}" >>"$TSV"
+  echo "| ${tag} | ${mode} | ${n} | ${corr} | ${st} | ${tio} | ${launches} | ${td} | ${eta} | ${dlt} |" >>"$SUMMARY"
+  echo "RESULT ${tag} T_io=${tio} launches=${launches} ΣTD=${td} η=${eta} Δ=${dlt}"
 }
 for pair in $PAIRS; do run_one "${pair%%:*}" "${pair##*:}"; done
 echo "pass=${pass} fail=${fail}" >>"$SUMMARY"

@@ -8,6 +8,7 @@
  */
 #include "data_utils.h"
 
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -91,8 +92,9 @@ const char *ParamName(uint32_t id)
     static const char *names[] = {"128s", "128f", "192s", "192f", "256s", "256f"};
     return (id <= 5U) ? names[id] : "?";
 }
+} // namespace
 
-bool EnvFlagOn(const char *name)
+static bool EnvFlagOn(const char *name)
 {
     const char *e = std::getenv(name);
     if (e == nullptr || e[0] == '\0') {
@@ -108,34 +110,44 @@ static void SetMetaPhase(std::vector<uint8_t> &metaAll, uint32_t nSlots, uint32_
     }
 }
 
-/** ParamId order 128s,128f,192s,192f,256s,256f → d */
+/** 128f d=22；与 slh_params GetParams 对齐（Host 环层数）。 */
 static uint32_t HtLayers(uint32_t paramId)
 {
     static const uint32_t dTab[] = {7U, 22U, 7U, 22U, 8U, 17U};
     return (paramId <= 5U) ? dTab[paramId] : 22U;
 }
-} // namespace
 
 int32_t main()
 {
     const uint32_t nCores = ParseU32Env("MULTI_INST", 1U, 1U, 64U);
     const uint32_t batchK = ParseU32Env("BATCH_INST", 1U, 1U, kMaxBatchInst);
+    const bool leafShardReq =
+        EnvFlagOn("SLH_WOTS_LEAF_SHARD") || EnvFlagOn("SLH_XMSS_AUTH_SHARD");
+    const bool xmssAuthShard = EnvFlagOn("SLH_XMSS_AUTH_SHARD");
     const bool signAuthShardReq = EnvFlagOn("SLH_SIGN_AUTH_SHARD");
-    const uint32_t nSlots = signAuthShardReq ? batchK : (nCores * batchK);
+    const bool graphOrch = EnvFlagOn("SLH_GRAPH_ORCH");
+    const bool asyncOrch = graphOrch || EnvFlagOn("SLH_ASYNC_ORCH");
+    /* leaf/xmss/sign auth shard：数据槽=1（golden）；blockDim=nCores 分 chain */
+    const uint32_t nSlots = (leafShardReq || signAuthShardReq) ? batchK : (nCores * batchK);
     const uint32_t blockDim = nCores;
 
     size_t rs = 0;
     std::vector<uint8_t> metaAll(kMetaBytes * nSlots, 0);
     if (!ReadFile("./input/meta.bin", rs, metaAll.data(), metaAll.size()) || rs != metaAll.size()) {
         std::fprintf(stderr,
-                     "[FAIL] read input/meta.bin (want %zu B for MULTI_INST=%u BATCH_INST=%u)\n",
-                     metaAll.size(), nCores, batchK);
+                     "[FAIL] read input/meta.bin (want %zu B for slots=%u MULTI_INST=%u BATCH_INST=%u)\n",
+                     metaAll.size(), nSlots, nCores, batchK);
         return 1;
     }
     uint32_t meta0[4] = {0, 0, 0, 0};
     std::memcpy(meta0, metaAll.data(), sizeof(meta0));
     const uint32_t mode = meta0[1];
+    const bool leafShard = leafShardReq && (mode == 1U);
     const bool signAuthShard = signAuthShardReq && (mode == 2U);
+    if (leafShardReq && mode != 1U) {
+        std::fprintf(stderr, "[FAIL] SLH_WOTS_LEAF_SHARD requires mode=wots\n");
+        return 2;
+    }
     if (signAuthShardReq && mode != 2U) {
         std::fprintf(stderr, "[FAIL] SLH_SIGN_AUTH_SHARD requires mode=sign\n");
         return 2;
@@ -208,9 +220,10 @@ int32_t main()
     }
 
     std::printf("[main] SLH-DSA-SHA2-%s AscendC · mode=%s ParamId=%u MULTI_INST=%u BATCH_INST=%u "
-                "slots=%u sign_auth_shard=%u ht_d=%u\n",
+                "slots=%u leaf_shard=%u sign_auth_shard=%u ht_d=%u async_orch=%u graph_orch=%u\n",
                 ParamName(meta0[0]), ModeName(mode), meta0[0], nCores, batchK, nSlots,
-                signAuthShard ? 1U : 0U, htD);
+                leafShard ? 1U : 0U, signAuthShard ? 1U : 0U, htD, asyncOrch ? 1U : 0U,
+                graphOrch ? 1U : 0U);
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
@@ -236,7 +249,18 @@ int32_t main()
             std::memcpy(meta, metaAll.data(), kMetaBytes * nSlots);
             ICPU_RUN_KF(aiv_slh_sha2, 1, key, sig, aux, meta, 1U, batchK);
         }
-        std::printf("[main] sign_auth_shard Host loop OK (cpu twin, d=%u)\n", htD);
+        std::printf("[main] sign_auth_shard Host loop OK (cpu twin, d=%u, launches=%u)\n", htD,
+                    1U + htD * 2U);
+    } else if (leafShard) {
+        constexpr uint32_t kPhaseShard = 1U;
+        constexpr uint32_t kPhasePk = 2U;
+        SetMetaPhase(metaAll, nSlots, kPhaseShard);
+        std::memcpy(meta, metaAll.data(), kMetaBytes * nSlots);
+        ICPU_RUN_KF(aiv_slh_sha2, blockDim, key, sig, aux, meta, nCores, batchK);
+        SetMetaPhase(metaAll, nSlots, kPhasePk);
+        std::memcpy(meta, metaAll.data(), kMetaBytes * nSlots);
+        ICPU_RUN_KF(aiv_slh_sha2, 1, key, sig, aux, meta, 1U, batchK);
+        std::printf("[main] leaf_shard two-launch OK (cpu twin)\n");
     } else {
         std::memcpy(meta, metaAll.data(), kMetaBytes * nSlots);
         ICPU_RUN_KF(aiv_slh_sha2, blockDim, key, sig, aux, meta, nCores, batchK);
@@ -266,38 +290,116 @@ int32_t main()
     CHECK_ACL(aclrtMalloc((void **)&dSig, kMaxSig * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&dAux, kAuxBytes * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMalloc((void **)&dMeta, kMetaBytes * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
+    const size_t metaBytes = kMetaBytes * nSlots;
+    const size_t phaseCount = 1U + 2U * htD;
+    uint8_t *phaseMetaHost = nullptr;
+    if (signAuthShard && asyncOrch) {
+        CHECK_ACL(
+            aclrtMallocHost(reinterpret_cast<void **>(&phaseMetaHost), phaseCount * metaBytes));
+    }
     CHECK_ACL(aclrtMemcpy(dKey, kKeyBytes * nSlots, keyHost.data(), kKeyBytes * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(dAux, kAuxBytes * nSlots, auxHost.data(), kAuxBytes * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(dSig, kMaxSig * nSlots, sigHost.data(), kMaxSig * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
-    if (signAuthShard) {
-        constexpr uint32_t kPhaseFors = 10U;
-        constexpr uint32_t kPhaseAuthShard = 11U;
-        constexpr uint32_t kPhaseAuthReduce = 12U;
-        SetMetaPhase(metaAll, nSlots, kPhaseFors);
+    /* T_io：input 已在设备 → output 回到 Host（含 launch/sync/段间 meta/最终 D2H） */
+    auto tIo0 = std::chrono::steady_clock::now();
+    uint32_t launches = 0U;
+    uint32_t syncs = 0U;
+    aclmdlRI graphModel = nullptr;
+    long long graphSetupUs = 0;
+    size_t metaStep = 0U;
+    auto copyPhase = [&](uint32_t phase) -> aclError {
+        SetMetaPhase(metaAll, nSlots, phase);
+        if (!signAuthShard || !asyncOrch) {
+            return aclrtMemcpy(dMeta, metaBytes, metaAll.data(), metaBytes,
+                               ACL_MEMCPY_HOST_TO_DEVICE);
+        }
+        uint8_t *src = phaseMetaHost + metaStep * metaBytes;
+        std::memcpy(src, metaAll.data(), metaBytes);
+        ++metaStep;
+        return aclrtMemcpyAsync(dMeta, metaBytes, src, metaBytes, ACL_MEMCPY_HOST_TO_DEVICE,
+                                stream);
+    };
+    constexpr uint32_t kPhaseFors = 10U;
+    constexpr uint32_t kPhaseAuthShard = 11U;
+    constexpr uint32_t kPhaseAuthReduce = 12U;
+    if (signAuthShard && graphOrch) {
+        const auto graphSetup0 = std::chrono::steady_clock::now();
+        CHECK_ACL(aclmdlRICaptureBegin(stream, ACL_MODEL_RI_CAPTURE_MODE_THREAD_LOCAL));
+        CHECK_ACL(copyPhase(kPhaseFors));
+        aiv_slh_sha2_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+        ++launches;
+        for (uint32_t layer = 0; layer < htD; ++layer) {
+            CHECK_ACL(copyPhase(kPhaseAuthShard));
+            aiv_slh_sha2_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
+            ++launches;
+            CHECK_ACL(copyPhase(kPhaseAuthReduce));
+            aiv_slh_sha2_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+            ++launches;
+        }
+        CHECK_ACL(aclmdlRICaptureEnd(stream, &graphModel));
+        graphSetupUs = std::chrono::duration_cast<std::chrono::microseconds>(
+                           std::chrono::steady_clock::now() - graphSetup0)
+                           .count();
+        tIo0 = std::chrono::steady_clock::now();
+        CHECK_ACL(aclmdlRIExecuteAsync(graphModel, stream));
+        CHECK_ACL(aclrtSynchronizeStream(stream));
+        syncs = 1U;
+    } else if (signAuthShard) {
+        CHECK_ACL(copyPhase(kPhaseFors));
+        aiv_slh_sha2_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+        ++launches;
+        if (!asyncOrch) {
+            CHECK_ACL(aclrtSynchronizeStream(stream));
+            ++syncs;
+        }
+        for (uint32_t layer = 0; layer < htD; ++layer) {
+            CHECK_ACL(copyPhase(kPhaseAuthShard));
+            aiv_slh_sha2_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
+            ++launches;
+            if (!asyncOrch) {
+                CHECK_ACL(aclrtSynchronizeStream(stream));
+                ++syncs;
+            }
+            CHECK_ACL(copyPhase(kPhaseAuthReduce));
+            aiv_slh_sha2_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+            ++launches;
+            if (!asyncOrch) {
+                CHECK_ACL(aclrtSynchronizeStream(stream));
+                ++syncs;
+            }
+        }
+        if (asyncOrch) {
+            CHECK_ACL(aclrtSynchronizeStream(stream));
+            ++syncs;
+        }
+        std::printf("[main] sign_auth_shard Host loop OK (npu, d=%u, launches=%u)\n", htD,
+                    launches);
+    } else if (leafShard) {
+        constexpr uint32_t kPhaseShard = 1U;
+        constexpr uint32_t kPhasePk = 2U;
+        SetMetaPhase(metaAll, nSlots, kPhaseShard);
+        CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
+                              ACL_MEMCPY_HOST_TO_DEVICE));
+        aiv_slh_sha2_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
+        ++launches;
+        CHECK_ACL(aclrtSynchronizeStream(stream));
+        ++syncs;
+        SetMetaPhase(metaAll, nSlots, kPhasePk);
         CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
                               ACL_MEMCPY_HOST_TO_DEVICE));
         aiv_slh_sha2_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+        ++launches;
         CHECK_ACL(aclrtSynchronizeStream(stream));
-        for (uint32_t layer = 0; layer < htD; ++layer) {
-            SetMetaPhase(metaAll, nSlots, kPhaseAuthShard);
-            CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
-                                  ACL_MEMCPY_HOST_TO_DEVICE));
-            aiv_slh_sha2_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
-            CHECK_ACL(aclrtSynchronizeStream(stream));
-            SetMetaPhase(metaAll, nSlots, kPhaseAuthReduce);
-            CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
-                                  ACL_MEMCPY_HOST_TO_DEVICE));
-            aiv_slh_sha2_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
-            CHECK_ACL(aclrtSynchronizeStream(stream));
-        }
-        std::printf("[main] sign_auth_shard Host loop OK (npu, d=%u)\n", htD);
+        ++syncs;
+        std::printf("[main] leaf_shard two-launch OK (npu)\n");
     } else {
         CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
                               ACL_MEMCPY_HOST_TO_DEVICE));
         aiv_slh_sha2_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
+        ++launches;
         CHECK_ACL(aclrtSynchronizeStream(stream));
     }
     CHECK_ACL(aclrtMemcpy(metaAll.data(), kMetaBytes * nSlots, dMeta, kMetaBytes * nSlots,
@@ -306,6 +408,21 @@ int32_t main()
                           ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(auxHost.data(), kAuxBytes * nSlots, dAux, kAuxBytes * nSlots,
                           ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u\n",
+                static_cast<long long>(tioUs), launches, syncs, signAuthShard ? 1U : 0U,
+                asyncOrch ? 1U : 0U, graphOrch ? 1U : 0U, nCores);
+    if (graphOrch) {
+        std::printf("[graph_setup] us=%lld\n", graphSetupUs);
+    }
+    if (graphModel != nullptr) {
+        CHECK_ACL(aclmdlRIDestroy(graphModel));
+    }
+    if (phaseMetaHost != nullptr) {
+        CHECK_ACL(aclrtFreeHost(phaseMetaHost));
+    }
     CHECK_ACL(aclrtFree(dKey));
     CHECK_ACL(aclrtFree(dSig));
     CHECK_ACL(aclrtFree(dAux));
@@ -342,6 +459,15 @@ int32_t main()
             std::memcpy(vOut.data() + i * 4, metaAll.data() + i * kMetaBytes + 12, 4);
         }
         WriteFile("./output/verify.bin", vOut.data(), vOut.size());
+    }
+    if (xmssAuthShard) {
+        const uint8_t match = auxHost.empty() ? 0 : auxHost[0];
+        WriteFile("./output/auth_match.bin", &match, 1);
+        if (match != 1U) {
+            std::fprintf(stderr, "[FAIL] xmss auth shard self-check (aux[0]=%u)\n", match);
+            return 5;
+        }
+        std::printf("[main] xmss_auth_shard self-check PASS (7 leaves vs scalar XmssNode)\n");
     }
     std::printf("[main] done mode=%s MULTI_INST=%u BATCH_INST=%u slots=%u\n", ModeName(mode), nCores,
                 batchK, nSlots);
