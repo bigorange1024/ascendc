@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-10-21（**T-f205-orch-metric**：SHAKE-128f 三算子 launch A/B 完成；全矩阵 T_io 改为必补）
+**最近刷新**：2026-10-21（**T-f205-orch-metric 关闭**：36 算子图重放 + 完整 T_io 全矩阵）
 
 ---
 
@@ -35,7 +35,6 @@
 | **P1** | **T-pipeline** | **单核多用例 / 流水**：在同一 AI Core 或 AIV 上重叠多份算子（或系统多流 QPS），相对现行「1 launch × MULTI_INST、每核 1 份完整算子」的满核模型。契约底见 [`ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md)（满核 ΣTD 已采：KEM §4 · DSA §6）。**当前无可行思路**；禁把「单核时间×N」当吞吐，禁空转上机硬抠。 | **打开 · 待研究** |
 | **P1** | **T-colleague-brief** | **方法论文档化 / 同事向讲义**：$\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做**。含原 **T-bootstrap**（底层首用例月级耗时能否压——方法外，勿承诺）。做方案介绍时 **须连带** **T-f205-impl-doc**。 | **待定** |
 | **P2** | **T-f205-impl-doc** | **FIPS205 实现原理与流程说明（文档债）**：实现侧（stable V1/V2、SHAKE/SHA2、表 A/B/C、分片 flag、Host shard 禁 SyncAll、liboqs 对照口径）**先告一段落**；后续做**文档化 / 方案介绍**时，须补一版可读的**实现原理 + 端到端流程**（勿只堆 ΣTD 表）。素材入口：[`pqc_operators_perf.md`](pqc_operators_perf.md) §7/§8 · [`2026-10-20-FIPS205-多核单用例-两版实现计划.md`](2026-10/2026-10-20-FIPS205-多核单用例-两版实现计划.md) · [`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · `examples/stable/slh-dsa/`。 | **打开 · 文档化时做** |
-| **P2** | **T-f205-orch-metric** | **全矩阵 T_io 必补；128f 三算子编排实验已完成**。口径：`T_io` 只取**非 profiler**运行，ΣTD 只取 profiler。SHAKE-128f V2@N35 图重放 5 轮中位：KeyGen **1470 µs**、Sign **84030 µs**、Verify **4805 µs**；相对原 Host 同步编排分别 −38.39% / −3.30% / −31.56%，正确性均 PASS。下一交付须覆盖 SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 的 ON/V2 完整 `T_io`、launch、ΣTD；不得再由 ΣTD 代替端到端性能。证据见 [`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10/2026-10-21-FIPS203性能拆解-第一性原理.md) §8.3–8.4。 | **打开 · 三算子机制已证；全矩阵待补** |
 | **P2** | **T-f203-204-reuse-f205** | **FIPS203 / FIPS204 能否套用当前 F205 优化（先想、后写）**。F203 拍板：主因=SHA3/标量墙；**Q1=Y**（多路独立 XOF）· **Q2=待分析**（向量 SHA3）· **Q3=单例延迟=T_io，ΣTD 作分解**。下一问收窄为 **Q1 落地账**（\(k^2\) SampleNTT 等怎么多 AIV 分片+归约，T_io↓？）。方法文 [`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10/2026-10-21-FIPS203性能拆解-第一性原理.md) §8。F204 同法待补；**开 Write 等点名**。 | **打开 · F203 已拍 Q1/Q3 · 待 Q1 草图** |
 
 ### T-pipeline — 备注（非执行清单）
@@ -59,6 +58,7 @@
 
 | ID | 事项 | 关闭日 |
 |----|------|--------|
+| **T-f205-orch-metric** | SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 全部接入预构造 Model-RI 图；ON/图 V2 correctness+ΣTD **72/72 PASS**；非 profiler `T_io` 3 轮中位全矩阵入 [`pqc_operators_perf.md`](pqc_operators_perf.md) C.0，最大波动 4.84% | 2026-10-21（**完成**） |
 | **T-decrypt-hang** | PKE Decrypt fused 实机卡死线 | 2026-10-08（**不再做**） |
 | **T-decrypt-fused-hang** | stable decrypt prod input-only 卡死线 | 2026-10-08（**不再做**） |
 | **T2-npu-l18** | Encaps/Decaps `l18_l19` SynchronizeStream | 2026-10-08（**不再做**；诊断已冻） |

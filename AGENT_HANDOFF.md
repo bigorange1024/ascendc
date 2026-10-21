@@ -2,13 +2,13 @@
 
 **日期**：2026-10-21  
 **分支**：`main`  
-**机时**：**要用**（若继续补 F205 全矩阵 T_io）
+**机时**：**不用了**
 
 ## ★ FIPS205（实现告一段落）
 
 stable V1/V2 **不再开新刀**（除非点名）。  
 文档债：**T-f205-impl-doc**。  
-**口径债（主人钉）**：**T-f205-orch-metric** — `T_io` 必须取非 profiler 运行，ΣTD 只取 profiler。SHAKE-128f 三算子 launch A/B 已完成：V2@N35 Model-RI 图重放中位 KeyGen/Sign/Verify = **1470/84030/4805 µs**，相对原同步编排 −38.39%/−3.30%/−31.56%，均 PASS。主人要求 SHAKE+SHA2 六参数 × 三算子完整补 T_io；尚未跑全矩阵。
+**T-f205-orch-metric 已关闭**：SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 共 36 个 stable 算子均接入预构造 Model-RI 图。ON/图 V2 correctness+ΣTD **72/72 PASS**；非 profiler `T_io` 各 3 轮中位，最大波动 4.84%，完整表见 `qa/pqc_operators_perf.md` C.0。图 V2 对 NPU ON 36/36 加速（2.59×–20.01×）；对 portable `-O3` CPU 仅 5/36 更快。
 
 ## ★ liboqs CPU 基准（主人钉死）
 
