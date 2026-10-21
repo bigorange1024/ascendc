@@ -1,7 +1,7 @@
 # F205 SLH-DSA-SHAKE-128 冷启动：参数影响与缺项
 
 **日期**：2026-10-06  
-**命题**：用 formal-method + reasoning-graph-skill + cannbot-skills + 现有 SHA3/SHAKE，快速搭建 **Host** 级 FIPS 205 `SLH-DSA-SHAKE-128s/f` 实验路径，并记录墙钟与 token/配额。  
+**命题**：用 formal-method + reasoning-graph-skill + cannbot-skills + 现有 SHA3/SHAKE，快速搭建 **Host** 级 FIPS 205 `SLH-DSA-SHAKE-128s/f` 实验路径，并记录耗时与 token/配额。  
 **现行 CT**：`T-SLHDSA-SHAKE-128-HOST`
 
 ---

@@ -381,7 +381,7 @@ nodes:
   statement: >-
     把无 CrossCore 的 prep 与有 CrossCore 的 MIX、或 NTT 与 INTT，融进单长核，会同时放大
     「到不了 Set」面与半成品错数面。拆 Host launch + mid-sync 用屏障换更短握手。
-    代价：更多 Host sync / 可能更高墙钟。可复验：同语义下拆分后 NPU 加压挂率下降（Encaps/Decrypt/KeyGen 重建）。
+    代价：更多 Host sync / 可能更高耗时。可复验：同语义下拆分后 NPU 加压挂率下降（Encaps/Decrypt/KeyGen 重建）。
   deps:
   - J-HANG-UNREACHABLE-SET
   - J-HALF-TABLE-BLOCKS-SET
@@ -488,7 +488,7 @@ nodes:
   title: 默认短 CrossCore：拆 launch + mid-sync
   statement: >-
     默认：无 CrossCore 的 prep 与 MIX 分开；NTT 与 INTT 分核；Host 每次 launch 后 mid-sync。
-    为何：J-FUSION-EXPANDS-SURFACE。代价：更多 sync、可能更高墙钟。
+    为何：J-FUSION-EXPANDS-SURFACE。代价：更多 sync、可能更高耗时。
     何时可破：握手面已证明极短、无半写、且有 NPU×N + 性能数据支持再融合——须新决策节点，禁默默融回。
   deps:
   - J-FUSION-EXPANDS-SURFACE

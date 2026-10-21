@@ -21,7 +21,7 @@ Decaps Phase-D/E 各自 `aclInit`…`aclFinalize`（见 `main_kem_decaps_phase_{
 
 ## 对照矩阵（定点 fixture `185052_42894`）
 
-驱动：`/tmp/tcache_sim_bisect.sh`；结果：[`output/tcache_sim_bisect/summary.tsv`](../../output/tcache_sim_bisect/summary.tsv)（约 5.5h 墙钟）。
+驱动：`/tmp/tcache_sim_bisect.sh`；结果：[`output/tcache_sim_bisect/summary.tsv`](../../output/tcache_sim_bisect/summary.tsv)（约 5.5h 耗时）。
 
 | ID | 步骤 | n | ok | tcache |
 |----|------|---|----|--------|

@@ -52,7 +52,7 @@ NTT 与 INTT（或两段深 GATE）共用 flag 1–3 且同 launch/无隔离 →
 
 把无 CrossCore 的 prep 与有 CrossCore 的 MIX、或 NTT 与 INTT，融进单长核 → 同时放大「到不了 Set」与半成品错。
 
-拆 launch + mid-sync：**用屏障换更短握手**（代价：更多 Host sync / 可能更高墙钟）。  
+拆 launch + mid-sync：**用屏障换更短握手**（代价：更多 Host sync / 可能更高耗时）。  
 收窄握手是**正确∧不卡的共同地基**，不是「只为不挂的额外手续」（`J-SHORT-CROSSCORE-HELPS-BOTH`）。
 
 ### 1.5 卡死 vs 算错（勿混排错）

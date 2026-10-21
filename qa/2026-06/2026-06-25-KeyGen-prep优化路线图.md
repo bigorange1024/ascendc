@@ -74,7 +74,7 @@ G4 全链 Step4：`f203_keygen_prep`（行 3–15）+ vec-k4-v2（行 16–20）
 | 范围 | `f203_keygen_prep` cmake + `f203_keygen_prep_ub.hpp`；presample 仍 block0 only |
 | 做法 | `blockDim=2`；与 a_hat 探针 G5 同语义 |
 | 验收 | G4 SIM；对比单 AIV prep tick |
-| 参考 | a_hat 探针 **714150** vs 单 AIV ~734k（−2.7% tick）；墙钟曾持平 |
+| 参考 | a_hat 探针 **714150** vs 单 AIV ~734k（−2.7% tick）；耗时曾持平 |
 | 回滚 | `F203_AHAT16_BLOCK_DIM=1` |
 
 ### 5 — PipeBarrier 细粒度化（暂缓）

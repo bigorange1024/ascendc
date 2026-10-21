@@ -108,7 +108,7 @@ nodes:
   kind: decision
   by: agent
   statement: T02：在 T01 1/3 之后加生产 GATE 时序——AIC 先 WAIT(4)，AIV 轻体量后双 SET(4)，AIC SET(8)，AIV
-    WAIT(8)；禁 INTT/抄旧Encrypt；墙钟≤30min
+    WAIT(8)；禁 INTT/抄旧Encrypt；耗时≤30min
   deps:
   - F-T01-SIM-PASS
   - F-GATE-SEMANTICS-DIFF
@@ -277,7 +277,7 @@ nodes:
   kind: fact
   provenance: observation
   basis: experiment
-  statement: Cloud 冷机装 CANN 可吃掉整刀墙钟；须与实验刀拆开记账
+  statement: Cloud 冷机装 CANN 可吃掉整刀耗时；须与实验刀拆开记账
   evidence: T01 首刀 BLOCKED@29min；kb X11
   deps:
   - D-OPS-DISCIPLINE
@@ -368,7 +368,7 @@ nodes:
   domain: goals
   kind: decision
   by: agent
-  statement: T03：单launch闭环——T02路径后加INTT，flag复用1/3（禁5/7）；轻体量；墙钟≤25min
+  statement: T03：单launch闭环——T02路径后加INTT，flag复用1/3（禁5/7）；轻体量；耗时≤25min
   deps:
   - F-T02-SIM-PASS
   - F-BAN-INTT-57
@@ -396,7 +396,7 @@ nodes:
   domain: goals
   kind: decision
   by: agent
-  statement: T04：在T03全FSM上加大GATE段AIV体量（AIC已WAIT4）；禁5/7/SyncAll/SoftSync；墙钟≤25min；SIM单次目标<5min
+  statement: T04：在T03全FSM上加大GATE段AIV体量（AIC已WAIT4）；禁5/7/SyncAll/SoftSync；耗时≤25min；SIM单次目标<5min
   deps:
   - F-T03-SIM-PASS
   - F-GATE-SEMANTICS-DIFF
@@ -437,7 +437,7 @@ nodes:
   domain: goals
   kind: decision
   by: agent
-  statement: T05：Host串行2次launch，每次全FSM（轻/中体量）；验多launch多轮不挂；禁5/7；墙钟≤25min
+  statement: T05：Host串行2次launch，每次全FSM（轻/中体量）；验多launch多轮不挂；禁5/7；耗时≤25min
   deps:
   - F-T04-SIM-PASS
   - F-X14-FAKE-VOLUME
@@ -464,7 +464,7 @@ nodes:
   domain: goals
   kind: decision
   by: agent
-  statement: T06：GATE段AIV改真积木有界计算（Vec MAC/轻MM），AIC先WAIT4；禁假循环加码与5/7；墙钟≤25min
+  statement: T06：GATE段AIV改真积木有界计算（Vec MAC/轻MM），AIC先WAIT4；禁假循环加码与5/7；耗时≤25min
   deps:
   - F-T05-SIM-PASS
   - F-X14-FAKE-VOLUME
@@ -493,7 +493,7 @@ nodes:
   domain: goals
   kind: decision
   by: agent
-  statement: T07：轻量sampling/哈希前置stub后接全FSM；禁抄Encrypt/5/7；墙钟≤25min
+  statement: T07：轻量sampling/哈希前置stub后接全FSM；禁抄Encrypt/5/7；耗时≤25min
   deps:
   - F-T06-SIM-PASS
   - F-BRICKS-OK

@@ -200,7 +200,7 @@ Skill 节奏（开写时）：积木/探针可走 **【预研】**；进 `exampl
 - 零垫 / limbsplit / se_pair / NTT 内 Gather  
 - 1024 式细切：`lines3-7` / `lines8-15` / `encrypt-pack` 独立探针（逻辑内嵌 D13/D14）  
 - `examples/stable/ml-kem/ml-kem-768/**`  
-- 全量 msprof 性能门禁（仅记录墙钟作参考）
+- 全量 msprof 性能门禁（仅记录耗时作参考）
 
 ---
 

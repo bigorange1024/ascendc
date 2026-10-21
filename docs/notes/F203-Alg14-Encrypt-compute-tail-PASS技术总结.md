@@ -59,7 +59,7 @@ INTT 输入须来自内积 **当次 UB**（`ProcessFromLocal`）；见 [`F203-En
 
 ## 4. 验收与性能（910B4）
 
-| 模式 | I/O | tick / 墙钟 |
+| 模式 | I/O | tick / 耗时 |
 |------|-----|-------------|
 | SIM | c/u/v max=0 | **154781** |
 | CPU | c/u max=0；v=golden | ~27s |

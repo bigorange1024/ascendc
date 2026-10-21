@@ -97,7 +97,7 @@ for (groupIdx = GetBlockIdx(); groupIdx < groupCount; groupIdx += GetBlockNum())
 
 **解读**：
 
-- tick 接近 **双核累加**（非墙钟减半）；Â 占 prep 大头，双 AIV 对 Â 近线性加速
+- tick 接近 **双核累加**（非耗时减半）；Â 占 prep 大头，双 AIV 对 Â 近线性加速
 - compute 段（~78k）不变；全链 852305 → **532074**
 - **禁止**把 tick 改善等同于密码学语义变化；golden 仍仅验 I/O
 

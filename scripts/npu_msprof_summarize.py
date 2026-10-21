@@ -4,8 +4,8 @@
 
 权威口径（2026-08-19，教材 KEM 多 launch）：
   * 设备计算真值 = kernel_details*.csv 各行 Task Duration 之和（按 kernel 名分组）
-  * Host 同步墙钟 = output/npu_launch_metrics.jsonl 各 [npu_launch]（含 ACL 同步开销）
-  * 进程墙钟 = [wall_sec]（含 host 准备 / D2H，不含 cmake/gen_data）
+  * Host 同步耗时 = output/npu_launch_metrics.jsonl 各 [npu_launch]（含 ACL 同步开销）
+  * 进程耗时 = [wall_sec]（含 host 准备 / D2H，不含 cmake/gen_data）
   * 禁止只用 msprof 终端那一行「task duration」代表整条 KEM
 
 用法：
@@ -163,7 +163,7 @@ def summarize(case_dir: str, prof_root: Optional[str], jsonl_path: Optional[str]
         metrics_path = os.path.join(case_dir, "output", "run_metrics.txt")
 
     print("[msprof_sum] case={}".format(case_dir))
-    print("[msprof_sum] 口径：设备真值=kernel_details 行求和；host=[npu_launch]；进程墙钟=[wall_sec]")
+    print("[msprof_sum] 口径：设备真值=kernel_details 行求和；host=[npu_launch]；进程耗时=[wall_sec]")
 
     csvs = collect_kernel_csvs(prof_root)
     per_name: Dict[str, List[float]] = defaultdict(list)

@@ -119,7 +119,7 @@ export MSPROF_LAUNCH_COUNT_SIM="${MSPROF_LAUNCH_COUNT_SIM:-1}"
 export MSPROF_LAUNCH_COUNT_NPU="${MSPROF_LAUNCH_COUNT_NPU:-8}"
 # msprof --timeout 单位：分钟
 export MSPROF_TIMEOUT_MIN="${MSPROF_TIMEOUT_MIN:-60}"
-# 墙钟超时（秒），防止 CAModel 卡死；0=不限制
+# 耗时超时（秒），防止 CAModel 卡死；0=不限制
 export MSPROF_WALL_TIMEOUT_SEC="${MSPROF_WALL_TIMEOUT_SEC:-1800}"
 
 echo "=== Target device: ${DEVICE_LABEL} ==="
@@ -309,7 +309,7 @@ run_sim() {
   wait "${watch_pid}" 2>/dev/null || true
 
   if [[ "${msprof_rc}" -ne 0 ]]; then
-    echo "[FAILED] msprof op simulator 退出码=${msprof_rc}（124=墙钟超时）" >&2
+    echo "[FAILED] msprof op simulator 退出码=${msprof_rc}（124=耗时超时）" >&2
     echo "        可先试: SIM_DIRECT=1 ./run.sh sim 910B4  仅跑算子不采性能" >&2
     exit 1
   fi

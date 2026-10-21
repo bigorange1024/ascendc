@@ -598,9 +598,9 @@ def build():
     rounded(s, Inches(8.3), Inches(3.85), Inches(4.55), Inches(2.0),
             [("768 体感（不作倍数宣称）", 13, True, C_WARM),
              ("以前 correctness 开放搜：", 11, False, C_INK),
-             ("约 1 天墙钟 · 月配额大头", 12, True, C_WARM),
+             ("约 1 天耗时 · 月配额大头", 12, True, C_WARM),
              ("有门禁一夜：", 11, False, C_INK),
-             ("配额 +~14pt · 墙钟 <4h", 12, True, C_OK),
+             ("配额 +~14pt · 耗时 <4h", 12, True, C_OK),
              ("省的是无效派生，非魔法提速", 11, False, C_MUTED)],
             fill_c=C_WARM_SOFT, line_c=C_WARM, align=PP_ALIGN.LEFT, margin_top=6, line_w=1.5)
 

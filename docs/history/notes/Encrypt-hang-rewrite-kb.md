@@ -74,7 +74,7 @@ CrossCore 通道习惯：模板 channel 与 `PIPE_MTE2` 一类；flag 字面量 
 | X8 | CPU 绿 / CPU 经验 | **不作为**卡死因果证据 |
 | X9 | AIC 标量写 TRACE GM | SIM 上可假空 → TRACE 须 DataCopy 类路径 |
 | X10 | skip-rebuild / 旧二进制 | 实机「偶发/必挂」先排除工程粘性 |
-| X11 | 冷机装 CANN 计入实验墙钟 | 首刀假 BLOCKED；**环境刀与实验刀拆开**；实验默认假定 CANN 已就绪 |
+| X11 | 冷机装 CANN 计入实验耗时 | 首刀假 BLOCKED；**环境刀与实验刀拆开**；实验默认假定 CANN 已就绪 |
 | X12 | CPU 孪生 `TPipe` 未析构又开第二个 VECOUT | abort；每段活结束后析构/作用域隔离 |
 | X13 | SIM 缺单个 AIC TRACE（如缺 401）但握手后续号齐全 | **TRACE 可见性噪声**；不单独据此判握手失败 |
 | X14 | GATE 段假循环体量×10（SIM≈60s）仍不挂 | **纯 UB 假负载加压 ≠ 逼近卡死**；下一维改多 launch / 真积木体量，勿只加空转轮数 |

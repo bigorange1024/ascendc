@@ -181,7 +181,7 @@ Cloud：`main_keygen.cpp` 未用常量 → Clang `-Werror`。已删（与 early 
 | 范围 | `examples/incubating/ml-kem/ml-kem-1024/exp-fips203-mlkem-kem-keygen-k4` |
 | 命令 | `KEYGEN_DIR=<本目录> KEM_KG_CPU_TRIALS=10 KEM_KG_SIM_TRIALS=1 SIM_DIRECT=1 bash scripts/liboqs_kem_keygen_batch.sh` |
 | 结果 | **PASS** CPU×10 + SIM×1（旁路 A 随机 `kem_seed=d‖z` ↔ liboqs `keypair_derand` 逐字节 ek/dk） |
-| 墙钟 | ≈11 min（`BATCH_EXIT:0`，stamp `20260714-185252`） |
+| 耗时 | ≈11 min（`BATCH_EXIT:0`，stamp `20260714-185252`） |
 | log | `output/liboqs_kem_keygen/kat_cpu10_sim1_20260714-185252.log`（每轮完整 `kem_seed=` hex） |
 | fixture | `output/liboqs_kem_keygen/fx_20260714-185252/{cpu/1..10,sim/1}/kem_seed.bin` |
 

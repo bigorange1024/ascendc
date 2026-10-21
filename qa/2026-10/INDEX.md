@@ -2,7 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
-| 21 | [liboqs 仅 `-O3` vs NPU V2（墙钟/ΣTD · cycles · op/s）](2026-10-20-liboqs单线程ref-vs-NPU-V2.md) |
+| 21 | [liboqs 仅 `-O3` vs NPU V2（CPU 耗时/ΣTD · cycles · op/s）](2026-10-20-liboqs单线程ref-vs-NPU-V2.md) |
 | 20 | [V2 多核单用例 SHAKE 全矩阵](2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [SHA2 全矩阵](2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md) · [两版计划](2026-10-20-FIPS205-多核单用例-两版实现计划.md) |
 | 16 | [ML-DSA 每核 RUN_ITERS（44+65+87 · 54/54）](2026-10-16-ML-DSA-44-Verify-每核RUN_ITERS计划.md) |
 | 11 | [六参数 stable 矩阵](2026-10-11-SLH-DSA-六参数stable矩阵.md) · [HashF Bridge 满核（原主表 §9）](2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · [SHA2 stable 满核](2026-10-11-SLH-DSA-SHA2-stable满核矩阵.md) · [SHAKE stable 满核](2026-10-11-SLH-DSA-SHAKE-stable满核矩阵.md) · [SHAKE MULTI_INST meta@32](2026-10-11-SLH-DSA-SHAKE-MULTI_INST-meta32.md) · [SHA2 HashF vs liboqs](2026-10-11-SLH-DSA-SHA2-HashF-vs-liboqs.md) · [SHA2 HashF NPU lean](2026-10-11-SLH-DSA-SHA2-HashF-NPU-lean矩阵.md) · [SHA2 六参数 OneShot](2026-10-11-SLH-DSA-SHA2六参数单核OneShot矩阵.md) · [SHA2 六参数用例](2026-10-11-SLH-DSA-SHA2六参数用例矩阵.md) |

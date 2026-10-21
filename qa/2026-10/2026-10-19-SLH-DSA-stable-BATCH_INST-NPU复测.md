@@ -7,7 +7,7 @@
 | 项 | 值 |
 |----|-----|
 | stamp | `slhdsa_batch_allparams_stable_20261019T030135Z` |
-| 墙钟 | 2026-10-19T11:01:51+08 → 14:22:59+08（≈3h21） |
+| 耗时 | 2026-10-19T11:01:51+08 → 14:22:59+08（≈3h21） |
 | 契约 | `MULTI_INST×BATCH_INST`；corr `1:1 1:8`；lean `1:1 1:8`（KG/Ver 另 `40:1`） |
 | 指标 | ΣTD ← **msprof** `op_summary*.csv` Task Duration；禁 host wall |
 | 原始 | 远端 `/mnt/workspace/user_data/slhdsa_batch_allparams_stable_20261019T030135Z` · 本地 [`artifacts/…030135Z`](/opt/cursor/artifacts/slhdsa_batch_allparams_stable_20261019T030135Z) |

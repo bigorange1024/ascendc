@@ -160,7 +160,7 @@ cd /mnt/workspace/ascendc
 export ASCEND_DEVICE_ID=0 CANNLAB=1 CMAKE_BUILD_JOBS=8
 export KEM_ENCAPS_FORCE_REBUILD=1 KEM_DECAPS_FORCE_REBUILD=1
 ROOT=examples/stable/ml-kem/ml-kem-1024
-# 1) Encaps 多轮（墙钟紧则 TOY 式循环；每轮独立 run.sh）
+# 1) Encaps 多轮（耗时紧则 TOY 式循环；每轮独立 run.sh）
 for i in 1 2 3 4 5 6 7; do
   echo "===== ENCAPS round $i ====="
   # 猎挂默认 ~240s（Host 约 3min 即报 RUNTIME timeout）；勿默认 900

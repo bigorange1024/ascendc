@@ -11,7 +11,7 @@
 1. **ByteEncode₁₂ 向量主路径已落地**：Gather 解交错 + `int32` 向量位运算（`ShiftRight`/`Muls`/`Sub`/`Add`）→ `b0W/b1W/b2W`；**勿**经 `int8` Cast（128–255 饱和致 SIM 失败）。
 2. **`AscendC::Scatter` 在 Ascend910B4 不可用**：`NpuArch=2201`（`dav_c220`）下 `ScatterImpl` 为 `NOT_SUPPORT`；CPU sim 亦不支持 `uint8` Scatter dtype。CANN scatter 样例亦说明 910B 需**改算法**兼容。
 3. **交织写拍板**：`BYTE_ENCODE12_SCATTER_VEC=1` → **4 pair 打成 3×`int32`（12B）+ `DataCopy` 96B/tile**，非 Scatter API。CPU + SIM 全链路 `max_abs_diff=0`。
-4. **SIM 全链路墙钟（mixPass=0）**：标量交织 **~53.9s** → pack+DataCopy **~47.5s**（约 **12%**）；encode 仅占全链路一小段。
+4. **SIM 全链路耗时（mixPass=0）**：标量交织 **~53.9s** → pack+DataCopy **~47.5s**（约 **12%**）；encode 仅占全链路一小段。
 5. **全链路剩余算力热点**：行 18 **`multiply_ntts_half_scalar`（basemul）**；累加、`+ê`、final mod 已向量化。`multiply_ntts_half_vec`/`coef_pairs_vec` 仍冻结（勿抄 frozen）。
 6. **ByteEncode 推广**：`d∈{1,4,5,10,11,12}` 需 `EncodeTraits<d>` 抽象，非仅 `d=12`；`uint16 And` 路径待 CPU sim Cast 能力验证后再开。
 

@@ -28,17 +28,17 @@
 #   MSPROF_LAUNCH_COUNT_NPU  仅 MODE=op：实机 launch-count，默认 64（盖住 correctness 多段）
 #   MSPROF_LAUNCH_COUNT_SIM  仿真采集的 launch 数，默认 1
 #   MSPROF_TIMEOUT_MIN       msprof 自身 --timeout，单位分钟，默认 60
-#   MSPROF_WALL_TIMEOUT_SEC  外层墙钟超时秒数，默认 1800；0 = 不限制
+#   MSPROF_WALL_TIMEOUT_SEC  外层耗时超时秒数，默认 1800；0 = 不限制
 #   MSPROF_OUTPUT_DIR        采集根目录，默认 $(pwd)/prof_<RUN_MODE>
 #   MSPROF_SOC_VERSION       simulator 的 --soc-version，默认取 SIM_DEVICE / SOC_VERSION / Ascend910B4
 #   MSPROF_RUN_METRICS       默认 1：直跑 tee 到 output/run_metrics.txt 并打印 [run_metrics] 摘要
 #   MSPROF_RUN_METRICS_FILE  默认 $(pwd)/output/run_metrics.txt
-# 墙钟来源：scripts/kernel-run-timeout.sh 结束行 `[wall_sec]`（不依赖 /usr/bin/time）。
+# 耗时来源：scripts/kernel-run-timeout.sh 结束行 `[wall_sec]`（不依赖 /usr/bin/time）。
 # 多 launch 真值：采集成功后调用 npu_msprof_summarize.py（kernel_details 求和 + host JSONL）。
 
 _MSPROF_RUN_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# 从 run_metrics.txt 提取墙钟 / SIM Total tick，打印一行摘要（实机 npu 通常只有 wall_sec）。
+# 从 run_metrics.txt 提取耗时 / SIM Total tick，打印一行摘要（实机 npu 通常只有 wall_sec）。
 _msprof_emit_run_metrics_summary() {
     local metrics_file="$1"
     if [ ! -f "${metrics_file}" ]; then
@@ -216,7 +216,7 @@ msprof_run_kernel() {
     echo "[wall_sec] ${wall_sec}"
     echo "[msprof_run] wall_sec=${wall_sec} rc=${rc}"
     if [ "${rc}" -ne 0 ]; then
-        echo "[msprof_run] ERROR: msprof 退出码 ${rc}（124=墙钟超时 MSPROF_WALL_TIMEOUT_SEC=${wall}s）" >&2
+        echo "[msprof_run] ERROR: msprof 退出码 ${rc}（124=耗时超时 MSPROF_WALL_TIMEOUT_SEC=${wall}s）" >&2
         return "${rc}"
     fi
 

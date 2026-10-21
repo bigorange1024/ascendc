@@ -130,7 +130,7 @@ nodes:
     kind: fact
     provenance: observation
     title: "全量 Encaps SIM 因大量哈希很慢"
-    statement: "全量 Encaps SIM 路径含大量 Keccak/SHAKE，单次验证墙钟显著长于轻量探针"
+    statement: "全量 Encaps SIM 路径含大量 Keccak/SHAKE，单次验证耗时显著长于轻量探针"
     deps: []
     status: verified
     basis: experiment
@@ -626,7 +626,7 @@ nodes:
     kind: decision
     by: agent
     title: "（已完成）建 ascendc-tests Encrypt 骨架 toy"
-    statement: "由 subagent 在 ascendc-tests 新建探针：串起 stub 哈希、NTT、INTT、内积、encoding 形态；SIM 默认可结束且墙钟远小于全量 Encaps"
+    statement: "由 subagent 在 ascendc-tests 新建探针：串起 stub 哈希、NTT、INTT、内积、encoding 形态；SIM 默认可结束且耗时远小于全量 Encaps"
     deps: [D-near-toy, J-common-mix-flag13, D-verify-sim-for-npu]
     status: inactive
     evidence: "FB-TASK-001 PASS；目录 fix-encrypt-skel-mix-chain-toy"

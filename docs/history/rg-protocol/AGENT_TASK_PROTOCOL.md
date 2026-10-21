@@ -118,7 +118,7 @@
 # 最后 30～80 行或关键片段
 ```
 
-## SIM 墙钟（必填若跑了 sim）
+## SIM 耗时（必填若跑了 sim）
 - sim_sec:
 - vs_full_encaps: faster | unknown
 # 不要求、不记录 cpu_sec

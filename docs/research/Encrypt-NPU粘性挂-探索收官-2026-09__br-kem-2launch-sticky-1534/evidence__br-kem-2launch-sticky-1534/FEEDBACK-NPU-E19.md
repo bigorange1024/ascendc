@@ -21,7 +21,7 @@
 | Host `100` | **4** 次（发起 4 轮 launch） |
 | Host `111` | **3** 次（r3 未达 Sync 验收） |
 | `SUCCESS` | **无** |
-| `TIMEOUT` | **无**（`kernel-run-timeout` rc=21，墙钟 12.7s ≪ 600s） |
+| `TIMEOUT` | **无**（`kernel-run-timeout` rc=21，耗时 12.7s ≪ 600s） |
 | 设备码（r3） | AIV0 `500/504/505/502` **仍打印**（504=已写槽15）；AIC `400–402` 在 Host FAIL 之后才续出 |
 | 失败文案 | `[FAIL] entry slots 0/15 missing after round 3 (pop=1)` |
 

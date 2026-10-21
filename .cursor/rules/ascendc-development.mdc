@@ -269,7 +269,7 @@ alwaysApply: true
 
 | 规则 | 说明 |
 |------|------|
-| **机制** | `KERNEL_COMPUTE_BUDGET_SEC` + `scripts/kernel-run-timeout.sh`；仅统计 **kernel 计算段**墙钟，不含编译 / `gen_data` / install |
+| **机制** | `KERNEL_COMPUTE_BUDGET_SEC` + `scripts/kernel-run-timeout.sh`；仅统计 **kernel 计算段**耗时，不含编译 / `gen_data` / install |
 | **默认值** | **各用例**在 `run.sh` 用 `${VAR:-秒数}` 设定（60s–1800s 均常见）；**禁止**全仓统一默认 15 |
 | **超时含义** | `timeout` exit **124** → **疑似死锁/挂死**，须排错；**不等于**性能不达标 |
 | **Agent** | 遵守**当前用例** `run.sh` 默认预算；不得无限等待 |

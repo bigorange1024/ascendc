@@ -247,7 +247,7 @@ core i: 处理 msg[i], msg[i+blockDim], ...
 ```
 
 - 类似 SHAKE `Process()` 分片  
-- **墙钟 / NPU ΣTD** 上最可能赢；SIM Total tick 可能近似核间累加，解读要小心  
+- **耗时 / NPU ΣTD** 上最可能赢；SIM Total tick 可能近似核间累加，解读要小心  
 - SLH 同层批（\(k\) 路 FORS、\(len\) 路 WOTS 同一步）天然适配
 
 ### 方法 B4 — 多 AIV × 每核 multi-buffer（**后期拼装**）

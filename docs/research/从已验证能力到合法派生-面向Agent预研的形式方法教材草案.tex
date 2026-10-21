@@ -5059,7 +5059,7 @@ E* 与对应 D* 同量级（incubating 未另开性能叙事）。
 它\textbf{不}代替 stable 晋级，也\textbf{不}证明 liboqs 交叉或 NPU；
 脚本名里的 liboqs 字样，目前还不能当成交叉证据读。
 
-\subsection{题外话：配额与墙钟上的体感}
+\subsection{题外话：配额与耗时上的体感}
 \label{sec:mlkem768-aside}
 
 这一节\textbf{不是}对照实验，也不冒充已对账的 token 计量。
@@ -5069,12 +5069,12 @@ E* 与对应 D* 同量级（incubating 未另开性能叙事）。
 \paragraph{对照的两端（同一类「让 Agent 把密码算子做出来」，不是同一次任务）}
 \begin{itemize}
   \item \textbf{以前}：公司 Agent 与家里 Agent \textbf{各自}去做 Encaps 的 \texttt{correctness} 路线。
-        两边大约各用掉\textbf{一天}墙钟；合计直接吃掉当月 Cursor Pro+ 订阅配额的大约\textbf{三分之二}。
+        两边大约各用掉\textbf{一天}耗时；合计直接吃掉当月 Cursor Pro+ 订阅配额的大约\textbf{三分之二}。
         过程形态接近第~\ref{sec:forward}~章路线 A：没有先交闭包、没有禁源纪律、没有波次停问——
         主要在开放文本空间里搜「怎样才能对」。
   \item \textbf{昨晚（768）}：从计划到测试完成（参数卡$\to$W0--W4+glue），
         配额使用大约从 \textbf{41\%} 走到 \textbf{55\%}（增量约十四个百分点）；
-        Agent 墙钟\textbf{没有超过四小时}；代码跑到 incubating，效果「还不错」
+        Agent 耗时\textbf{没有超过四小时}；代码跑到 incubating，效果「还不错」
         （本章正文的绿线与 tick，不是这句形容词）。
 \end{itemize}
 
@@ -5101,7 +5101,7 @@ E* 与对应 D* 同量级（incubating 未另开性能叙事）。
   \item 结果：W0--W4+glue 绿；tick 见图~\ref{fig:ch8-ticks}；稳定与交叉仍明示未做。
   \item 回扣第~\ref{sec:gates}~章：缺项与锁参歧义就停；假绿（名实不符的 roundtrip）要写进文书，不能靠文件名装扮。
   \item 题外话（§\ref{sec:mlkem768-aside}）：correctness 式开放搜索曾以「天 + 月配额大头」计价；
-        768 有门禁的一夜大约只动了十四个百分点配额、墙钟不到四小时——体感证据，不作倍数宣称。
+        768 有门禁的一夜大约只动了十四个百分点配额、耗时不到四小时——体感证据，不作倍数宣称。
 \end{enumerate}
 
 % ============================================================
@@ -5347,7 +5347,7 @@ KeyGen、Encaps、Decaps 三类能力在 1024、768、512 三档上都保持了�
   项 & 约定 \\
   \midrule
   参考实现 & liboqs \textbf{0.15.0} ML-KEM ref，单线程，与 golden 同输入字节 \\
-  度量 & Host 墙钟（进程级）；不与 SIM tick 直接换算倍数 \\
+  度量 & Host 耗时（进程级）；不与 SIM tick 直接换算倍数 \\
   交叉 & \texttt{KEM\_GOLDEN\_CROSS=1} 两路 golden 互校；roundtrip 脚本先 urandom$\to$liboqs 再喂 AscendC \\
   现状 & 成表对账尚未系统跑完；第~7~章 roundtrip 已证 I/O 一致，数值栏留空 \\
   \bottomrule

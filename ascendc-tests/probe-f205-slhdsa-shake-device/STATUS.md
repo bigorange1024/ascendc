@@ -9,10 +9,10 @@
 | 2026-10-06 | wots | 128f | CPU | **PASS** | WOTS leaf0 |
 | 2026-10-06 | wots | 128f | SIM | **PASS** | tick **3365080** · wall≈898s |
 | 2026-10-06 | keygen | 128f | SIM | **TIMEOUT** | 600s 预算不足（全量 XMSS） |
-| 2026-10-06 | sign | 128f | CPU | **PASS** | σ=17088 · 核墙钟 **≈0.21s** |
-| 2026-10-06 | verify | 128f | CPU | **PASS** | accept · 核墙钟 **≈0.21s** |
-| 2026-10-06 | sign | 128s | CPU | **PASS** | σ=7856 · 核墙钟 **≈0.81s** |
-| 2026-10-06 | verify | 128s | CPU | **PASS** | accept · 核墙钟 **≈0.21s** |
+| 2026-10-06 | sign | 128f | CPU | **PASS** | σ=17088 · 核耗时 **≈0.21s** |
+| 2026-10-06 | verify | 128f | CPU | **PASS** | accept · 核耗时 **≈0.21s** |
+| 2026-10-06 | sign | 128s | CPU | **PASS** | σ=7856 · 核耗时 **≈0.81s** |
+| 2026-10-06 | verify | 128s | CPU | **PASS** | accept · 核耗时 **≈0.21s** |
 | 2026-10-06 | verify | 128f | SIM | **PASS** | tick **34962909** · wall≈**7685s**（≈2.1h） |
 | 2026-10-06 | verify | 128s | SIM | **PASS** | tick **12299918** · wall≈**3346s**（≈56min） |
 | 2026-10-08 | keygen | 128f | NPU | **PASS** | ΣTD **13166.823** µs · op/s≈75.9 |

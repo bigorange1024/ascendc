@@ -26,7 +26,7 @@
 | **cannbot 驱动工程** | 写/改 MIX·CrossCore 前读 `ascendc-sync-audit`；卡死取证用 `ascendc-crash-debug`；API 用 `ascendc-api-best-practices` |
 | **禁抄 Encrypt** | 可读冻结实现；禁止当模板搬码 |
 | **一实验一目录** | 现行：`graph-tests/<case>/`；本 hang 线归档 toys：`docs/research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/evidence__br-kem-2launch-sticky-1534/` |
-| **短刀** | 单刀墙钟紧；超时止损 |
+| **短刀** | 单刀耗时紧；超时止损 |
 | **禁复踩** | 图谱 `retracted` 充分条件禁止再开 |
 | **SIM→NPU** | SIM 穷尽结构后再上机；**910B3 须用户授权** |
 | **反馈** | 用户只打字；禁回传文件；NPU 挂因只认 Host `1xx` |

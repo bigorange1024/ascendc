@@ -1,6 +1,6 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-21（**表 C** 落全表：墙钟/ΣTD + cycles + **op/s**；吞吐单位全仓统一为 **op/s**；表 A/B 仍 2026-10-11/19）  
+**刷新**：2026-10-21（**表 C** 落全表：CPU 耗时/ΣTD + cycles + **op/s**；术语统一 **op/s**、**耗时**；表 A/B 仍 2026-10-11/19）  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `…T030135Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -16,12 +16,12 @@
 | **单核 Batch（E2E）** | `MULTI_INST=1`，`BATCH_INST=K`（核内连续 K 份完整 KeyGen/Sign/Verify） |
 | 单核吞吐（op/s） | 单用例：`1/(ΣTD×10⁻⁶)`；E2E Batch：`(N×K)/(ΣTD×10⁻⁶)`，取整 |
 | 满核吞吐（op/s） | `N / (ΣTD × 10⁻⁶)`，取整 |
-| **表 C · CPU op/s** | `f / C`；`C = 墙钟_µs × 2400`（云端报频 2.4 GHz）；另列估 5.4 / 3.7 GHz（假设 \(C\) 不变） |
-| **表 C · NPU op/s** | `10⁶ / ΣTD_µs`（单用例；V2 未含 Host launch 墙钟） |
+| **表 C · CPU op/s** | `f / C`；`C = CPU耗时_µs × 2400`（云端报频 2.4 GHz）；另列估 5.4 / 3.7 GHz（假设 \(C\) 不变） |
+| **表 C · NPU op/s** | `10⁶ / ΣTD_µs`（单用例；V2 未含 Host launch 耗时） |
 | 并行效率 η | 单核耗时 ÷ 满核耗时（越接近 1 越好） |
 | 吞吐比 K8/K1 | E2E 表 B：`(K=8 op/s) / (K=1 op/s)`；>1 表示跨槽批有收益 |
 | 满核实例数 | AIV **40** 路；Cube **20** 路。**禁止横比**两路线满核 op/s |
-| host `[wall_sec]` | 整机墙钟，**禁止**填性能栏 |
+| host `[wall_sec]` | 主机侧整机耗时，**禁止**填性能栏 |
 
 **SLH 表怎么拆（三张，勿混）**
 
@@ -275,13 +275,13 @@
 ### 表 C · V2 多核单用例 + liboqs 对照（stable · 2026-10-21）
 
 > **表 C**：一份用例跨核分片（`SLH_*_SHARD=1` · `MULTI_INST=35` · 禁 SyncAll）vs liboqs 单线程 C ref。  
-> 三层：① CPU 墙钟 vs NPU ΣTD → ② CPU 估 cycles（`µs×2400`）→ ③ **op/s**（CPU=`f/C`；NPU=`10⁶/ΣTD`）。  
+> 三层：① CPU 耗时 vs NPU ΣTD → ② CPU 估 cycles（`µs×2400`）→ ③ **op/s**（CPU=`f/C`；NPU=`10⁶/ΣTD`）。  
 > CPU：仅 `gcc -O3 -std=c11` · Cloud KVM 报频 **2.4 GHz**；估列 i7-13700K **5.4 GHz** / EPYC 7313P **3.7 GHz**（假设 \(C\) 不变）。  
 > 细节与设备：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · NPU 原始矩阵 [`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)。
 
 #### C.1 时间 + cycles（SHAKE）
 
-| 参数 | 算子 | CPU 墙钟 (µs) | CPU 估 cycles | NPU ON ΣTD (µs) | NPU V2@N35 ΣTD (µs) |
+| 参数 | 算子 | CPU 耗时 (µs) | CPU 估 cycles | NPU ON ΣTD (µs) | NPU V2@N35 ΣTD (µs) |
 |------|------|-------------:|--------------:|----------------:|--------------------:|
 | 128f | keygen | 1,414.9 | 3,395,760 | 14,518 | **746** |
 | 128f | sign | 33,149.0 | 79,557,600 | 351,798 | **84,341** |
@@ -391,12 +391,12 @@
 
 ### 表 C · V2 多核单用例 + liboqs 对照（stable · 2026-10-21）
 
-> 同一 stable SHA2 树 · 同协议 V2 flag · 同三层口径（墙钟/ΣTD · cycles · **op/s**）。  
+> 同一 stable SHA2 树 · 同协议 V2 flag · 同三层口径（耗时/ΣTD · cycles · **op/s**）。  
 > 细节：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · NPU 原始矩阵 [`2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。
 
 #### C.1 时间 + cycles（SHA2）
 
-| 参数 | 算子 | CPU 墙钟 (µs) | CPU 估 cycles | NPU ON ΣTD (µs) | NPU V2@N35 ΣTD (µs) |
+| 参数 | 算子 | CPU 耗时 (µs) | CPU 估 cycles | NPU ON ΣTD (µs) | NPU V2@N35 ΣTD (µs) |
 |------|------|-------------:|--------------:|----------------:|--------------------:|
 | 128f | keygen | 826.2 | 1,982,880 | 12,987 | **788** |
 | 128f | sign | 19,584.4 | 47,002,560 | 318,189 | **71,159** |

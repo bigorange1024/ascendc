@@ -80,8 +80,8 @@ KEM 一条算子在 device 上会 **KernelLaunch 多次**（Encaps≈2，Decaps�
 | 优先级 | 来源 | 含义 |
 |--------|------|------|
 | **1 设备真值** | `prof_npu/<bin>/` 下 `kernel_details*.csv` 各行 Task Duration **求和**；脚本打印 `[msprof_kernel]` / `[msprof_kernel_total]` | 每个实际 kernel 的 AI Core 时间；多 launch 各占一行 |
-| **2 Host 逐 launch** | stdout `[npu_launch]` + `output/npu_launch_metrics.jsonl` | `KernelLaunch` 后 `aclrtSynchronizeStream` 的墙钟（含 ACL）；与 csv 对照 |
-| **3 进程墙钟** | `[wall_sec]` / `output/run_metrics.txt` | kernel 段进程时间（含 host 准备/D2H，**不含** cmake/gen_data） |
+| **2 Host 逐 launch** | stdout `[npu_launch]` + `output/npu_launch_metrics.jsonl` | `KernelLaunch` 后 `aclrtSynchronizeStream` 的耗时（含 ACL）；与 csv 对照 |
+| **3 进程耗时** | `[wall_sec]` / `output/run_metrics.txt` | kernel 段进程时间（含 host 准备/D2H，**不含** cmake/gen_data） |
 
 Profiling 产物：`MSPROF_MODE=app` 对**真实进程跑一遍**做应用级采集（不是把第一条 kernel 重放 8 次）。目录：`<用例>/prof_npu/<bin>/`（内含 `OPPROF_*`）。汇总：`python3 scripts/npu_msprof_summarize.py <用例>`。
 

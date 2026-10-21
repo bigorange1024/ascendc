@@ -76,7 +76,7 @@
 4. **禁止阅读/抄码**：Encrypt/KEM 算子目录、frozen 源码、旧 ER 核作模板  
 5. **实现约束**：Host 段划分；NTT 必须用迁入积木；禁胖 MIX GATE  
 6. **验收**：`bash run.sh -r cpu` + `SIM_DIRECT=1 bash run.sh -r sim`；无 stray dump；sync_audit 红线策略  
-7. **时限**（墙钟上限）与超时动作  
+7. **时限**（耗时上限）与超时动作  
 8. **反馈格式**：PASS/FAIL/BLOCKED + 命令 + 红线条数 + 拟写入 KB 的一句教训  
 
 ---

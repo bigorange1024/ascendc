@@ -80,7 +80,7 @@
 关键字：**主线转 203/204** · DSA=`RUN_ITERS` vs 独立槽 · KEM 先 Decaps lean
 
 ### 2026-10-21 — [liboqs 单线程 ref vs NPU V2](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)
-关键字：**仅 `gcc -O3 -std=c11`** · 墙钟/ΣTD + **cycles** + **op/s** · 云端 2.4 GHz · 估 i7-13700K 5.4 GHz / EPYC 7313P 3.7 GHz · NPU=`10⁶/ΣTD`
+关键字：**仅 `gcc -O3 -std=c11`** · CPU 耗时/ΣTD + **cycles** + **op/s** · 云端 2.4 GHz · 估 i7-13700K 5.4 GHz / EPYC 7313P 3.7 GHz · NPU=`10⁶/ΣTD`
 
 ### 2026-10-20 — [stable SHAKE V2 多核单用例全矩阵](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)
 关键字：**SLH_*_SHARD** · stable 同树 dual-flag · 6×3 NPU ΣTD · 对照 V1 吞吐
@@ -166,7 +166,7 @@
 ### 2026-10-07 — [ML-DSA NPU 正确性矩阵](2026-10/2026-10-07-ML-DSA-NPU正确性矩阵.md)
 关键字：**正确性 18/18** · **lean ΣTD 18/18** · HiDevLab 910B3 · SLH 不交付 · [`pqc_operators_perf.md`](pqc_operators_perf.md) §6 · [`artifacts/2026-10-07-mldsa-npu-lean/`](artifacts/2026-10-07-mldsa-npu-lean/)
 
-### 2026-10-06 — [SLH-DSA-SHAKE-128 冷启动实验（墙钟/token）](2026-10/2026-10-06-SLH-DSA-SHAKE-128-冷启动实验日志.md)
+### 2026-10-06 — [SLH-DSA-SHAKE-128 冷启动实验（耗时/token）](2026-10/2026-10-06-SLH-DSA-SHAKE-128-冷启动实验日志.md)
 关键字：**FIPS 205** · AscendC 实验算子 · KeyGen CPU · WOTS SIM tick **3365080** · 非交付 · token 配额 Agent 不可读
 
 ### 2026-10-06 — [ML-DSA cube 性能登记 · TODO 刷新 · 性能表迁档](2026-10/2026-10-06-ML-DSA-cube-incubating-Write性能登记.md)

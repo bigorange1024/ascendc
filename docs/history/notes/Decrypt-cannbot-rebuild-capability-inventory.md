@@ -4,7 +4,7 @@
 > **参数**：\(n=256\)，\(q=3329\)，\(k=4\)，\(d_u=11\)，\(d_v=5\)。  
 > **目标（锁定）**：  
 > 1. **正确**：`m`/`K` 与 **liboqs** 权威交叉一致（禁 python 冒充）。  
-> 2. **反卡死**：同路径反复 `-r npu`（建议 ×30）墙钟内返回；`KERNEL_COMPUTE_BUDGET_SEC` 默认 **180**；超时=有问题。  
+> 2. **反卡死**：同路径反复 `-r npu`（建议 ×30）耗时内返回；`KERNEL_COMPUTE_BUDGET_SEC` 默认 **180**；超时=有问题。  
 > **禁抄**：完整 PKE Decrypt / KEM Decaps 算子树，以及临时 `RB-T25/26/27` **源码当模板**（STATUS/FEEDBACK 判决式教训可参考）。  
 > **可参考**：`docs/notes` 定稿、独立基础探针 STATUS、`library/shared`、`graph-tests/toys`、活跃 Encaps 路径 **思路**（T22–T24）、NTT+编解码准链探针（契约可参考，**禁止大段照抄**）。  
 > **配套**：[`Decrypt-cannbot-rebuild-work-mode.md`](Decrypt-cannbot-rebuild-work-mode.md) · [`Decrypt-cannbot-rebuild-kb.md`](Decrypt-cannbot-rebuild-kb.md) · DAG [`docs/history/rg/rg-decrypt-cannbot-rebuild.yaml`](../rg/rg-decrypt-cannbot-rebuild.yaml) · 反卡死 [`MIX-Encrypt-Encaps-反卡死拓扑技术总结.md`](../../notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md)。

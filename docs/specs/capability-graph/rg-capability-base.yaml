@@ -811,7 +811,7 @@ nodes:
   title: 优化预算应打 Decaps/握手等待/向量哈希而非再抠标量 permute
   statement: >-
     由 Decaps 最重、Decrypt scalar wait、R4 持平：下一刀优先剖面减等待、向量 SHA3、多核多实例；
-    不期望 Keccak 标量微优化显著降 Ops12 墙钟。
+    不期望 Keccak 标量微优化显著降 Ops12 耗时。
   deps: [F-DECAPS-HEAVIEST, F-PERF-SCALAR-WAIT, F-PERF-R4-FLAT, F-PERF-SIGMA-US]
   status: verified
   basis: stated

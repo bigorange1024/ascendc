@@ -98,7 +98,7 @@
 | UB 全链 | xof/d1/d2 不落 GM；每 poly 链末 `DataCopy` → `a_hat[(p*K+j)*N+c]` |
 | blockDim | 默认 1 |
 
-**验收（2026-06-24）**：CPU + `SIM_DIRECT=1` SIM 均 `a_hat PASS max_abs_diff=0`；SIM **733859** tick（墙钟 ~333s）。单 poly 基线 ~80100 tick → 约 **9.2×**（非线性，含固定开销）。
+**验收（2026-06-24）**：CPU + `SIM_DIRECT=1` SIM 均 `a_hat PASS max_abs_diff=0`；SIM **733859** tick（耗时 ~333s）。单 poly 基线 ~80100 tick → 约 **9.2×**（非线性，含固定开销）。
 
 **遗留**：batch16 负优化；504 路径 168-pair 向量 rej 待修；504 升默认须拍板 tail 语义；可选 2 AIV（收益有限）。
 
@@ -119,15 +119,15 @@
 | 分片 | blockIdx 0→poly 0–7；1→8–15；GM `a_hat_offset` 无重叠 |
 | CPU | tikicpu `GetBlockIdx` 不可靠 → block0 内串行两分片 |
 | SIM 1 AIV（默认） | **733859** tick / ~333s |
-| SIM 2 AIV | **714150** tick（**−2.7%**）/ ~334s **墙钟持平** |
+| SIM 2 AIV | **714150** tick（**−2.7%**）/ ~334s **耗时持平** |
 
-**tick vs 墙钟（勿误读）**
+**tick vs 耗时（勿误读）**
 
-- **设计**：2 AIV 不减总 Keccak 次数（仍 16×），只把 8+8 分到两核；真机并行时应缩短 **makespan**（理想 ~2× 墙钟）。
+- **设计**：2 AIV 不减总 Keccak 次数（仍 16×），只把 8+8 分到两核；真机并行时应缩短 **makespan**（理想 ~2× 耗时）。
 - **tick**：714150 ≈ 2×(733859/2) → SIM tick 更像 **各核周期累加**，不是整 launch 关键路径；故 −2.7% **不代表**并行无效。
-- **墙钟**：333s→334s 无下降 → WSL `SIM_DIRECT=1` CAModel **未量出**并行加速（长任务 + 仿真开销）；**不能**推断真机无收益，也**不能**当已验证快一倍。
-- **对比 504B**：504 减 squeeze → tick **与**墙钟均降；2 AIV 只分片 → 收益应看 makespan，本次 SIM 两指标均未体现 → **保持可选非默认**。
-- **详表**：[`INTEGRATION_PLAN` §5.1](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines3-7-a-hat-k4/INTEGRATION_PLAN.md)；tick≠墙钟见 [`F203-2s1e-NTT内积UB融合技术总结.md`](../../docs/notes/F203-2s1e-NTT内积UB融合技术总结.md)。
+- **耗时**：333s→334s 无下降 → WSL `SIM_DIRECT=1` CAModel **未量出**并行加速（长任务 + 仿真开销）；**不能**推断真机无收益，也**不能**当已验证快一倍。
+- **对比 504B**：504 减 squeeze → tick **与**耗时均降；2 AIV 只分片 → 收益应看 makespan，本次 SIM 两指标均未体现 → **保持可选非默认**。
+- **详表**：[`INTEGRATION_PLAN` §5.1](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg13-lines3-7-a-hat-k4/INTEGRATION_PLAN.md)；tick≠耗时见 [`F203-2s1e-NTT内积UB融合技术总结.md`](../../docs/notes/F203-2s1e-NTT内积UB融合技术总结.md)。
 
 ### §7.3 504B XOF 对照（追加）
 

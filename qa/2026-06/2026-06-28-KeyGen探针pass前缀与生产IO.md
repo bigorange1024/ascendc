@@ -119,7 +119,7 @@ KEYGEN_VERIFY=1 bash run.sh -r cpu -v Ascend910B4
 1. **自包含 ≠ 复制探针目录名**：exp 的 `REPO_ROOT` 比探针多一层 `examples/incubating/`；`run.sh` / `cmake/keygen/CMakeLists.txt` 须单独核对，不可硬链探针路径。
 2. **唯一路径从第一天写进 customspec**：禁止保留 `mixPass≠0` 调试路径进默认 `run.sh`；验收只认 seed+LUT→ek/dk。
 3. **KAT SIM 超时预算**：全链 SIM 单轮可 >900s；`KEYGEN_KERNEL_BUDGET_SEC=1200`（`run.sh` 默认），否则 exit **124** 误判失败。
-4. **SIM tick 拆分**：单进程 SIM 可能只有一条 `Total tick`；优先读 `sim_log/profile_task_log0.toml`，否则按 launch 墙钟比例分摊。
+4. **SIM tick 拆分**：单进程 SIM 可能只有一条 `Total tick`；优先读 `sim_log/profile_task_log0.toml`，否则按 launch 耗时比例分摊。
 5. **备份须含 vendored 树**：旧快照缺 `prep/`/`compute/` 会导致「从 backup 恢复后半天找不到源码」——见 [`backup-project.sh`](../../backup-project.sh) §用例树。
 6. **ntt_study 边界**：`thirdparty/ntt_onnx/` 在 exp 内仅 vendored **Host LUT**；其 docs/specs 为**另一研究线**，CPU/设备切分**不得**默认当作本仓规范（Encrypt 规划须写独立 customspec）。
 

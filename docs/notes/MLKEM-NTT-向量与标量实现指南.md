@@ -124,7 +124,7 @@ host: src 逻辑 1s+1e；a_hat [K·K, N] 行主序（行 18）
 | Stage Gate | 先 NTT only → 再内积 only → 再融合 |
 | Early Probe | 每 Gate 后 head 系数抽检 |
 | CPU 孪生 | 标量语义路径；勿强迫 CPU 跑完整 TQue 硬事件 |
-| 性能 | SIM tick ≠ 墙钟；分段 tick 之和 ≠ 融合 tick |
+| 性能 | SIM tick ≠ 耗时；分段 tick 之和 ≠ 融合 tick |
 
 ---
 

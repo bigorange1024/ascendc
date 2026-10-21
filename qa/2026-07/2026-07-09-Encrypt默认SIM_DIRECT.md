@@ -52,7 +52,7 @@ correctness 探针的 T7b 对齐仍待。
 | B. AIC 直读 `__gm__ const` 作 MMAD B | **证伪** | SIM launch 2 挂死 ~900s timeout + core dump |
 | 回滚 | **仅回滚路线 11** | 删除 `f203_lut_*.inc` / ROM host 头；恢复 `ReadFile(lut_*.bin)`；**保留 §4 的 1–3** |
 
-**实验纪律**：基线 SIM **~626k tick、墙钟 ~100s 内**；若改后需拉长防挂死预算或长时间无日志，即视为退化。
+**实验纪律**：基线 SIM **~626k tick、耗时 ~100s 内**；若改后需拉长防挂死预算或长时间无日志，即视为退化。
 
 **当前 LUT 路径**：host `ReadFile(lut_*.bin)` → ws → H2D（与 PASS 基线一致）。LUT H2D→ROM **不再作为本探针优化项**。
 

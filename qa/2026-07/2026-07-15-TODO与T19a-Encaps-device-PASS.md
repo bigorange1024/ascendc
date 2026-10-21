@@ -53,7 +53,7 @@ Cloud 同步至 `origin/main` @ `5a63ae4` 后，将此前关于「数学模型�
 
 - 脚本默认 `ENCAPS_DIR` → [`pass-fix-f203-alg20-kem-encaps-device-k4`](../../ascendc-tests/history/ml-kem/ml-kem-1024/pass-fix-f203-alg20-kem-encaps-device-k4/)；生产路径 `M_FILE` 喂随机 `m`（无需 `KEM_ENC_EXT_SEED`）。
 - 验收：`bash scripts/liboqs_kem_encaps_batch.sh` → **CPU×10 + SIM×3 PASS**（固定 stash `ek`，每轮 `os.urandom` m ↔ liboqs `encaps_derand` 逐字节 `c`/`K`）。
-- 墙钟约 20min（SIM×3）；quiet log：`output/liboqs_kem_encaps/kat.log`。
+- 耗时约 20min（SIM×3）；quiet log：`output/liboqs_kem_encaps/kat.log`。
 
 ## 7. Encaps device 更名 `pass-fix-…` + scripts 默认切换
 

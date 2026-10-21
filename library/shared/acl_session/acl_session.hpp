@@ -154,7 +154,7 @@ inline void EmitLaunchMetric(const char *name, double durationUs, aclError rc)
 
 /**
  * KernelLaunch 之后的同步 + 逐 launch 计时。
- * 同 stream 上多次 launch 各调一次，得到每段 host 可见墙钟（含 ACL）；
+ * 同 stream 上多次 launch 各调一次，得到每段 host 可见耗时（含 ACL）；
  * 设备侧逐 kernel 仍以 msprof `kernel_details.csv` 为准。
  */
 inline aclError TimedSynchronizeStream(aclrtStream stream, const char *launchName)
