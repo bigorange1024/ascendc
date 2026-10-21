@@ -8,7 +8,7 @@
 
 stable V1/V2 **不再开新刀**（除非点名）。  
 文档债：**T-f205-impl-doc**。  
-**T-f205-orch-metric 已关闭**：SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 共 36 个 stable 算子均接入预构造 Model-RI 图。ON/图 V2 correctness+ΣTD **72/72 PASS**；非 profiler `T_io` 各 3 轮中位，最大波动 4.84%，完整表见 `qa/pqc_operators_perf.md` C.0。图 V2 对 NPU ON 36/36 加速（2.59×–20.01×）；对 portable `-O3` CPU 仅 5/36 更快。
+**T-f205-orch-metric 已关闭**：SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 共 36 个 stable 算子均接入预构造 Model-RI 图；分片模式默认图重放，`SLH_GRAPH_ORCH=0` 显式回退旧编排。ON/图 V2 correctness+ΣTD **72/72 PASS**；非 profiler `T_io` 各 3 轮中位，最大波动 4.84%，完整表见 `qa/pqc_operators_perf.md` C.0。图 V2 对 NPU ON 36/36 加速（2.59×–20.01×）；对 portable `-O3` CPU 仅 5/36 更快。
 
 ## ★ liboqs CPU 基准（主人钉死）
 

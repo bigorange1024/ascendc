@@ -277,7 +277,7 @@
 > **表 C**：一份用例跨核分片（`SLH_*_SHARD=1` · `MULTI_INST=35` · 禁 SyncAll）vs liboqs 单线程 C ref。  
 > 三层：① CPU 耗时 vs NPU ΣTD → ② CPU 估 cycles（`µs×2400`）→ ③ **op/s**（CPU=`f/C`；NPU=`10⁶/ΣTD`）。  
 > CPU：仅 `gcc -O3 -std=c11` · Cloud KVM 报频 **2.4 GHz**；估列 i7-13700K **5.4 GHz** / EPYC 7313P **3.7 GHz**（假设 \(C\) 不变）。  
-> **T_io 全矩阵（2026-10-21）**：SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 已全部改为可预构造 Model-RI 图并重测；完整 input→output 表见 C.0。ΣTD 保留作设备分解，不再代替端到端延迟。
+> **T_io 全矩阵（2026-10-21）**：SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 已全部改为可预构造 Model-RI 图并重测；分片模式默认图重放，显式 `SLH_GRAPH_ORCH=0` 才回退旧编排。完整 input→output 表见 C.0。ΣTD 保留作设备分解，不再代替端到端延迟。
 > 细节与设备：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · NPU 原始矩阵 [`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)。
 
 #### C.0 完整端到端 T_io · 预构造图 V2（2026-10-21）
