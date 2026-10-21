@@ -14,7 +14,7 @@
 
 - 正确性：`RUN_ITERS=1`，rnd=0，对拍 `sig_golden`  
 - 吞吐：`RUN_ITERS=1000`（建议），rnd 按实例×轮次展开；**跳过** ACVP golden  
-- 指标：lean ΣTD → `ops/s = (N×R) / (ΣTD×1e-6)`；`mean_µs = ΣTD/(N×R)`
+- 指标：lean ΣTD → `op/s = (N×R) / (ΣTD×1e-6)`；`mean_µs = ΣTD/(N×R)`
 
 ## 禁令
 

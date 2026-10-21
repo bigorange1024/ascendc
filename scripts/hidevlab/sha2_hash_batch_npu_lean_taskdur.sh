@@ -3,7 +3,7 @@
 # 六参数 × 单用例(batch=1) / Batch(batch=35) · 单核 1 AIV
 #
 # 口径：主指标 = Σ Task Duration（µs）← msprof op_summary*.csv
-#       吞吐 ops/s = 1e6 / ΣTD；**禁止** host wall_sec 冒充性能
+#       吞吐 op/s = 1e6 / ΣTD；**禁止** host wall_sec 冒充性能
 #
 #   bash scripts/hidevlab/sha2_hash_batch_npu_lean_taskdur.sh
 #
@@ -48,10 +48,10 @@ echo -e "tag\tparam\tn\tmode\tbatch\tstatus\ttask_dur_us\tops_per_s\tlog" >"$TSV
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
   echo "- probe: probe-f205-slhdsa-sha2-hash-batch"
-  echo "- 口径：ΣTD µs ← msprof；ops/s=1e6/ΣTD；**禁 wall_sec**"
+  echo "- 口径：ΣTD µs ← msprof；op/s=1e6/ΣTD；**禁 wall_sec**"
   echo "- 行：六参数 × batch=1 / batch=${BATCH_N}"
   echo
-  echo "| tag | param | n | mode | batch | status | ΣTD (µs) | ops/s |"
+  echo "| tag | param | n | mode | batch | status | ΣTD (µs) | op/s |"
   echo "|-----|-------|--:|------|------:|--------|---------:|------:|"
 } >"$SUMMARY"
 
@@ -159,7 +159,7 @@ run_one() {
 
   echo -e "${tag}\t${param}\t${n}\t${mode}\t${batch}\t${st}\t${td}\t${ops}\t${log}" >>"$TSV"
   echo "| ${tag} | ${param} | ${n} | ${mode} | ${batch} | ${st} | ${td} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} ΣTD=${td} µs ops/s=${ops}"
+  echo "RESULT ${tag} ${st} ΣTD=${td} µs op/s=${ops}"
   [[ "$st" == "PASS" ]]
 }
 

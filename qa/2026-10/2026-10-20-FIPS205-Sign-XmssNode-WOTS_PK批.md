@@ -23,7 +23,7 @@ incubating shake-128f Sign：`XmssNode` auth 满链 WOTS 走 `WotsPkChainsFillBa
 
 ## NPU 结果（Sign · 2/2）
 
-| WOTS_PK | corr | ΣTD (µs) | ops/s | %Sign | vs OFF |
+| WOTS_PK | corr | ΣTD (µs) | op/s | %Sign | vs OFF |
 |--------:|------|---------:|------:|------:|-------:|
 | 0（标量） | PASS | **407218** | 2.456 | 100.01% | — |
 | 1（批） | PASS | **346208** | 2.888 | 85.02% | **−61010 µs（−15.0%）** |

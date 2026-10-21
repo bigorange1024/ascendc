@@ -2,7 +2,7 @@
 # SHA2 toy · HiDevLab NPU lean Σ Task Duration（单核 batch 矩阵）
 #
 # 口径：主指标 = Σ Task Duration（µs）← msprof op_summary*.csv
-#       吞吐 ops/s = 1e6 / ΣTD；**禁止** host wall_sec 冒充性能
+#       吞吐 op/s = 1e6 / ΣTD；**禁止** host wall_sec 冒充性能
 # 产品约束：单核 only（不做多核分片）
 #
 #   bash scripts/hidevlab/sha2_npu_lean_taskdur.sh
@@ -47,10 +47,10 @@ echo -e "mode\tcase\tstatus\ttask_dur_us\tops_per_s\tlog" >"$TSV"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
   echo "- probe: probe-f205-sha2-toy"
-  echo "- 口径：ΣTD µs ← msprof；ops/s=1e6/ΣTD；**禁 wall_sec**"
+  echo "- 口径：ΣTD µs ← msprof；op/s=1e6/ΣTD；**禁 wall_sec**"
   echo "- 行：s0/s1/b0/mb4/mb8/pi + 公平对照 s0@seed_rest、b0@batch32"
   echo
-  echo "| mode | case | status | ΣTD (µs) | ops/s |"
+  echo "| mode | case | status | ΣTD (µs) | op/s |"
   echo "|------|------|--------|---------:|------:|"
 } >"$SUMMARY"
 
@@ -175,7 +175,7 @@ run_one() {
 
   echo -e "${mode}\t${case_name}\t${st}\t${td}\t${ops}\t${log}" >>"$TSV"
   echo "| ${mode} | ${case_name} | ${st} | ${td} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} case=${case_name} ΣTD=${td} µs ops/s=${ops}"
+  echo "RESULT ${tag} ${st} case=${case_name} ΣTD=${td} µs op/s=${ops}"
   [[ "$st" == "PASS" ]]
 }
 

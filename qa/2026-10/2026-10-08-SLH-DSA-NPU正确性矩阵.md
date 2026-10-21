@@ -20,7 +20,7 @@
 
 ## lean Σ Task Duration（单实例）
 
-| param | mode | status | ΣTD (µs) | ops/s |
+| param | mode | status | ΣTD (µs) | op/s |
 |-------|------|--------|---------:|------:|
 | 128f | keygen | PASS | 13166.823 | 75.948 |
 | 128f | sign | PASS | 311788.270 | 3.207 |

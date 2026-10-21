@@ -3,7 +3,7 @@
 #
 # 口径（对齐 qa/pqc_operators_perf.md §4/§5 / KEM 满核）：
 #   - blockDim=N；每 AIV 1 份完整算子（非 Host 串行×N）
-#   - 主指标 = Σ Task Duration（µs）；ops/s = N / (ΣTD×1e-6)
+#   - 主指标 = Σ Task Duration（µs）；op/s = N / (ΣTD×1e-6)
 #   - η = T(N=1) / T(N=full)；**禁** host wall；**禁** T(1)/N 假装 T(N)
 #   - AIV 满核默认 N=40；本脚本只跑 aiv-ntt（Cube 满核见 mldsa_cube_fullchip_taskdur.sh）
 #
@@ -54,10 +54,10 @@ echo -e "tree\tps\top\tN\tstatus\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV
   echo "- TREE=${TREE} PS_LIST=${PS_LIST} OPS=${OPS}"
   echo "- NS_AIV=${NS_AIV} FULLCHIP_N=${FULLCHIP_N}"
   echo "- 语义：blockDim=N → N 个 AIV 各跑 1 份完整用例"
-  echo "- 口径：ΣTD µs；ops/s=N/(ΣTD×1e-6)；η=T1/TN；**禁 host wall**"
+  echo "- 口径：ΣTD µs；op/s=N/(ΣTD×1e-6)；η=T1/TN；**禁 host wall**"
   echo "- msprof=$(command -v msprof)"
   echo
-  echo "| tree | ps | op | N | status | ΣTD (µs) | η | ops/s |"
+  echo "| tree | ps | op | N | status | ΣTD (µs) | η | op/s |"
   echo "|------|----|----|---|--------|---------:|--:|------:|"
 } >"$SUMMARY"
 
@@ -214,7 +214,7 @@ run_one() {
 
   echo -e "${tree}\t${ps}\t${op}\t${n}\t${st}\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
   echo "| ${tree} | ${ps} | ${op} | ${n} | ${st} | ${td} | ${eta} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} ΣTD=${td} µs η=${eta} ops/s=${ops}"
+  echo "RESULT ${tag} ${st} ΣTD=${td} µs η=${eta} op/s=${ops}"
   [[ "$st" == "PASS" || "$st" == "SKIP_CORR" ]]
 }
 

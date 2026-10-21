@@ -13,7 +13,7 @@
 
 - 正确性：`RUN_ITERS=1`，ACVP golden  
 - 吞吐：`RUN_ITERS=1000`（建议）；KeyGen seed 按 N×R 展开；Verify 同输入循环 R  
-- 指标：lean ΣTD → `ops/s = (N×R) / (ΣTD×1e-6)`
+- 指标：lean ΣTD → `op/s = (N×R) / (ΣTD×1e-6)`
 
 ## 禁令
 

@@ -35,7 +35,7 @@
 
 ## W6 · 性能
 
-- [ ] `qa/active_metrics_summary.md`（Σus / ops/s 口径）  
+- [ ] `qa/active_metrics_summary.md`（Σus / op/s 口径）  
 - [ ] `docs/history/perf/round_003_pke_decrypt_1launch/`（scalar/wait 主导）  
 - [ ] 概况笔记中的瓶颈结论（作 inference 型能力/事实）  
 

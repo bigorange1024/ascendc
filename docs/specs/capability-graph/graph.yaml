@@ -1625,8 +1625,8 @@ nodes:
 - id: C-PERF-METRICS-OPS12
   wave: W6
   domain: eng-perf
-  title: Ops12 SIM tick + NPU Σus/ops/s 权威表
-  statement: Ops12 SIM tick + NPU Σus/ops/s 权威表
+  title: Ops12 SIM tick + NPU Σus/op/s 权威表
+  statement: Ops12 SIM tick + NPU Σus/op/s 权威表
   tests_ok: true
   evidence:
   - type: metric

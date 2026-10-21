@@ -2,7 +2,7 @@
 # SLH-DSA stable AIV · HiDevLab 单核+满核 lean ΣTD（SHAKE / SHA2）
 #
 # 语义：blockDim=N；每 AIV 1 份完整 KeyGen/Sign/Verify
-# 口径：ΣTD µs；N=1 → ops/s=1e6/ΣTD；N>1 → ops/s=N/(ΣTD×1e-6)；η=T1/TN；禁 wall
+# 口径：ΣTD µs；N=1 → op/s=1e6/ΣTD；N>1 → op/s=N/(ΣTD×1e-6)；η=T1/TN；禁 wall
 #
 #   HASH=shake bash scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh
 #   HASH=sha2  bash scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh
@@ -58,9 +58,9 @@ echo -e "tree\thash\tparam\top\tN\tstatus\ttask_dur_us\teta_vs_N1\tops_per_s\tlo
   echo "- HASH=${HASH} TREE=${TREE} PARAMS=${PARAMS} OPS=${OPS}"
   echo "- NS_AIV=${NS_AIV} FULLCHIP_N=${FULLCHIP_N}"
   echo "- 语义：blockDim=N → N 个 AIV 各跑 1 份完整用例"
-  echo "- 口径：ΣTD µs；ops/s=N/(ΣTD×1e-6)；η=T1/TN；**禁 host wall**"
+  echo "- 口径：ΣTD µs；op/s=N/(ΣTD×1e-6)；η=T1/TN；**禁 host wall**"
   echo
-  echo "| tree | hash | param | op | N | status | ΣTD (µs) | η | ops/s |"
+  echo "| tree | hash | param | op | N | status | ΣTD (µs) | η | op/s |"
   echo "|------|------|-------|----|---|--------|---------:|--:|------:|"
 } >"$SUMMARY"
 
@@ -185,7 +185,7 @@ run_one() {
 
   echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\t${st}\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
   echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | ${st} | ${td} | ${eta} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} ΣTD=${td} η=${eta} ops/s=${ops}"
+  echo "RESULT ${tag} ${st} ΣTD=${td} η=${eta} op/s=${ops}"
   [[ "$st" == "PASS" ]]
 }
 

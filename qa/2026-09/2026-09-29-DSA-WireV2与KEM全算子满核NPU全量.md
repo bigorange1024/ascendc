@@ -1,7 +1,7 @@
 # 2026-09-29 · DSA Wire V2 NPU + KEM 全算子满核（aiv+cube）全量结果
 
 **机**：GitCode CANNLab · Ascend910B3 · `ASCEND_DEVICE_ID=0`  
-**口径**：正确性 = `run.sh -r npu` / ACVP·liboqs PASS；性能 = lean `msprof` **Σ Task Duration (µs)**；吞吐 `ops/s = round(N / (ΣTD×10⁻⁶))`（**个位整数**）；**禁** host wall  
+**口径**：正确性 = `run.sh -r npu` / ACVP·liboqs PASS；性能 = lean `msprof` **Σ Task Duration (µs)**；吞吐 `op/s = round(N / (ΣTD×10⁻⁶))`（**个位整数**）；**禁** host wall  
 **纪律**：bundle sync · 禁 pull · 测完 `NO_KEEPALIVE` · tip 含 `91adee17` / 文档收口本纪要
 
 ---
@@ -26,7 +26,7 @@ stamp：
 
 脚本：`scripts/cannlab/dsa87_scalar_vector_npu_ab.sh` · 作业 `str_dsa_sv_20260929_092530`
 
-| 探针 | 路径 | ACVP | ΣTD (µs) | ops/s（N=1） |
+| 探针 | 路径 | ACVP | ΣTD (µs) | op/s（N=1） |
 |------|------|------|----------|--------------|
 | KeyGen GM | Gather 向量（设备无标量 NTT 开关） | PASS tc0 | **2134.580** | **468** |
 | Sign | `SIGN_NTT=aiv` Wire V2 | PASS tg12 tc166 | **3113.700** | **321** |
@@ -38,13 +38,13 @@ stamp：
 
 ---
 
-## 2. ML-KEM 满核 · 满核点总表（个位 ops/s）
+## 2. ML-KEM 满核 · 满核点总表（个位 op/s）
 
 aiv 满核 **N=40**；cube 满核 **N=20**。η = T(1)/T(N)。
 
 ### 2.1 KeyGen
 
-| 参数 | 路线 | N | ΣTD (µs) | η | **ops/s** |
+| 参数 | 路线 | N | ΣTD (µs) | η | **op/s** |
 |------|------|---|----------|---|-----------|
 | 512 | aiv | 40 | 281.700 | 0.9673 | **141995** |
 | 512 | cube | 20 | 288.760 | 0.8915 | **69262** |
@@ -55,7 +55,7 @@ aiv 满核 **N=40**；cube 满核 **N=20**。η = T(1)/T(N)。
 
 ### 2.2 Encaps
 
-| 参数 | 路线 | N | ΣTD (µs) | η | **ops/s** |
+| 参数 | 路线 | N | ΣTD (µs) | η | **op/s** |
 |------|------|---|----------|---|-----------|
 | 512 | aiv | 40 | 510.820 | 0.9798 | **78305** |
 | 512 | cube | 20 | 319.660 | 0.8532 | **62566** |
@@ -66,7 +66,7 @@ aiv 满核 **N=40**；cube 满核 **N=20**。η = T(1)/T(N)。
 
 ### 2.3 Decaps
 
-| 参数 | 路线 | N | ΣTD (µs) | η | **ops/s** |
+| 参数 | 路线 | N | ΣTD (µs) | η | **op/s** |
 |------|------|---|----------|---|-----------|
 | 512 | aiv | 40 | 729.800 | 0.9878 | **54810** |
 | 512 | cube | 20 | 600.500 | 0.9010 | **33306** |
@@ -75,7 +75,7 @@ aiv 满核 **N=40**；cube 满核 **N=20**。η = T(1)/T(N)。
 | 1024 | aiv | 40 | 1626.180 | 0.9933 | **24598** |
 | 1024 | cube | 20 | 1123.540 | 0.9461 | **17801** |
 
-**解读**：η 普遍 **0.85–0.99**；ops/s≈N/ΣTD，满核多实例模型成立。aiv/cube 核数不同（40 vs 20），**禁止**直接比绝对值当同核吞吐。
+**解读**：η 普遍 **0.85–0.99**；op/s≈N/ΣTD，满核多实例模型成立。aiv/cube 核数不同（40 vs 20），**禁止**直接比绝对值当同核吞吐。
 
 ---
 
@@ -85,10 +85,10 @@ aiv 满核 **N=40**；cube 满核 **N=20**。η = T(1)/T(N)。
 
 见 `/opt/cursor/artifacts/kem_fullchip_all_20260929T085540Z/results_all_ops_int.tsv`（36 数据行 + header）。
 
-摘要（个位 ops/s）：
+摘要（个位 op/s）：
 
 ```
-param  op       route  N   ΣTD      η       ops/s
+param  op       route  N   ΣTD      η       op/s
 512    keygen   aiv    1   272.500  1.0000  3670
 512    keygen   aiv    2   273.340  0.9969  7317
 512    keygen   aiv   40   281.700  0.9673  141995
@@ -132,7 +132,7 @@ param  op       route  N   ΣTD      η       ops/s
 见 `/opt/cursor/artifacts/kem_fullchip_ae_cube_20260929T094826Z/results_all_ops_int.tsv`。
 
 ```
-param  op       route  N   ΣTD      η       ops/s
+param  op       route  N   ΣTD      η       op/s
 512    encaps   cube   1   272.740  1.0000  3666
 512    encaps   cube   2   276.020  0.9881  7246
 512    encaps   cube  20   319.660  0.8532  62566
@@ -182,7 +182,7 @@ CPU `MULTI_INST=2`：上述 Encaps/Decaps 探针（aiv+cube × 三参数）本�
 ## 6. 非目标 / 仍开
 
 - 未升 Γ（retrospective）
-- Encaps/Decaps cube vs aiv **不可**直接比满核 ops/s（核数不同）
+- Encaps/Decaps cube vs aiv **不可**直接比满核 op/s（核数不同）
 - DSA KeyGen 设备侧无标量 NTT 开关（仅 Gather）
 - PKE 满核、Sign 满核多实例：未测
 

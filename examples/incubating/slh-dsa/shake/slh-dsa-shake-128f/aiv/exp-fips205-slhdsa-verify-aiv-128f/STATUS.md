@@ -40,9 +40,9 @@ stamp 链：`slhdsa_batch_kv_e2e_20261014T081406Z`
 
 ### NPU lean Σ Task Duration（禁 host wall）
 
-口径：ΣTD µs；**ops/s = (N×K)/(ΣTD×1e-6)**
+口径：ΣTD µs；**op/s = (N×K)/(ΣTD×1e-6)**
 
-| N | K | slots | status | ΣTD (µs) | ops/s |
+| N | K | slots | status | ΣTD (µs) | op/s |
 |---|---|------:|--------|---------:|------:|
 | 1 | 1 | 1 | PASS | 22220.500 | 45.003 |
 | 1 | 4 | 4 | PASS | 74846.720 | 53.443 |

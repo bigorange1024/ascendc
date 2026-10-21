@@ -80,7 +80,7 @@
 关键字：**主线转 203/204** · DSA=`RUN_ITERS` vs 独立槽 · KEM 先 Decaps lean
 
 ### 2026-10-21 — [liboqs 单线程 ref vs NPU V2](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)
-关键字：**仅 `gcc -O3 -std=c11`** · 墙钟/ΣTD + **cycles** + **ops/s** · 云端 2.4 GHz · 估 i7-13700K 5.4 GHz / EPYC 7313P 3.7 GHz · NPU=`10⁶/ΣTD`
+关键字：**仅 `gcc -O3 -std=c11`** · 墙钟/ΣTD + **cycles** + **op/s** · 云端 2.4 GHz · 估 i7-13700K 5.4 GHz / EPYC 7313P 3.7 GHz · NPU=`10⁶/ΣTD`
 
 ### 2026-10-20 — [stable SHAKE V2 多核单用例全矩阵](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)
 关键字：**SLH_*_SHARD** · stable 同树 dual-flag · 6×3 NPU ΣTD · 对照 V1 吞吐
@@ -219,7 +219,7 @@
 
 ### 2026-09-25 — [DSA KeyGen + KEM 满核实机](2026-09/2026-09-25-DSA-KeyGen与KEM满核实机.md)
 
-关键字：**DSA-87** ub/gm PASS · ΣTD 2927/2287 µs · **KEM满核** aiv≤40 cube≤20 · η≈0.99/0.96 · ops/s 46.9k/28.3k · 禁 pull · 禁 keepalive · **合 main**
+关键字：**DSA-87** ub/gm PASS · ΣTD 2927/2287 µs · **KEM满核** aiv≤40 cube≤20 · η≈0.99/0.96 · op/s 46.9k/28.3k · 禁 pull · 禁 keepalive · **合 main**
 
 ### 2026-09-21 — [SHA3 R4 全量 Ops12 NPU 重测](2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md)
 

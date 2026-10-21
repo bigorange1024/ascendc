@@ -59,7 +59,7 @@ baseline-registry：六份 `docs/specs/fips203-mlkem1024-*-baseline-registry.md`
 |------|------|
 | 正确性×10 + lean msprof | **12/12 PASS** hang=0；Σ Task Duration 见 [`../artifacts/stable-ops12-npu10-20260917/`](../artifacts/stable-ops12-npu10-20260917/) |
 | KEM roundtrip NPU | **cube PASS · aiv PASS**（kg→ep→dp accept/reject）；[`../artifacts/stable-ops12-kem-rt-20260917T082030Z/`](../artifacts/stable-ops12-kem-rt-20260917T082030Z/) |
-| 吞吐 throughput | **未测**（仅有 Σus→反推 ops/s）；记入 [`../TODO.md`](../TODO.md) **T-npu-throughput**，之后择机补测 |
+| 吞吐 throughput | **未测**（仅有 Σus→反推 op/s）；记入 [`../TODO.md`](../TODO.md) **T-npu-throughput**，之后择机补测 |
 
 ## 6. 下一主线：ML-KEM-512 + 768（一口气）
 

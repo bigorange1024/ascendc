@@ -5,7 +5,7 @@
 | **性质** | 测量与实现契约（给人读）；对齐打开项 **T23** |
 | **刷新** | 2026-09-29（全算子 × 三参数 × aiv+cube 实机表） |
 | **代表算子** | **KEM KeyGen / Encaps / Decaps**（Alg.16–18）；512/768/1024 |
-| **禁读** | 把「单核 Σus × 20/40」当成已测满卡吞吐；把 Host 串行循环 N 次当成多核并行；**aiv N=40 与 cube N=20 ops/s 直接横比** |
+| **禁读** | 把「单核 Σus × 20/40」当成已测满卡吞吐；把 Host 串行循环 N 次当成多核并行；**aiv N=40 与 cube N=20 op/s 直接横比** |
 
 ---
 
@@ -41,7 +41,7 @@
 \[
 \eta = \frac{T_{\text{single}}}{T_{\text{multi}}(N)} \le 1
 \qquad
-\text{ops/s}_{\text{chip}} \approx \frac{N}{T_{\text{multi}}(N)}
+\text{op/s}_{\text{chip}} \approx \frac{N}{T_{\text{multi}}(N)}
 \]
 
 其中 \(T\) 主口径仍为 **Σ Task Duration（µs）**（与单实例 Ops12 一致）。  
@@ -78,7 +78,7 @@ Run_one_instance(...)        // 与现网单实例同构
 |------|--------|
 | Host 循环 launch N 次 | 测的是串行排队，不是满卡并行 |
 | 单核内核 `for (i=0;i<N;i++) KeyGen()` | 仍是 1 路占用；吞吐上界假象 |
-| 用 `1e6/(Σus_single/N)` 当满卡 ops/s | 隐含 \(\eta=1\)，未测 |
+| 用 `1e6/(Σus_single/N)` 当满卡 op/s | 隐含 \(\eta=1\)，未测 |
 | aiv 路线设 `blockDim=20` 却按「AIC」解读 | AIV_ONLY 的 dim 是 AIV 数；满卡应对齐 **≤40** |
 
 ---
@@ -93,17 +93,17 @@ Run_one_instance(...)        // 与现网单实例同构
 | 脚本 | 角色 |
 |------|------|
 | [`kem_fullchip_all_params_taskdur.sh`](../../scripts/cannlab/kem_fullchip_all_params_taskdur.sh) | `OPS×PARAMS` 全家桶；默认 aiv+cube |
-| [`kem_param_fullchip_multi_inst_taskdur.sh`](../../scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh) | 单 OP×PARAM；ops/s **个位整数** |
+| [`kem_param_fullchip_multi_inst_taskdur.sh`](../../scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh) | 单 OP×PARAM；op/s **个位整数** |
 | [`sync_then_run_from_agent.sh fullchip` / `fullchip-ae-cube`](../../scripts/cannlab/sync_then_run_from_agent.sh) | 远端投递 |
 
 ---
 
-## 4.1 实机满核点（2026-09-29 · Ascend910B3 · 个位 ops/s）
+## 4.1 实机满核点（2026-09-29 · Ascend910B3 · 个位 op/s）
 
 权威表：[qa/2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md](../../qa/2026-09/2026-09-29-DSA-WireV2与KEM全算子满核NPU全量.md)  
 TSV：`/opt/cursor/artifacts/qa-20260929-full-npu/kem_fullchip_combined_ops_int.tsv`
 
-| 算子 | 参数 | aiv N=40 ops/s | cube N=20 ops/s |
+| 算子 | 参数 | aiv N=40 op/s | cube N=20 op/s |
 |------|------|----------------|-----------------|
 | KeyGen | 512 | **141995** | **69262** |
 | KeyGen | 768 | **77863** | **42832** |

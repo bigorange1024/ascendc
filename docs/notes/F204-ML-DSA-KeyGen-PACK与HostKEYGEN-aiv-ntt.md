@@ -27,7 +27,7 @@
 
 - 交付树：`examples/{stable,incubating}/…/mldsa-*-keygen-aiv-ntt-87/`（`MULTI_INST`→`blockDim`）  
 - **坑**：多 AIV 下标量写 pk 丢 32B（`sk` 仍对）→ `pkLocal` + `CopyWordsToGm`（MTE3）  
-- **绿**：mi=1/2/40 ×双树；stable ΣTD **2138.7 / 2151.9 µs** → **468 / 18588** ops/s  
+- **绿**：mi=1/2/40 ×双树；stable ΣTD **2138.7 / 2151.9 µs** → **468 / 18588** op/s  
 - 台账：`docs/history/notes/qa-active-metrics-summary-2026-10.md` **B3a** · 评审：`T-MLDSA-87-KEYGEN-Probe-STABLE-MULTI-INST-NPU-20260930.md`
 
 ## KEYGEN / Verify · MULTI_INST SIM 同族复发（2026-10-02）

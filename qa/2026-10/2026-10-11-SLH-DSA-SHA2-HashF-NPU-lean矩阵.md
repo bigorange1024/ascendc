@@ -12,7 +12,7 @@
 | stamp | `sha2_hash_batch_npu_lean_20261011T035835Z` |
 | 远端 | `/workspace/user_data/sha2_hash_batch_npu_lean_20261011T035835Z/` |
 | TSV | [`artifacts-sha2-hash-batch-npu-lean-summary.tsv`](artifacts-sha2-hash-batch-npu-lean-summary.tsv) |
-| 口径 | Σ Task Duration（µs）← msprof `op_summary*.csv`；ops/s = 1e6/ΣTD；**禁 wall_sec** |
+| 口径 | Σ Task Duration（µs）← msprof `op_summary*.csv`；op/s = 1e6/ΣTD；**禁 wall_sec** |
 
 ## 正确性
 
@@ -24,7 +24,7 @@
 
 ## NPU ΣTD 表
 
-| 参数组 | n | 单用例 batch=1 ΣTD (µs) | ops/s | Batch batch=35 ΣTD (µs) | ops/s |
+| 参数组 | n | 单用例 batch=1 ΣTD (µs) | op/s | Batch batch=35 ΣTD (µs) | op/s |
 |--------|--:|------------------------:|------:|------------------------:|------:|
 | SHA2-128s | 16 | **9.100** | 109890 | **199.424** | 5014 |
 | SHA2-128f | 16 | **9.061** | 110363 | **199.484** | 5013 |
@@ -47,7 +47,7 @@ SIM Total tick 见 [`2026-10-11-SLH-DSA-SHA2六参数单核OneShot矩阵.md`](20
 
 1. 实现仍是 **1 AIV · N× `Fips205Sha2::HashF`**（与 SIM 锁定一致）。  
 2. 对照 toy SHA2 B0@batch35 ΣTD≈112 µs（短消息）：本探针 HashF 含 ADRSc + state_seeded 首块，128×35≈199 µs，合理偏高。  
-3. **ops/s 为整次 kernel 吞吐**（batch=35 时一次 launch 产出 35 条），勿与「每条 HashF」混读。  
+3. **op/s 为整次 kernel 吞吐**（batch=35 时一次 launch 产出 35 条），勿与「每条 HashF」混读。  
 4. 未采 `probe-f205-slhdsa-sha2-device` 端到端 NPU lean（可另开）。
 
 ## 复现

@@ -21,8 +21,8 @@
 
 性能主指标（与 `qa/pqc_operators_perf.md` 一致）：
 
-- 单实例：`ops/s = 1e6 / ΣTD`
-- 满核：`ops/s = N / (ΣTD × 1e-6)`，`η = T(N=1) / T(N)`  
+- 单实例：`op/s = 1e6 / ΣTD`
+- 满核：`op/s = N / (ΣTD × 1e-6)`，`η = T(N=1) / T(N)`  
 - **禁** host `wall_sec`；**禁** `T(1)/N` 假装满核
 
 产品锁定（已有 SHA2/SHAKE 结论）：
@@ -112,7 +112,7 @@ stable/incubating：`2 族 × 6 参数 × 3 算子 = 36` 目录已落树。
 
 ### 3.1 端到端（进 `qa/pqc_operators_perf.md` 新 §）
 
-| 参数 | 算子 | N=1 ΣTD | N=40 ΣTD | η | 满核 ops/s |
+| 参数 | 算子 | N=1 ΣTD | N=40 ΣTD | η | 满核 op/s |
 |------|------|--------:|---------:|--:|----------:|
 | shake-128f | KeyGen/Sign/Verify | … | … | … | … |
 | shake-128s | … | | | | |

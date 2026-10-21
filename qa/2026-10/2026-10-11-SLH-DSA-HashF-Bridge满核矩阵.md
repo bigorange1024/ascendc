@@ -19,12 +19,12 @@
 | 脚本 | `HASH=sha2\|shake scripts/hidevlab/slhdsa_hash_batch_fullchip_taskdur.sh` |
 | stamp | `slhdsa_sha2_hash_batch_fullchip_20261011T102041Z` · `slhdsa_shake_hash_batch_fullchip_20261011T103544Z` |
 | 结果 | **pass=48 fail=0** |
-| 口径 | ΣTD µs；**ops/s** = 批作业数/s；**HashF/s** = ops/s × batch；禁 host wall |
+| 口径 | ΣTD µs；**op/s** = 批作业数/s；**HashF/s** = op/s × batch；禁 host wall |
 | 原始 TSV | [`artifacts-slhdsa-hash-batch-fullchip-results.tsv`](artifacts-slhdsa-hash-batch-fullchip-results.tsv) |
 
 ## 表 A · 单核单用例 + 满核每核单用例（batch=1）
 
-| 族 | 参数组 | batch | 单核单用例（µs） | 单核吞吐（ops/s） | 单核 HashF/s | 满核每核单用例（µs） | η | 满核吞吐（ops/s） | 满核 HashF/s |
+| 族 | 参数组 | batch | 单核单用例（µs） | 单核吞吐（op/s） | 单核 HashF/s | 满核每核单用例（µs） | η | 满核吞吐（op/s） | 满核 HashF/s |
 |----|--------|------:|-----------------:|------------------:|-------------:|---------------------:|--:|------------------:|-------------:|
 | shake | 128s | 1 | 4.341 | 230362 | 230362 | 14.480 | 0.2998 | 2762431 | 2762431 |
 | shake | 128f | 1 | 3.780 | 264550 | 264550 | 14.501 | 0.2607 | 2758430 | 2758430 |
@@ -41,7 +41,7 @@
 
 ## 表 B · 单核 Batch + 满核每核 Batch（batch=35）
 
-| 族 | 参数组 | batch | 单核 Batch（µs） | 单核吞吐（ops/s） | 单核 HashF/s | 满核每核 Batch（µs） | η | 满核吞吐（ops/s） | 满核 HashF/s |
+| 族 | 参数组 | batch | 单核 Batch（µs） | 单核吞吐（op/s） | 单核 HashF/s | 满核每核 Batch（µs） | η | 满核吞吐（op/s） | 满核 HashF/s |
 |----|--------|------:|-----------------:|------------------:|-------------:|---------------------:|--:|------------------:|-------------:|
 | shake | 128s | 35 | 105.682 | 9462 | 331182 | 119.182 | 0.8867 | 335621 | 11746740 |
 | shake | 128f | 35 | 105.422 | 9486 | 331999 | 117.782 | 0.8951 | 339610 | 11886366 |

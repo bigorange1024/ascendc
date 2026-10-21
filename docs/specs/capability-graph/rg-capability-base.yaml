@@ -776,7 +776,7 @@ nodes:
   kind: fact
   provenance: measurement
   title: 吞吐主口径 Σ Task Duration
-  statement: ops/s≈1e6/Σus；禁 host_wall。
+  statement: op/s≈1e6/Σus；禁 host_wall。
   deps: []
   status: verified
   basis: experiment
@@ -820,7 +820,7 @@ nodes:
   domain: verify-perf
   kind: decision
   by: human
-  title: 对外性能只报 Σus/ops/s
+  title: 对外性能只报 Σus/op/s
   statement: 汇报与台账同一口径；host_wall 仅作工程辅助。
   deps: [J-W6-PERF-GUIDES-BUDGET]
   status: active

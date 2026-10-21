@@ -3,7 +3,7 @@
 #
 # 口径（与 qa/pqc_operators_perf.md 一致）：
 #   主指标 = Σ Task Duration（µs）← msprof op_summary*.csv
-#   完整用例吞吐 ops/s = (MULTI_INST × BATCH_INST) / (ΣTD × 1e-6)
+#   完整用例吞吐 op/s = (MULTI_INST × BATCH_INST) / (ΣTD × 1e-6)
 #   **禁止** host [wall_sec]
 #
 #   SLH_MODE=sign|keygen|verify CASE_DIR=... bash scripts/hidevlab/slhdsa_batch_inst_lean_taskdur.sh
@@ -80,10 +80,10 @@ echo -e "tag\tN\tK\tslots\tstatus\ttask_dur_us\tops_per_s\tlog" >"$TSV"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
   echo "- case: $(basename "$CASE_DIR") SLH_MODE=${SLH_MODE} SLH_PARAM=${SLH_PARAM_TAG}"
-  echo "- 口径：ΣTD µs；ops/s = (N×K)/(ΣTD×1e-6)；**禁 host wall**"
+  echo "- 口径：ΣTD µs；op/s = (N×K)/(ΣTD×1e-6)；**禁 host wall**"
   echo "- msprof=$(command -v msprof)"
   echo
-  echo "| tag | N | K | slots | status | ΣTD (µs) | ops/s |"
+  echo "| tag | N | K | slots | status | ΣTD (µs) | op/s |"
   echo "|-----|---|---|------:|--------|---------:|------:|"
 } >"$SUMMARY"
 
@@ -189,7 +189,7 @@ run_one() {
 
   echo -e "${tag}\t${n}\t${k}\t${slots}\t${st}\t${td}\t${ops}\t${log}" >>"$TSV"
   echo "| ${tag} | ${n} | ${k} | ${slots} | ${st} | ${td} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} ΣTD=${td} ops/s=${ops}"
+  echo "RESULT ${tag} ${st} ΣTD=${td} op/s=${ops}"
   [[ "$st" == "PASS" ]]
 }
 

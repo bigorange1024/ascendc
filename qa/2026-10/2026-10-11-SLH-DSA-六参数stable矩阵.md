@@ -10,7 +10,7 @@
 | 主机 | HiDevLab Ascend910B4 · `ASCEND_DEVICE_ID=0` |
 | 端到端语义 | **满核每核单用例**：`blockDim=N`；每 AIV 1 份完整 KG/Sign/Ver |
 | HashF 语义 | **满核每核单用例** batch=1 / **满核每核 Batch** batch=35（Bridge OneShot） |
-| 口径 | ΣTD µs；ops/s=`N/(ΣTD×1e-6)`；η=`T1/TN`；**禁 host wall** |
+| 口径 | ΣTD µs；op/s=`N/(ΣTD×1e-6)`；η=`T1/TN`；**禁 host wall** |
 
 ## 正确性
 

@@ -3,7 +3,7 @@
 #
 # 口径（与 ML-DSA lean / qa/pqc_operators_perf.md 一致）：
 #   主指标 = Σ Task Duration（µs），来自 msprof op_summary*.csv
-#   吞吐 ops/s = 1e6 / ΣTD（单实例 N=1）
+#   吞吐 op/s = 1e6 / ΣTD（单实例 N=1）
 #   **禁止**用 host [wall_sec] 冒充
 #
 #   bash scripts/hidevlab/slhdsa_npu_lean_taskdur.sh
@@ -51,7 +51,7 @@ echo -e "tag\tparam\tmode\tstatus\ttask_dur_us\tops_per_s\tlog" >"$TSV"
   echo "- 口径：Σ Task Duration（µs）← msprof op_summary*.csv；吞吐 = 1e6/ΣTD；**禁 host wall**"
   echo "- msprof=$(command -v msprof)"
   echo
-  echo "| tag | param | mode | status | ΣTD (µs) | ops/s |"
+  echo "| tag | param | mode | status | ΣTD (µs) | op/s |"
   echo "|-----|-------|------|--------|---------:|------:|"
 } >"$SUMMARY"
 
@@ -146,7 +146,7 @@ run_one() {
 
   echo -e "${tag}\t${param}\t${mode}\t${st}\t${td}\t${ops}\t${log}" >>"$TSV"
   echo "| ${tag} | ${param} | ${mode} | ${st} | ${td} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} ΣTD=${td} µs ops/s=${ops}"
+  echo "RESULT ${tag} ${st} ΣTD=${td} µs op/s=${ops}"
   [[ "$st" == "PASS" ]]
 }
 

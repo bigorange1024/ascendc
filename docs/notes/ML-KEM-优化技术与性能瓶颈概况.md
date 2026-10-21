@@ -6,7 +6,7 @@
 | **范围** | 现行交付：`examples/stable/ml-kem/{1024,768,512}/` 的 **Ops12**（cube-ntt + aiv-ntt 双路线 × 六算子） |
 | **性能权威表** | [`qa/pqc_operators_perf.md`](../../qa/pqc_operators_perf.md)（现行）；旧全量台账 [`docs/history/notes/qa-active-metrics-summary-2026-10.md`](../history/notes/qa-active-metrics-summary-2026-10.md) |
 | **刷新** | 2026-09-23（对齐 2026-09-21 SHA3 R4 全量 NPU 重测） |
-| **口径硬规矩** | 真机吞吐主口径 = **Σ Task Duration（µs）**；ops/s ≈ `1e6/Σus`；**禁止**用 host `[wall_sec]` / 压力环 wall 冒充算子性能 |
+| **口径硬规矩** | 真机吞吐主口径 = **Σ Task Duration（µs）**；op/s ≈ `1e6/Σus`；**禁止**用 host `[wall_sec]` / 压力环 wall 冒充算子性能 |
 
 ---
 
@@ -106,7 +106,7 @@
 
 #### ML-KEM-1024
 
-| 算子 | cube Σus | aiv Σus | cube ops/s≈ |
+| 算子 | cube Σus | aiv Σus | cube op/s≈ |
 |------|--------:|--------:|------------:|
 | PKE KeyGen | 585 | 779 | ~1710 |
 | PKE Encrypt | 569 | 1205 | ~1756 |
@@ -194,7 +194,7 @@ Ops12 stable-1024（2026-09-17 Part A）cube 例：KeyGen ~1.03M、Encrypt ~1.00
 
 | ID | 与性能关系 |
 |----|------------|
-| **T-npu-throughput** | 多流 / 系统级 QPS；Σus→ops/s 子集已有，全 Ops12 多流仍开 |
+| **T-npu-throughput** | 多流 / 系统级 QPS；Σus→op/s 子集已有，全 Ops12 多流仍开 |
 | **T23** | 每 AIC/AIV 一算子实例（满卡并行）；见满卡模型笔记 |
 | **T21** | 设备 SHA3 向量化换后端 |
 | **T-decrypt-hang / T2-npu-l18** | **正确性/可用性**；修好前性能数字不可对外当「可上线吞吐」 |

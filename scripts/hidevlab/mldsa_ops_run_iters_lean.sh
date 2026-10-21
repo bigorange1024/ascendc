@@ -44,9 +44,9 @@ echo -e "ps\top\tN\tR\tstatus\ttask_dur_us\tmean_us\tops_per_s\tlog" >"$TSV"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
   echo "- PS_LIST=${PS_LIST} OPS=${OPS} NS=${NS} RS=${RS}"
   echo "- 语义: blockDim=N；每 AIV 串行 R 次完整算子"
-  echo "- 口径: ΣTD µs；mean=ΣTD/(N×R)；ops/s=(N×R)/(ΣTD×1e-6)；**禁 host wall**"
+  echo "- 口径: ΣTD µs；mean=ΣTD/(N×R)；op/s=(N×R)/(ΣTD×1e-6)；**禁 host wall**"
   echo
-  echo "| 参数组 | 算子 | 并行 AIV 数（MULTI_INST） | 每核串行次数（RUN_ITERS） | 状态 | 真机任务耗时 ΣTD（µs） | 整片均摊 mean（µs） | 吞吐（ops/s） |"
+  echo "| 参数组 | 算子 | 并行 AIV 数（MULTI_INST） | 每核串行次数（RUN_ITERS） | 状态 | 真机任务耗时 ΣTD（µs） | 整片均摊 mean（µs） | 吞吐（op/s） |"
   echo "|-------:|------|--------------------------:|--------------------------:|------|-----------------------:|-------------------:|--------------:|"
 } >"$SUMMARY"
 
@@ -182,7 +182,7 @@ for ps in $PS_LIST; do
 
         echo -e "${ps}\t${op}\t${n}\t${r}\t${st}\t${td}\t${mean}\t${ops}\t${log}" >>"$TSV"
         echo "| ${ps} | ${op} | ${n} | ${r} | ${st} | ${td} | ${mean} | ${ops} |" >>"$SUMMARY"
-        echo "RESULT ${tag} ${st} ΣTD=${td} mean=${mean} ops/s=${ops}"
+        echo "RESULT ${tag} ${st} ΣTD=${td} mean=${mean} op/s=${ops}"
         if [[ "$st" == "PASS" || "$st" == "SKIP_CORR" ]]; then
           pass=$((pass + 1))
         else

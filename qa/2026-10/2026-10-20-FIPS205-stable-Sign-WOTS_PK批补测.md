@@ -16,7 +16,7 @@ stamp `…T085146Z`：OFF 407201 / ON 407211（Δ≈0）——cmake 显示 WOTS_
 
 stamp `stable_sign_wots_pk_batch_npu_20261020T085628Z` · Ascend910B3
 
-| WOTS_PK | corr | ΣTD (µs) | ops/s | vs OFF |
+| WOTS_PK | corr | ΣTD (µs) | op/s | vs OFF |
 |--------:|------|---------:|------:|-------:|
 | 0 | PASS | **397818** | 2.514 | — |
 | 1 | PASS | **352134** | 2.840 | **−45684（−11.5%）** |

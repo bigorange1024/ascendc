@@ -1,6 +1,6 @@
-# 2026-10-21 · liboqs 单线程 C ref vs NPU stable V2（全参数 · ops/s）
+# 2026-10-21 · liboqs 单线程 C ref vs NPU stable V2（全参数 · op/s）
 
-关键字：**liboqs** · **仅 `-O3`** · **cycles** · **ops/s** · Ascend910B3 ΣTD · 六参数 × KG/Sign/Ver
+关键字：**liboqs** · **仅 `-O3`** · **cycles** · **op/s** · Ascend910B3 ΣTD · 六参数 × KG/Sign/Ver
 
 ## 1. 对比方法（主人口径）
 
@@ -10,7 +10,7 @@
 |----|------|
 | **① 时间对照** | CPU **墙钟 µs** vs NPU **ΣTD µs**（跨平台，写清机器） |
 | **② CPU cycles** | 由墙钟 × 云端报频反推；供换算 |
-| **③ ops/s 对照** | CPU：`ops/s = f / cycles`；NPU：`ops/s = 10⁶ / ΣTD_µs`；再比两边 ops/s |
+| **③ op/s 对照** | CPU：`op/s = f / cycles`；NPU：`op/s = 10⁶ / ΣTD_µs`；再比两边 op/s |
 
 换算约定：
 
@@ -18,8 +18,8 @@
 |------|------|
 | \(t_{\mu s}\) | CPU 墙钟中位（仅 `gcc -O3 -std=c11` · 3 轮） |
 | \(C\) | **估** cycles \(= t_{\mu s} \times 2400\)（云端报频 2.4 GHz；非 `perf`/RDTSC） |
-| CPU ops/s | \(f_{\mathrm{Hz}} / C\)（**单线程 · 单次算子**） |
-| NPU ops/s | \(10^6 / \Sigma\mathrm{TD}_{\mu s}\)（**单用例**；V2 未含 Host launch 墙钟） |
+| CPU op/s | \(f_{\mathrm{Hz}} / C\)（**单线程 · 单次算子**） |
+| NPU op/s | \(10^6 / \Sigma\mathrm{TD}_{\mu s}\)（**单用例**；V2 未含 Host launch 墙钟） |
 
 CPU 频率列：
 
@@ -68,9 +68,9 @@ CPU 频率列：
 ## 3. 读数要点
 
 1. **V2/ON（同 NPU）**：KeyGen 约 **16×–20×** 吞吐；Sign/Verify 约 **2.6×–7.5×** —— 优先引用。  
-2. **V2 vs 云 CPU@2.4 GHz**：KeyGen 多数 V2 更高 ops/s；Sign/Verify 多数仍是云 CPU 更高。  
+2. **V2 vs 云 CPU@2.4 GHz**：KeyGen 多数 V2 更高 op/s；Sign/Verify 多数仍是云 CPU 更高。  
 3. **V2 vs 估 i7@5.4 GHz**：Sign/Verify 上 CPU 优势更大（V2/估13700K 常 **0.07×–0.3×**）；KeyGen 上 V2 常仍接近或略逊于估高频单核（假设 \(C\) 不变）。  
-4. 这与 cuPQC「旗舰 GPU batch 吞吐 ÷ 强 U 单核」不是同一 KPI；本表是 **单用例延迟换算的 ops/s**。
+4. 这与 cuPQC「旗舰 GPU batch 吞吐 ÷ 强 U 单核」不是同一 KPI；本表是 **单用例延迟换算的 op/s**。
 
 全量 TSV：`liboqs_vs_npu_ops_s_full.tsv`。
 
@@ -101,7 +101,7 @@ CPU 频率列：
 | 256s | sign | 1,089,265.5 | 2,614,237,200 | 13,120,984 | **5,034,487** |
 | 256s | verify | 1,468.2 | 3,523,680 | 18,827 | **3,753** |
 
-### 4.2 ops/s
+### 4.2 op/s
 
 | 参数 | 算子 | CPU@2.4GHz (云) | CPU@5.4GHz (估·i7-13700K) | CPU@3.7GHz (估·EPYC7313P) | NPU ON | NPU V2@N35 | V2/云CPU | V2/估13700K | V2/ON |
 |------|------|----------------:|--------------------------:|--------------------------:|-------:|-----------:|---------:|------------:|------:|
@@ -151,7 +151,7 @@ CPU 频率列：
 | 256s | sign | 656,549.0 | 1,575,717,600 | 10,586,757 | **4,110,885** |
 | 256s | verify | 880.9 | 2,114,160 | 14,993 | **3,786** |
 
-### 5.2 ops/s
+### 5.2 op/s
 
 | 参数 | 算子 | CPU@2.4GHz (云) | CPU@5.4GHz (估·i7-13700K) | CPU@3.7GHz (估·EPYC7313P) | NPU ON | NPU V2@N35 | V2/云CPU | V2/估13700K | V2/ON |
 |------|------|----------------:|--------------------------:|--------------------------:|-------:|-----------:|---------:|------------:|------:|
@@ -182,4 +182,4 @@ CPU 频率列：
 |--|--|
 | SIM Total tick | **不**进本表 |
 | `-march=native` 墙钟 | **不**替代仅 `-O3` 基准 |
-| cuPQC 式「整卡 batch ÷ 单核」 | **不是**本表 KPI（本表 = 单用例换算 ops/s） |
+| cuPQC 式「整卡 batch ÷ 单核」 | **不是**本表 KPI（本表 = 单用例换算 op/s） |

@@ -54,9 +54,9 @@ echo -e "hash\tparam\tbatch\tN\tstatus\ttask_dur_us\teta_vs_N1\tops_per_s\thashf
   echo "# SLH-${HASH} HashF Bridge · 满核每核单用例/Batch"
   echo "- stamp: $(basename "$OUT")"
   echo "- 语义：blockDim=N；每 AIV 完整 HashF batch（batch=1 单用例 / batch=35 Batch）"
-  echo "- ops/s = N/(ΣTD×1e-6)（批作业数/s）；HashF/s = ops/s × batch"
+  echo "- op/s = N/(ΣTD×1e-6)（批作业数/s）；HashF/s = op/s × batch"
   echo
-  echo "| hash | param | batch | N | status | ΣTD (µs) | η | ops/s | HashF/s |"
+  echo "| hash | param | batch | N | status | ΣTD (µs) | η | op/s | HashF/s |"
   echo "|------|-------|------:|--:|--------|---------:|--:|------:|--------:|"
 } >"$SUMMARY"
 
@@ -146,7 +146,7 @@ for param in $PARAMS; do
       fi
       echo -e "${HASH}\t${param}\t${batch}\t${n}\t${st}\t${td}\t${eta}\t${ops}\t${hps}\t${log}" >>"$TSV"
       echo "| ${HASH} | ${param} | ${batch} | ${n} | ${st} | ${td} | ${eta} | ${ops} | ${hps} |" >>"$SUMMARY"
-      echo "RESULT ${tag} ${st} ΣTD=${td} η=${eta} ops/s=${ops} HashF/s=${hps}"
+      echo "RESULT ${tag} ${st} ΣTD=${td} η=${eta} op/s=${ops} HashF/s=${hps}"
     done
   done
 done

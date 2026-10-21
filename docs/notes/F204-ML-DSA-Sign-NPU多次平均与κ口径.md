@@ -57,13 +57,13 @@
 公式（与 `qa/active_metrics_summary` B3a 一致）：
 
 ```text
-ops/s = round( N / (ΣTD_us × 10⁻⁶) )     # 个位整数
+op/s = round( N / (ΣTD_us × 10⁻⁶) )     # 个位整数
 η     = ΣTD(N=1) / ΣTD(N)                 # 满核效率；≈1 表示近理想并行
 摊销µs/签 = ΣTD_us / N
 ```
 
 - **1 次满核 lean 就等于并行完成了 N=40 次 Sign**，不是串行 40 次。  
-- 与 liboqs `speed_sig` 不同：liboqs 是单核长时间循环取 mean µs；我们主表报 **满核 ops/s**。  
+- 与 liboqs `speed_sig` 不同：liboqs 是单核长时间循环取 mean µs；我们主表报 **满核 op/s**。  
 - κ：同一 `MULTI_INST` 批内输入相同 → κ 相同；吞吐主表钉一条代表 κ，另用 §1.B 或下面「κ 扫几点」补体感。
 
 **κ 对吞吐的便宜补测（仍很少 launch）**：
@@ -76,7 +76,7 @@ ops/s = round( N / (ΣTD_us × 10⁻⁶) )     # 个位整数
 
 → 总共 **约 3 次满核 lean** 即可画「吞吐随 κ」；**不必** 15×40 或几千次。
 
-**前提**：探针/`examples` 已注入 `MULTI_INST`（87 stable/incubating **已有**；44/65 Device 探针现仍 `blockDim=1`，上机前须按 87 同款补多实例，否则只能报单核 ops/s=`1e6/ΣTD`）。
+**前提**：探针/`examples` 已注入 `MULTI_INST`（87 stable/incubating **已有**；44/65 Device 探针现仍 `blockDim=1`，上机前须按 87 同款补多实例，否则只能报单核 op/s=`1e6/ΣTD`）。
 
 ---
 

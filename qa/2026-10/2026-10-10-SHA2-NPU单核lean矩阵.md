@@ -6,7 +6,7 @@
 **脚本**：`scripts/hidevlab/sha2_npu_lean_taskdur.sh`  
 **远端 stamp**：`/workspace/user_data/sha2_npu_lean_20261010T170529Z`  
 **TSV**：`qa/2026-10/artifacts-sha2-npu-lean-summary.tsv`  
-**口径**：Σ Task Duration（µs）← msprof `op_summary*.csv`；ops/s = 1e6/ΣTD；**禁 wall_sec**  
+**口径**：Σ Task Duration（µs）← msprof `op_summary*.csv`；op/s = 1e6/ΣTD；**禁 wall_sec**  
 **形态**：单核 only（不做多核分片）
 
 ## 1. 正确性
@@ -15,7 +15,7 @@
 
 ## 2. NPU ΣTD 表
 
-| mode | case | ΣTD (µs) | ops/s | 判决 |
+| mode | case | ΣTD (µs) | op/s | 判决 |
 |------|------|---------:|------:|------|
 | **S0** | short_abc | **6.961** | 143658 | 单流标尺 |
 | S3 | short_abc | 6.980 | 143266 | vs S0 **+0.3%** → kill |

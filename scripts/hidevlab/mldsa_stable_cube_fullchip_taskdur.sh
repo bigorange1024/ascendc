@@ -5,7 +5,7 @@
 # 口径：
 #   - N=1：blockDim=16 BAT 并行（单例）
 #   - N>1：blockDim=N 每 AIC 串行 BAT（满核≤20）
-#   - Σ Task Duration（µs）；ops/s=N/(ΣTD×1e-6)；η=T1/TN；禁 host wall
+#   - Σ Task Duration（µs）；op/s=N/(ΣTD×1e-6)；η=T1/TN；禁 host wall
 #
 #   bash scripts/hidevlab/mldsa_stable_cube_fullchip_taskdur.sh
 #   PS_LIST="44 65 87" OPS="keygen sign verify" NS_CUBE="1 20"
@@ -50,9 +50,9 @@ echo -e "ps\top\tN\tstatus\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
   echo "- 树：examples/stable/.../cube-ntt/stable-fips204-mldsa-{op}-cube-ntt-{ps}"
   echo "- NS_CUBE=${NS_CUBE} FULLCHIP_N=${FULLCHIP_N}"
-  echo "- N=1 bat16；N>1 serial-bat-per-aic；ops/s=N/(ΣTD×1e-6)；禁 host wall"
+  echo "- N=1 bat16；N>1 serial-bat-per-aic；op/s=N/(ΣTD×1e-6)；禁 host wall"
   echo
-  echo "| ps | op | N | status | ΣTD (µs) | η | ops/s |"
+  echo "| ps | op | N | status | ΣTD (µs) | η | op/s |"
   echo "|----|----|---|--------|---------:|--:|------:|"
 } >"$SUMMARY"
 
@@ -175,7 +175,7 @@ run_one() {
 
   echo -e "${ps}\t${op}\t${n}\t${st}\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
   echo "| ${ps} | ${op} | ${n} | ${st} | ${td} | ${eta} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} ΣTD=${td} µs η=${eta} ops/s=${ops}"
+  echo "RESULT ${tag} ${st} ΣTD=${td} µs η=${eta} op/s=${ops}"
   [[ "$st" == "PASS" || "$st" == "SKIP_CORR" ]]
 }
 

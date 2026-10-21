@@ -202,11 +202,11 @@ run_route() {
       if [[ -n "$T1" ]]; then
         eta="$(python3 -c 'import sys; print(f"{float(sys.argv[1])/float(sys.argv[2]):.4f}")' "$T1" "$td")"
       fi
-      # 吞吐精确到个位（四舍五入整数 ops/s）
+      # 吞吐精确到个位（四舍五入整数 op/s）
       ops="$(python3 -c 'import sys; print(round(float(sys.argv[1])/(float(sys.argv[2])*1e-6)))' "$N" "$td")"
     fi
     echo -e "${OP}\t${route}\t${N}\tPASS\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
-    echo "- ${OP} ${route} N=${N}: PASS · ΣTD≈${td} µs · η≈${eta} · ops/s≈${ops}" >>"$SUMMARY"
+    echo "- ${OP} ${route} N=${N}: PASS · ΣTD≈${td} µs · η≈${eta} · op/s≈${ops}" >>"$SUMMARY"
   done
   return "$fail"
 }

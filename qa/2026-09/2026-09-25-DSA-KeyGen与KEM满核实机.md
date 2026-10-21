@@ -34,7 +34,7 @@
 
 **脚本**：`scripts/cannlab/kem1024_fullchip_multi_inst_taskdur.sh`
 
-| route | N | 正确性 | ΣTD µs | η vs N=1 | ops/s |
+| route | N | 正确性 | ΣTD µs | η vs N=1 | op/s |
 |-------|---|--------|--------|----------|-------|
 | aiv | 1 | PASS | 840.720 | 1.0000 | 1189.5 |
 | aiv | 2 | PASS | 842.520 | 0.9979 | 2373.8 |
@@ -47,7 +47,7 @@
 - 性能轮：`/mnt/workspace/kem1024_fullchip_20260925T113511Z`
 - 本地副本：`/opt/cursor/artifacts/kem1024_fullchip_results.tsv`
 
-**解读**：ΣTD 随 N 近似平坦（aiv η≈0.99 @40；cube η≈0.96 @20），ops/s ≈ N/ΣTD 近似线性 → **满核并行实例模型成立**，不是串行×N。
+**解读**：ΣTD 随 N 近似平坦（aiv η≈0.99 @40；cube η≈0.96 @20），op/s ≈ N/ΣTD 近似线性 → **满核并行实例模型成立**，不是串行×N。
 
 **cube MIX 坑（已修，SIM 门禁）**：AIV `GetBlockIdx()` 是全局 AIV 号，须 `/2` 得 AIC；否则 `SyncAll` 死锁。
 

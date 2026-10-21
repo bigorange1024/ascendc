@@ -15,12 +15,12 @@
 | 2026-10-06 | verify | 128s | CPU | **PASS** | accept · 核墙钟 **≈0.21s** |
 | 2026-10-06 | verify | 128f | SIM | **PASS** | tick **34962909** · wall≈**7685s**（≈2.1h） |
 | 2026-10-06 | verify | 128s | SIM | **PASS** | tick **12299918** · wall≈**3346s**（≈56min） |
-| 2026-10-08 | keygen | 128f | NPU | **PASS** | ΣTD **13166.823** µs · ops/s≈75.9 |
-| 2026-10-08 | sign | 128f | NPU | **PASS** | ΣTD **311788.270** µs · ops/s≈3.21 |
-| 2026-10-08 | verify | 128f | NPU | **PASS** | ΣTD **18308.606** µs · ops/s≈54.6 |
-| 2026-10-08 | keygen | 128s | NPU | **PASS** | ΣTD **842089.245** µs · ops/s≈1.19 |
-| 2026-10-08 | sign | 128s | NPU | **PASS** | ΣTD **6482019.070** µs · ops/s≈0.154 |
-| 2026-10-08 | verify | 128s | NPU | **PASS** | ΣTD **6454.429** µs · ops/s≈154.9 |
+| 2026-10-08 | keygen | 128f | NPU | **PASS** | ΣTD **13166.823** µs · op/s≈75.9 |
+| 2026-10-08 | sign | 128f | NPU | **PASS** | ΣTD **311788.270** µs · op/s≈3.21 |
+| 2026-10-08 | verify | 128f | NPU | **PASS** | ΣTD **18308.606** µs · op/s≈54.6 |
+| 2026-10-08 | keygen | 128s | NPU | **PASS** | ΣTD **842089.245** µs · op/s≈1.19 |
+| 2026-10-08 | sign | 128s | NPU | **PASS** | ΣTD **6482019.070** µs · op/s≈0.154 |
+| 2026-10-08 | verify | 128s | NPU | **PASS** | ΣTD **6454.429** µs · op/s≈154.9 |
 | 2026-10-09 | sign | 128f/s | CPU | **PASS** | E5b/c：`SLH_FORS_PRF_BATCH`+`SLH_WOTS_PK_BATCH` vs liboqs |
 | 2026-10-09 | keygen/wots/verify | 128f | CPU | **PASS** | 同上批开关 |
 | 2026-10-09 | wots | 128f | SIM | **PASS** | 见根因：标量 OneShot **2995101** 快于 ProcessInline 批 |

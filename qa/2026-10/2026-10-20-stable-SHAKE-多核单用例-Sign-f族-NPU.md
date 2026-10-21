@@ -4,7 +4,7 @@
 
 | 版 | 开关 | 考量 |
 |----|------|------|
-| V1 吞吐 | `MULTI_INST×BATCH_INST` 每核完整签 | ops/s |
+| V1 吞吐 | `MULTI_INST×BATCH_INST` 每核完整签 | op/s |
 | V2 延迟 | `SLH_SIGN_AUTH_SHARD=1` 单槽跨核分片 | 单次 ΣTD↓ |
 
 禁设备 SyncAll；屏障 = Host `aclrtSynchronizeStream`。

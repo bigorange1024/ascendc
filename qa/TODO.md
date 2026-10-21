@@ -65,7 +65,7 @@
 | **T-WebViz** | 方法论网页可视化 | 2026-10-08（**不再做**；讲义/文档化见打开项 T-colleague-brief） |
 | **T-bootstrap** | 底层首用例月级耗时 | 2026-10-08（**并入** T-colleague-brief 待定；勿承诺） |
 | **T23** | 满核多实例（每核 1 路）ΣTD | 2026-10-08（**完成**：KEM §4 + DSA §6；单核流水余量 → **T-pipeline**） |
-| **T-npu-throughput** | 单实例/满核 ops/s 表 | 2026-10-08（**完成**入 perf；多流 → **T-pipeline**） |
+| **T-npu-throughput** | 单实例/满核 op/s 表 | 2026-10-08（**完成**入 perf；多流 → **T-pipeline**） |
 | **T7** | FIPS 204 / ML-DSA 跨域样例 | 2026-10-08（**完结**：aiv/cube stable CPU/SIM/NPU） |
 | **T512** / **T768** | ML-KEM-512/768 Ops12 stable | 2026-09-18（已关闭；表内保留断链行意 → 见下历史） |
 | **T-lead-brief** | 领导短讲 CASE-002 v4 | 2026-08-18 |

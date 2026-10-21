@@ -10,12 +10,12 @@
 | 主机 | HiDevLab `hidevlab-npu` · Ascend910B4 · `ASCEND_DEVICE_ID=0` |
 | 脚本 | `scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` |
 | 语义 | `blockDim=N`；每 AIV 1 份完整用例（非单签名跨核分片） |
-| 口径 | ΣTD µs；N=1 → ops/s=`1e6/ΣTD`；N>1 → `N/(ΣTD×1e-6)`；η=`T1/TN`；**禁 host wall** |
+| 口径 | ΣTD µs；N=1 → op/s=`1e6/ΣTD`；N>1 → `N/(ΣTD×1e-6)`；η=`T1/TN`；**禁 host wall** |
 | 前置修复 | meta@32 + `WriteMetaSlot32`（见 [MULTI_INST-meta32](2026-10-11-SLH-DSA-SHAKE-MULTI_INST-meta32.md)） |
 
 ## 结果（pass=12 fail=0）
 
-| param | op | N=1 ΣTD (µs) | N=40 ΣTD (µs) | η | 满核 ops/s |
+| param | op | N=1 ΣTD (µs) | N=40 ΣTD (µs) | η | 满核 op/s |
 |-------|----|-------------:|--------------:|--:|----------:|
 | 128f | keygen | 14004.100 | 14021.120 | 0.9988 | 2853 |
 | 128f | sign | 315555.785 | 315653.847 | 0.9997 | 127 |

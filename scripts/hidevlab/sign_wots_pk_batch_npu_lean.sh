@@ -49,9 +49,9 @@ echo -e "tag\twots_pk\tN\tK\tcorr\tstatus\ttask_dur_us\tops_per_s\tpct_of_sign\t
   echo "- tip: $(cd "$ROOT" && git rev-parse --short HEAD 2>/dev/null || echo '?')"
   echo "- SOC=${SOC} SIGN_BASE_US=${SIGN_BASE_US}"
   echo "- case: $(basename "$CASE_DIR") N1K1；XmssNode WotsPkChainsFillBatch vs 标量"
-  echo "- 口径：ΣTD µs；ops/s=(N×K)/(ΣTD×1e-6)；%Sign=ΣTD/SIGN_BASE；禁 wall"
+  echo "- 口径：ΣTD µs；op/s=(N×K)/(ΣTD×1e-6)；%Sign=ΣTD/SIGN_BASE；禁 wall"
   echo
-  echo "| tag | WOTS_PK | N | K | corr | status | ΣTD (µs) | ops/s | %Sign | Δ vs OFF |"
+  echo "| tag | WOTS_PK | N | K | corr | status | ΣTD (µs) | op/s | %Sign | Δ vs OFF |"
   echo "|-----|---------|---|---|------|--------|---------:|------:|------:|----------:|"
 } >"$SUMMARY"
 
@@ -158,7 +158,7 @@ run_one() {
 
   echo -e "${tag}\t${flag}\t${n}\t${k}\t${corr}\t${st}\t${td}\t${ops}\t${pct}\t${dlt}\t${log}" >>"$TSV"
   echo "| ${tag} | ${flag} | ${n} | ${k} | ${corr} | ${st} | ${td} | ${ops} | ${pct} | ${dlt} |" >>"$SUMMARY"
-  echo "RESULT ${tag} corr=${corr} ${st} ΣTD=${td} ops/s=${ops} %Sign=${pct} Δ=${dlt}"
+  echo "RESULT ${tag} corr=${corr} ${st} ΣTD=${td} op/s=${ops} %Sign=${pct} Δ=${dlt}"
   [[ "$st" == "PASS" ]]
 }
 

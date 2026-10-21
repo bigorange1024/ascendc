@@ -16,7 +16,7 @@ Not SHAKE-128f-only.
 
 - corr: 1×1, 1×8
 - lean ΣTD: 1×1, 1×8; keygen/verify also 40×1
-- metric: Σ Task Duration (µs); `ops/s=(N×K)/(ΣTD×1e-6)`; no host wall
+- metric: Σ Task Duration (µs); `op/s=(N×K)/(ΣTD×1e-6)`; no host wall
 - retest harden: lean tags use real `SLH_PARAM`（无 `slh_128f_*` 串台）；run.sh kernel 前 `mkdir` input/output
 
 ## Perf tables
