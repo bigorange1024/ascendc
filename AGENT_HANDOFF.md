@@ -1,36 +1,23 @@
 # AGENT_HANDOFF
 
-**日期**：2026-10-20  
+**日期**：2026-10-21  
 **分支**：`main`  
 **机时**：**不用了**
 
-## ★ 本轮结论 · FIPS205 暂收口
+## ★ FIPS205 暂收口（不变）
 
-主人确认：**FIPS 205 暂时做到这个程度**。单用例（V2 多核分片）相对本树 NPU 单核已有明确延迟收益，可告一段落。
+stable V1 吞吐 + V2 单用例延迟已齐；主人确认暂做到此。
 
-### 已交付（stable）
+## ★ 性能发布事故防线（新增）
 
-| 项 | 状态 |
-|----|------|
-| V1 吞吐 | `MULTI_INST×BATCH` · 表 A/B 已在 `qa/pqc_operators_perf.md` §7/§8 |
-| V2 单用例延迟 | 同树 dual-flag `SLH_*_SHARD` · SHAKE+SHA2 × 6 参数 × KG/Sign/Ver · NPU 36/36 |
-| vs ON | KeyGen ≈ −93%~−95%；Sign ≈ −61%~−87%；Verify ≈ −72%~−84% |
-| vs liboqs 单线程 C ref | 粗对比已记：KeyGen 常胜；Sign/Verify 多 param 上 CPU 持平/更快（跨平台） |
+Cloud/KVM 上 liboqs 墙钟曾出现 **同二进制量级差 ~2×**（卡顿当真相）。已处理：
 
-- 矩阵：`qa/2026-10/2026-10-20-stable-{SHAKE,SHA2}-多核单用例-全矩阵-NPU.md`
-- liboqs：`qa/2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`
-- 主表表 C：**指针**（未强制内嵌全表）
+1. 对外 CPU 口径 **只认** [`qa/2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](qa/2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) 里标「可引用」的纯 `-O3` 表  
+2. 首轮 ~66 ms（128f Sign）等 **明确作废**  
+3. 门槛：同二进制 ≥3 轮；关键格轮间散差 >10% → 整表作废  
 
-### 明确不做 / 后置
-
-- 不再扩 FIPS205 机时做下一轮 Sign/Verify 追 CPU / 减 launch 大改
-- 表 C 全表内嵌 `pqc_operators_perf.md`：可选，非阻塞
-- SyncAll 设备内屏障：仍禁；现状 Host 多 launch 可接受
+**禁止**把未复核的 agent artifacts / 会话草稿写进对外材料或当盖章数。
 
 ## ★ 下一刀
 
-**FIPS205 暂停。** 新任务等主人点名（可转 203/204 或其他）。
-
-## ★ 机时纪律
-
-首句「要用 / 不用了」。测完禁 keepalive。
+FIPS205 暂停。等主人点名。
