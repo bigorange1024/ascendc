@@ -1,62 +1,56 @@
-# 2026-10-20 · liboqs 单线程 C ref vs NPU V2（粗对比结论）
+# 2026-10-21 · liboqs 单线程 C ref vs NPU stable V2
 
-关键字：**liboqs** · **slh_dsa_c** · **纯 `-O3`** · 单线程墙钟 · Ascend910B3 ΣTD · V2 多核单用例
+关键字：**liboqs** · **slh_dsa_c** · **`-O3` 无 AES-NI / 无 AVX** · 3 轮中位 · Ascend910B3 ΣTD
 
-## ⚠ 发布纪律（必读）
-
-| 规则 | 说明 |
-|------|------|
-| **唯一对外 CPU 口径** | 本页表格 = **纯 `gcc -O3 -std=c11`** · `taskset -c 0` · **经同机多轮复核** |
-| **已作废、禁止引用** | 同会话更早一版 portable 墙钟（例：SHAKE-128f Sign **~66 ms** / KeyGen **~2.6 ms**）。同机用相同 `-O2 -fno-tree-vectorize` 重跑已回到 **~33 ms / ~1.4 ms** → 旧数是 **KVM 卡顿/抢占**，**不是**真实算法性能 |
-| **勿把会话草稿当盖章** | `/opt/cursor/artifacts/liboqs_slh_portable_ref_wallbench.txt`（首轮）及任何写有 prior≈2× 慢的草稿 **不得**写进对外材料 |
-| **上表前门槛** | 同二进制 **≥3 轮**；关键格（128f Sign 等）轮间散差 **>10%** 则整表作废重采；记录 `cc` 行与 tip |
-
-同机 A/B 证据（三变体×三轮，128f/128s）：会话产物 `liboqs_o3_variants_ab.txt` —— 纯 O3 ≈ 夹紧 O3 ≈ 当日 O2（差约 2%），与「首轮 2× 慢」无关。
-
-## 口径（对外主口径）
+## 口径（唯一可引用）
 
 | 侧 | 定义 |
 |----|------|
-| **liboqs portable ref** | `thirdparty/liboqs/.../slh_dsa_c` 纯 C **直编**；**仅** `gcc -O3 -std=c11`；`taskset -c 0`；墙钟 µs |
-| **NPU ON / V2@N35** | Ascend910B3 · msprof **ΣTD**；V2=`SLH_*_SHARD`（跨平台，非同机） |
-| 主机 | Cloud agent · Intel Xeon ×4 / KVM（墙钟易受 steal 影响，故必须多轮） |
+| **CPU** | `thirdparty/liboqs/.../slh_dsa_c` 纯 C 直编；`gcc -O3 -std=c11 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-avx512f -mno-avx512vl -mno-aes -mno-sha`；`taskset -c 0`；墙钟 µs |
+| **质控** | 测前清理占核孤儿进程；load1≈0.22 起测；**3 轮取中位数**；36/36 格轮间散差 **&lt;10%**（本轮 QC_PASS） |
+| **NPU** | Ascend910B3 · `examples/stable/slh-dsa/{shake,sha2}/…` · msprof **ΣTD** · V2=`SLH_*_SHARD` @N35 |
+| 限制 | 跨平台数量级对比（x86 KVM 墙钟 vs NPU ΣTD），非同机头对头 |
+
+**已删除、禁止再引用**：此前所有 liboqs 墙钟草稿（含卡顿 ~2× 慢的首轮、未夹 AES/AVX 的临时稿、VOID 标记文件）。本页数字即现行唯一 CPU 对照。
+
+原始：`liboqs_slh_o3_noaes_noavx_wallbench.txt` · 中位 TSV `liboqs_slh_o3_noaes_noavx_median.tsv` · 对照表 `liboqs_o3_noaes_noavx_vs_npu_stable.md`（agent artifacts）。
 
 NPU 矩阵：[`2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [`2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。
 
-## 量级（纯 `-O3` · 已复核 · 摘录）
+## 量级（中位 · 摘录）
 
 | | SHAKE-128f | SHAKE-128s | SHA2-128f | SHA2-128s |
 |--|----------:|----------:|----------:|----------:|
-| KeyGen | **1.4 ms** | **91 ms** | 0.86 ms | 54 ms |
-| Sign | **33 ms** | **690 ms** | 20 ms | 412 ms |
-| Verify | **1.9 ms** | **0.68 ms** | 1.2 ms | 0.40 ms |
+| KeyGen | **1.43 ms** | **90.8 ms** | 0.87 ms | 53.5 ms |
+| Sign | **33.2 ms** | **692 ms** | 19.6 ms | 412 ms |
+| Verify | **1.91 ms** | **0.68 ms** | 1.19 ms | 0.38 ms |
 
-## 结论（在复核口径下）
+## 结论
 
-1. **NPU 单核 ON 相对纯 `-O3` x86 ref 慢约 10×–16×**。V2 相对 ON 的大幅下降，有一半是在「追 CPU」。
-2. **V2@N35 vs 纯 `-O3` liboqs**：KeyGen 多数仍 V2 更快（约 1×–2×）；**Sign / Verify 多数参数上纯 `-O3` CPU 更快**（且 V2 为 ΣTD）。
-3. **取向**：V2 对本树 NPU 单核成立；要对齐纯 `-O3` 单线程 C ref，Sign/Verify 仍需减 launch / 提高片内并行。
+1. NPU 单核 ON 相对本 CPU 口径约慢 **10×–16×**；V2 相对 ON 的降幅有一半是在追 CPU。
+2. **V2@N35 vs 本 CPU**：KeyGen 多数仍 V2 更快（约 1×–2×；SHA2 部分接近）；**Sign/Verify 多数参数上 CPU 更快**（CPU÷V2 常 &lt;1；V2 为 ΣTD）。
+3. 取向不变：V2 对本树 NPU 单核成立；要对齐本 CPU 口径，Sign/Verify 仍需减 launch / 提高片内并行。
 
-## SHAKE 对照表（µs · 纯 O3 · 可引用）
+## SHAKE（µs · 中位 · 可引用）
 
-| 参数·算子 | liboqs 纯O3 | NPU ON | NPU V2@N35 | O3÷V2 |
-|-----------|------------:|-------:|-----------:|------:|
-| 128f KeyGen | 1411 | 14518 | **746** | 1.89× |
-| 128f Sign | 33226 | 351798 | 84341 | 0.39× |
-| 128f Verify | 1922 | 22254 | 3604 | 0.53× |
-| 128s KeyGen | 91183 | 929509 | **45788** | 1.99× |
-| 128s Sign | 689566 | 7233129 | 990635 | 0.70× |
-| 128s Verify | 680 | 7850 | 1765 | 0.39× |
-| 192f Sign | 54251 | 647239 | 203338 | 0.27× |
-| 256f Sign | 112370 | 1364817 | 364119 | 0.31× |
+| 参数·算子 | liboqs | NPU ON | NPU V2@N35 | CPU÷V2 |
+|-----------|-------:|-------:|-----------:|-------:|
+| 128f KeyGen | 1433 | 14518 | **746** | 1.92× |
+| 128f Sign | 33173 | 351798 | 84341 | 0.39× |
+| 128f Verify | 1911 | 22254 | 3604 | 0.53× |
+| 128s KeyGen | 90836 | 929509 | **45788** | 1.98× |
+| 128s Sign | 692357 | 7233129 | 990635 | 0.70× |
+| 128s Verify | 676 | 7850 | 1765 | 0.38× |
+| 192f Sign | 54264 | 647239 | 203338 | 0.27× |
+| 256f Sign | 112847 | 1364817 | 364119 | 0.31× |
 
-## SHA2 对照表（µs · 纯 O3 · 摘录 · 可引用）
+## SHA2（µs · 中位 · 摘录 · 可引用）
 
-| 参数·算子 | liboqs 纯O3 | NPU ON | NPU V2@N35 | O3÷V2 |
-|-----------|------------:|-------:|-----------:|------:|
-| 128f KeyGen | 861 | 12987 | **788** | 1.09× |
-| 128f Sign | 19976 | 318189 | 71159 | 0.28× |
-| 128f Verify | 1218 | 19227 | 3709 | 0.33× |
-| 128s Sign | 412485 | 6624172 | 877379 | 0.47× |
+| 参数·算子 | liboqs | NPU ON | NPU V2@N35 | CPU÷V2 |
+|-----------|-------:|-------:|-----------:|-------:|
+| 128f KeyGen | 866 | 12987 | **788** | 1.10× |
+| 128f Sign | 19621 | 318189 | 71159 | 0.28× |
+| 128f Verify | 1194 | 19227 | 3709 | 0.32× |
+| 128s Sign | 412048 | 6624172 | 877379 | 0.47× |
 
-全参数复核稿：`liboqs_pure_o3_vs_npu_v2.md` / `liboqs_slh_pure_o3_wallbench.txt`（纯 O3 跑次；**不要**用带 `portable_ref` 旧文件名的首轮稿）。
+全 36 格见 artifacts 对照表。
