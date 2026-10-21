@@ -190,3 +190,5 @@ CPU 频率列：
 
 实现侧（stable V1/V2 · 表 A/B/C · liboqs 对照）**先收口**，不再开新 Write 刀（除非点名）。  
 后续做**文档化 / 方案介绍**时，须补当前实现的**原理与流程说明**——跟踪项 **[`qa/TODO.md`](../TODO.md) · T-f205-impl-doc**（挂在 T-colleague-brief 方案介绍连带范围）。
+
+另：**下午想** FIPS203 / FIPS204 能否套用当前 F205 优化——**[`qa/TODO.md`](../TODO.md) · T-f203-204-reuse-f205**（先短结论，不上机）。

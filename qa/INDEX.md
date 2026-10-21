@@ -80,7 +80,7 @@
 关键字：**主线转 203/204** · DSA=`RUN_ITERS` vs 独立槽 · KEM 先 Decaps lean
 
 ### 2026-10-21 — [liboqs 单线程 ref vs NPU V2](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)
-关键字：**仅 `gcc -O3 -std=c11`** · CPU 耗时/ΣTD + **cycles** + **op/s** · **FIPS205 实现告一段落** · TODO **T-f205-impl-doc**（文档化/方案介绍时补原理与流程）
+关键字：**仅 `gcc -O3 -std=c11`** · CPU 耗时/ΣTD + **cycles** + **op/s** · **FIPS205 实现告一段落** · TODO **T-f205-impl-doc** · **T-f203-204-reuse-f205**（下午想 203/204 能否套用 F205 优化）
 
 ### 2026-10-20 — [stable SHAKE V2 多核单用例全矩阵](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md)
 关键字：**SLH_*_SHARD** · stable 同树 dual-flag · 6×3 NPU ΣTD · 对照 V1 吞吐
