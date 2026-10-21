@@ -121,7 +121,8 @@ int32_t main()
     const uint32_t nCores = ParseU32Env("MULTI_INST", 1U, 1U, 64U);
     const uint32_t batchK = ParseU32Env("BATCH_INST", 1U, 1U, kMaxBatchInst);
     const bool vfShardReq = EnvFlagOn("SLH_VERIFY_WOTS_SHARD");
-    const bool asyncOrch = EnvFlagOn("SLH_ASYNC_ORCH");
+    const bool graphOrch = EnvFlagOn("SLH_GRAPH_ORCH");
+    const bool asyncOrch = graphOrch || EnvFlagOn("SLH_ASYNC_ORCH");
     const uint32_t nSlots = vfShardReq ? batchK : (nCores * batchK);
     const uint32_t blockDim = nCores;
 
@@ -209,9 +210,9 @@ int32_t main()
     }
 
     std::printf("[main] SLH-DSA-SHAKE-%s AscendC · mode=%s ParamId=%u MULTI_INST=%u BATCH_INST=%u "
-                "slots=%u verify_wots_shard=%u ht_d=%u async_orch=%u\n",
+                "slots=%u verify_wots_shard=%u ht_d=%u async_orch=%u graph_orch=%u\n",
                 ParamName(meta0[0]), ModeName(mode), meta0[0], nCores, batchK, nSlots,
-                vfShard ? 1U : 0U, htD, asyncOrch ? 1U : 0U);
+                vfShard ? 1U : 0U, htD, asyncOrch ? 1U : 0U, graphOrch ? 1U : 0U);
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
@@ -280,9 +281,10 @@ int32_t main()
                           ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(dSig, kMaxSig * nSlots, sigHost.data(), kMaxSig * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
-    const auto tIo0 = std::chrono::steady_clock::now();
+    auto tIo0 = std::chrono::steady_clock::now();
     uint32_t launches = 0U;
     uint32_t syncs = 0U;
+    aclmdlRI graphModel = nullptr;
     size_t metaStep = 0U;
     auto copyPhase = [&](uint32_t phase) -> aclError {
         SetMetaPhase(metaAll, nSlots, phase);
@@ -296,10 +298,28 @@ int32_t main()
         return aclrtMemcpyAsync(dMeta, metaBytes, src, metaBytes, ACL_MEMCPY_HOST_TO_DEVICE,
                                 stream);
     };
-    if (vfShard) {
-        constexpr uint32_t kPhaseFors = 30U;
-        constexpr uint32_t kPhaseVfShard = 31U;
-        constexpr uint32_t kPhaseVfReduce = 32U;
+    constexpr uint32_t kPhaseFors = 30U;
+    constexpr uint32_t kPhaseVfShard = 31U;
+    constexpr uint32_t kPhaseVfReduce = 32U;
+    if (vfShard && graphOrch) {
+        CHECK_ACL(aclmdlRICaptureBegin(stream, ACL_MODEL_RI_CAPTURE_MODE_THREAD_LOCAL));
+        CHECK_ACL(copyPhase(kPhaseFors));
+        aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+        ++launches;
+        for (uint32_t layer = 0; layer < htD; ++layer) {
+            CHECK_ACL(copyPhase(kPhaseVfShard));
+            aiv_slh_keygen_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
+            ++launches;
+            CHECK_ACL(copyPhase(kPhaseVfReduce));
+            aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+            ++launches;
+        }
+        CHECK_ACL(aclmdlRICaptureEnd(stream, &graphModel));
+        tIo0 = std::chrono::steady_clock::now();
+        CHECK_ACL(aclmdlRIExecuteAsync(graphModel, stream));
+        CHECK_ACL(aclrtSynchronizeStream(stream));
+        syncs = 1U;
+    } else if (vfShard) {
         CHECK_ACL(copyPhase(kPhaseFors));
         aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
         ++launches;
@@ -345,9 +365,12 @@ int32_t main()
     const auto tIo1 = std::chrono::steady_clock::now();
     const auto tioUs =
         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
-    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u N=%u\n",
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u\n",
                 static_cast<long long>(tioUs), launches, syncs, vfShard ? 1U : 0U,
-                asyncOrch ? 1U : 0U, nCores);
+                asyncOrch ? 1U : 0U, graphOrch ? 1U : 0U, nCores);
+    if (graphModel != nullptr) {
+        CHECK_ACL(aclmdlRIDestroy(graphModel));
+    }
     if (phaseMetaHost != nullptr) {
         CHECK_ACL(aclrtFreeHost(phaseMetaHost));
     }

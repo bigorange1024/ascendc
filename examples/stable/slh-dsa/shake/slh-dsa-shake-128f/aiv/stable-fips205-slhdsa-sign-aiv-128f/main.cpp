@@ -125,7 +125,8 @@ int32_t main()
         EnvFlagOn("SLH_WOTS_LEAF_SHARD") || EnvFlagOn("SLH_XMSS_AUTH_SHARD");
     const bool xmssAuthShard = EnvFlagOn("SLH_XMSS_AUTH_SHARD");
     const bool signAuthShardReq = EnvFlagOn("SLH_SIGN_AUTH_SHARD");
-    const bool asyncOrch = EnvFlagOn("SLH_ASYNC_ORCH");
+    const bool graphOrch = EnvFlagOn("SLH_GRAPH_ORCH");
+    const bool asyncOrch = graphOrch || EnvFlagOn("SLH_ASYNC_ORCH");
     /* leaf/xmss/sign auth shard：数据槽=1（golden）；blockDim=nCores 分 chain */
     const uint32_t nSlots = (leafShardReq || signAuthShardReq) ? batchK : (nCores * batchK);
     const uint32_t blockDim = nCores;
@@ -219,9 +220,10 @@ int32_t main()
     }
 
     std::printf("[main] SLH-DSA-SHAKE-%s AscendC · mode=%s ParamId=%u MULTI_INST=%u BATCH_INST=%u "
-                "slots=%u leaf_shard=%u sign_auth_shard=%u ht_d=%u async_orch=%u\n",
+                "slots=%u leaf_shard=%u sign_auth_shard=%u ht_d=%u async_orch=%u graph_orch=%u\n",
                 ParamName(meta0[0]), ModeName(mode), meta0[0], nCores, batchK, nSlots,
-                leafShard ? 1U : 0U, signAuthShard ? 1U : 0U, htD, asyncOrch ? 1U : 0U);
+                leafShard ? 1U : 0U, signAuthShard ? 1U : 0U, htD, asyncOrch ? 1U : 0U,
+                graphOrch ? 1U : 0U);
 
 #ifdef __CCE_KT_TEST__
     AscendC::SetKernelMode(KernelMode::AIV_MODE);
@@ -302,9 +304,10 @@ int32_t main()
     CHECK_ACL(aclrtMemcpy(dSig, kMaxSig * nSlots, sigHost.data(), kMaxSig * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
     /* T_io：input 已在设备 → output 回到 Host（含 launch/sync/段间 meta/最终 D2H） */
-    const auto tIo0 = std::chrono::steady_clock::now();
+    auto tIo0 = std::chrono::steady_clock::now();
     uint32_t launches = 0U;
     uint32_t syncs = 0U;
+    aclmdlRI graphModel = nullptr;
     size_t metaStep = 0U;
     auto copyPhase = [&](uint32_t phase) -> aclError {
         SetMetaPhase(metaAll, nSlots, phase);
@@ -318,10 +321,28 @@ int32_t main()
         return aclrtMemcpyAsync(dMeta, metaBytes, src, metaBytes, ACL_MEMCPY_HOST_TO_DEVICE,
                                 stream);
     };
-    if (signAuthShard) {
-        constexpr uint32_t kPhaseFors = 10U;
-        constexpr uint32_t kPhaseAuthShard = 11U;
-        constexpr uint32_t kPhaseAuthReduce = 12U;
+    constexpr uint32_t kPhaseFors = 10U;
+    constexpr uint32_t kPhaseAuthShard = 11U;
+    constexpr uint32_t kPhaseAuthReduce = 12U;
+    if (signAuthShard && graphOrch) {
+        CHECK_ACL(aclmdlRICaptureBegin(stream, ACL_MODEL_RI_CAPTURE_MODE_THREAD_LOCAL));
+        CHECK_ACL(copyPhase(kPhaseFors));
+        aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+        ++launches;
+        for (uint32_t layer = 0; layer < htD; ++layer) {
+            CHECK_ACL(copyPhase(kPhaseAuthShard));
+            aiv_slh_keygen_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
+            ++launches;
+            CHECK_ACL(copyPhase(kPhaseAuthReduce));
+            aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
+            ++launches;
+        }
+        CHECK_ACL(aclmdlRICaptureEnd(stream, &graphModel));
+        tIo0 = std::chrono::steady_clock::now();
+        CHECK_ACL(aclmdlRIExecuteAsync(graphModel, stream));
+        CHECK_ACL(aclrtSynchronizeStream(stream));
+        syncs = 1U;
+    } else if (signAuthShard) {
         CHECK_ACL(copyPhase(kPhaseFors));
         aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
         ++launches;
@@ -385,9 +406,12 @@ int32_t main()
     const auto tIo1 = std::chrono::steady_clock::now();
     const auto tioUs =
         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
-    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u N=%u\n",
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u\n",
                 static_cast<long long>(tioUs), launches, syncs, signAuthShard ? 1U : 0U,
-                asyncOrch ? 1U : 0U, nCores);
+                asyncOrch ? 1U : 0U, graphOrch ? 1U : 0U, nCores);
+    if (graphModel != nullptr) {
+        CHECK_ACL(aclmdlRIDestroy(graphModel));
+    }
     if (phaseMetaHost != nullptr) {
         CHECK_ACL(aclrtFreeHost(phaseMetaHost));
     }
