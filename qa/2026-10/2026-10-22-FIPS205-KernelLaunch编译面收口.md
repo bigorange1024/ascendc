@@ -25,10 +25,13 @@ python3 scripts/fips205/check_internal_contract.py   # 36/36 PASS
 
 日志：`/opt/cursor/artifacts/f205-face-*-cpu.log`
 
-## 下一步（需开服务器）
+## 下一步（需开服务器 · 主人钉全测）
 
-精确 D2H + 算子钉死 + 编译面裁剪后，**复测 NPU 全矩阵 T_io**（主口径；构图单列；ΣTD 仅分解）。  
-卡时紧：建议只跑 lean 矩阵 / 已有 runner，勿开无关 profiler 长测。
+精确 D2H + 算子钉死 + 编译面裁剪后，**NPU 全矩阵 T_io 复测，不裁剪**：
+
+- 36 格 × 三列（单核 / 旧编排 / 预构造图重放），每列 3 轮中位  
+- 对外主数字 = **预构造图重放的 `T_io`**；`[graph_setup]` 单列；ΣTD 不对外当端到端  
+- 用现有 lean runner；勿顺手开长 profiler 全矩阵
 
 ## 不做
 
