@@ -1,7 +1,8 @@
-% 薄晋级 stub — FIPS 205 SLH-DSA-SHA2 AIV
+% FIPS 205 SLH-DSA internal 算子规格指针
+% 完整契约见 docs/specs/fips205-slhdsa-internal-baseline-registry.md
+% 与 library/shared/f205_slhdsa_internal/
 \documentclass{article}
 \begin{document}
-\section{MULTI\_INST}
-\texttt{MULTI\_INST=N} $\Rightarrow$ \texttt{blockDim=N}；每 AIV 跑 1 份完整用例。
-业务核与 \texttt{probe-f205-slhdsa-sha2-device} 同源；meta@32 WriteMetaSlot32。
+FIPS 205 KeyGen\_internal / Sign\_internal / Verify\_internal.
+I/O = 标准 internal 输入输出；phase/meta 非用户 I/O；消息超长拒绝不截断；graph 仅为可选执行方式。
 \end{document}

@@ -187,6 +187,18 @@ def main() -> int:
         (inp / "sig.bin").write_bytes(bytes(sig_cat))
         (inp / "golden_verify.bin").write_bytes(bytes(verify_cat))
 
+
+    # VERIFY_TC=reject：篡改签名末字节，期望设备返回 0
+    if MODE == "verify" and os.environ.get("VERIFY_TC", "accept").strip().lower() == "reject":
+        sig = bytearray((inp / "sig.bin").read_bytes())
+        if not sig:
+            print("[FAIL] empty sig for reject case", file=sys.stderr)
+            return 1
+        sig[-1] ^= 0xFF
+        (inp / "sig.bin").write_bytes(bytes(sig))
+        (inp / "golden_verify.bin").write_bytes(bytes([0, 0, 0, 0]) * n_slots)
+        print(f"[gen_data] VERIFY_TC=reject slots={n_slots}")
+
     print(
         f"[gen_data] SLH-DSA-SHA2-{PARAM} mode={MODE} MULTI_INST={MULTI_INST} "
         f"BATCH_INST={BATCH_INST} slots={n_slots} n={n} sig={sig_len}"

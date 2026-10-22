@@ -14,6 +14,8 @@
 | [fips204-mldsa87-aiv-ntt-baseline-registry.md](fips204-mldsa87-aiv-ntt-baseline-registry.md) | ML-DSA-87 aiv-ntt KeyGen/Sign/Verify 交付 golden 登记（2026-09-30 stable 晋级） |
 | [fips204-mldsa65-aiv-ntt-baseline-registry.md](fips204-mldsa65-aiv-ntt-baseline-registry.md) | ML-DSA-65 aiv-ntt golden 登记（incubating；liboqs CPU 绿；NPU 待） |
 | [fips204-mldsa44-aiv-ntt-baseline-registry.md](fips204-mldsa44-aiv-ntt-baseline-registry.md) | ML-DSA-44 aiv-ntt golden 登记（incubating；liboqs CPU 绿；NPU 待） |
+| [fips205-slhdsa-internal-baseline-registry.md](fips205-slhdsa-internal-baseline-registry.md) | **FIPS 205 SLH-DSA internal** KeyGen/Sign/Verify 契约与性能发布口径（2026-10-22） |
+| [fips205-slhdsa-shake128-parameter-card.md](fips205-slhdsa-shake128-parameter-card.md) | SLH-DSA-SHAKE-128 参数卡（实验草案） |
 | [fips204-mldsa-incubating-liboqs-promotion-gate.md](fips204-mldsa-incubating-liboqs-promotion-gate.md) | **incubating 44/65/87 ↔ liboqs 晋级门禁**（CPU/SIM 旁证已绿；NPU 待；44/65 stable 见晋级计划） |
 | [`../notes/F204-ML-DSA-44-65-stable晋级计划.md`](../notes/F204-ML-DSA-44-65-stable晋级计划.md) | **44/65 stable 晋级执行计划**（D0–D5；写出审计；禁擅自 push） |
 | [ascendc/INDEX.md](ascendc/INDEX.md) | AscendC 多核 tiling、融合算子 Host 配参规范 |

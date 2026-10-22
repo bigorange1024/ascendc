@@ -1,12 +1,13 @@
 /**
  * @file main.cpp
- * @brief Host：SLH-DSA-SHA2 · MULTI_INST × BATCH_INST。
+ * @brief Host（FIPS 205 internal）：KeyGen_internal / Sign_internal / Verify_internal · SLH-DSA-SHA2 · MULTI_INST × BATCH_INST。
  *
  * MULTI_INST=N → blockDim=N（核数）
  * BATCH_INST=K → 每核 K 份完整用例；总槽 T=N·K
  * 缓冲按槽：key@128 · aux@160 · sig@49856 · meta@32
  */
 #include "data_utils.h"
+#include "f205_slhdsa_internal/host_io.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -153,6 +154,11 @@ int32_t main()
     }
     const ParamGeom g = Geom(meta0[0]);
     const uint32_t htD = HtLayers(meta0[0]);
+
+    if ((mode == 2U || mode == 3U) && !f205_slhdsa_internal::MsgLenOk(meta0[2])) {
+        f205_slhdsa_internal::PrintIoError(f205_slhdsa_internal::IoError::BadMsgLen);
+        return static_cast<int>(f205_slhdsa_internal::IoError::BadMsgLen);
+    }
 
     std::vector<uint8_t> keyHost(kKeyBytes * nSlots, 0);
     std::vector<uint8_t> auxHost(kAuxBytes * nSlots, 0);
@@ -370,16 +376,31 @@ int32_t main()
         CHECK_ACL(aclrtSynchronizeStream(stream));
         ++syncs;
     }
-    CHECK_ACL(aclrtMemcpy(metaAll.data(), kMetaBytes * nSlots, dMeta, kMetaBytes * nSlots,
-                          ACL_MEMCPY_DEVICE_TO_HOST));
-    CHECK_ACL(aclrtMemcpy(sigHost.data(), kMaxSig * nSlots, dSig, kMaxSig * nSlots,
-                          ACL_MEMCPY_DEVICE_TO_HOST));
-    CHECK_ACL(aclrtMemcpy(auxHost.data(), kAuxBytes * nSlots, dAux, kAuxBytes * nSlots,
-                          ACL_MEMCPY_DEVICE_TO_HOST));
+    /* 仅回传标准输出：KeyGen=pk/sk；Sign=sig(+sig_len)；Verify=ok。计入 input-on-NPU→Host 可读耗时。 */
+    if (mode == 0U || mode == 1U) {
+        for (uint32_t i = 0; i < nSlots; ++i) {
+            CHECK_ACL(aclrtMemcpy(sigHost.data() + i * kMaxSig, g.pk, dSig + i * kMaxSig, g.pk,
+                                  ACL_MEMCPY_DEVICE_TO_HOST));
+            CHECK_ACL(aclrtMemcpy(auxHost.data() + i * kAuxBytes, g.sk, dAux + i * kAuxBytes, g.sk,
+                                  ACL_MEMCPY_DEVICE_TO_HOST));
+        }
+    } else if (mode == 2U) {
+        for (uint32_t i = 0; i < nSlots; ++i) {
+            CHECK_ACL(aclrtMemcpy(sigHost.data() + i * kMaxSig, g.sig, dSig + i * kMaxSig, g.sig,
+                                  ACL_MEMCPY_DEVICE_TO_HOST));
+            CHECK_ACL(aclrtMemcpy(metaAll.data() + i * kMetaBytes + 12, 4,
+                                  dMeta + i * kMetaBytes + 12, 4, ACL_MEMCPY_DEVICE_TO_HOST));
+        }
+    } else if (mode == 3U) {
+        for (uint32_t i = 0; i < nSlots; ++i) {
+            CHECK_ACL(aclrtMemcpy(metaAll.data() + i * kMetaBytes + 12, 4,
+                                  dMeta + i * kMetaBytes + 12, 4, ACL_MEMCPY_DEVICE_TO_HOST));
+        }
+    }
     const auto tIo1 = std::chrono::steady_clock::now();
     const auto tioUs =
         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
-    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u\n",
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
                 static_cast<long long>(tioUs), launches, syncs, vfShard ? 1U : 0U,
                 asyncOrch ? 1U : 0U, graphOrch ? 1U : 0U, nCores);
     if (graphOrch) {
@@ -427,6 +448,7 @@ int32_t main()
             std::memcpy(vOut.data() + i * 4, metaAll.data() + i * kMetaBytes + 12, 4);
         }
         WriteFile("./output/verify.bin", vOut.data(), vOut.size());
+        WriteFile("./output/ok.bin", vOut.data(), vOut.size());
     }
     std::printf("[main] done mode=%s MULTI_INST=%u BATCH_INST=%u slots=%u\n", ModeName(mode), nCores,
                 batchK, nSlots);
