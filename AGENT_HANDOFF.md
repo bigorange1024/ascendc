@@ -20,11 +20,12 @@
 
 分支：`cursor/fips205-internal-host-io`
 
-**债（已收窄）**：
-- 精确 D2H 后的全矩阵 NPU 重测 T_io
-- KernelLaunch 内收口：死代码剥离（一树只留本算子路径）、Host `host_api`/`orch` 分层（可选）
-- 正确性：**与 liboqs 逐字节一致即可**（现有 `gen_data`/`verify_result`）；**不做**官方 ACVP/正规 KAT 包
-- **不做**进 CANN 算子目录 / `op_host`→whl→`torch_npu`（主人钉）
+**工程收口（本轮已做，CPU 绿）**：`F205_INTERNAL_OP` 编译面裁剪 + Host `[host_api]/[orch]` 锚点。  
+纪要：`qa/2026-10/2026-10-22-FIPS205-KernelLaunch编译面收口.md`
+
+**待主人开服务器**（卡时紧，勿随便开）：精确 D2H 后 **NPU 全矩阵 T_io** 复测。
+
+**不做**：CANN 算子目录；官方 ACVP（liboqs 对拍即可）。
 
 ## ★ 下一刀
 

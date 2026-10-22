@@ -16,6 +16,9 @@
 ### 2026-10-22 — [FIPS205 算子拆分与禁止静默截断](2026-10/2026-10-22-FIPS205-算子拆分与禁止静默截断.md)
 关键字：**F205_INTERNAL_OP** · 目录钉死 · 设备拒截断 · Batch `gMetas[j]` · `VERIFY_TC=reject` 逐槽 · Host BadMsgLen
 
+### 2026-10-22 — [FIPS205 KernelLaunch 编译面收口](2026-10/2026-10-22-FIPS205-KernelLaunch编译面收口.md)
+关键字：**编译面裁剪** · `F205_FACE_*` · host_api/orch 锚点 · 待 NPU T_io 复测
+
 ### 2026-10-20 — [WOTS SyncAll 相对 Host 两段 · 开销隔离 · NPU](2026-10/2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md)
 关键字：**软 SyncAll +102 µs** · Host 两段 **+34 µs** · 硬 507015 · 软 MI>1 挂 · **不用 SyncAll** · stamp `…T101346Z`
 
