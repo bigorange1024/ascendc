@@ -8,6 +8,7 @@
  */
 #include "data_utils.h"
 #include "f205_slhdsa_internal/host_io.hpp"
+#include "f205_slhdsa_internal/host_layers.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -127,6 +128,7 @@ static uint32_t HtLayers(uint32_t paramId)
     return (paramId <= 5U) ? dTab[paramId] : 22U;
 }
 
+/* F205_HOST_LAYER: [host_api]=I/O+契约；[orch]=graph/shard/async/T_io — KernelLaunch，非 CANN op_host */
 int32_t main()
 {
     const uint32_t nCores = ParseU32Env("MULTI_INST", 1U, 1U, 64U);
@@ -193,17 +195,9 @@ int32_t main()
     std::vector<uint8_t> auxHost(kAuxBytes * nSlots, 0);
     std::vector<uint8_t> sigHost(kMaxSig * nSlots, 0);
 
-    if (mode == 0 || mode == 1) {
-        std::vector<uint8_t> seedsCompact(g.seed * nSlots, 0);
-        if (!ReadFile("./input/seeds.bin", rs, seedsCompact.data(), seedsCompact.size()) ||
-            rs != seedsCompact.size()) {
-            std::fprintf(stderr, "[FAIL] seeds.bin\n");
-            return 1;
-        }
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(keyHost.data() + i * kKeyBytes, seedsCompact.data() + i * g.seed, g.seed);
-        }
-    } else if (mode == 2) {
+    /* F205_FACE_HOST: input load */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 2)
+    if (true) {
         std::vector<uint8_t> skCompact(g.sk * nSlots, 0);
         if (!ReadFile("./input/sk.bin", rs, skCompact.data(), skCompact.size()) ||
             rs != skCompact.size()) {
@@ -222,36 +216,8 @@ int32_t main()
         for (uint32_t i = 0; i < nSlots; ++i) {
             std::memcpy(auxHost.data() + i * kAuxBytes, ma.data() + i * maLen, maLen);
         }
-    } else if (mode == 3) {
-        std::vector<uint8_t> pkCompact(g.pk * nSlots, 0);
-        if (!ReadFile("./input/pk.bin", rs, pkCompact.data(), pkCompact.size()) ||
-            rs != pkCompact.size()) {
-            std::fprintf(stderr, "[FAIL] pk.bin\n");
-            return 1;
-        }
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(keyHost.data() + i * kKeyBytes, pkCompact.data() + i * g.pk, g.pk);
-        }
-        const size_t ml = meta0[2];
-        std::vector<uint8_t> msgCompact(ml * nSlots, 0);
-        if (!ReadFile("./input/msg.bin", rs, msgCompact.data(), msgCompact.size()) ||
-            rs != msgCompact.size()) {
-            std::fprintf(stderr, "[FAIL] msg.bin\n");
-            return 1;
-        }
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(auxHost.data() + i * kAuxBytes, msgCompact.data() + i * ml, ml);
-        }
-        std::vector<uint8_t> sigCompact(g.sig * nSlots, 0);
-        if (!ReadFile("./input/sig.bin", rs, sigCompact.data(), sigCompact.size()) ||
-            rs != sigCompact.size()) {
-            std::fprintf(stderr, "[FAIL] sig.bin\n");
-            return 1;
-        }
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(sigHost.data() + i * kMaxSig, sigCompact.data() + i * g.sig, g.sig);
-        }
     }
+#endif /* F205_INTERNAL_OP face */
 
     std::printf("[main] SLH-DSA-SHA2-%s AscendC · mode=%s ParamId=%u MULTI_INST=%u BATCH_INST=%u "
                 "slots=%u leaf_shard=%u sign_auth_shard=%u ht_d=%u async_orch=%u graph_orch=%u\n",
@@ -437,26 +403,17 @@ int32_t main()
         CHECK_ACL(aclrtSynchronizeStream(stream));
     }
     /* 仅回传标准输出：KeyGen=pk/sk；Sign=sig(+sig_len)；Verify=ok。计入 input-on-NPU→Host 可读耗时。 */
-    if (mode == 0U || mode == 1U) {
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            CHECK_ACL(aclrtMemcpy(sigHost.data() + i * kMaxSig, g.pk, dSig + i * kMaxSig, g.pk,
-                                  ACL_MEMCPY_DEVICE_TO_HOST));
-            CHECK_ACL(aclrtMemcpy(auxHost.data() + i * kAuxBytes, g.sk, dAux + i * kAuxBytes, g.sk,
-                                  ACL_MEMCPY_DEVICE_TO_HOST));
-        }
-    } else if (mode == 2U) {
+    /* F205_FACE_HOST: exact D2H */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 2)
+    if (true) {
         for (uint32_t i = 0; i < nSlots; ++i) {
             CHECK_ACL(aclrtMemcpy(sigHost.data() + i * kMaxSig, g.sig, dSig + i * kMaxSig, g.sig,
                                   ACL_MEMCPY_DEVICE_TO_HOST));
             CHECK_ACL(aclrtMemcpy(metaAll.data() + i * kMetaBytes + 12, 4,
                                   dMeta + i * kMetaBytes + 12, 4, ACL_MEMCPY_DEVICE_TO_HOST));
         }
-    } else if (mode == 3U) {
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            CHECK_ACL(aclrtMemcpy(metaAll.data() + i * kMetaBytes + 12, 4,
-                                  dMeta + i * kMetaBytes + 12, 4, ACL_MEMCPY_DEVICE_TO_HOST));
-        }
     }
+#endif /* F205_INTERNAL_OP face */
     const auto tIo1 = std::chrono::steady_clock::now();
     const auto tioUs =
         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
@@ -481,16 +438,9 @@ int32_t main()
     CHECK_ACL(aclFinalize());
 #endif
 
-    if (mode == 0 || mode == 1) {
-        std::vector<uint8_t> pkOut(g.pk * nSlots, 0);
-        std::vector<uint8_t> skOut(g.sk * nSlots, 0);
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(pkOut.data() + i * g.pk, sigHost.data() + i * kMaxSig, g.pk);
-            std::memcpy(skOut.data() + i * g.sk, auxHost.data() + i * kAuxBytes, g.sk);
-        }
-        WriteFile("./output/pk.bin", pkOut.data(), pkOut.size());
-        WriteFile("./output/sk.bin", skOut.data(), skOut.size());
-    } else if (mode == 2) {
+    /* F205_FACE_HOST: pack standard outputs */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 2)
+    if (true) {
         std::vector<uint8_t> sigOut(g.sig * nSlots, 0);
         for (uint32_t i = 0; i < nSlots; ++i) {
             uint32_t m3 = 0;
@@ -507,14 +457,8 @@ int32_t main()
         }
         WriteFile("./output/sig.bin", sigOut.data(), sigOut.size());
         WriteFile("./output/meta_out.bin", metaAll.data(), metaAll.size());
-    } else if (mode == 3) {
-        std::vector<uint8_t> vOut(4 * nSlots, 0);
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(vOut.data() + i * 4, metaAll.data() + i * kMetaBytes + 12, 4);
-        }
-        WriteFile("./output/verify.bin", vOut.data(), vOut.size());
-        WriteFile("./output/ok.bin", vOut.data(), vOut.size());
     }
+#endif /* F205_INTERNAL_OP face */
     if (xmssAuthShard) {
         const uint8_t match = auxHost.empty() ? 0 : auxHost[0];
         WriteFile("./output/auth_match.bin", &match, 1);

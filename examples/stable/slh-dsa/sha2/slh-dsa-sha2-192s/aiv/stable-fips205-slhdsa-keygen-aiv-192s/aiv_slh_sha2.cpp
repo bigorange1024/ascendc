@@ -149,6 +149,8 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
     const slh_sha2::Params prm = slh_sha2::GetParams(id);
     const uint32_t n = prm.n;
 
+/* F205_FACE_WRAP:sha2_keygen */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 0)
     if (mode == static_cast<uint32_t>(slh_sha2::Mode::Keygen)) {
 #if defined(SLH_KEYGEN_LEAF_SHARD)
         const uint32_t phase = gMeta[3];
@@ -177,7 +179,10 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
         WriteMetaSlot32(gMeta, meta0, meta1, meta2, pkB);
         continue;
     }
+#endif /* F205_INTERNAL_OP face */
 
+/* F205_FACE_WRAP:sha2_wots */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 0)
     if (mode == static_cast<uint32_t>(slh_sha2::Mode::Wots)) {
         uint8_t seed3[slh_sha2::kMaxSeedTriple];
         uint8_t wots[slh_sha2::kMaxN];
@@ -198,7 +203,10 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
         WriteMetaSlot32(gMeta, meta0, meta1, meta2, n);
         continue;
     }
+#endif /* F205_INTERNAL_OP face */
 
+/* F205_FACE_WRAP:sha2_sign */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 2)
     if (mode == static_cast<uint32_t>(slh_sha2::Mode::Sign)) {
         uint8_t sk[slh_sha2::kMaxSk];
         uint8_t msg[slh_sha2::kMaxMsg];
@@ -239,7 +247,10 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
         WriteMetaSlot32(gMeta, meta0, meta1, meta2, off);
         continue;
     }
+#endif /* F205_INTERNAL_OP face */
 
+/* F205_FACE_WRAP:sha2_verify */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 3)
     if (mode == static_cast<uint32_t>(slh_sha2::Mode::Verify)) {
         uint8_t pk[slh_sha2::kMaxPk];
         uint8_t msg[slh_sha2::kMaxMsg];
@@ -284,6 +295,7 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
         WriteMetaSlot32(gMeta, meta0, meta1, meta2, result);
         continue;
     }
+#endif /* F205_INTERNAL_OP face */
     }
 }
 

@@ -1,6 +1,6 @@
 /**
  * @file aiv_slh_keygen.cpp
- * @brief AscendC AIV：SLH-DSA-SHAKE 六参数 KeyGen / WOTS / Sign / Verify。
+ * @brief AscendC AIV：SLH-DSA-SHAKE internal 算子（编译面按 F205_INTERNAL_OP 裁剪）。
  *
  * MULTI_INST=N → blockDim=N；BATCH_INST=K → 每 AIV 连续完成 K 份完整用例。
  * 总槽位数 T=N·K；AIV[bid] 处理 slot = bid·K + j（j=0..K-1）。
@@ -764,6 +764,8 @@ __aicore__ inline void WriteMetaSlot32(__gm__ uint32_t *gMeta, uint32_t w0, uint
 }
 
 /* noinline：避免各 mode 大栈缓冲被内联进同一帧超过 AICore 32KB。 */
+/* F205_FACE_WRAP:RunKeygenSlot */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 0)
 __attribute__((noinline)) __aicore__ void RunKeygenSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig,
                                                          __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
                                                          slh_shake::ParamId id,
@@ -788,9 +790,12 @@ __attribute__((noinline)) __aicore__ void RunKeygenSlot(__gm__ uint8_t *gKey, __
     }
     WriteMetaSlot32(gMeta, meta0, meta1, meta2, pkB);
 }
+#endif /* F205_INTERNAL_OP face */
 
 constexpr uint32_t kKgVerTile = slh_shake::kHtCrossTile;
 
+/* F205_FACE_WRAP:RunKeygenBatchK */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 0)
 __attribute__((noinline)) __aicore__ void RunKeygenBatchK(
     __gm__ uint8_t *gKeys[], __gm__ uint8_t *gSigs[], __gm__ uint8_t *gAuxs[],
     __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t meta0,
@@ -857,7 +862,10 @@ __attribute__((noinline)) __aicore__ void RunKeygenBatchK(
         }
     }
 }
+#endif /* F205_INTERNAL_OP face */
 
+/* F205_FACE_WRAP:RunWotsSlot */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 0)
 __attribute__((noinline)) __aicore__ void RunWotsSlot(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig,
                                                        __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
                                                        slh_shake::ParamId id,
@@ -922,7 +930,10 @@ __attribute__((noinline)) __aicore__ void RunWotsSlot(__gm__ uint8_t *gKey, __gm
     }
     WriteMetaSlot32(gMeta, meta0, meta1, meta2, n);
 }
+#endif /* F205_INTERNAL_OP face */
 
+/* F205_FACE_WRAP:RunSignAuthShardPhase */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 2)
 #if defined(SLH_SIGN_AUTH_SHARD)
 __attribute__((noinline)) __aicore__ void RunSignAuthShardPhase(
     __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
@@ -950,7 +961,10 @@ __attribute__((noinline)) __aicore__ void RunSignAuthShardPhase(
     }
 }
 #endif
+#endif /* F205_INTERNAL_OP face */
 
+/* F205_FACE_WRAP:RunSignSlotSerial */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 2)
 __attribute__((noinline)) __aicore__ void RunSignSlotSerial(
     __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
     slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n, uint32_t msgLen, uint32_t meta0,
@@ -995,6 +1009,7 @@ __attribute__((noinline)) __aicore__ void RunSignSlotSerial(
     }
     WriteMetaSlot32(gMeta, meta0, meta1, meta2, off);
 }
+#endif /* F205_INTERNAL_OP face */
 
 /**
  * K>1 Sign：R/digest → FORS_PRF/auth 横切 → HT/XmssNode 横切 → 逐份 WotsSign。
@@ -1008,6 +1023,8 @@ constexpr uint32_t kBatchTile = slh_shake::kHtCrossTile; /* B3+：tile=4 */
 /* 128 批路径：len=35·n=16；hp 按 kMaxHp 预留，避免 kMaxLen·kMaxN 撑爆 32KB 栈 */
 constexpr uint32_t kSxBytes = slh_shake::kWotsLen128 * slh_shake::kN + slh_shake::kMaxHp * slh_shake::kN;
 
+/* F205_FACE_WRAP:RunSignBatchK */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 2)
 __attribute__((noinline)) __aicore__ void RunSignBatchK(
     __gm__ uint8_t *gKeys[], __gm__ uint8_t *gSigs[], __gm__ uint8_t *gAuxs[],
     __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n,
@@ -1110,7 +1127,10 @@ __attribute__((noinline)) __aicore__ void RunSignBatchK(
         }
     }
 }
+#endif /* F205_INTERNAL_OP face */
 
+/* F205_FACE_WRAP:RunVerifySlot */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 3)
 __attribute__((noinline)) __aicore__ void RunVerifySlot(
     __gm__ uint8_t *gKey, __gm__ uint8_t *gSig, __gm__ uint8_t *gAux, __gm__ uint32_t *gMeta,
     slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n, uint32_t msgLen, uint32_t meta0,
@@ -1158,8 +1178,11 @@ __attribute__((noinline)) __aicore__ void RunVerifySlot(
         (slh_shake::MemCmp(node, c.pk_root, n) == 0 && off == want) ? 1U : 0U;
     WriteMetaSlot32(gMeta, meta0, meta1, meta2, result);
 }
+#endif /* F205_INTERNAL_OP face */
 
 /* 128 批验签：sx 按 kSxBytes；tile≤kKgVerTile */
+/* F205_FACE_WRAP:RunVerifyBatchK */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 3)
 __attribute__((noinline)) __aicore__ void RunVerifyBatchK(
     __gm__ uint8_t *gKeys[], __gm__ uint8_t *gSigs[], __gm__ uint8_t *gAuxs[],
     __gm__ uint32_t *gMetas[], slh_shake::ParamId id, const slh_shake::Params &prm, uint32_t n,
@@ -1265,6 +1288,7 @@ __attribute__((noinline)) __aicore__ void RunVerifyBatchK(
         }
     }
 }
+#endif /* F205_INTERNAL_OP face */
 } // namespace
 
 extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sigbuf, GM_ADDR auxbuf,
@@ -1335,10 +1359,20 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
     const slh_shake::Params prm = slh_shake::GetParams(id);
     const uint32_t n = prm.n;
 
+    /* F205_FACE_DISPATCH */
     if (batchK > 1U &&
+#if defined(F205_INTERNAL_OP) && (F205_INTERNAL_OP == 0)
+        (mode == static_cast<uint32_t>(slh_shake::Mode::Keygen))
+#elif defined(F205_INTERNAL_OP) && (F205_INTERNAL_OP == 2)
+        (mode == static_cast<uint32_t>(slh_shake::Mode::Sign))
+#elif defined(F205_INTERNAL_OP) && (F205_INTERNAL_OP == 3)
+        (mode == static_cast<uint32_t>(slh_shake::Mode::Verify))
+#else
         (mode == static_cast<uint32_t>(slh_shake::Mode::Keygen) ||
          mode == static_cast<uint32_t>(slh_shake::Mode::Sign) ||
-         mode == static_cast<uint32_t>(slh_shake::Mode::Verify))) {
+         mode == static_cast<uint32_t>(slh_shake::Mode::Verify))
+#endif
+        ) {
         __gm__ uint8_t *gKeys[slh_shake::kMaxBatchInst];
         __gm__ uint8_t *gSigs[slh_shake::kMaxBatchInst];
         __gm__ uint8_t *gAuxs[slh_shake::kMaxBatchInst];
@@ -1349,27 +1383,40 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
             gAuxs[j] = gAux0 + j * kAuxStride;
             gMetas[j] = gMeta0 + j * kMetaStrideWords;
         }
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 0)
         if (mode == static_cast<uint32_t>(slh_shake::Mode::Keygen)) {
             RunKeygenBatchK(gKeys, gSigs, gAuxs, gMetas, id, prm, meta0, meta1, meta2, batchK);
-        } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign)) {
+        }
+#endif /* F205_INTERNAL_OP face */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 2)
+        if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign)) {
             RunSignBatchK(gKeys, gSigs, gAuxs, gMetas, id, prm, n, msgLen, meta0, meta1, meta2,
                           batchK);
-        } else {
+        }
+#endif /* F205_INTERNAL_OP face */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 3)
+        if (mode == static_cast<uint32_t>(slh_shake::Mode::Verify)) {
             RunVerifyBatchK(gKeys, gSigs, gAuxs, gMetas, id, prm, n, msgLen, meta0, meta1, meta2,
                             batchK);
         }
+#endif /* F205_INTERNAL_OP face */
         return;
     }
 
+    /* F205_FACE_SERIAL */
     for (uint32_t j = 0; j < batchK; ++j) {
         __gm__ uint8_t *gKey = gKey0 + j * kKeyStride;
         __gm__ uint8_t *gSig = gSig0 + j * slh_shake::kMaxSig;
         __gm__ uint8_t *gAux = gAux0 + j * kAuxStride;
         __gm__ uint32_t *gMeta = gMeta0 + j * kMetaStrideWords;
 
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 0)
         if (mode == static_cast<uint32_t>(slh_shake::Mode::Keygen)) {
             RunKeygenSlot(gKey, gSig, gAux, gMeta, id, prm, meta0, meta1, meta2);
-        } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Wots)) {
+        }
+#endif /* F205_INTERNAL_OP face */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 0)
+        if (mode == static_cast<uint32_t>(slh_shake::Mode::Wots)) {
 #if defined(SLH_WOTS_LEAF_SHARD)
             const uint32_t phase = gMeta[3];
             if (phase == slh_shake::WotsLeafShardPk::kPhaseShard ||
@@ -1381,7 +1428,10 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
             {
                 RunWotsSlot(gKey, gSig, gAux, gMeta, id, prm, n, meta0, meta1, meta2, nCores);
             }
-        } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign)) {
+        }
+#endif /* F205_INTERNAL_OP face */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 2)
+        if (mode == static_cast<uint32_t>(slh_shake::Mode::Sign)) {
 #if defined(SLH_SIGN_AUTH_SHARD)
             const uint32_t phase = gMeta[3];
             if (slh_shake::SignAuthShard::IsSignAuthPhase(phase)) {
@@ -1392,9 +1442,14 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
             {
                 RunSignSlotSerial(gKey, gSig, gAux, gMeta, id, prm, n, msgLen, meta0, meta1, meta2);
             }
-        } else if (mode == static_cast<uint32_t>(slh_shake::Mode::Verify)) {
+        }
+#endif /* F205_INTERNAL_OP face */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 3)
+        if (mode == static_cast<uint32_t>(slh_shake::Mode::Verify)) {
             RunVerifySlot(gKey, gSig, gAux, gMeta, id, prm, n, msgLen, meta0, meta1, meta2);
         }
+#endif /* F205_INTERNAL_OP face */
+
     }
 }
 

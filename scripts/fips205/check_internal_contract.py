@@ -59,8 +59,21 @@ def main() -> int:
             if 'label = "accept"' not in vpy:
                 print(f"[FAIL] {tree.name}: verify_result missing reject-tolerant check")
                 fail += 1
+    for tree in TREES:
+        main_cpp = (tree / "main.cpp").read_text(encoding="utf-8", errors="replace")
+        if "F205_FACE_HOST" not in main_cpp or "F205_HOST_LAYER" not in main_cpp:
+            print(f"[FAIL] {tree.name}: missing host face/layer markers")
+            fail += 1
+        for cpp in tree.glob("aiv_slh_*.cpp"):
+            body = cpp.read_text(encoding="utf-8", errors="replace")
+            if "F205_FACE_WRAP" not in body:
+                print(f"[FAIL] {tree.name}: kernel missing F205_FACE_WRAP")
+                fail += 1
+            if cpp.name.endswith("keygen.cpp") and "F205_FACE_SERIAL" not in body:
+                print(f"[FAIL] {tree.name}: shake kernel missing F205_FACE_SERIAL")
+                fail += 1
     shared = ROOT / "library/shared/f205_slhdsa_internal"
-    for f in ("params.hpp", "host_io.hpp", "README.md"):
+    for f in ("params.hpp", "host_io.hpp", "host_layers.hpp", "README.md"):
         if not (shared / f).is_file():
             print(f"[FAIL] missing {shared / f}")
             fail += 1
