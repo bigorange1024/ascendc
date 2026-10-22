@@ -39,6 +39,7 @@ endif()
 set(SMOKE_NAME "slhdsa_shake")
 set(REPO_ROOT "${CMAKE_SOURCE_DIR}/../../../../../../..")
 set(F205_SHARED_INC "${REPO_ROOT}/library/shared")
+set(F205_INTERNAL_OP 2)  # directory-pinned operator
 set(KERNEL_ENTRY "${CMAKE_SOURCE_DIR}/aiv_slh_keygen.cpp")
 set(KECCAK_INC "${REPO_ROOT}/library/shared/keccak_f1600_kernel")
 set(SHAKE_XOF_INC "${REPO_ROOT}/library/shared/shake_xof_kernel")
@@ -75,6 +76,7 @@ set(ASCENDC_INC_LIST
   "-I${CMAKE_SOURCE_DIR}/include"
   "-I${CMAKE_SOURCE_DIR}"
   "-I${F205_SHARED_INC}"
+  "-DF205_INTERNAL_OP=${F205_INTERNAL_OP}"
 )
 
 if(run_mode STREQUAL "cpu")
@@ -86,14 +88,14 @@ if(run_mode STREQUAL "cpu")
   add_library(slhdsa_keygen_kernel_cpu SHARED ${KERNEL_ENTRY})
   target_include_directories(slhdsa_keygen_kernel_cpu PRIVATE
     ${F205_SHARED_INC} ${SHAKE_XOF_INC} ${KECCAK_INC} ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR} ${install_path}/include)
-  target_compile_definitions(slhdsa_keygen_kernel_cpu PRIVATE ASCENDC_CPU_DEBUG ${SLH_BATCH_DEFS})
+  target_compile_definitions(slhdsa_keygen_kernel_cpu PRIVATE ASCENDC_CPU_DEBUG F205_INTERNAL_OP=${F205_INTERNAL_OP} ${SLH_BATCH_DEFS})
   target_compile_options(slhdsa_keygen_kernel_cpu PRIVATE -g -O2 -std=c++17)
   target_link_libraries(slhdsa_keygen_kernel_cpu PUBLIC tikicpulib::${product_type})
 
   add_executable(${SMOKE_NAME}_cpu ${CMAKE_SOURCE_DIR}/main.cpp)
   target_include_directories(${SMOKE_NAME}_cpu PRIVATE
     ${F205_SHARED_INC} ${SHAKE_XOF_INC} ${KECCAK_INC} ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR} ${install_path}/include)
-  target_compile_definitions(${SMOKE_NAME}_cpu PRIVATE ASCENDC_CPU_DEBUG ${SLH_BATCH_DEFS})
+  target_compile_definitions(${SMOKE_NAME}_cpu PRIVATE ASCENDC_CPU_DEBUG F205_INTERNAL_OP=${F205_INTERNAL_OP} ${SLH_BATCH_DEFS})
   target_compile_options(${SMOKE_NAME}_cpu PRIVATE -g -std=c++17)
   target_link_libraries(${SMOKE_NAME}_cpu PRIVATE slhdsa_keygen_kernel_cpu ascendcl tikicpulib::${product_type})
   set_target_properties(${SMOKE_NAME}_cpu PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})

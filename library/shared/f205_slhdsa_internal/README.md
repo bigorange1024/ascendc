@@ -16,7 +16,8 @@
 | Sign_internal | `sk.bin`=`4n`，`msg.bin`=`mlen`，`addrnd.bin`=`n` | `sig.bin`=固定签名长 |
 | Verify_internal | `pk.bin`=`2n`，`msg.bin`=`mlen`，`sig.bin`=固定签名长 | `ok.bin`/`verify.bin`：4B LE，`1=accept`，`0=reject` |
 
-`mlen` 当前实现上限 **32**。超过必须拒绝，禁止静默截断。
+`mlen` 当前实现上限 **32**。超过必须拒绝，禁止静默截断（Host + 设备兜底）。  
+每个算子目录以 `F205_INTERNAL_OP` 钉死入口，不得再靠 `meta` mode 跨算子调用。
 
 ## 性能口径（对外）
 

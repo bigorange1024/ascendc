@@ -11,6 +11,7 @@
  * 缓冲按槽步进：key@128 · aux@160 · sig@kMaxSig · meta@32。
  */
 #include "kernel_operator.h"
+#include "f205_slhdsa_internal/device_msg.hpp"
 #include "slh_shake_keygen.hpp"
 #if defined(SLH_SIGN_AUTH_SHARD)
 #include "slh_sign_auth_shard.hpp"
@@ -884,7 +885,9 @@ __attribute__((noinline)) __aicore__ void RunSignAuthShardPhase(
 {
     using namespace slh_shake::SignAuthShard;
     if (phase == kPhaseFors) {
-        (void)RunFors(gKey, gSig, gAux, id, msgLen);
+        if (RunFors(gKey, gSig, gAux, id, msgLen) == 0U) {
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, 0U);
+        }
         return;
     }
     if (phase == kPhaseAuthShard) {
@@ -919,7 +922,11 @@ __attribute__((noinline)) __aicore__ void RunSignSlotSerial(
     for (uint32_t i = 0; i < skB; ++i) {
         sk[i] = gKey[i];
     }
-    const uint32_t ml = (msgLen > slh_shake::kMaxMsg) ? slh_shake::kMaxMsg : msgLen;
+    if (msgLen > slh_shake::kMaxMsg) {
+        WriteMetaSlot32(gMeta, meta0, meta1, meta2, 0U);
+        return;
+    }
+    const uint32_t ml = msgLen;
     for (uint32_t i = 0; i < ml; ++i) {
         msg[i] = gAux[i];
     }
@@ -988,7 +995,13 @@ __attribute__((noinline)) __aicore__ void RunSignBatchK(
     __gm__ uint8_t *forsGm[kBatchTile];
 
     const uint32_t skB = slh_shake::SkBytes(prm);
-    const uint32_t ml = (msgLen > slh_shake::kMaxMsg) ? slh_shake::kMaxMsg : msgLen;
+    if (msgLen > slh_shake::kMaxMsg) {
+        for (uint32_t j = 0; j < K; ++j) {
+            WriteMetaSlot32(gMetas[j], meta0, meta1, meta2, 0U);
+        }
+        return;
+    }
+    const uint32_t ml = msgLen;
     const uint32_t sxSz = slh_shake::XmssSigBytes(prm);
 
     for (uint32_t base = 0; base < K; base += kBatchTile) {
@@ -1068,7 +1081,11 @@ __attribute__((noinline)) __aicore__ void RunVerifySlot(
     for (uint32_t i = 0; i < pkB; ++i) {
         pk[i] = gKey[i];
     }
-    const uint32_t ml = (msgLen > slh_shake::kMaxMsg) ? slh_shake::kMaxMsg : msgLen;
+    if (msgLen > slh_shake::kMaxMsg) {
+        WriteMetaSlot32(gMeta, meta0, meta1, meta2, 0U);
+        return;
+    }
+    const uint32_t ml = msgLen;
     for (uint32_t i = 0; i < ml; ++i) {
         msg[i] = gAux[i];
     }
@@ -1127,7 +1144,13 @@ __attribute__((noinline)) __aicore__ void RunVerifyBatchK(
     __gm__ uint32_t *tileMetas[kKgVerTile];
 
     const uint32_t pkB = slh_shake::PkBytes(prm);
-    const uint32_t ml = (msgLen > slh_shake::kMaxMsg) ? slh_shake::kMaxMsg : msgLen;
+    if (msgLen > slh_shake::kMaxMsg) {
+        for (uint32_t j = 0; j < K; ++j) {
+            WriteMetaSlot32(gMetas[j], meta0, meta1, meta2, 0U);
+        }
+        return;
+    }
+    const uint32_t ml = msgLen;
     const uint32_t want = slh_shake::SigBytesFromParams(prm);
     const uint32_t forsSz = n * prm.k * (1U + prm.a);
     const uint32_t sxSz = slh_shake::XmssSigBytes(prm);
@@ -1236,6 +1259,24 @@ extern "C" __global__ __aicore__ void aiv_slh_keygen(GM_ADDR keybuf, GM_ADDR sig
     const slh_shake::ParamId id = static_cast<slh_shake::ParamId>(meta0);
     const uint32_t mode = meta1;
     const uint32_t msgLen = meta2;
+
+#if defined(F205_INTERNAL_OP)
+    /* 按目录钉死单一算子：禁止用 meta mode 跨算子调用 */
+#if F205_INTERNAL_OP == 0
+    if (!(mode == static_cast<uint32_t>(slh_shake::Mode::Keygen) ||
+          mode == static_cast<uint32_t>(slh_shake::Mode::Wots))) {
+        return;
+    }
+#elif F205_INTERNAL_OP == 2
+    if (mode != static_cast<uint32_t>(slh_shake::Mode::Sign)) {
+        return;
+    }
+#elif F205_INTERNAL_OP == 3
+    if (mode != static_cast<uint32_t>(slh_shake::Mode::Verify)) {
+        return;
+    }
+#endif
+#endif
     const slh_shake::Params prm = slh_shake::GetParams(id);
     const uint32_t n = prm.n;
 

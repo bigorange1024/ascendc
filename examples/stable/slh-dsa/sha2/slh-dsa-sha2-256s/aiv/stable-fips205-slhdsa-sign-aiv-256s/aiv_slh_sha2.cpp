@@ -12,6 +12,7 @@
  * Sign/Verify：σ 分段经 GM 吞吐，栈上仅 FORS + 单层 XMSS（σ_max=49856 > AICore 32KB）。
  */
 #include "kernel_operator.h"
+#include "f205_slhdsa_internal/device_msg.hpp"
 #include "slh_sha2_keygen.hpp"
 #if defined(SLH_SIGN_AUTH_SHARD)
 #include "slh_sign_auth_shard.hpp"
@@ -69,7 +70,9 @@ __attribute__((noinline)) __aicore__ void RunSignAuthShardPhase(
 {
     using namespace slh_sha2::SignAuthShard;
     if (phase == kPhaseFors) {
-        (void)RunFors(gKey, gSig, gAux, id, msgLen);
+        if (RunFors(gKey, gSig, gAux, id, msgLen) == 0U) {
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, 0U);
+        }
         return;
     }
     if (phase == kPhaseAuthShard) {
@@ -131,6 +134,24 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
     const slh_sha2::ParamId id = static_cast<slh_sha2::ParamId>(meta0);
     const uint32_t mode = meta1;
     const uint32_t msgLen = meta2;
+
+#if defined(F205_INTERNAL_OP)
+    /* 按目录钉死单一算子：禁止用 meta mode 跨算子调用 */
+#if F205_INTERNAL_OP == 0
+    if (!(mode == static_cast<uint32_t>(slh_sha2::Mode::Keygen) ||
+          mode == static_cast<uint32_t>(slh_sha2::Mode::Wots))) {
+        return;
+    }
+#elif F205_INTERNAL_OP == 2
+    if (mode != static_cast<uint32_t>(slh_sha2::Mode::Sign)) {
+        return;
+    }
+#elif F205_INTERNAL_OP == 3
+    if (mode != static_cast<uint32_t>(slh_sha2::Mode::Verify)) {
+        return;
+    }
+#endif
+#endif
     const slh_sha2::Params prm = slh_sha2::GetParams(id);
     const uint32_t n = prm.n;
 
@@ -196,7 +217,11 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
         for (uint32_t i = 0; i < skB; ++i) {
             sk[i] = gKey[i];
         }
-        const uint32_t ml = (msgLen > slh_sha2::kMaxMsg) ? slh_sha2::kMaxMsg : msgLen;
+        if (msgLen > slh_sha2::kMaxMsg) {
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, 0U);
+            continue;
+        }
+        const uint32_t ml = msgLen;
         for (uint32_t i = 0; i < ml; ++i) {
             msg[i] = gAux[i];
         }
@@ -233,7 +258,11 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
         for (uint32_t i = 0; i < pkB; ++i) {
             pk[i] = gKey[i];
         }
-        const uint32_t ml = (msgLen > slh_sha2::kMaxMsg) ? slh_sha2::kMaxMsg : msgLen;
+        if (msgLen > slh_sha2::kMaxMsg) {
+            WriteMetaSlot32(gMeta, meta0, meta1, meta2, 0U);
+            continue;
+        }
+        const uint32_t ml = msgLen;
         for (uint32_t i = 0; i < ml; ++i) {
             msg[i] = gAux[i];
         }

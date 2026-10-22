@@ -22,8 +22,12 @@ NPU 当前没有可调用的合格随机源。因此：
 | Sign_internal | `sk.bin`=`4n`，`msg.bin`，`addrnd.bin`=`n` | `sig.bin`=固定签名长 | liboqs `slh_sign_internal` |
 | Verify_internal | `pk.bin`=`2n`，`msg.bin`，`sig.bin` | `ok.bin`/`verify.bin`：4B LE，`1=accept`/`0=reject` | liboqs `slh_verify_internal` |
 
-消息长度上限当前实现为 **32** 字节；越界 Host 拒绝，禁止静默截断。  
+消息长度上限当前实现为 **32** 字节；越界 **Host 与设备均拒绝**，禁止静默截断。  
+- Sign 拒绝：`meta` 中 `sig_len=0`，Host 判 FAIL  
+- Verify 拒绝：`ok=0`  
 phase / 编排 meta / 最大签名垫片不是用户 I/O。
+
+每个 stable 目录用 `F205_INTERNAL_OP` 钉死单一算子（KeyGen=0 / Sign=2 / Verify=3）；`run.sh` 拒绝跨算子 `SLH_MODE`。
 
 ## 3. 参数组
 

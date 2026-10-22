@@ -194,7 +194,10 @@ def main() -> int:
         if not sig:
             print("[FAIL] empty sig for reject case", file=sys.stderr)
             return 1
-        sig[-1] ^= 0xFF
+        # 逐槽篡改末字节（多 slot 时不能只翻拼接缓冲最后一字节）
+        for i in range(n_slots):
+            off = (i + 1) * sig_len - 1
+            sig[off] ^= 0xFF
         (inp / "sig.bin").write_bytes(bytes(sig))
         (inp / "golden_verify.bin").write_bytes(bytes([0, 0, 0, 0]) * n_slots)
         print(f"[gen_data] VERIFY_TC=reject slots={n_slots}")

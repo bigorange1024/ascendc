@@ -12,8 +12,14 @@ NEED_MAIN = [
     'MsgLenOk(meta0[2])',
     '仅回传标准输出',
     '输入已在NPU→标准输出Host可读',
+    'F205_INTERNAL_OP',
 ]
-NEED_CMAKE = ['F205_SHARED_INC']
+NEED_CMAKE = ['F205_SHARED_INC', 'F205_INTERNAL_OP']
+FORBIDDEN = [
+    '(msgLen > slh_shake::kMaxMsg) ? slh_shake::kMaxMsg : msgLen',
+    '(msgLen > slh_sha2::kMaxMsg) ? slh_sha2::kMaxMsg : msgLen',
+    '(msgLen > kMaxMsg) ? kMaxMsg : msgLen',
+]
 
 
 def main() -> int:
@@ -32,11 +38,23 @@ def main() -> int:
             if needle not in cmake:
                 print(f"[FAIL] {tree.name}: missing in cmake: {needle}")
                 fail += 1
+        for cpp in tree.glob("aiv_slh_*.cpp"):
+            body = cpp.read_text(encoding="utf-8", errors="replace")
+            for bad in FORBIDDEN:
+                if bad in body:
+                    print(f"[FAIL] {tree.name}: silent truncate remains in {cpp.name}")
+                    fail += 1
+            if "F205_INTERNAL_OP ==" not in body:
+                print(f"[FAIL] {tree.name}: kernel missing operator gate")
+                fail += 1
         if "verify" in tree.name:
             gpy = (tree / "gen_data.py").read_text(encoding="utf-8", errors="replace")
             vpy = (tree / "verify_result.py").read_text(encoding="utf-8", errors="replace")
             if "VERIFY_TC=reject" not in gpy:
                 print(f"[FAIL] {tree.name}: gen_data missing reject path")
+                fail += 1
+            if "for i in range(n_slots):" not in gpy or "sig[off] ^= 0xFF" not in gpy:
+                print(f"[FAIL] {tree.name}: reject must tamper each slot sig")
                 fail += 1
             if 'label = "accept"' not in vpy:
                 print(f"[FAIL] {tree.name}: verify_result missing reject-tolerant check")

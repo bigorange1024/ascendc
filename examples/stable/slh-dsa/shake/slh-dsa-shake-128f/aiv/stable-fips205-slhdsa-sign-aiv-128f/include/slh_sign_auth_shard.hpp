@@ -198,7 +198,10 @@ __aicore__ inline uint32_t RunFors(__gm__ uint8_t *gKey, __gm__ uint8_t *gSig, _
     for (uint32_t i = 0; i < skB; ++i) {
         sk[i] = gKey[i];
     }
-    const uint32_t ml = (msgLen > kMaxMsg) ? kMaxMsg : msgLen;
+    if (msgLen > kMaxMsg) {
+        return 0U;
+    }
+    const uint32_t ml = msgLen;
     for (uint32_t i = 0; i < ml; ++i) {
         msg[i] = gAux[i];
     }

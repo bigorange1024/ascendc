@@ -15,7 +15,13 @@ SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 CCEC_ARCH="dav-c220"
 export SLH_PARAM="256f"  # pinned by directory
-export SLH_MODE="${SLH_MODE:-keygen}"  # pinned by directory  # keygen|wots|sign|verify（SIM 建议 wots；sign/verify 先 CPU）
+export SLH_MODE="${SLH_MODE:-keygen}"  # directory-pinned keygen
+
+# 目录钉死算子：禁止跨算子 SLH_MODE
+case "${SLH_MODE}" in
+  keygen|wots) ;;
+  *) echo "[FAIL] keygen tree rejects SLH_MODE=${SLH_MODE}"; exit 2 ;;
+esac
 export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N（核数）
 export BATCH_INST="${BATCH_INST:-1}"   # 每核 K 份完整用例；K>1 走跨槽批 KeyGen
 

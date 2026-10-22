@@ -141,6 +141,25 @@ int32_t main()
     uint32_t meta0[4] = {0, 0, 0, 0};
     std::memcpy(meta0, metaAll.data(), sizeof(meta0));
     const uint32_t mode = meta0[1];
+
+#if defined(F205_INTERNAL_OP)
+#if F205_INTERNAL_OP == 0
+    if (!(mode == 0U || mode == 1U)) {
+        std::fprintf(stderr, "[FAIL] this tree is KeyGen_internal only (got mode=%u)\n", mode);
+        return 2;
+    }
+#elif F205_INTERNAL_OP == 2
+    if (mode != 2U) {
+        std::fprintf(stderr, "[FAIL] this tree is Sign_internal only (got mode=%u)\n", mode);
+        return 2;
+    }
+#elif F205_INTERNAL_OP == 3
+    if (mode != 3U) {
+        std::fprintf(stderr, "[FAIL] this tree is Verify_internal only (got mode=%u)\n", mode);
+        return 2;
+    }
+#endif
+#endif
     const bool kgLeafShard = kgLeafShardReq && (mode == 0U);
     if (kgLeafShardReq && mode != 0U) {
         std::fprintf(stderr, "[FAIL] SLH_KEYGEN_LEAF_SHARD requires mode=keygen\n");
@@ -407,8 +426,13 @@ int32_t main()
         for (uint32_t i = 0; i < nSlots; ++i) {
             uint32_t m3 = 0;
             std::memcpy(&m3, metaAll.data() + i * kMetaBytes + 12, 4);
+            if (m3 == 0U) {
+                std::fprintf(stderr, "[FAIL] slot%u Sign_internal rejected (sig_len=0, e.g. msg too long)\n", i);
+                return 3;
+            }
             if (m3 != g.sig) {
-                std::fprintf(stderr, "[WARN] slot%u sig_len=%u want=%u\n", i, m3, g.sig);
+                std::fprintf(stderr, "[FAIL] slot%u sig_len=%u want=%u\n", i, m3, g.sig);
+                return 3;
             }
             std::memcpy(sigOut.data() + i * g.sig, sigHost.data() + i * kMaxSig, g.sig);
         }
