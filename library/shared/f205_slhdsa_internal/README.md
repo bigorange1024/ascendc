@@ -28,3 +28,8 @@
 | Σ Task Duration（ΣTD） | profiler 设备任务时长之和 | **否**。只作设备计算分解；多 launch 时会漏掉 Host 提交与同步 |
 
 调用方式（直接 launch / 异步多 launch / 图重放）必须输出逐字节相同结果；对外比较时写清调用方式与是否复用图。
+
+## 正确性与交付边界（主人钉）
+
+- Golden：**liboqs** `*_internal` 逐字节一致即可；不要求官方 ACVP/正规 KAT 包。
+- 形态：本仓 **KernelLaunch**；不进 CANN 算子目录，不做 `op_host`→whl→`torch_npu`。

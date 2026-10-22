@@ -35,9 +35,11 @@ SHAKE / SHA2 × {128s,128f,192s,192f,256s,256f}；字节尺寸见 `f205_slhdsa_i
 
 ## 4. 正确性门禁
 
-- 合法路径：PK/SK 或签名逐字节对拍；Verify accept=`1`
+- 合法路径：PK/SK 或签名与 **liboqs** 逐字节对拍；Verify accept=`1`
 - 拒绝路径：`VERIFY_TC=reject` 篡改签名，期望 `0`
-- 后续债：官方 ACVP/KAT、变长消息、错误公钥/错误消息矩阵
+- **KAT 口径**：不搞官方 ACVP/正规向量包；以 liboqs `*_internal` 为 golden 即够
+- **交付形态**：本仓 KernelLaunch（`main`/`run.sh`）；**不**进 CANN 算子目录 / FrameworkLaunch `op_host`/`op_kernel`
+- 可选后续：变长消息、错误公钥/错误消息矩阵（仍对拍 liboqs 语义即可）
 
 ## 5. 性能发布口径
 

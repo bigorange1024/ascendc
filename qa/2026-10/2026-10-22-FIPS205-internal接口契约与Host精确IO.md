@@ -14,9 +14,9 @@
 ## 未做 / 债
 
 - ~~设备 kernel 静默截断~~ → 见同日纪要 [算子拆分与禁止静默截断](2026-10-22-FIPS205-算子拆分与禁止静默截断.md)。
-- 尚未拆成三个独立 AscendC 正式算子定义（op_host/op_kernel）；当前是目录钉死的 internal 测试算子。
+- ~~进 CANN 算子目录 / 正规 ACVP~~ → 主人钉不做；正确性以 **liboqs 对拍** 为准；交付保持 KernelLaunch。
 - 未重跑全矩阵 NPU 性能；精确 D2H 后数字可能略降（尤其 KeyGen/Verify）。
-- 官方 ACVP/KAT、变长消息全覆盖仍缺。
+- 可选：变长消息、错误输入矩阵（仍对拍 liboqs）。
 
 ## 自检
 
