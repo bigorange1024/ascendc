@@ -23,14 +23,9 @@
 **工程收口（本轮已做，CPU 绿）**：`F205_INTERNAL_OP` 编译面裁剪 + Host `[host_api]/[orch]` 锚点。  
 纪要：`qa/2026-10/2026-10-22-FIPS205-KernelLaunch编译面收口.md`
 
-**待主人开服务器**（卡时紧，勿随便开）：精确 D2H + 算子钉死 + 编译面裁剪后 **NPU 全矩阵 T_io 复测**。
-
-主人钉（2026-10-22）：**全测，不裁剪**。
-- 矩阵：SHAKE/SHA2 × 6 参数 × KeyGen/Sign/Verify = **36 格**
-- 每格三列：`T_io` 单核 · 多核旧编排（`SLH_GRAPH_ORCH=0`）· **当前预构造图重放**（对外主数字）
-- 每列 3 轮中位；`[graph_setup]` 单列不进主口径；ΣTD 仅抽测/分解，不对外当端到端
-- 正确性：liboqs 对拍；Verify 抽 reject
-- 对外口径：输入已在 NPU → 标准输出 Host 可读 的 **`T_io`（图重放列）**
+**NPU 全矩阵 T_io（已完成 · 2026-10-22）**：tip `16344e53` · CANNLab Ascend910B3 · **324/324 PASS**。  
+表 C.0 已刷新；纪要 `qa/2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md`。  
+修：撤设备 runtime mode-gate（SHA2 Sign 分片 CCE 误编译）；Host 钉死 + 编译面剥离保留。
 
 **不做**：CANN 算子目录；官方 ACVP（liboqs 对拍即可）。
 
@@ -38,8 +33,3 @@
 
 **F203（T-f203-204-reuse-f205）**：主人钉 **Q1=Y · Q2 待分析**；延迟 = **T_io（input→output）** + ΣTD 分解。  
 开 Write 等点名。其余见 `qa/TODO.md`。
-
-## 2026-10-22 NPU T_io 全矩阵
-
-- tip `16344e53` · CANNLab 910B3 · **324/324 PASS**
-- 表 C.0 已按精确 D2H 三轮中位刷新；详见 `qa/2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md`
