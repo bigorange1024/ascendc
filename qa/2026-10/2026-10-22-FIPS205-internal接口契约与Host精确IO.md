@@ -13,8 +13,8 @@
 
 ## 未做 / 债
 
-- 设备 kernel 内仍可能存在截断防御代码；Host 已先拒绝，生产路径不应再触发。
-- 尚未拆成三个独立 AscendC 正式算子定义（op_host/op_kernel）；当前是 internal 测试算子 Host 契约收口。
+- ~~设备 kernel 静默截断~~ → 见同日纪要 [算子拆分与禁止静默截断](2026-10-22-FIPS205-算子拆分与禁止静默截断.md)。
+- 尚未拆成三个独立 AscendC 正式算子定义（op_host/op_kernel）；当前是目录钉死的 internal 测试算子。
 - 未重跑全矩阵 NPU 性能；精确 D2H 后数字可能略降（尤其 KeyGen/Verify）。
 - 官方 ACVP/KAT、变长消息全覆盖仍缺。
 
