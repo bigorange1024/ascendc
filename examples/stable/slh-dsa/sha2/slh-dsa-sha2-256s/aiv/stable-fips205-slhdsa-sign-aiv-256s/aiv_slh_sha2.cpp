@@ -135,23 +135,9 @@ extern "C" __global__ __aicore__ void aiv_slh_sha2(GM_ADDR keybuf, GM_ADDR sigbu
     const uint32_t mode = meta1;
     const uint32_t msgLen = meta2;
 
-#if defined(F205_INTERNAL_OP)
-    /* 按目录钉死单一算子：禁止用 meta mode 跨算子调用 */
-#if F205_INTERNAL_OP == 0
-    if (!(mode == static_cast<uint32_t>(slh_sha2::Mode::Keygen) ||
-          mode == static_cast<uint32_t>(slh_sha2::Mode::Wots))) {
-        return;
-    }
-#elif F205_INTERNAL_OP == 2
-    if (mode != static_cast<uint32_t>(slh_sha2::Mode::Sign)) {
-        return;
-    }
-#elif F205_INTERNAL_OP == 3
-    if (mode != static_cast<uint32_t>(slh_sha2::Mode::Verify)) {
-        return;
-    }
-#endif
-#endif
+    /* Device runtime mode-gate removed: Host already pins F205_INTERNAL_OP and
+     * compile-face strips other Run* paths. A CCE miscompile on SHA2 Sign auth-shard
+     * NPU made the early-return gate corrupt HT layers (CPU twin unaffected). */
     const slh_sha2::Params prm = slh_sha2::GetParams(id);
     const uint32_t n = prm.n;
 
