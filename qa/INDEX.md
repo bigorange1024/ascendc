@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-22 — [FIPS205 internal 接口契约与 Host 精确 I/O](2026-10/2026-10-22-FIPS205-internal接口契约与Host精确IO.md)
+关键字：**KeyGen/Sign/Verify_internal** · 共享契约 · 精确 D2H · 超长拒绝 · Verify reject · 对外只认 T_io · ΣTD 不作对外端到端
+
 ### 2026-10-20 — [WOTS SyncAll 相对 Host 两段 · 开销隔离 · NPU](2026-10/2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md)
 关键字：**软 SyncAll +102 µs** · Host 两段 **+34 µs** · 硬 507015 · 软 MI>1 挂 · **不用 SyncAll** · stamp `…T101346Z`
 
