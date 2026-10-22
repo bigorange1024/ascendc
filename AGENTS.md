@@ -3,6 +3,7 @@
 > **给人看的总览**：[`README.md`](README.md)  
 > **当日真相 / 下一任务**：[`AGENT_HANDOFF.md`](AGENT_HANDOFF.md)（**每日任务结束前必刷新**）  
 > **详细底线**：[`.cursor/rules/ascendc-development.mdc`](.cursor/rules/ascendc-development.mdc)  
+> **模型分工（性能深水区）**：[`.cursor/rules/model-phase-routing.mdc`](.cursor/rules/model-phase-routing.mdc) · subagent：[`.cursor/agents/`](.cursor/agents/)（`design-discuss` / `matrix-runner` / `metric-auditor`）  
 > **Cloud VM 环境细节**：[`Cursor-Cloud环境说明.md`](Cursor-Cloud环境说明.md)（非 WSL 启动/运行坑与 SIM 绕过）  
 > **三环境 / 真机**：[`docs/engineering/NPU真机环境说明.md`](docs/engineering/NPU真机环境说明.md) · [`scripts/runtime_env.sh`](scripts/runtime_env.sh)
 > **GitCode CANNLab 真机远程驱动**：[`docs/engineering/CANNLab接入与远程驱动.md`](docs/engineering/CANNLab接入与远程驱动.md)（Tailscale 免密 + `scripts/cannlab/`；`ASCEND_DEVICE_ID=0`；容器停机 SIGTERM→tini/控制台）  
@@ -10,7 +11,7 @@
 > **脚本目录地图**：[`scripts/README.md`](scripts/README.md)（活跃入口；战役脚本用完即删；禁止再堆平行脚本）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-10-21（CPU 耗时对照发布纪律；liboqs vs NPU 仅认多轮中位）
+**最后刷新**：2026-10-22（性能深水区模型分工：设计/检查 GPT 5.6，开发测试 Cursor 模型）
 
 
 ---

@@ -1,0 +1,23 @@
+---
+description: 性能深水区模型分工：设计/检查用 GPT 5.6，开发测试用 Cursor 模型；强制 alwaysApply
+alwaysApply: true
+---
+
+# 模型分工（2026-10-22 用户钉死）
+
+> 前期铺路可用 Auto。进入优化深水区后，按阶段换模型/换会话，禁止一把梭。
+
+| 阶段 | 模型 | 入口 |
+|------|------|------|
+| 前期正确性 / 铺路 | Auto | 普通父会话 |
+| 新方案设计与指标讨论 | GPT 5.6（或 Opus） | 父会话切换，或 subagent `design-discuss` |
+| 开发、上机、矩阵、填表 | Cursor 模型 | 父会话切换，或 subagent `matrix-runner` |
+| 收口检查 / 反证 | GPT 5.6 | 新开检查会话，或 subagent `metric-auditor` |
+
+## 硬规则
+
+1. **阶段切换就换会话**；不要同一会话从设计一路连做到对外发布。
+2. 性能结论发布前必须经过 **`metric-auditor`**（或等价的 GPT 5.6 检查会话）。
+3. ΣTD / task duration **只能分解，不能代替**端到端 `T_io`。
+4. 对照链默认是：CPU → NPU 单核 → 多核旧编排 → 当前方案；缺级不得宣称完整对比。
+5. 自定义 subagent 见 [`.cursor/agents/`](../agents/)。
