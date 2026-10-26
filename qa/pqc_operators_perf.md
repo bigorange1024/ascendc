@@ -1,6 +1,6 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-26（§3–§6 口径取证：KEM/DSA = ΣTD≠T_io、stable 1-launch；**表 C.0** 仍 2026-10-22 324/324 PASS；表 A/B 仍 2026-10-11/19）  
+**刷新**：2026-10-26（KEM/DSA Host 已落 `[T_io]`；lean 脚本主口径改 T_io，ΣTD 次指标；**表 §3–§6 数字仍为历史 ΣTD，须联机重测后替换**；**表 C.0** 仍 2026-10-22 324/324 PASS）  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `…T030135Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -10,7 +10,8 @@
 | 指标 | 含义 |
 |------|------|
 | 模拟器时钟周期 | CAModel `Total tick`，只用于软件模拟对比，**不能**当成真机微秒 |
-| 真机任务耗时 | lean msprof Σ Task Duration，单位 µs（**§3–§6 KEM/DSA 现行主栏 = ΣTD，不是 F205 式 T_io**；取证见 [`2026-10/2026-10-26-FIPS203-204性能口径取证.md`](2026-10/2026-10-26-FIPS203-204性能口径取证.md)） |
+| 真机任务耗时 / **T_io** | **对外主口径（KEM/DSA/SLH 对齐）**：非 profiler Host 窗，input 已在 NPU → 标准输出 Host 可读（含 launch/sync/最终 D2H）。Host 打印 `[T_io]`；lean 脚本从正确性日志解析。 |
+| Σ Task Duration（ΣTD） | lean msprof 设备 Task Duration 加总（µs）；**分解/旁注**，不得单独冒充对外端到端 |
 | **单核单用例** | `MULTI_INST=1`，每核跑 1 份完整作业（端到端 1 次算子） |
 | **满核每核单用例** | `MULTI_INST=40`，**每 AIV 各** 1 份完整单用例 |
 | **单核 Batch（E2E）** | `MULTI_INST=1`，`BATCH_INST=K`（核内连续 K 份完整 KeyGen/Sign/Verify） |
@@ -100,7 +101,8 @@
 
 ## 3. ML-KEM · 真机单实例耗时与吞吐（stable · 2026-09-21）
 
-> 平台 Ascend910B3；每次只跑 **1** 个实例。耗时 = lean **ΣTD**（µs），**非** Host `T_io`；stable Host 为 **1 launch**（H2D→launch→sync→D2H，段间无 Host 搬运）。吞吐 = 1e6 ÷ 耗时（op/s，取整）。
+> 平台 Ascend910B3；每次只跑 **1** 个实例。  
+> **表内数字仍为历史 lean ΣTD（µs）**；2026-10-26 起 Host/`stable_ops12_*_taskdur.sh` 已改 **主口径 T_io**，联机重测前勿把本表当 T_io。stable Host = **1 launch**。吞吐列按表内耗时 `1e6÷µs`。
 
 | 参数组 | 算子 | AIV 耗时（µs） | Cube 耗时（µs） | AIV 吞吐（op/s） | Cube 吞吐（op/s） |
 |--------|------|---------------:|----------------:|------------------:|-------------------:|
@@ -159,7 +161,7 @@
 ## 5. ML-DSA · 真机单实例耗时与吞吐（stable · 2026-10-08）
 
 > 路径 `examples/stable/ml-dsa/ml-dsa-{44,65,87}/{aiv,cube}-ntt/`。平台 Ascend910B3；每次 **1** 实例（Cube N=1 为 bat16 单例路径）。  
-> 耗时 = lean **ΣTD**（µs），**非** Host `T_io`；stable Host 为 **1 launch**（与 §3 同构）。吞吐 = 1e6 ÷ 耗时。满核见 **§6**。  
+> **表内数字仍为历史 lean ΣTD**；2026-10-26 起 Host/`mldsa_*_fullchip_taskdur.sh` 主口径已改 **T_io**，联机重测前勿当 T_io。满核见 **§6**。  
 > AIV 采自 `mldsa_aiv_fullchip_20261007T115345Z` 的 N=1；Cube 采自 `mldsa_stable_cube_fullchip_20261008T005836Z` 的 N=1。
 
 | 参数组 | 算子 | AIV 耗时（µs） | Cube 耗时（µs） | AIV 吞吐（op/s） | Cube 吞吐（op/s） |
