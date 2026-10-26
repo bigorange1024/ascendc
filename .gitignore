@@ -84,3 +84,4 @@ scripts/liboqs_mldsa_ref
 **/sha2_toy_npu
 **/sha2_hash_batch_cpu
 **/sha2_hash_batch_npu
+user_data/

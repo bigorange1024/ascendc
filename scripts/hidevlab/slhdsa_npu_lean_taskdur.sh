@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# SLH-DSA-SHAKE-128s/f · HiDevLab NPU lean Σ Task Duration
+# SLH-DSA-SHAKE-128s/f · 旧探针 lean ΣTD（**不进对外主表**）
 #
-# 口径（与 ML-DSA lean / qa/pqc_operators_perf.md 一致）：
-#   主指标 = Σ Task Duration（µs），来自 msprof op_summary*.csv
-#   吞吐 op/s = 1e6 / ΣTD（单实例 N=1）
-#   **禁止**用 host [wall_sec] 冒充
+# 对外主口径已统一为 Host T_io。发布矩阵请用：
+#   表 A · `slhdsa_aiv_fullchip_taskdur.sh`
+#   表 B · `slhdsa_batch_inst_lean_taskdur.sh` / `slhdsa_batch_allparams_e2e_npu_chain.sh`
+#   一键 · `scripts/cannlab/remasure_pending_tio.sh`
+# 本脚本仅保留 ΣTD 分解参考；**禁止**用 host [wall_sec] 冒充
 #
 #   bash scripts/hidevlab/slhdsa_npu_lean_taskdur.sh
 #

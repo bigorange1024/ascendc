@@ -1,6 +1,6 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-26（KEM/DSA §3/§5/§6 = T_io；§4 代码已 T_io、数字待重测；**F205 现行只认两模型**：① **多核单用例**（表 C.0 T_io）② **N 核每核 K 用例**（`MULTI_INST×BATCH_INST`，表 A 为 K=1、表 B 为 K 对照）；表 A/B 数字仍 ΣTD，待按 T_io 重测）  
+**刷新**：2026-10-26（KEM/DSA §3/§5/§6 = T_io；§4/表 A/B **脚本主栏已 T_io、数字待上机**；**F205 现行只认两模型**：① **多核单用例**（表 C.0 T_io）② **N 核每核 K 用例**（`MULTI_INST×BATCH_INST`，表 A 为 K=1、表 B 为 K 对照）；历史 ΣTD 可作旁注；一键 [`scripts/cannlab/remasure_pending_tio.sh`](../scripts/cannlab/remasure_pending_tio.sh) · 清单 [`2026-10/2026-10-26-待T_io重测清单.md`](2026-10/2026-10-26-待T_io重测清单.md)）  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `…T030135Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -31,7 +31,7 @@
 | **多核单用例** | **一份**用例跨核分片降延迟 | `SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽（`BATCH_INST=1`） | §7/§8 **表 C.0**（对外主表 · 已 T_io） |
 | **N 核每核 K 用例** | `blockDim=N`，**每核各跑 K 份完整**算子；总槽 = N·K | `MULTI_INST=N` · `BATCH_INST=K` · 无 shard | **表 A** = K=1（N=1 / 满核）；**表 B** = 单核上 K=1 vs K（批对照） |
 
-- **对外主口径一律 Host `T_io`**（与 KEM/DSA 同窗）。表 C.0 已是 2026-10-22 T_io；**表 A / 表 B 数字仍是历史 ΣTD** → 待按 T_io 重测替换。  
+- **对外主口径一律 Host `T_io`**（与 KEM/DSA 同窗）。表 C.0 已是 2026-10-22 T_io；**表 A / 表 B 数字仍是历史 ΣTD**（可旁注）→ 脚本已改主栏 T_io，待 `remasure_pending_tio.sh` 上机后替换主栏。  
 - 表 A 与表 B 是同一模型（N×K）的两个切片，不是第三套并行；K=1 即「每核单用例」。  
 - **表 C.1 / C.2**：设备 ΣTD / cycles / CPU 对照，**旁注**，不得单独冒充端到端。  
 - HashF Bridge `batch=35` **≠** E2E `BATCH_INST`。
@@ -135,7 +135,7 @@
 > 「单实例耗时」与「满核耗时」来自同一次满核矩阵；并行效率 = 单实例耗时 ÷ 满核耗时。  
 > **⚠️ 表内数字仍为 2026-09-29 历史 lean ΣTD（µs）**。  
 > **2026-10-26 代码已改**：满核迁入 `examples/stable/ml-kem`（`MULTI_INST` + `[T_io]`，默认 N=1）；脚本 `kem_*_fullchip_*_taskdur.sh` 主口径已是 T_io。  
-> **待 CANNLab 上机**跑 `bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh` 后整表替换。纪要 [`2026-10/2026-10-26-FIPS203-KEM满核-T_io迁入stable.md`](2026-10/2026-10-26-FIPS203-KEM满核-T_io迁入stable.md)。  
+> **待 CANNLab 上机**跑 `bash scripts/cannlab/remasure_pending_tio.sh`（或单独 `kem_fullchip_all_params_taskdur.sh`）后整表替换；旧 ΣTD 可留脚注。纪要 [`2026-10/2026-10-26-FIPS203-KEM满核-T_io迁入stable.md`](2026-10/2026-10-26-FIPS203-KEM满核-T_io迁入stable.md) · 清单 [`2026-10/2026-10-26-待T_io重测清单.md`](2026-10/2026-10-26-待T_io重测清单.md)。  
 > 原始旧表：[`artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv`](artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv)。
 
 | 参数组 | 算子 | 路线 | 同时实例数 | 单实例耗时（µs） | 满核耗时（µs） | 并行效率 | 满核吞吐（op/s） |
@@ -220,7 +220,7 @@
 ### 表 A · N 核每核 K=1（`MULTI_INST` · stable · 2026-10-11 ΣTD）
 
 > **现行模型② 切片**：左=`MULTI_INST=1, BATCH_INST=1`，右=满核 `MULTI_INST=40, BATCH_INST=1`（每 AIV 1 份完整算子）。  
-> **⚠️ 表内仍为历史 lean ΣTD**；与表 C.0 的 T_io **未同口径**，待上机按 Host `T_io` 重测后替换。  
+> **⚠️ 表内仍为历史 lean ΣTD（可旁注）**；脚本主栏已改 Host `T_io`；待 `remasure_pending_tio.sh` 上机后替换主栏。  
 > 脚本：`HASH=shake … scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_shake_aiv_fullchip_20261011T082616Z` · **pass=36 fail=0**。  
 > 原始表：[`2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv)。
 
@@ -250,7 +250,7 @@
 ### 表 B · N 核每核 K 用例 · 单核上 K=1 vs K=8（`BATCH_INST` · 2026-10-19 ΣTD）
 
 > **现行模型② 切片**：`MULTI_INST=1`，`BATCH_INST=K`（同核连续 K 份完整算子；总槽=K）。与表 A 同属 N×K，不是第三套并行。  
-> **⚠️ 表内仍为历史 lean ΣTD**；待按 Host `T_io` 重测。吞吐 = `(N×K)/(耗时×10⁻⁶)`，重测后耗时改 T_io。  
+> **⚠️ 表内仍为历史 lean ΣTD（可旁注）**；`slhdsa_batch_inst_lean_taskdur.sh` 主栏已改 T_io；待 `remasure_pending_tio.sh` 上机后替换主栏。吞吐 = `(N×K)/(耗时×10⁻⁶)`，重测后耗时改 T_io。  
 > SHAKE-128\* 跨槽 Hash 批；192/256 核内串行槽。脚本：`TREE=stable bash scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh`。  
 > 原始：[`2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv) · 日志 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。
 
@@ -388,7 +388,7 @@
 ### 表 A · N 核每核 K=1（`MULTI_INST` · stable · 2026-10-11 ΣTD）
 
 > **现行模型② 切片**：左=`MULTI_INST=1, BATCH_INST=1`，右=满核 `MULTI_INST=40, BATCH_INST=1`。  
-> **⚠️ 表内仍为历史 lean ΣTD**；待按 Host `T_io` 与表 C.0 同口径重测后替换。  
+> **⚠️ 表内仍为历史 lean ΣTD（可旁注）**；脚本主栏已改 Host `T_io`；待 `remasure_pending_tio.sh` 上机后替换主栏。  
 > 脚本：`HASH=sha2 … scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_sha2_aiv_fullchip_20261011T091211Z` · **pass=36 fail=0**。  
 > 原始表：[`2026-10/artifacts-slhdsa-sha2-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-sha2-aiv-fullchip-six-results.tsv)。  
 > 哈希：`library/shared/sha2_kernel` 默认标量 HashF；meta@32。
@@ -419,7 +419,7 @@
 ### 表 B · N 核每核 K 用例 · 单核上 K=1 vs K=8（`BATCH_INST` · 2026-10-19 ΣTD）
 
 > **现行模型② 切片**：`MULTI_INST=1`，`BATCH_INST=K`（SHA2 阶段 0 核内串行槽，预期吞吐比≈1.0×）。与表 A 同属 N×K。  
-> **⚠️ 表内仍为历史 lean ΣTD**；待按 Host `T_io` 重测。  
+> **⚠️ 表内仍为历史 lean ΣTD（可旁注）**；`slhdsa_batch_inst_lean_taskdur.sh` 主栏已改 T_io；待 `remasure_pending_tio.sh` 上机后替换主栏。  
 > 原始：[`2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv) · 日志 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。
 
 | 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（op/s） | 单核 Batch K=8（µs） | K=8 吞吐（op/s） | 吞吐比 K8/K1 |
