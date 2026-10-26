@@ -4,6 +4,7 @@
  */
 #include "data_utils.h"
 #include "params.hpp"
+#include <chrono>
 #if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV
 #include "vendor/aiv_ntt/generated/constants.hpp"
 #include "vendor/aiv_ntt/generated/tables.hpp"
@@ -17,7 +18,6 @@
 #include "aclrtlaunch_aiv_mldsa_verify_gm.h"
 #else
 #include "tikicpulib.h"
-#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif

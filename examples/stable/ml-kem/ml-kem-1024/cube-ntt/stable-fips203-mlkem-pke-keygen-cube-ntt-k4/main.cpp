@@ -36,13 +36,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
 #include "aclrtlaunch_kg_fused_1.h"
 #else
 #include "tikicpulib.h"
-#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif

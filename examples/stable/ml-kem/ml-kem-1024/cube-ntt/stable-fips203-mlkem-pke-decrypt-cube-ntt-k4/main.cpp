@@ -37,6 +37,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
@@ -44,7 +45,6 @@
 #include <cstdlib>
 #else
 #include "tikicpulib.h"
-#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif

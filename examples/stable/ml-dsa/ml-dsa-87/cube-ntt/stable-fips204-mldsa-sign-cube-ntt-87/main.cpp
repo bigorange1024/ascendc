@@ -12,13 +12,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
 #include "aclrtlaunch_sig_fused_1.h"
 #else
 #include "tikicpulib.h"
-#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR uint8_t *
 #endif

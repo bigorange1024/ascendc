@@ -30,17 +30,13 @@ TIO1_PRINT = """\
 def ensure_chrono(text: str) -> str:
     if "#include <chrono>" in text:
         return text
-    # after last #include block of system/project headers near top
-    m = list(re.finditer(r'^#include[^\n]*\n', text, re.M))
+    # MUST be outside ASCENDC_CPU_DEBUG branches (NPU builds skip #else).
+    mcond = re.search(r"(?m)^#(if|ifdef|ifndef)\b", text)
+    head = text[: mcond.start()] if mcond else text[:2500]
+    m = list(re.finditer(r"^#include[^\n]*\n", head, re.M))
     if not m:
         return CHRONO_INC + text
-    # insert after last include that appears before first non-include substantial code
-    # prefer after #include <cstring> / <cstdio> cluster
-    insert_at = m[0].end()
-    for mm in m:
-        if mm.start() > 2500:
-            break
-        insert_at = mm.end()
+    insert_at = m[-1].end()
     return text[:insert_at] + CHRONO_INC + text[insert_at:]
 
 

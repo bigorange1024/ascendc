@@ -23,13 +23,13 @@
  */
 #include "data_utils.h"
 #include <cstring>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
 #include "aclrtlaunch_aiv_encaps.h"
 #else
 #include "tikicpulib.h"
-#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif

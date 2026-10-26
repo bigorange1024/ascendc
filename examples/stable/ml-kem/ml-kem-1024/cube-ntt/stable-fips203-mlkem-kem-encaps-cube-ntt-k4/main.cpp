@@ -35,8 +35,8 @@
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
-#include <chrono>
 #include <vector>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
