@@ -1,6 +1,6 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-26（**§3/§5/§6** = CANNLab `cannlab-npu` T_io 重测 stamp `f203204_tio_20261026T044130Z` tip `2a466984` · Ops12 36/36 + DSA aiv/cube 36/36 PASS；**§4** 仍历史 ΣTD（满核探针未打 T_io）；**表 C.0** 仍 2026-10-22 324/324 PASS）  
+**刷新**：2026-10-26（**§3/§5/§6** = CANNLab T_io 重测 stamp `f203204_tio_20261026T044130Z` tip `2a466984` · 72/72 PASS；**§4 代码已迁 stable MULTI_INST+[T_io]**，表内数字仍历史 ΣTD，**待上机重测替换**；**表 C.0** 仍 2026-10-22 324/324 PASS）  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `…T030135Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -129,12 +129,14 @@
 
 ---
 
-## 4. ML-KEM · 真机满核多实例（KeyGen / Encaps / Decaps · 2026-09-29）
+## 4. ML-KEM · 真机满核多实例（KeyGen / Encaps / Decaps · 2026-09-29 ΣTD / 代码已 T_io）
 
 > 每个 AI Core / AIV 上跑 **1 份完整算子**；AIV 满核 **40** 路，Cube 满核 **20** 路。  
 > 「单实例耗时」与「满核耗时」来自同一次满核矩阵；并行效率 = 单实例耗时 ÷ 满核耗时。  
-> **⚠️ 本表仍为历史 lean ΣTD（µs）**，非 T_io。满核路径走 `ascendc-tests` 探针 Host，**本次未打 `[T_io]`**；对外端到端请先看 **§3**（单实例 T_io）。T_io 满核重测另开。  
-> 原始表：[`artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv`](artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv)。
+> **⚠️ 表内数字仍为 2026-09-29 历史 lean ΣTD（µs）**。  
+> **2026-10-26 代码已改**：满核迁入 `examples/stable/ml-kem`（`MULTI_INST` + `[T_io]`，默认 N=1）；脚本 `kem_*_fullchip_*_taskdur.sh` 主口径已是 T_io。  
+> **待 CANNLab 上机**跑 `bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh` 后整表替换。纪要 [`2026-10/2026-10-26-FIPS203-KEM满核-T_io迁入stable.md`](2026-10/2026-10-26-FIPS203-KEM满核-T_io迁入stable.md)。  
+> 原始旧表：[`artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv`](artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv)。
 
 | 参数组 | 算子 | 路线 | 同时实例数 | 单实例耗时（µs） | 满核耗时（µs） | 并行效率 | 满核吞吐（op/s） |
 |--------|------|------|----------:|-----------------:|---------------:|---------:|------------------:|

@@ -215,7 +215,7 @@ __aicore__ inline void EncCopyPoly0Gm(GM_ADDR dst, GM_ADDR src, int32_t n)
 __aicore__ inline void EncComputePhaseBody(GM_ADDR c_out, GM_ADDR y_in, GM_ADDR a_hat, GM_ADDR t_pub,
                                         GM_ADDR gammas, GM_ADDR e1, GM_ADDR e2, GM_ADDR m,
                                         GM_ADDR ws_ntt, GM_ADDR ws_intt, GM_ADDR scratch,
-                                        TilingData tiling)
+                                        TilingData tiling, bool active)
 {
     const bool AIC = AscendC::GetSubBlockNum() == 1;
     const int32_t subBlockID = (int32_t)AscendC::GetSubBlockIdx();
@@ -235,33 +235,39 @@ __aicore__ inline void EncComputePhaseBody(GM_ADDR c_out, GM_ADDR y_in, GM_ADDR 
     // INTT(v) 的 dst：复用 uHat（此时 û 已写入 uOut）
     GM_ADDR vInttDst = uHat;
 
-    // -------- Phase NTT(y)→ŷ --------
-    enc_mmad_phase::RunCannNttPhase(sHat, y_in, ws_ntt, tiling);
+    // -------- Phase NTT(y)→ŷ（工作 active；SyncAll 全体）--------
+    if (active) {
+        enc_mmad_phase::RunCannNttPhase(sHat, y_in, ws_ntt, tiling);
+    }
     AscendC::SyncAll();
 
-    // -------- Phase Matvec + Dot（仅 AIV0）--------
-    if (!AIC && subBlockID == 0) {
+    // -------- Phase Matvec + Dot（仅 active AIV0）--------
+    if (active && !AIC && subBlockID == 0) {
         EncMatvecRealImpl(uHat, a_hat, sHat, gammas, k, n, q);
         EncDotRealImpl(vHat, t_pub, sHat, gammas, k, n, q);
     }
     AscendC::SyncAll();
 
     // -------- Phase INTT(û)→u --------
-    enc_mmad_phase::RunCannNttPhase(uOut, uHat, ws_intt, tiling);
+    if (active) {
+        enc_mmad_phase::RunCannNttPhase(uOut, uHat, ws_intt, tiling);
+    }
     AscendC::SyncAll();
 
     // -------- Phase pad v̂ --------
-    if (!AIC && subBlockID == 0) {
+    if (active && !AIC && subBlockID == 0) {
         EncPadVHatGm(vPad, vHat, k, n);
     }
     AscendC::SyncAll();
 
     // -------- Phase INTT(v̂ pad)→vInttDst（src/dst 分离）--------
-    enc_mmad_phase::RunCannNttPhase(vInttDst, vPad, ws_intt, tiling);
+    if (active) {
+        enc_mmad_phase::RunCannNttPhase(vInttDst, vPad, ws_intt, tiling);
+    }
     AscendC::SyncAll();
 
     // -------- Phase 取 poly0 + 加噪 + Pack --------
-    if (!AIC && subBlockID == 0) {
+    if (active && !AIC && subBlockID == 0) {
         EncCopyPoly0Gm(vOut, vInttDst, n);
         EncAddModQGm(uOut, uOut, e1, k * n, q);
         EncAddModQGm(vOut, vOut, e2, n, q);

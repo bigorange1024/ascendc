@@ -1,15 +1,6 @@
 #!/usr/bin/env python3
 # coding=utf-8
-# 【注释补强 · 2026-09-19】
-# 本文件：ML-KEM-512 KEM Decaps（FIPS 203 Alg.18） · aiv-ntt 的 Host 输入/golden 生成器。
-# 流水：SEED/夹具 → input/*.bin（仅生产输入+静态 LUT）→ output/golden_*（liboqs）。
-# 禁止：把 Â/ŝ/ê/u/v/FO 中间态写成核输入；golden 必须与设备核不同源。
-# 参数组：k=2 η1=3；调用方 run.sh。
-"""AD-P gen_data：核输入仅 dk_kem|c + NTT 表；权威 golden=K≡liboqs Decaps。
-
-roundtrip：DK_KEM_SRC + C_SRC[+K_ENC_SRC]；拒绝路径 KEM_DECAPS_REJECT=1。
-默认：SEED_D fixture（--param 512）。
-"""
+"""多实例 gen_data：N 份独立 (dk|c) + 共享 NTT 表；每实例 golden_K≡liboqs Decaps。"""
 from __future__ import annotations
 
 import os
@@ -18,25 +9,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-def _repo_root(start: Path) -> Path:
-    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
-    p = start.resolve()
-    for d in [p, *p.parents]:
-        if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
-            return d
-    raise RuntimeError(f"cannot locate repo root from {start}")
-
-
 import numpy as np
 
 CASE = Path(__file__).resolve().parents[1]
-REPO = _repo_root(CASE)
-SEED_D = int(os.environ.get("SEED_D", "20260619"))
+REPO = CASE.parents[1]  # ascendc-tests/<case> → repo
+MULTI_INST = int(os.environ.get("MULTI_INST", "1"))
+BASE_SEED = int(os.environ.get("SEED_D", "20260619"))
+DK = 1632
+C = 768
+K = 32
 PARAM = "512"
-DK_LEN = 1632
-C_LEN = 768
-os.environ.setdefault("MLKEM_PARAM", PARAM)
-REF_BIN = REPO / "scripts" / "liboqs_kem_ref"
 
 
 def _load_array(path: Path, name: str, dtype) -> np.ndarray:
@@ -48,66 +30,37 @@ def _load_array(path: Path, name: str, dtype) -> np.ndarray:
     return np.asarray(vals, dtype=dtype)
 
 
-def main() -> None:
-    # —— 步骤3：准备 input/output——
-    inp = CASE / "input"
-    out = CASE / "output"
-    inp.mkdir(parents=True, exist_ok=True)
-    out.mkdir(parents=True, exist_ok=True)
-    reject = os.environ.get("KEM_DECAPS_REJECT", "0") == "1"
-
-    if os.environ.get("DK_KEM_SRC") and os.environ.get("C_SRC"):
-        dk = Path(os.environ["DK_KEM_SRC"]).read_bytes()
-        c = Path(os.environ["C_SRC"]).read_bytes()
-        if len(dk) != DK_LEN or len(c) != C_LEN:
-            raise SystemExit(f"[BLOCKED] dk/c size dk={len(dk)} c={len(c)}")
-        k_path = out / "golden_K.bin"
-        if (not reject) and os.environ.get("K_ENC_SRC"):
-            k = Path(os.environ["K_ENC_SRC"]).read_bytes()
-            k_path.write_bytes(k)
-            how = "DK+C+K_ENC_SRC"
-        else:
-            if not REF_BIN.is_file():
-                raise SystemExit(f"[BLOCKED] missing {REF_BIN}")
-            dk_tmp = out / "_rt_dk_kem.bin"
-            c_tmp = out / "_rt_c.bin"
-            dk_tmp.write_bytes(dk)
-            c_tmp.write_bytes(c)
-            subprocess.check_call(
-                [str(REF_BIN), "--param", PARAM, "decaps", str(dk_tmp), str(c_tmp), str(k_path)]
-            )
-            k = k_path.read_bytes()
-            how = "DK+C+liboqs_decaps" + ("/reject" if reject else "")
-    else:
-        # —— 步骤1：liboqs 夹具目录——
-        fix = inp / "liboqs_fixture"
-        fix.mkdir(parents=True, exist_ok=True)
-        subprocess.check_call(
-            [
-                sys.executable,
-                str(REPO / "scripts" / "liboqs_kem_fixture.py"),
-                "--param",
-                PARAM,
-                "--seed-d",
-                str(SEED_D),
-                "--out-dir",
-                str(fix),
-            ]
+def _one_fixture(seed_d: int, fix: Path) -> tuple[bytes, bytes, bytes]:
+    fix.mkdir(parents=True, exist_ok=True)
+    subprocess.check_call(
+        [
+            sys.executable,
+            str(REPO / "scripts" / "liboqs_kem_fixture.py"),
+            "--param",
+            PARAM,
+            "--seed-d",
+            str(seed_d),
+            "--out-dir",
+            str(fix),
+        ]
+    )
+    dk = (fix / "dk_kem.bin").read_bytes()
+    c = (fix / "c.bin").read_bytes()
+    k = (fix / "K_decaps.bin").read_bytes()
+    k_enc = (fix / "K.bin").read_bytes()
+    if k != k_enc:
+        raise SystemExit(f"[AD-P] fixture K_decaps != K seed={seed_d}")
+    if len(dk) != DK or len(c) != C or len(k) != K:
+        raise SystemExit(
+            f"bad sizes seed={seed_d} dk={len(dk)} c={len(c)} K={len(k)} "
+            f"want dk={DK} c={C} K={K}"
         )
-        dk = (fix / "dk_kem.bin").read_bytes()
-        if reject:
-            c = (fix / "c_bad.bin").read_bytes()
-            k = (fix / "K_reject.bin").read_bytes()
-        else:
-            c = (fix / "c.bin").read_bytes()
-            k = (fix / "K_decaps.bin").read_bytes()
-            k_enc = (fix / "K.bin").read_bytes()
-            if k != k_enc:
-                raise SystemExit("[AD-P] fixture K_decaps != K")
-        (out / "golden_K.bin").write_bytes(k)
-        how = f"SEED_D={SEED_D}" + ("/reject" if reject else "")
+    return dk, c, k
 
-    # —— 步骤2：抽出静态 NTT LUT——
+
+def main() -> None:
+    if MULTI_INST < 1 or MULTI_INST > 64:
+        raise SystemExit(f"MULTI_INST out of range: {MULTI_INST}")
 
     tables = CASE / "generated" / "tables.hpp"
     roots = _load_array(tables, "kKemRoots", np.int32)
@@ -116,15 +69,41 @@ def main() -> None:
     inv_indices = _load_array(tables, "kKemInvPermutations", np.uint32)
     gammas = _load_array(tables, "kGammas", np.int32)
 
-    (inp / "dk_kem.bin").write_bytes(dk)
-    (inp / "c.bin").write_bytes(c)
+    inp = CASE / "input"
+    out = CASE / "output"
+    inp.mkdir(exist_ok=True)
+    out.mkdir(exist_ok=True)
+
+    dk_all = bytearray()
+    c_all = bytearray()
+    k_all = bytearray()
+    seeds: list[int] = []
+    for i in range(MULTI_INST):
+        seed_d = BASE_SEED + i
+        seeds.append(seed_d)
+        fix = inp / "liboqs_fixture" / f"i{i}"
+        dk, c, k = _one_fixture(seed_d, fix)
+        dk_all.extend(dk)
+        c_all.extend(c)
+        k_all.extend(k)
+
+    (inp / "dk_kem.bin").write_bytes(bytes(dk_all))
+    (inp / "c.bin").write_bytes(bytes(c_all))
     roots.tofile(inp / "roots.bin")
     indices.tofile(inp / "indices.bin")
     inv_roots.tofile(inp / "inv_roots.bin")
     inv_indices.tofile(inp / "inv_indices.bin")
     gammas.tofile(inp / "gammas.bin")
-    (out / "cross_backend.txt").write_text(f"liboqs_kem_ref how={how}\n", encoding="utf-8")
-    print(f"[AD-P] {how} DEVICE_FULL: dk_kem|c+tables; golden_K=liboqs")
+    (out / "golden_K.bin").write_bytes(bytes(k_all))
+    (out / "meta.txt").write_text(
+        f"MULTI_INST={MULTI_INST}\nBASE_SEED={BASE_SEED}\nseeds={seeds}\nPARAM={PARAM}\n",
+        encoding="utf-8",
+    )
+    (out / "cross_backend.txt").write_text(
+        f"liboqs_kem_ref Decaps MULTI_INST={MULTI_INST} PARAM={PARAM} BASE_SEED={BASE_SEED}\n",
+        encoding="utf-8",
+    )
+    print(f"[multi-inst] MULTI_INST={MULTI_INST} PARAM={PARAM} seeds={seeds} packed dk|c+tables")
 
 
 if __name__ == "__main__":

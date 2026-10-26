@@ -1,48 +1,49 @@
 #!/usr/bin/env python3
 # coding=utf-8
-# 【注释补强 · 2026-09-19】
-# 本文件：ML-KEM-768 KEM Decaps（FIPS 203 Alg.18） · aiv-ntt 的 Host 对拍脚本。
-# 作用：读 output/ 设备产物，与 gen_data 写入的 golden_* 做 max_abs=0 / 逐字节比较。
-# 权威：liboqs（与设备核不同源）；失败非 0，供 run.sh 门禁。
-# 假绿防护：若存在 cross_backend.txt，须指向 liboqs。
-"""AD-P：output/K.bin ≡ liboqs golden（max=0）。"""
+"""多实例 verify：每实例 K 切片 ≡ 对应 liboqs golden_K。"""
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
-
-def _repo_root(start: Path) -> Path:
-    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
-    p = start.resolve()
-    for d in [p, *p.parents]:
-        if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
-            return d
-    raise RuntimeError(f"cannot locate repo root from {start}")
-
 
 import numpy as np
 
 CASE = Path(__file__).resolve().parents[1]
+K = 32
 
 
 def main() -> int:
-    # —— 读设备产物（uint8 原始字节）——
+    meta = CASE / "output" / "meta.txt"
+    n = int(os.environ.get("MULTI_INST", "0") or "0")
+    if n <= 0 and meta.is_file():
+        for line in meta.read_text(encoding="utf-8").splitlines():
+            if line.startswith("MULTI_INST="):
+                n = int(line.split("=", 1)[1])
+                break
+    if n <= 0:
+        print("[FAIL] cannot resolve MULTI_INST")
+        return 2
+
     dst = np.fromfile(CASE / "output" / "K.bin", dtype=np.uint8)
-    # —— 读 liboqs golden——
     golden = np.fromfile(CASE / "output" / "golden_K.bin", dtype=np.uint8)
-    if dst.shape != (32,) or golden.shape != (32,):
-        print(f"[FAIL] shape dst={dst.shape} golden={golden.shape}")
+    if dst.shape != (K * n,) or golden.shape != (K * n,):
+        print(f"[FAIL] K shape dst={dst.shape} golden={golden.shape} want={(K * n,)}")
         return 1
-    diff = np.abs(dst.astype(np.int16) - golden.astype(np.int16))
-    mx = int(diff.max())
-    mism = int(np.count_nonzero(diff))
-    print(f"[AD-P] K vs liboqs max={mx} mism_bytes={mism}")
-    if mx != 0:
-        i = int(np.argmax(diff))
-        print(f"[FAIL] first@{i} dst={dst[i]} golden={golden[i]}")
-        return 1
-    print("[PASS] AD-P K ≡ liboqs max=0")
-    return 0
+
+    rc = 0
+    for i in range(n):
+        a, b = i * K, (i + 1) * K
+        diff = np.abs(dst[a:b].astype(np.int16) - golden[a:b].astype(np.int16))
+        mx = int(diff.max())
+        print(f"[inst {i}] K max={mx}")
+        if mx != 0:
+            rc = 1
+    if rc == 0:
+        print(f"[PASS] multi-inst N={n} all K ≡ liboqs max=0")
+    else:
+        print(f"[FAIL] multi-inst N={n} mismatch")
+    return rc
 
 
 if __name__ == "__main__":

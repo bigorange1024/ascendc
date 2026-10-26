@@ -608,19 +608,39 @@ private:
 };
 
 /**
- * @brief 单 AIV Encaps 入口（设备 FO + Encrypt 变换）。
+ * @brief 多实例入口：blockDim=N 时 AIV[bid] 跑第 bid 份完整 Encaps。
+ * @param nInst 实例数（与 Host blockDim 一致；bid>=nInst 早退）
+ *
+ * per-instance 步进：ek/m/c/K 与 workspace y/e1/e2/ahat/that/yhat。
+ * NTT LUT（roots/map/inv/gamma）共享，不步进。
+ * Class Run(...) 仍为单实例语义；仅本入口做 bid 步进包装。
  */
 extern "C" __global__ __aicore__ void aiv_encaps(
     GM_ADDR ekGm, GM_ADDR kGm, GM_ADDR yGm, GM_ADDR e1Gm, GM_ADDR e2Gm, GM_ADDR aHatGm,
     GM_ADDR tHatGm, GM_ADDR mGm, GM_ADDR rootsGm, GM_ADDR mapGm, GM_ADDR invRootsGm,
-    GM_ADDR invMapGm, GM_ADDR gammaGm, GM_ADDR yHatGm, GM_ADDR cGm)
+    GM_ADDR invMapGm, GM_ADDR gammaGm, GM_ADDR yHatGm, GM_ADDR cGm, uint32_t nInst)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
 
-    // 【注释补强 · 核入口分段】ML-KEM-768 KEM Encaps（FIPS 203 Alg.17） · aiv-ntt
-    // 单 launch 全链；中间态仅 GM/UB；k=3 η1=2。
-    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
+    const int32_t bid = static_cast<int32_t>(AscendC::GetBlockIdx());
+    if (bid < 0 || static_cast<uint32_t>(bid) >= nInst) {
+        return;
+    }
+    const uint32_t u = static_cast<uint32_t>(bid);
+
+    // per-instance 缓冲步进；LUT（roots/map/gamma）共享，不步进
+    GM_ADDR ekI = ekGm + u * EK_BYTES;
+    GM_ADDR kI = kGm + u * K_BYTES;
+    GM_ADDR yI = yGm + u * (K * N * 4);
+    GM_ADDR e1I = e1Gm + u * (K * N * 4);
+    GM_ADDR e2I = e2Gm + u * (N * 4);
+    GM_ADDR aHatI = aHatGm + u * (K * K * N * 4);
+    GM_ADDR tHatI = tHatGm + u * (K * N * 4);
+    GM_ADDR mI = mGm + u * 32;
+    GM_ADDR yHatI = yHatGm + u * (K * N * 4);
+    GM_ADDR cI = cGm + u * CT_BYTES;
+
     AivEncaps kernel;
-    kernel.Run(ekGm, kGm, yGm, e1Gm, e2Gm, aHatGm, tHatGm, mGm, rootsGm, mapGm, invRootsGm,
-               invMapGm, gammaGm, yHatGm, cGm);
+    kernel.Run(ekI, kI, yI, e1I, e2I, aHatI, tHatI, mI, rootsGm, mapGm, invRootsGm,
+               invMapGm, gammaGm, yHatI, cI);
 }

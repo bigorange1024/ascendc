@@ -41,10 +41,11 @@ def ensure_chrono(text: str) -> str:
 
 
 def n_expr_for(path: Path, text: str) -> str:
-    if "ml-dsa" in path.as_posix():
-        if re.search(r"\bnInst\b", text):
-            return "nInst"
-        return "1u"
+    # KEM/DSA fullchip Hosts use nInst when MULTI_INST-capable
+    if re.search(r"\bnInst\b", text) and (
+        "ml-dsa" in path.as_posix() or "ml-kem" in path.as_posix()
+    ):
+        return "nInst"
     return "1u"
 
 

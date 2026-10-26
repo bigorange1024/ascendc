@@ -1,20 +1,7 @@
 /**
- * 【stable 交付副本 · 2026-09-17】
- * 路径：examples/stable/ml-kem/ml-kem-1024/cube-ntt/…/enc_fused_1.cpp
- * 角色：ML-KEM-1024 kem-encaps · 路线 cube-ntt；自 incubating 同名算子复制晋级。
- * 自包含：编译/运行仅依赖本目录 + library/shared + 仓库 scripts/ CANN 壳；
- *         禁止再引用 incubating / graph-tests / thirdparty / 其它 exp。
- * 注释约定：下文函数头与体内分段须保持可读的中文说明（I/O、形状、同步点）。
- */
-/**
- * EN16 · enc_fused_1：单 Host launch 融合核（含设备 FO）
- *
- * 设备流（对齐 RB-D09；禁 GATE 4/8）：
- *   Phase0 AIV0: FO(H/G)+DecodeEk → ρ/r/t̂/K；SampleNTT+CBD；AIC/AIV1 空转
- *   ALL: SyncAll()
- *   Phase1+: NTT→matvec→dot→INTT→μ←m→pack
- *
- * Host 仅 H2D ek|m|LUT，D2H c|K；禁止 Host 侧 FO/Decode。
+ * T23 · cube-ntt 多实例 Encaps：blockDim=N → N 个 AIC 各跑 1 份完整 KEM.Encaps。
+ * 与 probe-f203-cube-multi-inst-kem-keygen 同构；差异：Encaps I/O（ek|m→c|K）。
+ * 禁在 SyncAll 前 return（否则空核早退 → 死锁）。
  */
 #include "kernel_operator.h"
 #include "tiling.h"
@@ -22,37 +9,72 @@
 #include "enc_prep_phase.hpp"
 #include "enc_compute_phase.hpp"
 
+namespace {
+constexpr uint32_t kEkBytes = 1568U;
+constexpr uint32_t kCipherBytes = 1568U;
+constexpr uint32_t kSharedBytes = 32U;
+constexpr uint32_t kMsgBytes = 32U;
+constexpr uint32_t kRhoBytes = 32U;
+constexpr uint32_t kRBytes = 32U;
+constexpr uint32_t kAHatBytes = 16384U;
+constexpr uint32_t kVecBytes = 4096U;   // y / e1 / t_pub
+constexpr uint32_t kE2Bytes = 1024U;
+constexpr uint32_t kScratchBytes = 18432U;
+}  // namespace
+
 /**
- * 单 MIX 融合入口（Encaps 全设备路径）。
- * @param ek_kem  [in]  ek（1568B）
- * @param K_out   [out] 共享秘密 K
- * @param rho/r/t_pub 设备 workspace（由 FO 前缀写入，禁止 Host 预填算法值）
+ * 多实例 MIX 融合入口（Encaps 全设备路径）。
+ * @param nInst       实例数（与 Host blockDim 一致）
+ * @param wsNttBytes  每实例 NTT/INTT workspace 字节（由 Host 按 tiling 解析）
+ *
+ * per-instance 步进：c/a_hat/y/e1/e2/ek/K/rho/r/t_pub/m/ws_ntt/ws_intt/scratch。
+ * 共享：gammas、tiling 常量 k/n/q/nonce0。
  */
 extern "C" __global__ __aicore__ void enc_fused_1(
     GM_ADDR c_out, GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR e1_out, GM_ADDR e2_out, GM_ADDR ek_kem,
     GM_ADDR K_out, GM_ADDR rho, GM_ADDR r, GM_ADDR t_pub, GM_ADDR gammas, GM_ADDR m,
     GM_ADDR ws_ntt, GM_ADDR ws_intt, GM_ADDR scratch, int32_t k, int32_t n, int32_t q,
-    int32_t nonce0, TilingData tiling)
+    int32_t nonce0, TilingData tiling, uint32_t nInst, uint32_t wsNttBytes)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);
 
-    // 【注释补强 · 核入口分段】KEM Encaps（FIPS 203 Alg.17） · cube-ntt
-    // 单 launch 全链；中间态仅 GM/UB。分段见 *_phase.hpp / Run() 内「——」条。
-
+    // MIX：AIC 的 GetBlockIdx()=AIC 号；AIV 的 GetBlockIdx()=全局 AIV 号（每 AIC 两个 → /2）
     const bool AIC = AscendC::GetSubBlockNum() == 1;
-    const int32_t subBlockID = (int32_t)AscendC::GetSubBlockIdx();
+    const int32_t rawIdx = static_cast<int32_t>(AscendC::GetBlockIdx());
+    const int32_t aicIdx = AIC ? rawIdx : (rawIdx / 2);
+    const bool active = (aicIdx >= 0 && static_cast<uint32_t>(aicIdx) < nInst);
+    const uint32_t u = active ? static_cast<uint32_t>(aicIdx) : 0U;
 
-    // -------- Phase0：AIV0 FO+Decode+SampleNTT+CBD；AIC/AIV1 空转 --------
-    // SyncAll 必须在任何 CrossCore Wait 之前。
-    if (!AIC && subBlockID == 0) {
-        enc_fo_init::EncFoInitPhaseBody(ek_kem, m, K_out, rho, r, t_pub);
+    GM_ADDR cI = c_out + u * kCipherBytes;
+    GM_ADDR aHatI = a_hat + u * kAHatBytes;
+    GM_ADDR yI = y_out + u * kVecBytes;
+    GM_ADDR e1I = e1_out + u * kVecBytes;
+    GM_ADDR e2I = e2_out + u * kE2Bytes;
+    GM_ADDR ekI = ek_kem + u * kEkBytes;
+    GM_ADDR kI = K_out + u * kSharedBytes;
+    GM_ADDR rhoI = rho + u * kRhoBytes;
+    GM_ADDR rI = r + u * kRBytes;
+    GM_ADDR tPubI = t_pub + u * kVecBytes;
+    GM_ADDR mI = m + u * kMsgBytes;
+    GM_ADDR wsNttI = ws_ntt + u * wsNttBytes;
+    GM_ADDR wsInttI = ws_intt + u * wsNttBytes;
+    GM_ADDR scratchI = scratch + u * kScratchBytes;
+
+    const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
+
+    // -------- Phase0：仅 active 且 AIV0 做 FO+Prep；全体仍须到达 SyncAll --------
+    if (active && !AIC && subBlockID == 0) {
+        enc_fo_init::EncFoInitPhaseBody(ekI, mI, kI, rhoI, rI, tPubI);
         AscendC::PipeBarrier<PIPE_ALL>();
-        EncPrepPhaseBody(a_hat, y_out, e1_out, e2_out, rho, r, k, n, q, nonce0);
+        EncPrepPhaseBody(aHatI, yI, e1I, e2I, rhoI, rI, k, n, q, nonce0);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
+    // 全体核必须到达（含 inactive）；禁止此前 return
     AscendC::SyncAll();
 
-    // -------- Phase1+：compute 体（NTT/Matvec/Dot/INTT/Pack）--------
-    enc_compute_phase::EncComputePhaseBody(c_out, y_out, a_hat, t_pub, gammas, e1_out, e2_out, m,
-                                        ws_ntt, ws_intt, scratch, tiling);
+    // -------- Phase1+：仅 active 跑 compute --------
+    if (active) {
+        enc_compute_phase::EncComputePhaseBody(cI, yI, aHatI, tPubI, gammas, e1I, e2I, mI,
+                                               wsNttI, wsInttI, scratchI, tiling);
+    }
 }
