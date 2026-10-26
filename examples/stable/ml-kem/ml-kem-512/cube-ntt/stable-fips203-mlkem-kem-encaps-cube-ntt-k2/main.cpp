@@ -272,8 +272,7 @@ int32_t main(int32_t argc, char *argv[])
     const auto tIo1 = std::chrono::steady_clock::now();
     const auto tioUs =
         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
-    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */
-",
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u\n",
                 static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, 1u);
     ok = WriteFile("./output/c.bin", cHost, kCipherBytes);
     if (!ok) {
