@@ -1,6 +1,6 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-26（**§3/§5/§6** = CANNLab T_io 重测 stamp `f203204_tio_20261026T044130Z` tip `2a466984` · 72/72 PASS；**§4 代码已迁 stable MULTI_INST+[T_io]**，表内数字仍历史 ΣTD，**待上机重测替换**；**表 C.0** 仍 2026-10-22 324/324 PASS）  
+**刷新**：2026-10-26（KEM/DSA §3/§5/§6 = T_io；§4 代码已 T_io、数字待重测；**F205 现行只认两模型**：表 A = N 核每核单用例、表 C.0 = 多核单用例 T_io；**表 B 降级非发布**；表 A 数字仍 ΣTD 待按 T_io 重测）  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `…T030135Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -15,8 +15,8 @@
 | **单核单用例** | `MULTI_INST=1`，每核跑 1 份完整作业（端到端 1 次算子） |
 | **满核每核单用例** | `MULTI_INST=40`，**每 AIV 各** 1 份完整单用例 |
 | **单核 Batch（E2E）** | `MULTI_INST=1`，`BATCH_INST=K`（核内连续 K 份完整 KeyGen/Sign/Verify） |
-| 单核吞吐（op/s） | KEM/DSA §3/§5：`round(10⁶/T_io)`；SLH 表 A/B 仍多按 ΣTD；E2E Batch：`(N×K)/(耗时×10⁻⁶)`，取整 |
-| 满核吞吐（op/s） | KEM/DSA §6：`round(N / (T_io × 10⁻⁶))`；其余节未改口径前按该节脚注 |
+| 单核吞吐（op/s） | `round(10⁶/T_io)`（KEM/DSA 已换；SLH 表 A 数字仍 ΣTD，待重测） |
+| 满核吞吐（op/s） | `round(N / (T_io × 10⁻⁶))`（KEM §4 / SLH 表 A 待按 T_io 重测后同式） |
 | **表 C · CPU op/s** | `f / C`；`C = CPU耗时_µs × 2400`（云端报频 2.4 GHz）；另列估 5.4 / 3.7 GHz（假设 \(C\) 不变） |
 | **表 C · NPU op/s** | 现表用 `10⁶ / ΣTD_µs`（**设备-only**）。主人钉：多 launch **须另报 T_io**（含 launch/sync），否则与单 launch 比 **不公平** → 债 **T-f205-orch-metric** |
 | 并行效率 η | 单核耗时 ÷ 满核耗时（越接近 1 越好） |
@@ -24,30 +24,30 @@
 | 满核实例数 | AIV **40** 路；Cube **20** 路。**禁止横比**两路线满核 op/s |
 | host `[wall_sec]` | 主机侧整机耗时，**禁止**填性能栏 |
 
-**SLH 表怎么拆（三张，勿混）**
+**F205 / SLH：现行只认两种并行模型（同树、同 `T_io` 口径）**
 
-| 表 | 语义 | 开关 |
-|----|------|------|
-| **表 A · 单用例（V1 多实例）** | 每核各跑完整用例；左单核 / 右满核 | `MULTI_INST=N`，默认无 shard |
-| **表 B · Batch（V1 吞吐）** | 同核连续 K 份完整算子 | `BATCH_INST=K` |
-| **表 C · 多核单用例（V2 延迟）** | **一份**用例跨核分片；禁 SyncAll | `SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽 |
+| 模型 | 语义 | 开关 | 性能表落点 |
+|------|------|------|------------|
+| **N 核每核单用例** | `blockDim=N`，**每核各 1 份完整** KeyGen/Sign/Verify | `MULTI_INST=N`，`BATCH_INST=1`，无 shard | §7/§8 **表 A**（左 N=1 / 右 N=满核） |
+| **多核单用例** | **一份**用例跨核分片降延迟 | `SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽 | §7/§8 **表 C.0**（对外只认此列的 `T_io`） |
 
-端到端 §7/§8：表 A = stable 满核单用例（2026-10-11）；表 B = stable `BATCH_INST`（2026-10-19 msprof；Sign **无**满核 Batch；KG/Ver 满核 lean 见复测日志）。合入说明 [`2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md`](2026-10/2026-10-19-SLH-DSA-stable合入BATCH_INST.md) · NPU 复测 [`2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。HashF 探针 `batch=35` **≠** E2E `BATCH_INST`，见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
+- **对外主口径一律 Host `T_io`**（与 KEM/DSA 同窗）。表 A 数字仍是 2026-10-11 **ΣTD** → **待按 T_io 重测替换**；表 C.0 已是 2026-10-22 T_io。  
+- **表 B（`BATCH_INST=K` 同核连跑）**：历史吞吐探路，**不再作现行发布轴**；代码里开关仍在，默认 `K=1`，勿再扩表。  
+- **表 C.1 / C.2**：设备 ΣTD / cycles 分解与 CPU 对照，**旁注**，不得单独冒充端到端。  
+- HashF Bridge `batch=35`、incubating 批哈希探针 **≠** 上述任一发布模型。
 
-**表 C（V2）已落 stable 树**（同 `examples/stable/slh-dsa/{shake,sha2}/…` KeyGen/Sign/Verify，默认 flag=0；非另立算子包）。全表见 **§7/§8 表 C**（时间 + cycles + op/s）。NPU ΣTD 原始矩阵：[`2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [`2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。方法/设备细节：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) — CPU 基准 **仅** `gcc -O3 -std=c11`（不加任何 `-m*`）· 3 轮中位 · QC_PASS。
-
-**章节地图（与 KEM 同构）**
+**章节地图**
 
 | 节 | 内容 |
 |----|------|
 | §1 | ML-KEM · 模拟器时钟周期 |
 | §2 | ML-DSA · 模拟器时钟周期 |
-| §3 | ML-KEM · 真机单实例 |
-| §4 | ML-KEM · 真机满核 |
-| §5 | ML-DSA · 真机单实例 |
-| §6 | ML-DSA · 真机满核 |
-| §7 | SLH-DSA-SHAKE · 表 A + 表 B + **表 C（V2 · liboqs 对照）** |
-| §8 | SLH-DSA-SHA2 · 表 A + 表 B + **表 C（V2 · liboqs 对照）** |
+| §3 | ML-KEM · 真机单实例（T_io） |
+| §4 | ML-KEM · 真机满核（代码已 T_io；数字待重测） |
+| §5 | ML-DSA · 真机单实例（T_io） |
+| §6 | ML-DSA · 真机满核（T_io） |
+| §7 | SLH-SHAKE · **表 A**（N 核每核）+ **表 C.0**（多核单用例 T_io）；B/C.1/C.2 降级 |
+| §8 | SLH-SHA2 · 同上 |
 
 ---
 
@@ -215,14 +215,14 @@
 
 读数：AIV η≈**0.94–1.02**、满核吞吐约 **1.1万–2.9万** op/s；Cube η≈**0.83–0.95**、满核吞吐约 **0.47万–1.2万** op/s（Sign 略低：拒采环 + SyncAll）。相对旧 ΣTD 表，T_io 税拉低绝对 op/s，并行叙事不变。正确性均为 PASS。
 
-## 7. SLH-DSA-SHAKE · 表 A / 表 B / 表 C（六参数 E2E · AIV）
+## 7. SLH-DSA-SHAKE · N 核每核单用例 + 多核单用例（六参数 E2E · AIV）
 
-### 表 A · 单核单用例 + 满核每核单用例（stable · 2026-10-11）
+### 表 A · N 核每核单用例（`MULTI_INST` · stable · 2026-10-11 ΣTD）
 
-> **表 A（单用例）**：左=单核单用例（`MULTI_INST=1`），右=满核每核单用例（`MULTI_INST=40`，每 AIV 1 份完整算子）。  
+> **现行模型①**：左=`MULTI_INST=1`，右=满核 `MULTI_INST=40`（每 AIV 1 份完整算子；`BATCH_INST=1`）。  
+> **⚠️ 表内仍为历史 lean ΣTD**；与表 C.0 的 T_io **未同口径**，待上机按 Host `T_io` 重测后替换。  
 > 脚本：`HASH=shake … scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_shake_aiv_fullchip_20261011T082616Z` · **pass=36 fail=0**。  
-> 原始表：[`2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv)。  
-> 前置：meta@32 `WriteMetaSlot32`；CPU MI∈{1,2} 36×2 + NPU MI=1 18/18。
+> 原始表：[`2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv)。
 
 | 参数组 | 算子 | 路线 | 单核单用例（µs） | 单核吞吐（op/s） | 满核每核单用例（µs） | 并行效率 η | 满核吞吐（op/s） |
 |--------|------|------|-----------------:|------------------:|---------------------:|----------:|------------------:|
@@ -247,14 +247,10 @@
 
 读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.91–0.98**。s 档 Sign 单核数秒～十余秒（高树）。
 
-### 表 B · 单核 `BATCH_INST` K=1 vs K=8（stable · 2026-10-19）
+### 表 B ·（历史）同核 `BATCH_INST` K=1 vs K=8 · **非现行发布轴**
 
-> **表 B（E2E Batch）**：同核连续 K 份完整算子；ΣTD = **msprof** `Task Duration` 加总（µs）；吞吐 = `(N×K)/(ΣTD×10⁻⁶)`。  
-> 树：`examples/stable/slh-dsa/shake/…` · 口径：SHAKE-128\* 跨槽 Hash 批；192/256 核内串行槽。  
-> 脚本：`TREE=stable bash scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh` · stamp `slhdsa_batch_allparams_stable_20261019T030135Z` · CANNLab 910B3 · **108/108 PASS**。  
-> Sign **不做**满核 Batch；KG/Ver 满核每核单用例仍见 **表 A**（另有 lean `N=40 K=1` 见复测日志）。  
-> 原始：[`2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv) · 链结果 [`…-results.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-results.tsv) · 日志 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。  
-> 前版 incubating 同口径对照：`slhdsa_batch_allparams_retest_20261015T005622Z`。
+> **降级**：同核连续 K 份完整算子的吞吐探路（2026-10-19 ΣTD）。**现行只认表 A + 表 C.0**；本表保留对照，不再扩展、不与 T_io 混读。  
+> 原始：[`2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv) · 日志 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。
 
 | 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（op/s） | 单核 Batch K=8（µs） | K=8 吞吐（op/s） | 吞吐比 K8/K1 |
 |--------|------|------|---------------:|------------------:|---------------------:|------------------:|-------------:|
@@ -279,17 +275,13 @@
 
 读数：SHAKE-**128\*** 跨槽批吞吐比约 **1.12–1.24×**；192/256（串行槽）≈**1.0×**。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)（`batch=35` ≠ 本表 `BATCH_INST`）。
 
-### 表 C · V2 多核单用例 + liboqs 对照（stable · 2026-10-21）
+### 表 C · 多核单用例（一份用例跨核分片）
 
-> **表 C**：一份用例跨核分片（`SLH_*_SHARD=1` · `MULTI_INST=35` · 禁 SyncAll）vs liboqs 单线程 C ref。  
-> 三层：① CPU 耗时 vs NPU ΣTD → ② CPU 估 cycles（`µs×2400`）→ ③ **op/s**（CPU=`f/C`；NPU=`10⁶/ΣTD`）。  
-> CPU：仅 `gcc -O3 -std=c11` · Cloud KVM 报频 **2.4 GHz**；估列 i7-13700K **5.4 GHz** / EPYC 7313P **3.7 GHz**（假设 \(C\) 不变）。  
-> **T_io 全矩阵（2026-10-22 重测）**：C.0 按正确演进顺序比较 CPU 单线程 → NPU 单核单用例 → NPU 多核单用例旧编排 → 当前预构造图。分片模式默认图重放，显式 `SLH_GRAPH_ORCH=0` 回退旧编排。  
-> tip `16344e53` · CANNLab Ascend910B3 · `ASCEND_DEVICE_ID=0` · 精确 D2H（仅标准输出）· **324/324 PASS**。  
-> **对外发布只认 T_io（输入已在 NPU → 标准输出回到 Host 可读）**；构图时间单列 `[graph_setup]`；**ΣTD 只作设备计算分解，不能当对外端到端性能**。  
-> 原始 TSV：`/opt/cursor/artifacts/f205_tio_full_20261022T085832Z/results.tsv` · 纪要 [`2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md`](2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md)。
+> **现行模型②**：`SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽 · 禁 SyncAll。  
+> **对外只认下方 C.0 的 Host `T_io`**。C.1/C.2 为 ΣTD/cycles/CPU 对照旁注（2026-10-20/21），不得单独发布为端到端。  
+> tip `16344e53` · CANNLab · **324/324 PASS** · 纪要 [`2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md`](2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md)。
 
-#### C.0 完整端到端 T_io · 四级演进对照（2026-10-22）
+#### C.0 完整端到端 T_io · 四级演进对照（2026-10-22）· **发布主表**
 
 > CPU 为 portable `gcc -O3 -std=c11` 单线程中位（沿用既有对照）；NPU 统一从**输入已驻留 NPU**计到**标准输出回到 Host 可读**（含提交、launch、同步与精确输出回传；**不含构图**）。  
 > 36 格 × {单核,旧编排,图} × 3 轮交错，**324/324 PASS**；最大极差/中位 **17.48%**（仅 SHA2-192f KeyGen 图一格冷启动离群；剔除后最大 **5.08%**）。中位为对外数字。  
@@ -389,11 +381,12 @@
 
 读数：同 NPU **V2/ON** KeyGen ≈**16×–20×**、Sign/Verify ≈**2.6×–7.5×**；V2 vs 云 CPU@2.4 GHz 上 KeyGen 多数更快，Sign/Verify 多数仍是 CPU 更高；vs 估 i7@5.4 GHz 时 Sign/Verify 差距更大。
 
-## 8. SLH-DSA-SHA2 · 表 A / 表 B / 表 C（六参数 E2E · AIV）
+## 8. SLH-DSA-SHA2 · N 核每核单用例 + 多核单用例（六参数 E2E · AIV）
 
-### 表 A · 单核单用例 + 满核每核单用例（stable · 2026-10-11）
+### 表 A · N 核每核单用例（`MULTI_INST` · stable · 2026-10-11 ΣTD）
 
-> **表 A（单用例）**：左=单核单用例（`MULTI_INST=1`），右=满核每核单用例（`MULTI_INST=40`）。  
+> **现行模型①**：左=`MULTI_INST=1`，右=满核 `MULTI_INST=40`（`BATCH_INST=1`）。  
+> **⚠️ 表内仍为历史 lean ΣTD**；待按 Host `T_io` 与表 C.0 同口径重测后替换。  
 > 脚本：`HASH=sha2 … scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_sha2_aiv_fullchip_20261011T091211Z` · **pass=36 fail=0**。  
 > 原始表：[`2026-10/artifacts-slhdsa-sha2-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-sha2-aiv-fullchip-six-results.tsv)。  
 > 哈希：`library/shared/sha2_kernel` 默认标量 HashF；meta@32。CPU MI∈{1,2} 36×2 + NPU MI=1 18/18。
@@ -421,11 +414,9 @@
 
 读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.88–0.97**。s 档 Sign 最重。
 
-### 表 B · 单核 `BATCH_INST` K=1 vs K=8（stable · 2026-10-19）
+### 表 B ·（历史）同核 `BATCH_INST` K=1 vs K=8 · **非现行发布轴**
 
-> **表 B（E2E Batch）**：SHA2 阶段 0 为核内**串行槽**（K 份完整用例顺序执行），预期吞吐比≈**1.0×**；ΣTD = **msprof** Task Duration。  
-> 树：`examples/stable/slh-dsa/sha2/…` · 同链 stamp `slhdsa_batch_allparams_stable_20261019T030135Z` · **108/108 PASS**。  
-> Sign **不做**满核 Batch；KG/Ver 满核见表 A。  
+> **降级**：SHA2 核内串行槽吞吐探路（2026-10-19 ΣTD，比≈1.0×）。**现行只认表 A + 表 C.0**。  
 > 原始：[`2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv) · 日志 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。
 
 | 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（op/s） | 单核 Batch K=8（µs） | K=8 吞吐（op/s） | 吞吐比 K8/K1 |
@@ -451,12 +442,12 @@
 
 读数：SHA2 表 B 吞吐比≈**1.0×**（串行槽，符合阶段 0）；与 SHAKE-128\* 跨槽批 **分列**对照。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
 
-### 表 C · V2 多核单用例 + liboqs 对照（stable · 2026-10-21）
+### 表 C · 多核单用例（一份用例跨核分片）
 
-> 同一 stable SHA2 树 · 同协议 V2 flag · 同三层口径（耗时/ΣTD · cycles · **op/s**）。  
-> 细节：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · NPU 原始矩阵 [`2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md`](2026-10/2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md)。
+> **现行模型②**（SHA2）：与 §7 同协议。**对外只认 §7 表 C.0 中的 SHA2 行（T_io）**；下列 C.1/C.2 为 ΣTD/CPU 旁注。  
+> 细节：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)。
 
-#### C.1 时间 + cycles（SHA2）
+#### C.1 时间 + cycles（SHA2）· 旁注
 
 | 参数 | 算子 | CPU 耗时 (µs) | CPU 估 cycles | NPU ON ΣTD (µs) | NPU V2@N35 ΣTD (µs) |
 |------|------|-------------:|--------------:|----------------:|--------------------:|
