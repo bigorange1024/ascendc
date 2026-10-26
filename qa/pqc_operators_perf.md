@@ -1,6 +1,6 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-26（KEM/DSA Host 已落 `[T_io]`；lean 脚本主口径改 T_io，ΣTD 次指标；**表 §3–§6 数字仍为历史 ΣTD，须联机重测后替换**；**表 C.0** 仍 2026-10-22 324/324 PASS）  
+**刷新**：2026-10-26（**§3/§5/§6** = CANNLab `cannlab-npu` T_io 重测 stamp `f203204_tio_20261026T044130Z` tip `2a466984` · Ops12 36/36 + DSA aiv/cube 36/36 PASS；**§4** 仍历史 ΣTD（满核探针未打 T_io）；**表 C.0** 仍 2026-10-22 324/324 PASS）  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `…T030135Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -15,8 +15,8 @@
 | **单核单用例** | `MULTI_INST=1`，每核跑 1 份完整作业（端到端 1 次算子） |
 | **满核每核单用例** | `MULTI_INST=40`，**每 AIV 各** 1 份完整单用例 |
 | **单核 Batch（E2E）** | `MULTI_INST=1`，`BATCH_INST=K`（核内连续 K 份完整 KeyGen/Sign/Verify） |
-| 单核吞吐（op/s） | 单用例：`1/(ΣTD×10⁻⁶)`；E2E Batch：`(N×K)/(ΣTD×10⁻⁶)`，取整 |
-| 满核吞吐（op/s） | `N / (ΣTD × 10⁻⁶)`，取整 |
+| 单核吞吐（op/s） | KEM/DSA §3/§5：`round(10⁶/T_io)`；SLH 表 A/B 仍多按 ΣTD；E2E Batch：`(N×K)/(耗时×10⁻⁶)`，取整 |
+| 满核吞吐（op/s） | KEM/DSA §6：`round(N / (T_io × 10⁻⁶))`；其余节未改口径前按该节脚注 |
 | **表 C · CPU op/s** | `f / C`；`C = CPU耗时_µs × 2400`（云端报频 2.4 GHz）；另列估 5.4 / 3.7 GHz（假设 \(C\) 不变） |
 | **表 C · NPU op/s** | 现表用 `10⁶ / ΣTD_µs`（**设备-only**）。主人钉：多 launch **须另报 T_io**（含 launch/sync），否则与单 launch 比 **不公平** → 债 **T-f205-orch-metric** |
 | 并行效率 η | 单核耗时 ÷ 满核耗时（越接近 1 越好） |
@@ -99,31 +99,33 @@
 
 ---
 
-## 3. ML-KEM · 真机单实例耗时与吞吐（stable · 2026-09-21）
+## 3. ML-KEM · 真机单实例耗时与吞吐（stable · 2026-10-26 T_io）
 
-> 平台 Ascend910B3；每次只跑 **1** 个实例。  
-> **表内数字仍为历史 lean ΣTD（µs）**；2026-10-26 起 Host/`stable_ops12_*_taskdur.sh` 已改 **主口径 T_io**，联机重测前勿把本表当 T_io。stable Host = **1 launch**。吞吐列按表内耗时 `1e6÷µs`。
+> 平台 Ascend910B3（CANNLab `cannlab-npu` · `ASCEND_DEVICE_ID=0`）；每次只跑 **1** 个实例。  
+> **主口径 = Host `T_io`（µs）**（input 已在 NPU → 标准输出 D2H；`launches=1`）。ΣTD 仅分解，见重测 TSV。  
+> 脚本：`stable_ops12_npu10_taskdur.sh` + `stable_ops12_512_768_npu_taskdur.sh` · stamp `f203204_tio_20261026T044130Z` · tip `2a466984` · **36/36 PASS**（含 ep-cube 补跑）。  
+> 吞吐 = `round(10⁶ / T_io)`。纪要 [`2026-10/2026-10-26-FIPS203-204-T_io重测.md`](2026-10/2026-10-26-FIPS203-204-T_io重测.md) · TSV [`2026-10/artifacts-f203204-tio-ops12_1024_copy_results.tsv`](2026-10/artifacts-f203204-tio-ops12_1024_copy_results.tsv) · [`…512_768…`](2026-10/artifacts-f203204-tio-ops12_512_768_copy_results.tsv)。
 
 | 参数组 | 算子 | AIV 耗时（µs） | Cube 耗时（µs） | AIV 吞吐（op/s） | Cube 吞吐（op/s） |
 |--------|------|---------------:|----------------:|------------------:|-------------------:|
-| 512 | PKE KeyGen | 246.620 | 207.080 | 4055 | 4829 |
-| 512 | PKE Encrypt | 481.820 | 257.640 | 2075 | 3881 |
-| 512 | PKE Decrypt | 194.760 | 259.980 | 5135 | 3846 |
-| 512 | KEM KeyGen | 276.040 | 263.460 | 3623 | 3796 |
-| 512 | KEM Encaps | 500.180 | 274.480 | 1999 | 3643 |
-| 512 | KEM Decaps | 721.560 | 545.420 | 1386 | 1833 |
-| 768 | PKE KeyGen | 464.440 | 359.800 | 2153 | 2779 |
-| 768 | PKE Encrypt | 792.540 | 392.320 | 1262 | 2549 |
-| 768 | PKE Decrypt | 251.280 | 354.340 | 3980 | 2822 |
-| 768 | KEM KeyGen | 502.560 | 438.860 | 1990 | 2279 |
-| 768 | KEM Encaps | 821.440 | 420.600 | 1217 | 2378 |
-| 768 | KEM Decaps | 1113.220 | 785.460 | 898 | 1273 |
-| 1024 | PKE KeyGen | 778.880 | 584.980 | 1284 | 1709 |
-| 1024 | PKE Encrypt | 1205.000 | 569.360 | 830 | 1756 |
-| 1024 | PKE Decrypt | 320.100 | 455.960 | 3124 | 2193 |
-| 1024 | KEM KeyGen | 841.760 | 684.500 | 1188 | 1461 |
-| 1024 | KEM Encaps | 1242.340 | 607.860 | 805 | 1645 |
-| 1024 | KEM Decaps | 1611.800 | 1085.820 | 620 | 921 |
+| 512 | PKE KeyGen | 806 | 829 | 1241 | 1206 |
+| 512 | PKE Encrypt | 1031 | 868 | 970 | 1152 |
+| 512 | PKE Decrypt | 763 | 836 | 1311 | 1196 |
+| 512 | KEM KeyGen | 848 | 870 | 1179 | 1149 |
+| 512 | KEM Encaps | 1034 | 927 | 967 | 1079 |
+| 512 | KEM Decaps | 1278 | 1181 | 782 | 847 |
+| 768 | PKE KeyGen | 1055 | 927 | 948 | 1079 |
+| 768 | PKE Encrypt | 1353 | 988 | 739 | 1012 |
+| 768 | PKE Decrypt | 791 | 916 | 1264 | 1092 |
+| 768 | KEM KeyGen | 1062 | 1055 | 942 | 948 |
+| 768 | KEM Encaps | 1392 | 1019 | 718 | 981 |
+| 768 | KEM Decaps | 1628 | 1455 | 614 | 687 |
+| 1024 | PKE KeyGen | 1370 | 1195 | 730 | 837 |
+| 1024 | PKE Encrypt | 1781 | 1148 | 561 | 871 |
+| 1024 | PKE Decrypt | 887 | 1021 | 1127 | 979 |
+| 1024 | KEM KeyGen | 1411 | 1268 | 709 | 789 |
+| 1024 | KEM Encaps | 1782 | 1217 | 561 | 822 |
+| 1024 | KEM Decaps | 2165 | 1741 | 462 | 574 |
 
 ---
 
@@ -131,6 +133,7 @@
 
 > 每个 AI Core / AIV 上跑 **1 份完整算子**；AIV 满核 **40** 路，Cube 满核 **20** 路。  
 > 「单实例耗时」与「满核耗时」来自同一次满核矩阵；并行效率 = 单实例耗时 ÷ 满核耗时。  
+> **⚠️ 本表仍为历史 lean ΣTD（µs）**，非 T_io。满核路径走 `ascendc-tests` 探针 Host，**本次未打 `[T_io]`**；对外端到端请先看 **§3**（单实例 T_io）。T_io 满核重测另开。  
 > 原始表：[`artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv`](artifacts/2026-09-29-full-npu/kem_fullchip_combined_ops_int.tsv)。
 
 | 参数组 | 算子 | 路线 | 同时实例数 | 单实例耗时（µs） | 满核耗时（µs） | 并行效率 | 满核吞吐（op/s） |
@@ -158,57 +161,57 @@
 
 ---
 
-## 5. ML-DSA · 真机单实例耗时与吞吐（stable · 2026-10-08）
+## 5. ML-DSA · 真机单实例耗时与吞吐（stable · 2026-10-26 T_io）
 
-> 路径 `examples/stable/ml-dsa/ml-dsa-{44,65,87}/{aiv,cube}-ntt/`。平台 Ascend910B3；每次 **1** 实例（Cube N=1 为 bat16 单例路径）。  
-> **表内数字仍为历史 lean ΣTD**；2026-10-26 起 Host/`mldsa_*_fullchip_taskdur.sh` 主口径已改 **T_io**，联机重测前勿当 T_io。满核见 **§6**。  
-> AIV 采自 `mldsa_aiv_fullchip_20261007T115345Z` 的 N=1；Cube 采自 `mldsa_stable_cube_fullchip_20261008T005836Z` 的 N=1。
+> 路径 `examples/stable/ml-dsa/ml-dsa-{44,65,87}/{aiv,cube}-ntt/`。平台 Ascend910B3（CANNLab）；每次 **1** 实例（Cube N=1 为 bat16 单例路径）。  
+> **主口径 = Host `T_io`（µs）**，`launches=1`。满核见 **§6**。  
+> AIV/Cube 同 stamp `f203204_tio_20261026T044130Z` 的 N=1 行 · tip `2a466984` · **18/18 PASS**（单例）。吞吐 = `round(10⁶ / T_io)`。
 
 | 参数组 | 算子 | AIV 耗时（µs） | Cube 耗时（µs） | AIV 吞吐（op/s） | Cube 吞吐（op/s） |
 |--------|------|---------------:|----------------:|------------------:|-------------------:|
-| 44 | KeyGen | 775.835 | 877.220 | 1289 | 1140 |
-| 44 | Sign | 3144.043 | 2855.440 | 318 | 350 |
-| 44 | Verify | 970.499 | 834.120 | 1030 | 1199 |
-| 65 | KeyGen | 1331.406 | 1430.040 | 751 | 699 |
-| 65 | Sign | 2095.522 | 1650.660 | 477 | 606 |
-| 65 | Verify | 1578.491 | 1207.720 | 634 | 828 |
-| 87 | KeyGen | 2134.062 | 2226.940 | 469 | 449 |
-| 87 | Sign | 3118.822 | 2319.120 | 321 | 431 |
-| 87 | Verify | 2413.048 | 1438.420 | 414 | 695 |
+| 44 | KeyGen | 1286 | 1533 | 778 | 652 |
+| 44 | Sign | 3730 | 3536 | 268 | 283 |
+| 44 | Verify | 1562 | 1489 | 640 | 672 |
+| 65 | KeyGen | 1887 | 2139 | 530 | 468 |
+| 65 | Sign | 2605 | 2309 | 384 | 433 |
+| 65 | Verify | 2128 | 1866 | 470 | 536 |
+| 87 | KeyGen | 2770 | 2926 | 361 | 342 |
+| 87 | Sign | 3641 | 3011 | 275 | 332 |
+| 87 | Verify | 2909 | 2085 | 344 | 480 |
 
-读数：单核耗时约 **0.78–3.14 ms**；吞吐约 **318–1289 (AIV)** / **350–1199 (Cube)** op/s。Cube 在 Sign/Verify 多数更快；KeyGen 略慢于 AIV。
+读数：单核 T_io 约 **1.3–3.7 ms**；吞吐约 **268–778 (AIV)** / **283–672 (Cube)** op/s。相对旧 ΣTD，T_io 含 launch/sync/D2H 税，数量级同、列不可混用。Cube 在 Sign/Verify 多数更快；KeyGen 略慢于 AIV。
 
 ---
 
-## 6. ML-DSA · 真机满核多实例（KeyGen / Sign / Verify · stable · 2026-10-08）
+## 6. ML-DSA · 真机满核多实例（KeyGen / Sign / Verify · stable · 2026-10-26 T_io）
 
 > 每个 AI Core / AIV 上跑 **1 份完整算子**；AIV 满核 **40** 路，Cube 满核 **20** 路。  
-> 并行效率 = 单实例耗时 ÷ 满核耗时。**禁止**横比 AIV/Cube 满核 op/s（核数不同）。**禁** host wall。  
-> AIV：`scripts/hidevlab/mldsa_aiv_fullchip_taskdur.sh` · [`artifacts/2026-10-07-mldsa-aiv-fullchip/results_merged.tsv`](artifacts/2026-10-07-mldsa-aiv-fullchip/results_merged.tsv)。  
-> Cube：`scripts/hidevlab/mldsa_stable_cube_fullchip_taskdur.sh` · [`artifacts/2026-10-08-mldsa-stable-cube-fullchip/results.tsv`](artifacts/2026-10-08-mldsa-stable-cube-fullchip/results.tsv) · `pass=18 fail=0`。
+> **主口径 = T_io**；并行效率 η = 单实例 T_io ÷ 满核 T_io；满核吞吐 = `round(N / (T_io × 10⁻⁶))`。**禁止**横比 AIV/Cube 满核 op/s（核数不同）。**禁** host wall。  
+> AIV：`scripts/hidevlab/mldsa_aiv_fullchip_taskdur.sh` · Cube：`scripts/hidevlab/mldsa_stable_cube_fullchip_taskdur.sh` · stamp `f203204_tio_20261026T044130Z` · **36/36 PASS**（含 N=1）。  
+> 原始 TSV：[`2026-10/artifacts-f203204-tio-mldsa_aiv_results.tsv`](2026-10/artifacts-f203204-tio-mldsa_aiv_results.tsv) · [`…_mldsa_cube_results.tsv`](2026-10/artifacts-f203204-tio-mldsa_cube_results.tsv)。
 
 | 参数组 | 算子 | 路线 | 同时实例数 | 单实例耗时（µs） | 满核耗时（µs） | 并行效率 | 满核吞吐（op/s） |
 |--------|------|------|----------:|-----------------:|---------------:|---------:|------------------:|
-| 44 | KeyGen | AIV | 40 | 775.835 | 785.416 | 0.9878 | 50928 |
-| 44 | KeyGen | Cube | 20 | 877.220 | 944.180 | 0.9291 | 21182 |
-| 44 | Sign | AIV | 40 | 3144.043 | 3159.943 | 0.9950 | 12658 |
-| 44 | Sign | Cube | 20 | 2855.440 | 3447.380 | 0.8283 | 5802 |
-| 44 | Verify | AIV | 40 | 970.499 | 983.680 | 0.9866 | 40664 |
-| 44 | Verify | Cube | 20 | 834.120 | 909.540 | 0.9171 | 21989 |
-| 65 | KeyGen | AIV | 40 | 1331.406 | 1344.747 | 0.9901 | 29745 |
-| 65 | KeyGen | Cube | 20 | 1430.040 | 1502.600 | 0.9517 | 13310 |
-| 65 | Sign | AIV | 40 | 2095.522 | 2112.842 | 0.9918 | 18932 |
-| 65 | Sign | Cube | 20 | 1650.660 | 1861.120 | 0.8869 | 10746 |
-| 65 | Verify | AIV | 40 | 1578.491 | 1589.832 | 0.9929 | 25160 |
-| 65 | Verify | Cube | 20 | 1207.720 | 1297.000 | 0.9312 | 15420 |
-| 87 | KeyGen | AIV | 40 | 2134.062 | 2147.103 | 0.9939 | 18630 |
-| 87 | KeyGen | Cube | 20 | 2226.940 | 2293.620 | 0.9709 | 8720 |
-| 87 | Sign | AIV | 40 | 3118.822 | 3136.623 | 0.9943 | 12753 |
-| 87 | Sign | Cube | 20 | 2319.120 | 2602.120 | 0.8912 | 7686 |
-| 87 | Verify | AIV | 40 | 2413.048 | 2425.589 | 0.9948 | 16491 |
-| 87 | Verify | Cube | 20 | 1438.420 | 1552.360 | 0.9266 | 12884 |
+| 44 | KeyGen | AIV | 40 | 1286 | 1363 | 0.9435 | 29347 |
+| 44 | KeyGen | Cube | 20 | 1533 | 1754 | 0.8740 | 11403 |
+| 44 | Sign | AIV | 40 | 3730 | 3756 | 0.9931 | 10650 |
+| 44 | Sign | Cube | 20 | 3536 | 4261 | 0.8299 | 4694 |
+| 44 | Verify | AIV | 40 | 1562 | 1568 | 0.9962 | 25510 |
+| 44 | Verify | Cube | 20 | 1489 | 1615 | 0.9220 | 12384 |
+| 65 | KeyGen | AIV | 40 | 1887 | 1913 | 0.9864 | 20910 |
+| 65 | KeyGen | Cube | 20 | 2139 | 2329 | 0.9184 | 8587 |
+| 65 | Sign | AIV | 40 | 2605 | 2663 | 0.9782 | 15021 |
+| 65 | Sign | Cube | 20 | 2309 | 2670 | 0.8648 | 7491 |
+| 65 | Verify | AIV | 40 | 2128 | 2185 | 0.9739 | 18307 |
+| 65 | Verify | Cube | 20 | 1866 | 1962 | 0.9511 | 10194 |
+| 87 | KeyGen | AIV | 40 | 2770 | 2719 | 1.0188 | 14711 |
+| 87 | KeyGen | Cube | 20 | 2926 | 3069 | 0.9534 | 6517 |
+| 87 | Sign | AIV | 40 | 3641 | 3662 | 0.9943 | 10923 |
+| 87 | Sign | Cube | 20 | 3011 | 3304 | 0.9113 | 6053 |
+| 87 | Verify | AIV | 40 | 2909 | 2976 | 0.9775 | 13441 |
+| 87 | Verify | Cube | 20 | 2085 | 2280 | 0.9145 | 8772 |
 
-读数：AIV η≈**0.99**、满核吞吐约 **1.3万–5.1万** op/s；Cube η≈**0.83–0.97**、满核吞吐约 **0.58万–2.2万** op/s（Sign 略低：拒采环 + SyncAll）。正确性均为 PASS（AIV Sign PackSig / Cube PackSig·KeyGenPack·WriteOk 均已本地+DataCopy）。
+读数：AIV η≈**0.94–1.02**、满核吞吐约 **1.1万–2.9万** op/s；Cube η≈**0.83–0.95**、满核吞吐约 **0.47万–1.2万** op/s（Sign 略低：拒采环 + SyncAll）。相对旧 ΣTD 表，T_io 税拉低绝对 op/s，并行叙事不变。正确性均为 PASS。
 
 ## 7. SLH-DSA-SHAKE · 表 A / 表 B / 表 C（六参数 E2E · AIV）
 
