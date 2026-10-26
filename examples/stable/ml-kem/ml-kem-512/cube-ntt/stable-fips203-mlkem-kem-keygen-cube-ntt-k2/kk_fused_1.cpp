@@ -59,11 +59,14 @@ extern "C" __global__ __aicore__ void kk_fused_1(
         kg_prep_phase::KgPrepPhaseBody(dzI, aHatI, sI, eI, rhoI, prfI, srcI, xI, lenI, shake_tiling);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
+    // 全体核必须到达（含 inactive）；禁止此前 return
     AscendC::SyncAll();
     if (active) {
         kg_compute_phase::KgComputePhaseBody(ekI, dkI, aHatI, sI, eI, rhoI, sNttI, eNttI, tHatI,
                                              gammas, wsI, tiling);
     }
+    // DotEncode 仅 AIV0；与其它核隔离后再跑 KemTail
+    AscendC::SyncAll();
     if (active && !AIC && subBlockID == 0) {
         AscendC::PipeBarrier<PIPE_ALL>();
         kem_tail_device::KemTailRun(ekI, dkI, dzI, hI, zI, dkKemI);

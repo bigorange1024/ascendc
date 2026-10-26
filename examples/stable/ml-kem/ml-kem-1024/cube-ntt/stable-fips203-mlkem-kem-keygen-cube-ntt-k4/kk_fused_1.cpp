@@ -72,7 +72,7 @@ extern "C" __global__ __aicore__ void kk_fused_1(
         kg_compute_phase::KgComputePhaseBody(ekI, dkI, aHatI, sI, eI, rhoI, sNttI, eNttI, tHatI,
                                              gammas, wsI, tiling);
     }
-
+    AscendC::SyncAll();
     if (active && !AIC && subBlockID == 0) {
         AscendC::PipeBarrier<PIPE_ALL>();
         kem_tail_device::KemTailRun(ekI, dkI, dzI, hI, zI, dkKemI);
