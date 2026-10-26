@@ -1,7 +1,7 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-26（KEM/DSA §3/§5/§6 = T_io；§4/表 A/B **脚本主栏已 T_io、数字待上机**；**F205 现行只认两模型**：① **多核单用例**（表 C.0 T_io）② **N 核每核 K 用例**（`MULTI_INST×BATCH_INST`，表 A 为 K=1、表 B 为 K 对照）；历史 ΣTD 可作旁注；一键 [`scripts/cannlab/remasure_pending_tio.sh`](../scripts/cannlab/remasure_pending_tio.sh) · 清单 [`2026-10/2026-10-26-待T_io重测清单.md`](2026-10/2026-10-26-待T_io重测清单.md)）  
-**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `…T030135Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
+**刷新**：2026-10-27（KEM/DSA §3/§5/§6 = T_io；§4 / 表 A / **表 B** 均已刷 Host `T_io`；**F205 现行只认两模型**：① **多核单用例**（表 C.0 T_io）② **N 核每核 K 用例**（`MULTI_INST×BATCH_INST`，表 A 为 K=1、表 B 为 K 对照）；历史 ΣTD 可作旁注；清单 [`2026-10/2026-10-26-待T_io重测清单.md`](2026-10/2026-10-26-待T_io重测清单.md)）  
+**范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `pending_tio_20261026T083702Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
 
@@ -15,8 +15,8 @@
 | **单核单用例** | `MULTI_INST=1`，每核跑 1 份完整作业（端到端 1 次算子） |
 | **满核每核单用例** | `MULTI_INST=40`，**每 AIV 各** 1 份完整单用例 |
 | **单核 Batch（E2E）** | `MULTI_INST=1`，`BATCH_INST=K`（核内连续 K 份完整 KeyGen/Sign/Verify） |
-| 单核吞吐（op/s） | `round(10⁶/T_io)`；N×K 时 `(N×K)/(T_io×10⁻⁶)`（KEM/DSA 已换；SLH 表 A/B 数字仍 ΣTD，待重测） |
-| 满核吞吐（op/s） | K=1：`round(N / (T_io × 10⁻⁶))`（KEM §4 / SLH 表 A 待按 T_io 重测后同式） |
+| 单核吞吐（op/s） | `round(10⁶/T_io)`；N×K 时 `round((N×K)/(T_io×10⁻⁶))` |
+| 满核吞吐（op/s） | K=1：`round(N / (T_io × 10⁻⁶))` |
 | **表 C · CPU op/s** | `f / C`；`C = CPU耗时_µs × 2400`（云端报频 2.4 GHz）；另列估 5.4 / 3.7 GHz（假设 \(C\) 不变） |
 | **表 C · NPU op/s** | 现表用 `10⁶ / ΣTD_µs`（**设备-only**）。主人钉：多 launch **须另报 T_io**（含 launch/sync），否则与单 launch 比 **不公平** → 债 **T-f205-orch-metric** |
 | 并行效率 η | 单核耗时 ÷ 满核耗时（越接近 1 越好） |
@@ -31,7 +31,7 @@
 | **多核单用例** | **一份**用例跨核分片降延迟 | `SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽（`BATCH_INST=1`） | §7/§8 **表 C.0**（对外主表 · 已 T_io） |
 | **N 核每核 K 用例** | `blockDim=N`，**每核各跑 K 份完整**算子；总槽 = N·K | `MULTI_INST=N` · `BATCH_INST=K` · 无 shard | **表 A** = K=1（N=1 / 满核）；**表 B** = 单核上 K=1 vs K（批对照） |
 
-- **对外主口径一律 Host `T_io`**（与 KEM/DSA 同窗）。表 C.0 已是 2026-10-22 T_io；**表 A 已换 Host `T_io`（2026-10-26 HiDevLab）**；表 B 数字仍历史 ΣTD，待同口径重测。  
+- **对外主口径一律 Host `T_io`**（与 KEM/DSA 同窗）。表 C.0 = 2026-10-22；**表 A / 表 B = 2026-10-26 HiDevLab**（stamp `pending_tio_20261026T083702Z`）。  
 - 表 A 与表 B 是同一模型（N×K）的两个切片，不是第三套并行；K=1 即「每核单用例」。  
 - **表 C.1 / C.2**：设备 ΣTD / cycles / CPU 对照，**旁注**，不得单独冒充端到端。  
 - HashF Bridge `batch=35` **≠** E2E `BATCH_INST`。
@@ -243,36 +243,35 @@
 
 读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.91–0.98**。s 档 Sign 单核数秒～十余秒（高树）。
 
-### 表 B · N 核每核 K 用例 · 单核上 K=1 vs K=8（`BATCH_INST` · 2026-10-19 ΣTD）
+### 表 B · N 核每核 K 用例 · 单核上 K=1 vs K=8（`BATCH_INST` · 2026-10-26 T_io）
 
-> **现行模型② 切片**：`MULTI_INST=1`，`BATCH_INST=K`（同核连续 K 份完整算子；总槽=K）。与表 A 同属 N×K，不是第三套并行。  
-> **⚠️ 表内仍为历史 lean ΣTD（可旁注）**；`slhdsa_batch_inst_lean_taskdur.sh` 主栏已改 T_io；待 `remasure_pending_tio.sh` 上机后替换主栏。吞吐 = `(N×K)/(耗时×10⁻⁶)`，重测后耗时改 T_io。  
+> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**（K1+K8）。  
+> 现行模型② 切片：`MULTI_INST=1`，`BATCH_INST=K`（同核连续 K 份；总槽=K）。吞吐 = `round((N×K)/(T_io×10⁻⁶))`；吞吐比 = `8·T_io(K=1)/T_io(K=8)`（连续式，避免 Sign 整数 op/s=0）。ΣTD 旁注见 TSV。  
 > SHAKE-128\* 跨槽 Hash 批；192/256 核内串行槽。脚本：`TREE=stable bash scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh`。  
-> 原始：[`2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv) · 日志 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。
+> TSV：[`2026-10/tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv`](2026-10/tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv)。历史 ΣTD：[`2026-10/tsv-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/tsv-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv)。
 
 | 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（op/s） | 单核 Batch K=8（µs） | K=8 吞吐（op/s） | 吞吐比 K8/K1 |
 |--------|------|------|---------------:|------------------:|---------------------:|------------------:|-------------:|
-| shake-128s | KeyGen | AIV | 1102080.400 | 1 | 7139137.920 | 1 | 1.24× |
-| shake-128s | Sign | AIV | 8537122.560 | 0 | 55381947.880 | 0 | 1.23× |
-| shake-128s | Verify | AIV | 7847.880 | 127 | 55444.600 | 144 | 1.13× |
-| shake-128f | KeyGen | AIV | 17228.300 | 58 | 111567.440 | 72 | 1.24× |
-| shake-128f | Sign | AIV | 407213.700 | 2 | 2662594.400 | 3 | 1.22× |
-| shake-128f | Verify | AIV | 22273.800 | 45 | 158567.500 | 50 | 1.12× |
-| shake-192s | KeyGen | AIV | 1699965.240 | 1 | 13764570.740 | 1 | 0.99× |
-| shake-192s | Sign | AIV | 15415362.880 | 0 | 123949798.420 | 0 | 1.00× |
-| shake-192s | Verify | AIV | 11908.500 | 84 | 98559.480 | 81 | 0.97× |
-| shake-192f | KeyGen | AIV | 26570.880 | 38 | 215078.200 | 37 | 0.99× |
-| shake-192f | Sign | AIV | 689953.180 | 1 | 5550053.960 | 1 | 0.99× |
-| shake-192f | Verify | AIV | 35777.220 | 28 | 283285.760 | 28 | 1.01× |
-| shake-256s | KeyGen | AIV | 1184653.860 | 1 | 9534233.580 | 1 | 0.99× |
-| shake-256s | Sign | AIV | 14118832.440 | 0 | 113046105.400 | 0 | 1.00× |
-| shake-256s | Verify | AIV | 18802.420 | 53 | 149597.080 | 53 | 1.01× |
-| shake-256f | KeyGen | AIV | 74049.400 | 14 | 595904.020 | 13 | 0.99× |
-| shake-256f | Sign | AIV | 1499154.220 | 1 | 11996823.340 | 1 | 1.00× |
-| shake-256f | Verify | AIV | 38040.940 | 26 | 299780.400 | 27 | 1.02× |
+| shake-128s | KeyGen | AIV | 931128 | 1 | 7140368 | 1 | 1.04× |
+| shake-128s | Sign | AIV | 7294367 | 0 | 55398934 | 0 | 1.05× |
+| shake-128s | Verify | AIV | 9229 | 108 | 55460 | 144 | 1.33× |
+| shake-128f | KeyGen | AIV | 15678 | 64 | 112870 | 71 | 1.11× |
+| shake-128f | Sign | AIV | 356805 | 3 | 2664842 | 3 | 1.07× |
+| shake-128f | Verify | AIV | 24134 | 41 | 157046 | 51 | 1.23× |
+| shake-192s | KeyGen | AIV | 1585230 | 1 | 12697805 | 1 | 1.00× |
+| shake-192s | Sign | AIV | 13850447 | 0 | 123942554 | 0 | 0.89× |
+| shake-192s | Verify | AIV | 13550 | 74 | 103875 | 77 | 1.04× |
+| shake-192f | KeyGen | AIV | 25901 | 39 | 199600 | 40 | 1.04× |
+| shake-192f | Sign | AIV | 626545 | 2 | 5475643 | 1 | 0.92× |
+| shake-192f | Verify | AIV | 38160 | 26 | 295447 | 27 | 1.03× |
+| shake-256s | KeyGen | AIV | 1095213 | 1 | 8759494 | 1 | 1.00× |
+| shake-256s | Sign | AIV | 13028949 | 0 | 111268348 | 0 | 0.94× |
+| shake-256s | Verify | AIV | 20532 | 49 | 146735 | 55 | 1.12× |
+| shake-256f | KeyGen | AIV | 69494 | 14 | 548819 | 15 | 1.01× |
+| shake-256f | Sign | AIV | 1364967 | 1 | 11155673 | 1 | 0.98× |
+| shake-256f | Verify | AIV | 40432 | 25 | 292299 | 27 | 1.11× |
 
-读数：SHAKE-**128\*** 跨槽批吞吐比约 **1.12–1.24×**；192/256（串行槽）≈**1.0×**。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)（`batch=35` ≠ 本表 `BATCH_INST`）。
-
+读数：SHAKE-**128\*** 跨槽批吞吐比约 **1.04–1.33×**（Verify 最高）；192/256 多数 ≈**0.9–1.1×**（长 Sign 受 Host 窗抖动可略低于 1）。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)（`batch=35` ≠ 本表 `BATCH_INST`）。
 ### 表 C · 多核单用例（一份用例跨核分片）
 
 > **现行模型①**：`SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽 · 禁 SyncAll。  
@@ -410,35 +409,34 @@
 
 读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.88–0.97**。s 档 Sign 最重。
 
-### 表 B · N 核每核 K 用例 · 单核上 K=1 vs K=8（`BATCH_INST` · 2026-10-19 ΣTD）
+### 表 B · N 核每核 K 用例 · 单核上 K=1 vs K=8（`BATCH_INST` · 2026-10-26 T_io）
 
-> **现行模型② 切片**：`MULTI_INST=1`，`BATCH_INST=K`（SHA2 阶段 0 核内串行槽，预期吞吐比≈1.0×）。与表 A 同属 N×K。  
-> **⚠️ 表内仍为历史 lean ΣTD（可旁注）**；`slhdsa_batch_inst_lean_taskdur.sh` 主栏已改 T_io；待 `remasure_pending_tio.sh` 上机后替换主栏。  
-> 原始：[`2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/artifacts-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv) · 日志 [`2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md`](2026-10/2026-10-19-SLH-DSA-stable-BATCH_INST-NPU复测.md)。
+> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**（K1+K8）。  
+> 现行模型② 切片：`MULTI_INST=1`，`BATCH_INST=K`（SHA2 阶段 0 核内串行槽，预期吞吐比≈1.0×）。与表 A 同属 N×K。  
+> TSV：[`2026-10/tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv`](2026-10/tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv)。历史 ΣTD：[`2026-10/tsv-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/tsv-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv)。
 
 | 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（op/s） | 单核 Batch K=8（µs） | K=8 吞吐（op/s） | 吞吐比 K8/K1 |
 |--------|------|------|---------------:|------------------:|---------------------:|------------------:|-------------:|
-| sha2-128s | KeyGen | AIV | 830339.560 | 1 | 6642319.620 | 1 | 1.00× |
-| sha2-128s | Sign | AIV | 6625349.460 | 0 | 53001524.420 | 0 | 1.00× |
-| sha2-128s | Verify | AIV | 6356.240 | 157 | 53608.700 | 149 | 0.95× |
-| sha2-128f | KeyGen | AIV | 12986.500 | 77 | 103851.980 | 77 | 1.00× |
-| sha2-128f | Sign | AIV | 318188.960 | 3 | 2545216.020 | 3 | 1.00× |
-| sha2-128f | Verify | AIV | 19228.140 | 52 | 152451.620 | 52 | 1.01× |
-| sha2-192s | KeyGen | AIV | 1243274.420 | 1 | 9946304.240 | 1 | 1.00× |
-| sha2-192s | Sign | AIV | 11827632.760 | 0 | 94608035.920 | 0 | 1.00× |
-| sha2-192s | Verify | AIV | 9936.080 | 101 | 78337.140 | 102 | 1.01× |
-| sha2-192f | KeyGen | AIV | 19445.420 | 51 | 155510.800 | 51 | 1.00× |
-| sha2-192f | Sign | AIV | 529428.340 | 2 | 4233637.740 | 2 | 1.00× |
-| sha2-192f | Verify | AIV | 28688.960 | 35 | 228420.680 | 35 | 1.00× |
-| sha2-256s | KeyGen | AIV | 842950.980 | 1 | 6743564.340 | 1 | 1.00× |
-| sha2-256s | Sign | AIV | 10590610.580 | 0 | 84725964.580 | 0 | 1.00× |
-| sha2-256s | Verify | AIV | 14996.200 | 67 | 119891.340 | 67 | 1.00× |
-| sha2-256f | KeyGen | AIV | 52707.100 | 19 | 421596.960 | 19 | 1.00× |
-| sha2-256f | Sign | AIV | 1114766.560 | 1 | 8920260.400 | 1 | 1.00× |
-| sha2-256f | Verify | AIV | 29970.780 | 33 | 237852.160 | 34 | 1.01× |
+| sha2-128s | KeyGen | AIV | 852285 | 1 | 6821685 | 1 | 1.00× |
+| sha2-128s | Sign | AIV | 6529891 | 0 | 52230576 | 0 | 1.00× |
+| sha2-128s | Verify | AIV | 7329 | 136 | 54903 | 146 | 1.07× |
+| sha2-128f | KeyGen | AIV | 14200 | 70 | 107479 | 74 | 1.06× |
+| sha2-128f | Sign | AIV | 315210 | 3 | 2513331 | 3 | 1.00× |
+| sha2-128f | Verify | AIV | 20239 | 49 | 154263 | 52 | 1.05× |
+| sha2-192s | KeyGen | AIV | 1274557 | 1 | 10190640 | 1 | 1.00× |
+| sha2-192s | Sign | AIV | 11730571 | 0 | 93805306 | 0 | 1.00× |
+| sha2-192s | Verify | AIV | 10982 | 91 | 79878 | 100 | 1.10× |
+| sha2-192f | KeyGen | AIV | 20754 | 48 | 160356 | 50 | 1.04× |
+| sha2-192f | Sign | AIV | 524908 | 2 | 4191706 | 2 | 1.00× |
+| sha2-192f | Verify | AIV | 29786 | 34 | 230339 | 35 | 1.03× |
+| sha2-256s | KeyGen | AIV | 865484 | 1 | 6935517 | 1 | 1.00× |
+| sha2-256s | Sign | AIV | 10558378 | 0 | 84459334 | 0 | 1.00× |
+| sha2-256s | Verify | AIV | 16017 | 62 | 121662 | 66 | 1.05× |
+| sha2-256f | KeyGen | AIV | 54930 | 18 | 433383 | 18 | 1.01× |
+| sha2-256f | Sign | AIV | 1107214 | 1 | 8846445 | 1 | 1.00× |
+| sha2-256f | Verify | AIV | 31032 | 32 | 240075 | 33 | 1.03× |
 
-读数：SHA2 表 B 吞吐比≈**1.0×**（串行槽，符合阶段 0）；与 SHAKE-128\* 跨槽批 **分列**对照。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
-
+读数：SHA2 表 B 吞吐比≈**1.00–1.10×**（串行槽，符合阶段 0）；与 SHAKE-128\* 跨槽批 **分列**对照。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
 ### 表 C · 多核单用例（一份用例跨核分片）
 
 > **现行模型①**（SHA2）：与 §7 同协议。**对外只认 §7 表 C.0 中的 SHA2 行（T_io）**；下列 C.1/C.2 为 ΣTD/CPU 旁注。  

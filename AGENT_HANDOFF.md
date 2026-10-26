@@ -1,18 +1,20 @@
 # AGENT_HANDOFF
 
-**日期**：2026-10-26  
+**日期**：2026-10-27  
 **分支**：`cursor/fips205-internal-host-io`  
-**机时**：**要用**（HiDevLab 表 B 仍在采）
+**机时**：**不用了**（表 A / §4 / 表 B 已本地写回；勿再上机重测）
 
 ## ★ 现行真相
 
 - 主口径 Host `T_io`；ΣTD 旁注。
-- **已刷**：§3/§5/§6；表 C.0；**表 A**（72/72）；**§4**（33/36 PASS，Cube KeyGen N20 † CORR_FAIL）。
-- **进行中**：SLH 表 B（`pending_tio_…/slh_b`）。
-- 债：Cube KeyGen MULTI_INST=20 仅 inst0 正确；远端 apt/`file` 破损。
+- **已刷入库**：§3/§5/§6；表 C.0；**表 A** 72/72；**§4**（Cube KeyGen N20 †）；**表 B** 36/36 K1+K8（救援自 `pending_tio_20261026T083702Z_rescue`）。
+- TSV：`qa/2026-10/tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv`。
 
-## ★ 下一刀
+## ★ 事故教训（已闭环）
 
-1. 等表 B 完 → 刷 §7/§8 表 B → 推送  
-2. （可选）查 Cube KeyGen N20 GM/对拍  
-3. 表 B 写回后才可「不用了」
+长测只探活、不 checkpoint → 强关险丢表 B。本轮靠 persist 磁盘 + 救援 rsync 找回。下次长测：每完成一组 lean 就拉 `results.tsv`。
+
+## ★ 下一刀（不耗卡时）
+
+1. （可选文档）Cube KeyGen N20 CORR_FAIL† 根因 / 是否再上机  
+2. 无强制上机任务

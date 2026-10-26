@@ -1,0 +1,97 @@
+hash	param	mode	N	K	tio_us	task_dur_us	ops_per_s	ratio_k8_over_k1	status	tag
+shake	128s	keygen	1	1	931128	929944.200	1		PASS	slh_128s_shake_128s_keygen_N1_K1
+shake	128s	keygen	1	8	7140368	7137760.260	1	1.0432	PASS	slh_128s_shake_128s_keygen_N1_K8
+shake	128s	keygen	40	1	933377	931110.260	43		PASS	slh_128s_shake_128s_keygen_N40_K1
+shake	128s	sign	1	1	7294367	7292113.160	0		PASS	slh_128s_shake_128s_sign_N1_K1
+shake	128s	sign	1	8	55398934	55475377.560	0	1.0534	PASS	slh_128s_shake_128s_sign_N1_K8
+shake	128s	verify	1	1	9229	8093.880	108		PASS	slh_128s_shake_128s_verify_N1_K1
+shake	128s	verify	1	8	55460	54383.420	144	1.3313	PASS	slh_128s_shake_128s_verify_N1_K8
+shake	128s	verify	40	1	10374	8829.700	3856		PASS	slh_128s_shake_128s_verify_N40_K1
+shake	128f	keygen	1	1	15678	14541.260	64		PASS	slh_128f_shake_128f_keygen_N1_K1
+shake	128f	keygen	1	8	112870	111577.760	71	1.1112	PASS	slh_128f_shake_128f_keygen_N1_K8
+shake	128f	keygen	40	1	16438	14550.420	2433		PASS	slh_128f_shake_128f_keygen_N40_K1
+shake	128f	sign	1	1	356805	355677.820	3		PASS	slh_128f_shake_128f_sign_N1_K1
+shake	128f	sign	1	8	2664842	2664160.860	3	1.0711	PASS	slh_128f_shake_128f_sign_N1_K8
+shake	128f	verify	1	1	24134	22990.500	41		PASS	slh_128f_shake_128f_verify_N1_K1
+shake	128f	verify	1	8	157046	155411.960	51	1.2294	PASS	slh_128f_shake_128f_verify_N1_K8
+shake	128f	verify	40	1	26678	25176.720	1499		PASS	slh_128f_shake_128f_verify_N40_K1
+shake	192s	keygen	1	1	1585230	1585122.780	1		PASS	slh_192s_shake_192s_keygen_N1_K1
+shake	192s	keygen	1	8	12697805	12694696.960	1	0.9987	PASS	slh_192s_shake_192s_keygen_N1_K8
+shake	192s	keygen	40	1	1587169	1584932.720	25		PASS	slh_192s_shake_192s_keygen_N40_K1
+shake	192s	sign	1	1	13850447	13862019.240	0		PASS	slh_192s_shake_192s_sign_N1_K1
+shake	192s	sign	1	8	123942554	123488639.140	0	0.8940	PASS	slh_192s_shake_192s_sign_N1_K8
+shake	192s	verify	1	1	13550	12328.780	74		PASS	slh_192s_shake_192s_verify_N1_K1
+shake	192s	verify	1	8	103875	102548.000	77	1.0436	PASS	slh_192s_shake_192s_verify_N1_K8
+shake	192s	verify	40	1	14885	13401.320	2687		PASS	slh_192s_shake_192s_verify_N40_K1
+shake	192f	keygen	1	1	25901	24748.580	39		PASS	slh_192f_shake_192f_keygen_N1_K1
+shake	192f	keygen	1	8	199600	198372.520	40	1.0381	PASS	slh_192f_shake_192f_keygen_N1_K8
+shake	192f	keygen	40	1	26674	24780.820	1500		PASS	slh_192f_shake_192f_keygen_N40_K1
+shake	192f	sign	1	1	626545	624801.060	2		PASS	slh_192f_shake_192f_sign_N1_K1
+shake	192f	sign	1	8	5475643	5468007.400	1	0.9154	PASS	slh_192f_shake_192f_sign_N1_K8
+shake	192f	verify	1	1	38160	37021.580	26		PASS	slh_192f_shake_192f_verify_N1_K1
+shake	192f	verify	1	8	295447	294103.720	27	1.0333	PASS	slh_192f_shake_192f_verify_N1_K8
+shake	192f	verify	40	1	39263	37799.860	1019		PASS	slh_192f_shake_192f_verify_N40_K1
+shake	256s	keygen	1	1	1095213	1093786.880	1		PASS	slh_256s_shake_256s_keygen_N1_K1
+shake	256s	keygen	1	8	8759494	8760691.020	1	1.0003	PASS	slh_256s_shake_256s_keygen_N1_K8
+shake	256s	keygen	40	1	1096717	1094430.780	36		PASS	slh_256s_shake_256s_keygen_N40_K1
+shake	256s	sign	1	1	13028949	13028805.080	0		PASS	slh_256s_shake_256s_sign_N1_K1
+shake	256s	sign	1	8	111268348	109213310.960	0	0.9368	PASS	slh_256s_shake_256s_sign_N1_K8
+shake	256s	verify	1	1	20532	19392.200	49		PASS	slh_256s_shake_256s_verify_N1_K1
+shake	256s	verify	1	8	146735	145481.960	55	1.1194	PASS	slh_256s_shake_256s_verify_N1_K8
+shake	256s	verify	40	1	21782	20333.680	1836		PASS	slh_256s_shake_256s_verify_N40_K1
+shake	256f	keygen	1	1	69494	68397.820	14		PASS	slh_256f_shake_256f_keygen_N1_K1
+shake	256f	keygen	1	8	548819	547428.820	15	1.0130	PASS	slh_256f_shake_256f_keygen_N1_K8
+shake	256f	keygen	40	1	70356	68435.760	569		PASS	slh_256f_shake_256f_keygen_N40_K1
+shake	256f	sign	1	1	1364967	1363221.640	1		PASS	slh_256f_shake_256f_sign_N1_K1
+shake	256f	sign	1	8	11155673	11159119.520	1	0.9789	PASS	slh_256f_shake_256f_sign_N1_K8
+shake	256f	verify	1	1	40432	39240.960	25		PASS	slh_256f_shake_256f_verify_N1_K1
+shake	256f	verify	1	8	292299	291194.500	27	1.1066	PASS	slh_256f_shake_256f_verify_N1_K8
+shake	256f	verify	40	1	42932	41311.420	932		PASS	slh_256f_shake_256f_verify_N40_K1
+sha2	128s	keygen	1	1	852285	851161.140	1		PASS	slh_128s_sha2_128s_keygen_N1_K1
+sha2	128s	keygen	1	8	6821685	6809606.700	1	0.9995	PASS	slh_128s_sha2_128s_keygen_N1_K8
+sha2	128s	keygen	40	1	857762	852742.340	47		PASS	slh_128s_sha2_128s_keygen_N40_K1
+sha2	128s	sign	1	1	6529891	6528966.700	0		PASS	slh_128s_sha2_128s_sign_N1_K1
+sha2	128s	sign	1	8	52230576	52228727.820	0	1.0002	PASS	slh_128s_sha2_128s_sign_N1_K8
+sha2	128s	verify	1	1	7329	6387.960	136		PASS	slh_128s_sha2_128s_verify_N1_K1
+sha2	128s	verify	1	8	54903	53877.860	146	1.0679	PASS	slh_128s_sha2_128s_verify_N1_K8
+sha2	128s	verify	40	1	8565	7225.280	4670		PASS	slh_128s_sha2_128s_verify_N40_K1
+sha2	128f	keygen	1	1	14200	13313.560	70		PASS	slh_128f_sha2_128f_keygen_N1_K1
+sha2	128f	keygen	1	8	107479	106454.820	74	1.0570	PASS	slh_128f_sha2_128f_keygen_N1_K8
+sha2	128f	keygen	40	1	14934	13323.860	2678		PASS	slh_128f_sha2_128f_keygen_N40_K1
+sha2	128f	sign	1	1	315210	314025.500	3		PASS	slh_128f_sha2_128f_sign_N1_K1
+sha2	128f	sign	1	8	2513331	2511928.460	3	1.0033	PASS	slh_128f_sha2_128f_sign_N1_K8
+sha2	128f	verify	1	1	20239	19323.360	49		PASS	slh_128f_sha2_128f_verify_N1_K1
+sha2	128f	verify	1	8	154263	153181.600	52	1.0496	PASS	slh_128f_sha2_128f_verify_N1_K8
+sha2	128f	verify	40	1	21399	20072.080	1869		PASS	slh_128f_sha2_128f_verify_N40_K1
+sha2	192s	keygen	1	1	1274557	1273722.980	1		PASS	slh_192s_sha2_192s_keygen_N1_K1
+sha2	192s	keygen	1	8	10190640	10189826.180	1	1.0006	PASS	slh_192s_sha2_192s_keygen_N1_K8
+sha2	192s	keygen	40	1	1275575	1273781.740	31		PASS	slh_192s_sha2_192s_keygen_N40_K1
+sha2	192s	sign	1	1	11730571	11726064.340	0		PASS	slh_192s_sha2_192s_sign_N1_K1
+sha2	192s	sign	1	8	93805306	93758224.580	0	1.0004	PASS	slh_192s_sha2_192s_sign_N1_K8
+sha2	192s	verify	1	1	10982	10000.780	91		PASS	slh_192s_sha2_192s_verify_N1_K1
+sha2	192s	verify	1	8	79878	78878.520	100	1.0999	PASS	slh_192s_sha2_192s_verify_N1_K8
+sha2	192s	verify	40	1	11810	10544.940	3387		PASS	slh_192s_sha2_192s_verify_N40_K1
+sha2	192f	keygen	1	1	20754	19920.940	48		PASS	slh_192f_sha2_192f_keygen_N1_K1
+sha2	192f	keygen	1	8	160356	159306.660	50	1.0354	PASS	slh_192f_sha2_192f_keygen_N1_K8
+sha2	192f	keygen	40	1	21743	19937.200	1840		PASS	slh_192f_sha2_192f_keygen_N40_K1
+sha2	192f	sign	1	1	524908	523860.160	2		PASS	slh_192f_sha2_192f_sign_N1_K1
+sha2	192f	sign	1	8	4191706	4189363.580	2	1.0018	PASS	slh_192f_sha2_192f_sign_N1_K8
+sha2	192f	verify	1	1	29786	28803.960	34		PASS	slh_192f_sha2_192f_verify_N1_K1
+sha2	192f	verify	1	8	230339	229394.040	35	1.0345	PASS	slh_192f_sha2_192f_verify_N1_K8
+sha2	192f	verify	40	1	31476	29844.780	1271		PASS	slh_192f_sha2_192f_verify_N40_K1
+sha2	256s	keygen	1	1	865484	864476.400	1		PASS	slh_256s_sha2_256s_keygen_N1_K1
+sha2	256s	keygen	1	8	6935517	6915710.700	1	0.9983	PASS	slh_256s_sha2_256s_keygen_N1_K8
+sha2	256s	keygen	40	1	873859	866890.200	46		PASS	slh_256s_sha2_256s_keygen_N40_K1
+sha2	256s	sign	1	1	10558378	10555560.540	0		PASS	slh_256s_sha2_256s_sign_N1_K1
+sha2	256s	sign	1	8	84459334	84473822.340	0	1.0001	PASS	slh_256s_sha2_256s_sign_N1_K8
+sha2	256s	verify	1	1	16017	15088.580	62		PASS	slh_256s_sha2_256s_verify_N1_K1
+sha2	256s	verify	1	8	121662	120685.460	66	1.0532	PASS	slh_256s_sha2_256s_verify_N1_K8
+sha2	256s	verify	40	1	17628	16059.840	2269		PASS	slh_256s_sha2_256s_verify_N40_K1
+sha2	256f	keygen	1	1	54930	54049.640	18		PASS	slh_256f_sha2_256f_keygen_N1_K1
+sha2	256f	keygen	1	8	433383	432364.640	18	1.0140	PASS	slh_256f_sha2_256f_keygen_N1_K8
+sha2	256f	keygen	40	1	55800	54070.400	717		PASS	slh_256f_sha2_256f_keygen_N40_K1
+sha2	256f	sign	1	1	1107214	1105929.120	1		PASS	slh_256f_sha2_256f_sign_N1_K1
+sha2	256f	sign	1	8	8846445	8844943.100	1	1.0013	PASS	slh_256f_sha2_256f_sign_N1_K8
+sha2	256f	verify	1	1	31032	30112.280	32		PASS	slh_256f_sha2_256f_verify_N1_K1
+sha2	256f	verify	1	8	240075	239087.980	33	1.0341	PASS	slh_256f_sha2_256f_verify_N1_K8
+sha2	256f	verify	40	1	33114	31792.960	1208		PASS	slh_256f_sha2_256f_verify_N40_K1

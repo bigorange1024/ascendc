@@ -16,8 +16,8 @@
 
 已刷入 `qa/pqc_operators_perf.md` §7/§8 表 A 主栏。
 
-## 进行中
+## 后续（已闭环）
 
-- KEM §4：AIV 满核 T_io OK；**cube N=20 正确性 FAIL**（仅 inst0 对齐，T_io 有打印但未入 PASS 行）——待查 MULTI_INST GM
-- 表 B：排队在 KEM 链后
+- KEM §4：已刷；**cube N=20 正确性 FAIL†** 仍为债
+- 表 B：远端跑完后强关；2026-10-27 从本机救援目录写回 —— 见 [`2026-10-27-HiDevLab-表B-T_io救援写回.md`](2026-10-27-HiDevLab-表B-T_io救援写回.md)
 
