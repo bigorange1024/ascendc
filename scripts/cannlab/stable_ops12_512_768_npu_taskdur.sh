@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # stable Ops12 512/768 ×24（examples/stable）：每算子编 1 次 + 正确性最多 10 轮（SKIP_BUILD）+ 1× lean msprof
-# 主性能口径：e2e_compute_us = Σ Task Duration（op_summary）
-# 本轮：正确性×10 + lean msprof；KEM roundtrip 另开（先拉回正确性/性能）
+# 主性能口径：T_io（非 profiler；input 已在 NPU → 标准输出 Host 可读；与 F205 对齐）
+# 次指标：e2e_compute_us = Σ Task Duration（op_summary；设备分解）
+# 本轮：正确性×10（采 T_io）+ lean msprof；KEM roundtrip 另开
 #
 # 用法（NPU 上）：
 #   bash /mnt/workspace/ascendc/scripts/cannlab/stable_ops12_512_768_npu_taskdur.sh
@@ -74,13 +75,13 @@ ALL=(
   "768-dp-aiv|18|aiv|examples/stable/ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-kem-decaps-aiv-ntt-k3"
 )
 
-echo -e "id\talg\troute\tstatus\thang\tpass_rounds\trounds\thost_wall_s\ttask_dur_us\ttask_span_us\tn_kernels\tlog" >"$TSV"
+echo -e "id\talg\troute\tstatus\thang\tpass_rounds\trounds\thost_wall_s\ttio_us\tlaunches\ttask_dur_us\ttask_span_us\tn_kernels\tlog" >"$TSV"
 {
-  echo "# stable Ops12 512/768 NPU ×${ROUNDS} + Σ Task Duration"
+  echo "# stable Ops12 512/768 NPU ×${ROUNDS} · 主口径 T_io + 次指标 ΣTD"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
-  echo "- policy: **build once** then SKIP_BUILD; correctness RUN_ROUNDS≤10; **no roundtrip this driver**（先正确性+Task Duration）"
-  echo "- perf: 每算子 1× lean msprof；主指标 e2e_compute_us = Σ Task Duration"
+  echo "- policy: **build once** then SKIP_BUILD; correctness RUN_ROUNDS≤10；**no roundtrip this driver**"
+  echo "- perf: **主=T_io**（正确性日志最后一条 \`[T_io]\`，非 profiler）；次=lean msprof Σ Task Duration"
   echo "- git: $(cd "${ROOT}" && git rev-parse --short HEAD 2>/dev/null || echo unknown) $(cd "${ROOT}" && git branch --show-current 2>/dev/null || true)"
   echo
 } >"$SUMMARY"
@@ -156,7 +157,7 @@ sigma = sum(d for _, d, _ in ks)
 span = ks[0][1] + sum(d + w for _, d, w in ks[1:])
 lines = [
     f"source={os.path.basename(path)}",
-    f"E2E_COMPUTE_US={sigma:.3f}  # Σ Task Duration 主指标",
+    f"E2E_COMPUTE_US={sigma:.3f}  # Σ Task Duration（次指标；主口径=T_io）",
     f"E2E_SPAN_US={span:.3f}",
     f"n_kernels={len(ks)}",
     f"task_dur_us={sigma:.3f}",
@@ -329,9 +330,14 @@ for row in "${ALL[@]}"; do
   t1=$(date +%s)
   wall=$((t1 - t0))
 
+  tio_us=NA
+  launches=NA
   task_us=NA
   span_us=NA
   nk=0
+  if [[ -f "${log}" ]]; then
+    read -r tio_us launches _ninst < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "${log}") || true
+  fi
   if [[ "$hang" -eq 0 && "$status" == "PASS" ]]; then
     lean_msprof_once "$id" "$dir" || true
     if [[ -f "$OUT/lean/${id}/taskdur.env" ]]; then
@@ -343,14 +349,14 @@ for row in "${ALL[@]}"; do
     fi
   fi
 
-  echo -e "${id}\t${alg}\t${route}\t${status}\t${hang}\t${pass_rounds}\t${ROUNDS}\t${wall}\t${task_us}\t${span_us}\t${nk}\t${log}" >>"$TSV"
+  echo -e "${id}\t${alg}\t${route}\t${status}\t${hang}\t${pass_rounds}\t${ROUNDS}\t${wall}\t${tio_us}\t${launches}\t${task_us}\t${span_us}\t${nk}\t${log}" >>"$TSV"
   {
-    echo "- **${id}** Alg.${alg} ${route}: **${status}** rounds=${pass_rounds}/${ROUNDS} hang=${hang} host_wall=${wall}s ΣTaskDuration=${task_us} us (span=${span_us}, kernels=${nk})"
-    grep -E '\[SUCCESS\]|\[FAIL\]|\[round\].*PASS|\[build\] SKIP_BUILD|HARD PASS|max=0|PASS c' "${log}" | tail -16 || true
+    echo "- **${id}** Alg.${alg} ${route}: **${status}** rounds=${pass_rounds}/${ROUNDS} hang=${hang} **T_io=${tio_us} us** launches=${launches} ΣTD=${task_us} us (span=${span_us}, kernels=${nk}) host_wall=${wall}s"
+    grep -E '\[T_io\]|\[SUCCESS\]|\[FAIL\]|\[round\].*PASS|\[build\] SKIP_BUILD|HARD PASS|max=0|PASS c' "${log}" | tail -20 || true
     [[ -f "$OUT/lean/${id}/E2E.txt" ]] && cat "$OUT/lean/${id}/E2E.txt"
     echo
   } >>"$SUMMARY"
-  echo "${id} ${status} rounds=${pass_rounds}/${ROUNDS} task_us=${task_us} wall=${wall}s $(date -Is)" | tee -a "$LIVE"
+  echo "${id} ${status} rounds=${pass_rounds}/${ROUNDS} T_io=${tio_us} ΣTD=${task_us} wall=${wall}s $(date -Is)" | tee -a "$LIVE"
 
   # 卡死则停后续，避免空烧卡时
   if [[ "$hang" -eq 1 ]]; then

@@ -44,6 +44,7 @@
 #include <cstdlib>
 #else
 #include "tikicpulib.h"
+#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif
@@ -237,12 +238,18 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemcpy(wsDev, d09::wssize, wsHost, d09::wssize, ACL_MEMCPY_HOST_TO_DEVICE));
 
     INFO_LOG("Host: single launch dn16_decrypt_fused_custom");
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(dn16_decrypt_fused_custom)
     (blockDim, stream, outDev, mDev, dkDev, cDev, wsDev, tiling);
     CHECK_ACL(aclrtSynchronizeStream(stream));
 
     CHECK_ACL(aclrtMemcpy(outHost, d09::kOutBytes, outDev, d09::kOutBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(mHost, d09::kMBytes, mDev, d09::kMBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, 1u);
     CHECK_ACL(aclrtMemcpy(wsHost, d09::wssize, wsDev, d09::wssize, ACL_MEMCPY_DEVICE_TO_HOST));
 
     auto *tr = reinterpret_cast<uint32_t *>(wsHost + d09::OFF_TRACE);

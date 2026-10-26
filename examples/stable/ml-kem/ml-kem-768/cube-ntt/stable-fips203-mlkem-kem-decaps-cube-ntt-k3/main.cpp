@@ -36,6 +36,7 @@
 #include "aclrtlaunch_dp07_decaps_fused_1.h"
 #else
 #include "tikicpulib.h"
+#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif
@@ -321,6 +322,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemset(e2Dev, packVBytes, 0, packVBytes));
 
     std::printf("[DP07] SIM fused dp07_decaps_fused_1 begin (expect 1 launch; device FO)\n");
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(dp07_decaps_fused_1)
     (mixBlockDim, stream, kDev, cPrimeDev, dkDev, cDev, mPrimeDev, kPrimeDev, decWsDev, aHatDev,
      yDev, e1Dev, e2Dev, rhoDev, rDev, tPubDev, gammaDev, wsNttDev, wsInttDev, scratchDev,
@@ -328,6 +330,11 @@ int32_t main(int32_t argc, char *argv[])
     ++g_hostLaunchCount;
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(kHost, kSharedBytes, kDev, kSharedBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, 1u);
     CHECK_ACL(aclrtMemcpy(cPrimeHost, kCipherBytes, cPrimeDev, kCipherBytes,
                           ACL_MEMCPY_DEVICE_TO_HOST));
     ok = WriteFile("./output/K.bin", kHost, kSharedBytes);

@@ -35,6 +35,7 @@
 #include "aclrtlaunch_aiv_pke_keygen.h"
 #else
 #include "tikicpulib.h"
+#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif
@@ -178,6 +179,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemcpy(dgamma, GAMMA_BYTES, hgamma, GAMMA_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
 
     // Host launch = 1
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(aiv_pke_keygen)
     (blockDim, stream, dd, droots, dmap, dinvR, dinvM, dgamma, dahat, ds, de, dshat, dehat, dthat,
      dek, ddk);
@@ -185,6 +187,11 @@ int32_t main(int32_t argc, char *argv[])
 
     CHECK_ACL(aclrtMemcpy(hek, EK_BYTES, dek, EK_BYTES, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(hdk, DK_BYTES, ddk, DK_BYTES, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, 1u);
     if (!WriteFile("./output/ek_pke.bin", hek, EK_BYTES)) return 7;
     if (!WriteFile("./output/dk_pke.bin", hdk, DK_BYTES)) return 8;
 

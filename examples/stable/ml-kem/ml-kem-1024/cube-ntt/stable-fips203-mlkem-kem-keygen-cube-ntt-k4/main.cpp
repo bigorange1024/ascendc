@@ -44,6 +44,7 @@
 #include "aclrtlaunch_kk_fused_1.h"
 #else
 #include "tikicpulib.h"
+#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif
@@ -331,6 +332,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemset(tHatDev, kVecBytes, 0, kVecBytes));
 
     std::printf("[KK07] SIM fused kk_fused_1 begin (expect 1 launch; Alg.16)\n");
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(kk_fused_1)
     (kMixBlockDim, stream, ekDev, dkDev, hDev, zDev, dkKemDev, aHatDev, sInDev, eInDev, rhoDev,
      sNttDev, eNttDev, tHatDev, gammaDev, wsNttDev, dzDev, prfDev, srcDev, xDev, lenDev, shakeDev,
@@ -338,10 +340,15 @@ int32_t main(int32_t argc, char *argv[])
     ++g_hostLaunchCount;
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(ekHost, kEkBytes, ekDev, kEkBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    CHECK_ACL(aclrtMemcpy(dkKemHost, kDkKemBytes, dkKemDev, kDkKemBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, 1u);
     CHECK_ACL(aclrtMemcpy(dkHost, kDkPkeBytes, dkDev, kDkPkeBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(hHost, kHashBytes, hDev, kHashBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(zHost, kHashBytes, zDev, kHashBytes, ACL_MEMCPY_DEVICE_TO_HOST));
-    CHECK_ACL(aclrtMemcpy(dkKemHost, kDkKemBytes, dkKemDev, kDkKemBytes, ACL_MEMCPY_DEVICE_TO_HOST));
 
     if (!HostWriteOutputs(ekHost, dkHost, dkKemHost, hHost, zHost)) {
         return 53;

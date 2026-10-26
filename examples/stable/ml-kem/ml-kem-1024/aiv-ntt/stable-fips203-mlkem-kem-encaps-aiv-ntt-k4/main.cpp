@@ -35,6 +35,7 @@
 #include "aclrtlaunch_aiv_encaps.h"
 #else
 #include "tikicpulib.h"
+#include <chrono>
 #ifndef GM_ADDR
 #define GM_ADDR int8_t *
 #endif
@@ -192,6 +193,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemcpy(dinvM, MAP_BYTES, hinvM, MAP_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(dgamma, GAMMA_BYTES, hgamma, GAMMA_BYTES, ACL_MEMCPY_HOST_TO_DEVICE));
 
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(aiv_encaps)
     (blockDim, stream, dek, dk, dy, de1, de2, dahat, dthat, dm, droots, dmap, dinvR, dinvM, dgamma,
      dyhat, dc);
@@ -199,6 +201,11 @@ int32_t main(int32_t argc, char *argv[])
 
     CHECK_ACL(aclrtMemcpy(hc, C_BYTES, dc, C_BYTES, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(hk, K_BYTES, dk, K_BYTES, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, 1u);
     if (!WriteFile("./output/c.bin", hc, C_BYTES)) return 8;
     if (!WriteFile("./output/K.bin", hk, K_BYTES)) return 9;
 
