@@ -30,7 +30,8 @@ stable 下 KEM/PKE cube KeyGen 的 eta3/eta2 vendor 副本均已改。
 | 512 cube KeyGen `MULTI_INST=2` | **PASS**（两路 max=0） |
 | 512 cube KeyGen `MULTI_INST=1` | **PASS** |
 | 768 cube KeyGen `MULTI_INST=2` | **PASS**（两路 max=0） |
+| 1024 cube KeyGen `MULTI_INST=2` | **PASS**（两路 max=0） |
 
-证据：`/opt/cursor/artifacts/cube-keygen-mi-cbd-fix/`（`kg_mi2_fix.log` / `kg_mi1_fix.log` / `kg768_mi2_fix.log`）。
+证据：`/opt/cursor/artifacts/cube-keygen-mi-cbd-fix/`（`kg_mi*.log` / `kg768_mi2_fix.log` / `kg1024_mi2_fix.log`）。
 
 **卡时不用了**（先 SIM；真机满核 N=20 待下次有算力再点验）。

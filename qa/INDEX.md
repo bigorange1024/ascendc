@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 2026-10-27 — [Cube KeyGen MULTI_INST CBD 内嵌修复](2026-10/2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md)
-关键字：**CORR_FAIL†** · CBD `GetBlockIdx` · `F203_CBD_BLOCK_DIM==1` · SIM 512/768 PASS · **卡时不用了**
+关键字：**CORR_FAIL†** · CBD `GetBlockIdx` · `F203_CBD_BLOCK_DIM==1` · SIM 512/768/1024 PASS · **卡时不用了**
 
 ### 2026-10-27 — [HiDevLab 表 B T_io 救援写回](2026-10/2026-10-27-HiDevLab-表B-T_io救援写回.md)
 关键字：**表 B 36/36 T_io** · 救援 rsync · §7/§8 主栏已刷 · **卡时不用了**
