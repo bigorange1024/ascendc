@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 CASE = Path(__file__).resolve().parents[1]
-REPO = CASE.parents[1]  # ascendc-tests/<case> → repo
+REPO = CASE.parents[5]  # examples/stable/ml-kem/<param>/<route>/<case> → repo
 MULTI_INST = int(os.environ.get("MULTI_INST", "1"))
 BASE_SEED = int(os.environ.get("SEED_D", "20260619"))
 PARAM = "512"

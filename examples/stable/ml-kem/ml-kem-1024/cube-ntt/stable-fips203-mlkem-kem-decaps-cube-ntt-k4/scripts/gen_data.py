@@ -12,7 +12,7 @@ import numpy as np
 
 _SCRIPT = Path(__file__).resolve().parent
 _CASE = _SCRIPT.parent
-_REPO = _CASE.parents[1]
+_REPO = _CASE.parents[5]  # examples/stable/ml-kem/<param>/<route>/<case> → repo
 
 sys.path.insert(0, str(_SCRIPT))
 sys.path.insert(0, str(_REPO / "library" / "shared" / "f203_kem_ref"))

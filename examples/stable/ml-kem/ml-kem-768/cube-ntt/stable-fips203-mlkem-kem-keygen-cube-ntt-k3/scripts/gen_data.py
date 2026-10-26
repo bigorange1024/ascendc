@@ -13,7 +13,7 @@ import numpy as np
 
 _SCRIPT = Path(__file__).resolve().parent
 _CASE = _SCRIPT.parent
-_REPO = _CASE.parents[1]  # ascendc-tests/<case> → repo
+_REPO = _CASE.parents[5]  # examples/stable/ml-kem/<param>/<route>/<case> → repo
 
 SE_SHARED = _REPO / "library" / "shared" / "fips203_se_sample"
 sys.path.insert(0, str(SE_SHARED))
