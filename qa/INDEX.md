@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-26 — [HiDevLab KEM 满核 T_io](2026-10/2026-10-26-HiDevLab-KEM满核-T_io.md)
+关键字：**§4 T_io** · 33/36 PASS · Cube KeyGen N20 CORR_FAIL† · HiDevLab
+
 ### 2026-10-26 — [HiDevLab 待 T_io 重测 · 表 A 完成](2026-10/2026-10-26-HiDevLab-待T_io重测-表A完成.md)
 关键字：**表 A 72/72 T_io** · HiDevLab · §7/§8 主栏已刷 · KEM cube N20 债
 
