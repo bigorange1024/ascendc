@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-26 — [HiDevLab 待 T_io 重测 · 表 A 完成](2026-10/2026-10-26-HiDevLab-待T_io重测-表A完成.md)
+关键字：**表 A 72/72 T_io** · HiDevLab · §7/§8 主栏已刷 · KEM cube N20 债
+
 ### 2026-10-26 — [待 T_io 重测清单](2026-10/2026-10-26-待T_io重测清单.md)
 关键字：**统一主口径 T_io** · ΣTD 旁注 · KEM §4 + SLH 表 A/B · `remasure_pending_tio.sh`
 

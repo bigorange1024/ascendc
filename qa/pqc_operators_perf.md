@@ -31,7 +31,7 @@
 | **多核单用例** | **一份**用例跨核分片降延迟 | `SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽（`BATCH_INST=1`） | §7/§8 **表 C.0**（对外主表 · 已 T_io） |
 | **N 核每核 K 用例** | `blockDim=N`，**每核各跑 K 份完整**算子；总槽 = N·K | `MULTI_INST=N` · `BATCH_INST=K` · 无 shard | **表 A** = K=1（N=1 / 满核）；**表 B** = 单核上 K=1 vs K（批对照） |
 
-- **对外主口径一律 Host `T_io`**（与 KEM/DSA 同窗）。表 C.0 已是 2026-10-22 T_io；**表 A / 表 B 数字仍是历史 ΣTD**（可旁注）→ 脚本已改主栏 T_io，待 `remasure_pending_tio.sh` 上机后替换主栏。  
+- **对外主口径一律 Host `T_io`**（与 KEM/DSA 同窗）。表 C.0 已是 2026-10-22 T_io；**表 A 已换 Host `T_io`（2026-10-26 HiDevLab）**；表 B 数字仍历史 ΣTD，待同口径重测。  
 - 表 A 与表 B 是同一模型（N×K）的两个切片，不是第三套并行；K=1 即「每核单用例」。  
 - **表 C.1 / C.2**：设备 ΣTD / cycles / CPU 对照，**旁注**，不得单独冒充端到端。  
 - HashF Bridge `batch=35` **≠** E2E `BATCH_INST`。
@@ -217,33 +217,32 @@
 
 ## 7. SLH-DSA-SHAKE · 多核单用例 + N 核每核 K 用例（六参数 E2E · AIV）
 
-### 表 A · N 核每核 K=1（`MULTI_INST` · stable · 2026-10-11 ΣTD）
+### 表 A · N 核每核 K=1（`MULTI_INST` · stable · 2026-10-26 T_io）  
 
-> **现行模型② 切片**：左=`MULTI_INST=1, BATCH_INST=1`，右=满核 `MULTI_INST=40, BATCH_INST=1`（每 AIV 1 份完整算子）。  
-> **⚠️ 表内仍为历史 lean ΣTD（可旁注）**；脚本主栏已改 Host `T_io`；待 `remasure_pending_tio.sh` 上机后替换主栏。  
-> 脚本：`HASH=shake … scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_shake_aiv_fullchip_20261011T082616Z` · **pass=36 fail=0**。  
-> 原始表：[`2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-shake-aiv-fullchip-six-results.tsv)。
+> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**。  
+> η = T_io(N=1)/T_io(N=40)；满核吞吐 = `round(40/(T_io×10⁻⁶))`。ΣTD 旁注见 TSV。  
+> TSV：[`2026-10/tsv-slhdsa-shake-aiv-fullchip-tio-20261026.tsv`](2026-10/tsv-slhdsa-shake-aiv-fullchip-tio-20261026.tsv)。
 
 | 参数组 | 算子 | 路线 | 单核单用例（µs） | 单核吞吐（op/s） | 满核每核单用例（µs） | 并行效率 η | 满核吞吐（op/s） |
 |--------|------|------|-----------------:|------------------:|---------------------:|----------:|------------------:|
-| shake-128s | KeyGen | AIV | 1189652.809 | 1 | 1189678.350 | 1.0000 | 34 |
-| shake-128s | Sign | AIV | 8914231.987 | 0 | 8914421.910 | 1.0000 | 4 |
-| shake-128s | Verify | AIV | 9346.847 | 107 | 10199.284 | 0.9164 | 3922 |
-| shake-128f | KeyGen | AIV | 18597.832 | 54 | 18610.991 | 0.9993 | 2149 |
-| shake-128f | Sign | AIV | 431104.013 | 2 | 431172.635 | 0.9998 | 93 |
-| shake-128f | Verify | AIV | 26646.972 | 38 | 29196.644 | 0.9127 | 1370 |
-| shake-192s | KeyGen | AIV | 1843998.923 | 1 | 1845457.492 | 0.9992 | 22 |
-| shake-192s | Sign | AIV | 16410179.636 | 0 | 16407734.447 | 1.0001 | 2 |
-| shake-192s | Verify | AIV | 14179.063 | 71 | 15420.588 | 0.9195 | 2594 |
-| shake-192f | KeyGen | AIV | 28827.056 | 35 | 28843.956 | 0.9994 | 1387 |
-| shake-192f | Sign | AIV | 739032.706 | 1 | 739309.271 | 0.9996 | 54 |
-| shake-192f | Verify | AIV | 42722.294 | 23 | 43622.292 | 0.9794 | 917 |
-| shake-256s | KeyGen | AIV | 1279794.390 | 1 | 1280744.629 | 0.9993 | 31 |
-| shake-256s | Sign | AIV | 15142897.195 | 0 | 15140686.051 | 1.0001 | 3 |
-| shake-256s | Verify | AIV | 22226.504 | 45 | 23320.486 | 0.9531 | 1715 |
-| shake-256f | KeyGen | AIV | 80003.499 | 12 | 80017.179 | 0.9998 | 500 |
-| shake-256f | Sign | AIV | 1594027.289 | 1 | 1594200.812 | 0.9999 | 25 |
-| shake-256f | Verify | AIV | 45089.041 | 22 | 47467.548 | 0.9499 | 843 |
+| shake-128s | KeyGen | AIV | 931563 | 1 | 933260 | 0.9982 | 43 |
+| shake-128s | Sign | AIV | 7294484 | 0 | 7299306 | 0.9993 | 5 |
+| shake-128s | Verify | AIV | 9258 | 108 | 10442 | 0.8866 | 3831 |
+| shake-128f | KeyGen | AIV | 15654 | 64 | 16482 | 0.9498 | 2427 |
+| shake-128f | Sign | AIV | 356670 | 3 | 358431 | 0.9951 | 112 |
+| shake-128f | Verify | AIV | 24638 | 41 | 26685 | 0.9233 | 1499 |
+| shake-192s | KeyGen | AIV | 1584850 | 1 | 1587089 | 0.9986 | 25 |
+| shake-192s | Sign | AIV | 13861887 | 0 | 13870755 | 0.9994 | 3 |
+| shake-192s | Verify | AIV | 13358 | 75 | 14864 | 0.8987 | 2691 |
+| shake-192f | KeyGen | AIV | 25869 | 39 | 26676 | 0.9697 | 1499 |
+| shake-192f | Sign | AIV | 626776 | 2 | 628209 | 0.9977 | 64 |
+| shake-192f | Verify | AIV | 38238 | 26 | 39541 | 0.9670 | 1012 |
+| shake-256s | KeyGen | AIV | 1095225 | 1 | 1096598 | 0.9987 | 36 |
+| shake-256s | Sign | AIV | 13026835 | 0 | 13036411 | 0.9993 | 3 |
+| shake-256s | Verify | AIV | 20440 | 49 | 21852 | 0.9354 | 1830 |
+| shake-256f | KeyGen | AIV | 69529 | 14 | 70344 | 0.9884 | 569 |
+| shake-256f | Sign | AIV | 1365140 | 1 | 1366865 | 0.9987 | 29 |
+| shake-256f | Verify | AIV | 40448 | 25 | 42868 | 0.9435 | 933 |
 
 读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.91–0.98**。s 档 Sign 单核数秒～十余秒（高树）。
 
@@ -385,34 +384,32 @@
 
 ## 8. SLH-DSA-SHA2 · 多核单用例 + N 核每核 K 用例（六参数 E2E · AIV）
 
-### 表 A · N 核每核 K=1（`MULTI_INST` · stable · 2026-10-11 ΣTD）
+### 表 A · N 核每核 K=1（`MULTI_INST` · stable · 2026-10-26 T_io）  
 
-> **现行模型② 切片**：左=`MULTI_INST=1, BATCH_INST=1`，右=满核 `MULTI_INST=40, BATCH_INST=1`。  
-> **⚠️ 表内仍为历史 lean ΣTD（可旁注）**；脚本主栏已改 Host `T_io`；待 `remasure_pending_tio.sh` 上机后替换主栏。  
-> 脚本：`HASH=sha2 … scripts/hidevlab/slhdsa_aiv_fullchip_taskdur.sh` · stamp `slhdsa_sha2_aiv_fullchip_20261011T091211Z` · **pass=36 fail=0**。  
-> 原始表：[`2026-10/artifacts-slhdsa-sha2-aiv-fullchip-six-results.tsv`](2026-10/artifacts-slhdsa-sha2-aiv-fullchip-six-results.tsv)。  
-> 哈希：`library/shared/sha2_kernel` 默认标量 HashF；meta@32。
+> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**。  
+> η = T_io(N=1)/T_io(N=40)；满核吞吐 = `round(40/(T_io×10⁻⁶))`。ΣTD 旁注见 TSV。  
+> TSV：[`2026-10/tsv-slhdsa-sha2-aiv-fullchip-tio-20261026.tsv`](2026-10/tsv-slhdsa-sha2-aiv-fullchip-tio-20261026.tsv)。
 
 | 参数组 | 算子 | 路线 | 单核单用例（µs） | 单核吞吐（op/s） | 满核每核单用例（µs） | 并行效率 η | 满核吞吐（op/s） |
 |--------|------|------|-----------------:|------------------:|---------------------:|----------:|------------------:|
-| sha2-128s | KeyGen | AIV | 907392.789 | 1 | 907344.329 | 1.0001 | 44 |
-| sha2-128s | Sign | AIV | 7083310.564 | 0 | 7084072.240 | 0.9999 | 6 |
-| sha2-128s | Verify | AIV | 6886.238 | 145 | 7797.095 | 0.8832 | 5130 |
-| sha2-128f | KeyGen | AIV | 14193.523 | 70 | 14205.404 | 0.9992 | 2816 |
-| sha2-128f | Sign | AIV | 340650.626 | 3 | 340815.669 | 0.9995 | 117 |
-| sha2-128f | Verify | AIV | 20812.355 | 48 | 21619.132 | 0.9627 | 1850 |
-| sha2-192s | KeyGen | AIV | 1359526.303 | 1 | 1359630.386 | 0.9999 | 29 |
-| sha2-192s | Sign | AIV | 12694864.503 | 0 | 12695696.960 | 0.9999 | 3 |
-| sha2-192s | Verify | AIV | 10789.916 | 93 | 11378.228 | 0.9483 | 3515 |
-| sha2-192f | KeyGen | AIV | 21262.784 | 47 | 21288.345 | 0.9988 | 1879 |
-| sha2-192f | Sign | AIV | 567783.544 | 2 | 568077.791 | 0.9995 | 70 |
-| sha2-192f | Verify | AIV | 31070.761 | 32 | 32199.124 | 0.9650 | 1242 |
-| sha2-256s | KeyGen | AIV | 924202.265 | 1 | 924295.528 | 0.9999 | 43 |
-| sha2-256s | Sign | AIV | 11432955.131 | 0 | 11433520.562 | 1.0000 | 3 |
-| sha2-256s | Verify | AIV | 16291.385 | 61 | 17341.506 | 0.9394 | 2307 |
-| sha2-256f | KeyGen | AIV | 57783.915 | 17 | 57804.135 | 0.9997 | 692 |
-| sha2-256f | Sign | AIV | 1197719.910 | 1 | 1198037.877 | 0.9997 | 33 |
-| sha2-256f | Verify | AIV | 32506.130 | 31 | 34297.345 | 0.9478 | 1166 |
+| sha2-128s | KeyGen | AIV | 853488 | 1 | 854397 | 0.9989 | 47 |
+| sha2-128s | Sign | AIV | 6530063 | 0 | 6530855 | 0.9999 | 6 |
+| sha2-128s | Verify | AIV | 7265 | 138 | 8576 | 0.8471 | 4664 |
+| sha2-128f | KeyGen | AIV | 14380 | 70 | 14964 | 0.9610 | 2673 |
+| sha2-128f | Sign | AIV | 315122 | 3 | 316183 | 0.9966 | 127 |
+| sha2-128f | Verify | AIV | 20289 | 49 | 21382 | 0.9489 | 1871 |
+| sha2-192s | KeyGen | AIV | 1274393 | 1 | 1275338 | 0.9993 | 31 |
+| sha2-192s | Sign | AIV | 11730733 | 0 | 11734575 | 0.9997 | 3 |
+| sha2-192s | Verify | AIV | 10923 | 92 | 11854 | 0.9215 | 3374 |
+| sha2-192f | KeyGen | AIV | 20803 | 48 | 21553 | 0.9652 | 1856 |
+| sha2-192f | Sign | AIV | 525050 | 2 | 526417 | 0.9974 | 76 |
+| sha2-192f | Verify | AIV | 29796 | 34 | 31247 | 0.9536 | 1280 |
+| sha2-256s | KeyGen | AIV | 865365 | 1 | 868622 | 0.9963 | 46 |
+| sha2-256s | Sign | AIV | 10557830 | 0 | 10569758 | 0.9989 | 4 |
+| sha2-256s | Verify | AIV | 16101 | 62 | 17362 | 0.9274 | 2304 |
+| sha2-256f | KeyGen | AIV | 54934 | 18 | 55740 | 0.9855 | 718 |
+| sha2-256f | Sign | AIV | 1107155 | 1 | 1108872 | 0.9985 | 36 |
+| sha2-256f | Verify | AIV | 31103 | 32 | 33172 | 0.9376 | 1206 |
 
 读数：KeyGen/Sign η≈**1.0**；Verify η≈**0.88–0.97**。s 档 Sign 最重。
 
