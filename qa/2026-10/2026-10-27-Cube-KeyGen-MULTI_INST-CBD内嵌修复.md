@@ -1,6 +1,6 @@
 # 2026-10-27 · Cube KeyGen MULTI_INST 正确性 · CBD 内嵌修复
 
-关键字：**Cube KeyGen N20 CORR_FAIL** · **MULTI_INST** · CBD `GetBlockIdx` · SIM 先改 · 卡时不用了
+关键字：**Cube KeyGen N20 CORR_FAIL** · **MULTI_INST** · CBD `GetBlockIdx` · SIM→NPU · **卡时不用了**
 
 ## 现象（HiDevLab NPU + 本机 SIM 同构）
 
@@ -23,15 +23,18 @@
 stable 下 KEM/PKE cube KeyGen 的 eta3/eta2 vendor 副本均已改。  
 另：compute 与 KemTail 间补 `SyncAll`（512/768/1024 KEM）。
 
-## 验证（SIM · 无 NPU）
+## 验证
 
 | 用例 | 结果 |
 |------|------|
-| 512 cube KeyGen `MULTI_INST=2` | **PASS**（两路 max=0） |
-| 512 cube KeyGen `MULTI_INST=1` | **PASS** |
-| 768 cube KeyGen `MULTI_INST=2` | **PASS**（两路 max=0） |
-| 1024 cube KeyGen `MULTI_INST=2` | **PASS**（两路 max=0） |
+| SIM 512 MI=2 / MI=1 | **PASS** |
+| SIM 768 MI=2 | **PASS** |
+| SIM 1024 MI=2 | **PASS** |
+| **NPU** 512/768/1024 Cube KeyGen **N=20** | **PASS**（inst0…19 ek/dk max=0） |
+| **NPU** 512/768/1024 Cube KeyGen **N=1** | **PASS** |
 
-证据：`/opt/cursor/artifacts/cube-keygen-mi-cbd-fix/`（`kg_mi*.log` / `kg768_mi2_fix.log` / `kg1024_mi2_fix.log`）。
+SIM 证据：`/opt/cursor/artifacts/cube-keygen-mi-cbd-fix/`。  
+NPU stamp：`cbd_kg_n20_20261027T030027Z`（HiDevLab · [`../artifacts/cbd_kg_n20_20261027T030027Z/`](../artifacts/cbd_kg_n20_20261027T030027Z/)）。  
+§4 Cube KeyGen 行已去 †，矩阵 **36/36 PASS**。
 
-**卡时不用了**（先 SIM；真机满核 N=20 待下次有算力再点验）。
+**卡时不用了**（本刀正确性点验已闭环）。

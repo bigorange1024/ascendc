@@ -129,36 +129,36 @@
 
 ---
 
-## 4. ML-KEM · 真机满核多实例（KeyGen / Encaps / Decaps · 2026-10-26 T_io）
+## 4. ML-KEM · 真机满核多实例（KeyGen / Encaps / Decaps · 2026-10-26/27 T_io）
 
 > 每个 AI Core / AIV 上跑 **1 份完整算子**；AIV 满核 **40** 路，Cube 满核 **20** 路。  
-> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · tip `c1a064d4`。  
+> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · Encaps/Decaps/AIV stamp `pending_tio_20261026T083702Z`；**Cube KeyGen** 复测 stamp `cbd_kg_n20_20261027T030027Z`（CBD 内嵌修 `dc53c8fa`）。  
 > η = T_io(N=1)/T_io(N满)；满核吞吐 = `round(N/(T_io×10⁻⁶))`。ΣTD 旁注见 TSV。  
-> TSV：[`2026-10/tsv-kem-fullchip-tio-20261026.tsv`](2026-10/tsv-kem-fullchip-tio-20261026.tsv)。  
-> **† Cube KeyGen N=20**：Host 已打 `[T_io]`，但正确性仅 inst0 对齐（inst1+ 对拍失败）→ 数字旁注、**不入对外 PASS 叙事**；Encaps/Decaps Cube 满核 6/6 PASS。AIV 满核 18/18 PASS。
+> TSV：[`2026-10/tsv-kem-fullchip-tio-20261026.tsv`](2026-10/tsv-kem-fullchip-tio-20261026.tsv)（Cube KeyGen 行已刷 2026-10-27）。  
+> **36/36 PASS**（AIV 18/18；Cube Encaps/Decaps 6/6；Cube KeyGen N=1/20 ×3 = 6/6，CBD `GetBlockIdx` 内嵌修后绿）。
 
 | 参数组 | 算子 | 路线 | 同时实例数 | 单实例耗时（µs） | 满核耗时（µs） | 并行效率 | 满核吞吐（op/s） |
 |--------|------|------|----------:|-----------------:|---------------:|---------:|-----------------:|
 | 512 | KeyGen | AIV | 40 | 807 | 785 | 1.0280 | 50955 |
-| 512 | KeyGen | Cube | 20 | 736 | 768† | 0.9583 | 26042 |
+| 512 | KeyGen | Cube | 20 | 749 | 777 | 0.9640 | 25740 |
 | 512 | Encaps | AIV | 40 | 1010 | 1041 | 0.9702 | 38425 |
 | 512 | Encaps | Cube | 20 | 667 | 721 | 0.9251 | 27739 |
 | 512 | Decaps | AIV | 40 | 1219 | 1251 | 0.9744 | 31974 |
 | 512 | Decaps | Cube | 20 | 1017 | 1090 | 0.9330 | 18349 |
 | 768 | KeyGen | AIV | 40 | 1058 | 1040 | 1.0173 | 38462 |
-| 768 | KeyGen | Cube | 20 | 894 | 935† | 0.9561 | 21390 |
+| 768 | KeyGen | Cube | 20 | 915 | 950 | 0.9632 | 21053 |
 | 768 | Encaps | AIV | 40 | 1349 | 1365 | 0.9883 | 29304 |
 | 768 | Encaps | Cube | 20 | 813 | 854 | 0.9520 | 23419 |
 | 768 | Decaps | AIV | 40 | 1604 | 1707 | 0.9397 | 23433 |
 | 768 | Decaps | Cube | 20 | 1247 | 1286 | 0.9697 | 15552 |
 | 1024 | KeyGen | AIV | 40 | 1361 | 1353 | 1.0059 | 29564 |
-| 1024 | KeyGen | Cube | 20 | 1175 | 1190† | 0.9874 | 16807 |
+| 1024 | KeyGen | Cube | 20 | 1155 | 1212 | 0.9530 | 16502 |
 | 1024 | Encaps | AIV | 40 | 1760 | 1775 | 0.9915 | 22535 |
 | 1024 | Encaps | Cube | 20 | 1024 | 1064 | 0.9624 | 18797 |
 | 1024 | Decaps | AIV | 40 | 2140 | 2132 | 1.0038 | 18762 |
 | 1024 | Decaps | Cube | 20 | 1526 | 1600 | 0.9537 | 12500 |
 
-读数：AIV η≈**0.94–1.03**；Cube Encaps/Decaps η≈**0.93–0.97**。Cube KeyGen 满核正确性债见上 †。历史 ΣTD（2026-09-29）可作分解对照，勿与本表混列。
+读数：AIV η≈**0.94–1.03**；Cube η≈**0.93–0.97**。Cube KeyGen 满核正确性债已清（见 [`2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md`](2026-10/2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md)）。历史 ΣTD（2026-09-29）可作分解对照，勿与本表混列。
 
 ## 5. ML-DSA · 真机单实例耗时与吞吐（stable · 2026-10-26 T_io）
 
