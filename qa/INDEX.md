@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-28 — [ML-KEM 算子性能口径回归 ΣTD](2026-10/2026-10-28-ML-KEM算子性能口径回归ΣTD.md)
+关键字：**ΣTD 主栏** · T_io 保留 · 1-launch · §3/§4 · DSA/SLH 仍 T_io
+
 ### 2026-10-27 — [Cube KeyGen MULTI_INST CBD 内嵌修复](2026-10/2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md)
 关键字：**CORR_FAIL†已清** · CBD 内嵌 · SIM+NPU N=20 6/6 PASS · §4 **36/36** · **卡时不用了**
 

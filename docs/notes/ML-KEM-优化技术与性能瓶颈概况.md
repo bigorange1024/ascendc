@@ -6,7 +6,8 @@
 | **范围** | 现行交付：`examples/stable/ml-kem/{1024,768,512}/` 的 **Ops12**（cube-ntt + aiv-ntt 双路线 × 六算子） |
 | **性能权威表** | [`qa/pqc_operators_perf.md`](../../qa/pqc_operators_perf.md)（现行）；旧全量台账 [`docs/history/notes/qa-active-metrics-summary-2026-10.md`](../history/notes/qa-active-metrics-summary-2026-10.md) |
 | **刷新** | 2026-09-23（对齐 2026-09-21 SHA3 R4 全量 NPU 重测） |
-| **口径硬规矩** | 对外主口径 = **T_io**（input 已在 NPU → 标准输出 Host 可读；Host `[T_io]`）；ΣTD 仅设备分解；op/s ≈ `1e6/T_io_µs`；**禁止**用 host `[wall_sec]` / 压力环 wall 冒充；旧表 ΣTD 须联机重测后替换 |
+| **口径硬规矩** | **算子性能主口径 = ΣTD**（lean msprof `Task Duration`；1-launch AIV/Cube）；**T_io 保留**（Host launch/sync/D2H 窗，不作算力主栏）；op/s ≈ `1e6/ΣTD_µs`；**禁止**用 host `[wall_sec]` / 压力环 wall 冒充；专条见 `qa/pqc_operators_perf.md` |
+
 
 ---
 

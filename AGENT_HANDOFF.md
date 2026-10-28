@@ -1,19 +1,16 @@
 # AGENT_HANDOFF
 
-**日期**：2026-10-27  
+**日期**：2026-10-28  
 **分支**：`cursor/fips205-internal-host-io`  
-**机时**：**不用了**（Cube KeyGen N=20 CBD 复测 6/6 PASS 已写回 §4；勿空转占卡）
+**机时**：**不用了**（无强制上机；Cube KeyGen N20 ΣTD lean 可选补采）
 
 ## ★ 现行真相
 
-- 主口径 Host `T_io`；ΣTD 旁注。
-- **已刷入库**：§3/§5/§6；表 C.0；**表 A** 72/72；**§4 36/36 PASS**（Cube KeyGen † 已清）；**表 B** 36/36。
-- **Cube KeyGen MULTI_INST**：CBD 内嵌修 `dc53c8fa`；SIM 512/768/1024 绿；**NPU** stamp `cbd_kg_n20_20261027T030027Z` · N=1/20 ×3 **PASS**。纪要 [`qa/2026-10/2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md`](qa/2026-10/2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md)。
-
-## ★ 事故教训（已闭环）
-
-长测只探活、不 checkpoint → 强关险丢表 B。本轮靠 persist 磁盘 + 救援 rsync 找回。下次长测：每完成一组 lean 就拉 `results.tsv`。
+- **ML-KEM 算子性能主口径 = ΣTD**（§3/§4 已回归）；**T_io 保留**旁注/TSV。说明见 `qa/pqc_operators_perf.md` 专条 + [`qa/2026-10/2026-10-28-ML-KEM算子性能口径回归ΣTD.md`](qa/2026-10/2026-10-28-ML-KEM算子性能口径回归ΣTD.md)。
+- DSA / SLH 仍 Host `T_io`。
+- Cube KeyGen MULTI_INST 正确性已绿（CBD 修）；N=20 ΣTD 标 †（09-29 lean，待补）。
 
 ## ★ 下一刀
 
-无强制上机任务。新命题再开。
+1. （可选）有卡时补 Cube KeyGen N=20 lean ΣTD，去掉 †  
+2. 无其它强制上机任务
