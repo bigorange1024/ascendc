@@ -2,7 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
-| 28 | [ML-KEM 算子性能口径回归 ΣTD](2026-10-28-ML-KEM算子性能口径回归ΣTD.md) |
+| 28 | [ML-KEM 算子性能口径回归 ΣTD](2026-10-28-ML-KEM算子性能口径回归ΣTD.md) · [ML-DSA 算子性能口径回归 ΣTD](2026-10-28-ML-DSA算子性能口径回归ΣTD.md) |
 | 27 | [Cube KeyGen MULTI_INST CBD 内嵌修复](2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md) · [HiDevLab 表 B T_io 救援写回](2026-10-27-HiDevLab-表B-T_io救援写回.md) |
 
 | 26 | [F205 性能表收口两模型](2026-10-26-FIPS205性能表收口两模型.md) · [F203 KEM 满核 T_io→stable](2026-10-26-FIPS203-KEM满核-T_io迁入stable.md) · [F203/204 T_io 重测](2026-10-26-FIPS203-204-T_io重测.md) · [T_io 主口径落地](2026-10-26-FIPS203-204-T_io主口径落地.md) · [性能口径取证](2026-10-26-FIPS203-204性能口径取证.md) |
