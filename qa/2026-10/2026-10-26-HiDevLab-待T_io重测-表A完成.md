@@ -14,7 +14,7 @@
 | SLH 表 A shake | **36/36 PASS** | [`tsv-slhdsa-shake-aiv-fullchip-tio-20261026.tsv`](tsv-slhdsa-shake-aiv-fullchip-tio-20261026.tsv) |
 | SLH 表 A sha2 | **36/36 PASS** | [`tsv-slhdsa-sha2-aiv-fullchip-tio-20261026.tsv`](tsv-slhdsa-sha2-aiv-fullchip-tio-20261026.tsv) |
 
-已刷入 `qa/pqc_operators_perf.md` §7/§8 表 A 主栏。
+已刷入 `qa/pqc_operators_perf_910B3.md` §7/§8 表 A 主栏。
 
 ## 后续（已闭环）
 

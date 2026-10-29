@@ -1,11 +1,11 @@
 # 活跃用例指标一览（SIM tick · NPU Task Duration）— **已归档**
 
 > **2026-10-06 归档**：自 `qa/active_metrics_summary.md` 迁入本目录，**不再维护**。  
-> **现行性能表**：[`../../../qa/pqc_operators_perf.md`](../../../qa/pqc_operators_perf.md)
+> **现行性能表**：[`../../../qa/pqc_operators_perf_910B3.md`](../../../qa/pqc_operators_perf_910B3.md)
 
 | 项 | 内容 |
 |----|------|
-| **刷新** | **2026-10-06**（末次：A3b incubating Write；此后改维护 `qa/pqc_operators_perf.md`）· 此前 **2026-10-05** A3b 探针 · **2026-09-30** A3a/B3a · Ops12 B2/B2s 2026-09-21 |
+| **刷新** | **2026-10-06**（末次：A3b incubating Write；此后改维护 `qa/pqc_operators_perf_910B3.md`）· 此前 **2026-10-05** A3b 探针 · **2026-09-30** A3a/B3a · Ops12 B2/B2s 2026-09-21 |
 | **范围** | **仅活跃路径**：`graph-tests/` 现行 FIXED、`examples/incubating/` 现存 `exp-*`、`examples/stable/` Ops12 `stable-*`（1024/768/512）、`ascendc-tests/` 本层玩具（含 DSA-44/65/87 aiv+**cube** · KEM T23 多实例探针） |
 | **不含** | `examples/{history,frozen}/`、`graph-tests/{history,frozen}/`、`ascendc-tests/{history,frozen}/`；旧 RB-* 2-launch 对照 |
 | **维护** | **只维护本文件**；验收通过后刷新对应行；见 `qa/TODO.md` **T22** |

@@ -34,7 +34,7 @@
 - [`../../artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv`](../../artifacts/2026-10-11-slhdsa-shake-aiv-fullchip-six/results.tsv)
 - [`../../artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip-six/results.tsv`](../../artifacts/2026-10-11-slhdsa-sha2-aiv-fullchip-six/results.tsv)
 
-正式表（端到端）：[`../pqc_operators_perf.md`](../pqc_operators_perf.md)  
+正式表（端到端）：[`../pqc_operators_perf_910B3.md`](../pqc_operators_perf_910B3.md)  
 - **表 A**（单核单用例 + 满核每核单用例）：§7 SHAKE · §8 SHA2  
 - **表 B**（E2E `BATCH_INST` K=1 vs K=8）：§7/§8（2026-10-15 起；本日志当日尚未有）  
 

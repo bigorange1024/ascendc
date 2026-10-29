@@ -21,7 +21,7 @@
 | 产物 | 路径 |
 |------|------|
 | TSV | [`tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv`](tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv) |
-| 主表 | `qa/pqc_operators_perf.md` §7/§8 **表 B** 主栏换 Host `T_io` |
+| 主表 | `qa/pqc_operators_perf_910B3.md` §7/§8 **表 B** 主栏换 Host `T_io` |
 
 吞吐比用连续式 `8·T_io(K=1)/T_io(K=8)`（Sign 整数 op/s 常为 0）。
 

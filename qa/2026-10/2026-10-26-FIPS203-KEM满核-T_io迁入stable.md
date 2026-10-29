@@ -41,4 +41,4 @@ bash scripts/cannlab/kem_fullchip_all_params_taskdur.sh
 PARAM=512 OP=keygen bash scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
 ```
 
-通过：正确性 PASS；`tio_us` 非 NA；`launches=1`；再刷 `qa/pqc_operators_perf.md` §4。
+通过：正确性 PASS；`tio_us` 非 NA；`launches=1`；再刷 `qa/pqc_operators_perf_910B3.md` §4。

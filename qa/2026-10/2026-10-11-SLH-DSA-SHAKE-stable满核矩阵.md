@@ -26,7 +26,7 @@
 
 原始 TSV：[`artifacts-slhdsa-aiv-fullchip-results.tsv`](artifacts-slhdsa-aiv-fullchip-results.tsv) · 仓内副本 [`../../artifacts/2026-10-11-slhdsa-aiv-fullchip/results.tsv`](../../artifacts/2026-10-11-slhdsa-aiv-fullchip/results.tsv)。
 
-读数：KeyGen/Sign η≈**1.0**（真并行）；Verify η≈**0.91–0.92**（仍可接受）。128s Sign 单核 ~6.6 s，满核吞吐低属参数本身（高树）。进正式表见 [`../pqc_operators_perf.md`](../pqc_operators_perf.md) §7。
+读数：KeyGen/Sign η≈**1.0**（真并行）；Verify η≈**0.91–0.92**（仍可接受）。128s Sign 单核 ~6.6 s，满核吞吐低属参数本身（高树）。进正式表见 [`../pqc_operators_perf_910B3.md`](../pqc_operators_perf_910B3.md) §7。
 
 ## 复现
 

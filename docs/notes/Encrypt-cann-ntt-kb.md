@@ -28,7 +28,7 @@
 | L8 | **Encaps 交付** = `EP07-encaps-1launch`（Host launch=1；设备 FO+Decode+Encrypt）。 |
 | L9 | I/O：Encrypt `ek_pke\|m\|r`+LUT→`c`；Encaps `ek_kem\|m`+LUT→`c\|K`；禁 Host 中间态输入。 |
 | L10 | 命名：随机性 FIPS **`r`**（禁生产路径 `coins`）。 |
-| L11 | NPU×30：Encrypt/Encaps hang=0；Ops12（2026-09-14）Σ Task Duration：**Encrypt=577.320 µs**、**Encaps=605.540 µs**（现行表见 `qa/pqc_operators_perf.md`；旧台账已归档）。 |
+| L11 | NPU×30：Encrypt/Encaps hang=0；Ops12（2026-09-14）Σ Task Duration：**Encrypt=577.320 µs**、**Encaps=605.540 µs**（现行表见 `qa/pqc_operators_perf_910B3.md`；旧台账已归档）。 |
 | L12 | 并列版本：**AIV NTT** = `AE-E` / `AE-P`（互不抄核）；见 `Encrypt-aiv-vector-kb.md`。 |
 | L13 | EN15/EP06（launch=2）保留为**历史对照**，非交付终点。 |
 | L14 | 相对排序：cann 上 **Encaps < KEM KeyGen**（605 < 683）；因 KeyGen≈Encrypt，KEM 尾部（H(ek)+拼 dk）重于 FO。对照 aiv 线 Encaps≫KeyGen（Encrypt 族更贵）。 |

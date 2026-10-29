@@ -9,7 +9,7 @@
    - `T_io` 注释标明：输入已在 NPU → 标准输出 Host 可读；不含构图
 3. Verify：`VERIFY_TC=reject` 篡改签名期望 `0`；`verify_result.py` 接受 accept/reject。
 4. 登记表：`docs/specs/fips205-slhdsa-internal-baseline-registry.md`。
-5. 性能终表文案（当日 C.0；**现行表 9.1**）：明确对外只认端到端窗（现为 `T_pipe`）；ΣTD 不可作对外端到端；构图单列。
+5. 性能终表文案（当日 C.0；**现行表 9**）：明确对外只认端到端窗（现为 `T_pipe`）；ΣTD 不可作对外端到端；构图单列。
 
 ## 未做 / 债
 

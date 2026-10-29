@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ML-DSA AIV · HiDevLab 满核 MULTI_INST · 主口径 T_io + 次指标 ΣTD
 #
-# 口径（对齐 F205 / qa/pqc_operators_perf.md）：
+# 口径（对齐 F205 / qa/pqc_operators_perf_910B3.md）：
 #   - blockDim=N；每 AIV 1 份完整算子（非 Host 串行×N）
 #   - **主指标 = T_io**（非 profiler；input 已在 NPU → 标准输出 Host 可读）
 #   - op/s = N / (T_io×1e-6)；η = T_io(N=1) / T_io(N=full)

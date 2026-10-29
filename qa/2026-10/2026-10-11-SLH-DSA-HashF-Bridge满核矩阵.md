@@ -2,7 +2,7 @@
 
 关键字：**HashF Bridge** · 探针 · batch=1/35 · SHAKE+SHA2 · 满核 · **非** FIPS205 端到端
 
-> 自 `qa/pqc_operators_perf.md` **原 §9** 迁出（2026-10-15）：主性能表只保留端到端 §7/§8；本文件为实验当日探针台账。
+> 自 `qa/pqc_operators_perf_910B3.md` **原 §9** 迁出（2026-10-15）：主性能表只保留端到端 §7/§8；本文件为实验当日探针台账。
 
 ## 测什么 / 不测什么
 
@@ -60,7 +60,7 @@
 
 - **表 B** η≈**0.87–0.98**（真并行）；**表 A** 单核仅数 µs，满核 η≈**0.26–0.65**（短任务启动开销主导）。
 - SHAKE Bridge 快于同宽 SHA2 HashF。
-- 与端到端 [`../pqc_operators_perf.md`](../pqc_operators_perf.md) §7/§8 **分表**；此处 `batch=35` **不是** E2E `BATCH_INST=K`。
+- 与端到端 [`../pqc_operators_perf_910B3.md`](../pqc_operators_perf_910B3.md) §7/§8 **分表**；此处 `batch=35` **不是** E2E `BATCH_INST=K`。
 
 ## 复现
 

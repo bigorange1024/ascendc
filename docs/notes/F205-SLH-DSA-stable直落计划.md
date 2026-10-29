@@ -19,7 +19,7 @@
 
 **门禁（2026-10-13）**：端到端 BATCH Sign **排除 SIM**（全量 Sign camodel ≫ Verify，8h+ 无收尾属预期过重）；**CPU → NPU 直接上机**。
 
-性能主指标（与 `qa/pqc_operators_perf.md` 一致）：
+性能主指标（与 `qa/pqc_operators_perf_910B3.md` 一致）：
 
 - 单实例：`op/s = 1e6 / ΣTD`
 - 满核：`op/s = N / (ΣTD × 1e-6)`，`η = T(N=1) / T(N)`  
@@ -98,7 +98,7 @@ examples/stable/slh-dsa/
 ### 波次 2 — SHA2-128f/s · 同上三算子 ✅（2026-10-11 · stamp `slhdsa_sha2_aiv_fullchip_20261011T070303Z` · 12/12）
 
 源：`probe-f205-slhdsa-sha2-device` → incubating/stable `sha2/`。  
-门禁：CPU MI∈{1,2} 12/12 · NPU MI=1 6/6 · fullchip N∈{1,40} 12/12 · 进 `pqc_operators_perf.md` §8。  
+门禁：CPU MI∈{1,2} 12/12 · NPU MI=1 6/6 · fullchip N∈{1,40} 12/12 · 进 `pqc_operators_perf_910B3.md` §8。  
 HashF Bridge（附录）：vs liboqs 36/36 + NPU lean 已有。
 
 ### 波次 3 — 扩参 192/256 s/f ✅（进行中 · 2026-10-11）
@@ -110,7 +110,7 @@ stable/incubating：`2 族 × 6 参数 × 3 算子 = 36` 目录已落树。
 
 ## 3. 性能矩阵（要采的表）
 
-### 3.1 端到端（进 `qa/pqc_operators_perf.md` 新 §）
+### 3.1 端到端（进 `qa/pqc_operators_perf_910B3.md` 新 §）
 
 | 参数 | 算子 | N=1 ΣTD | N=40 ΣTD | η | 满核 op/s |
 |------|------|--------:|---------:|--:|----------:|
@@ -141,7 +141,7 @@ stable/incubating：`2 族 × 6 参数 × 3 算子 = 36` 目录已落树。
 3. **vendor 探针 → incubating `exp-*`（薄）**：加 `MULTI_INST` Host/入口（抄 ML-DSA）；I/O 每实例独立 GM 槽。  
 4. **门禁**：CPU×{1,2} + NPU×{1} vs liboqs。  
 5. **复制 → `stable-*`**，改 STATUS/INDEX；incubating 可标「薄晋级源」。  
-6. **采性能**：lean N=1 → fullchip N=40 → 写入 `pqc_operators_perf.md`。  
+6. **采性能**：lean N=1 → fullchip N=40 → 写入 `pqc_operators_perf_910B3.md`。  
 7. **波次 2**：SHA2 同样路径（先补 device NPU 单核正确性）。  
 8. 授权后再 commit/push。
 

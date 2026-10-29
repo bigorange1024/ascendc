@@ -26,7 +26,7 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-10-21）**：**v1.0 基线**仍在（tag `v1.0` · [`v1.0-baseline.md`](../docs/notes/v1.0-baseline.md)）：KEM Ops12 + ML-DSA aiv/cube **stable 交付完成**。**FIPS205 / SLH-DSA**：stable V1（满核/Batch）+ V2（多核单用例分片）**实现告一段落**（性能入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §7/§8）；**不再开新 Write 刀**，除非主人点名。文档债见 **T-f205-impl-doc**。
+**主线现状（2026-10-21）**：**v1.0 基线**仍在（tag `v1.0` · [`v1.0-baseline.md`](../docs/notes/v1.0-baseline.md)）：KEM Ops12 + ML-DSA aiv/cube **stable 交付完成**。**FIPS205 / SLH-DSA**：stable V1（满核/Batch）+ V2（多核单用例分片）**实现告一段落**（性能入 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §7/§8）；**不再开新 Write 刀**，除非主人点名。文档债见 **T-f205-impl-doc**。
 
 **用户钉（2026-10-08，仍有效）**：打开项主线仍是 (1) **单核多用例/流水**；(2) **方法论文档化 / 讲义**。2026-10-21 追加：**F205 实现原理/流程**须在文档化与方案介绍时补齐。
 
@@ -34,7 +34,7 @@
 |--------|-----|------|------|
 | **P1** | **T-pipeline** | **单核多用例 / 流水**：在同一 AI Core 或 AIV 上重叠多份算子（或系统多流 QPS），相对现行「1 launch × MULTI_INST、每核 1 份完整算子」的满核模型。契约底见 [`ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md)（满核 ΣTD 已采：KEM §4 · DSA §6）。**当前无可行思路**；禁把「单核时间×N」当吞吐，禁空转上机硬抠。 | **打开 · 待研究** |
 | **P1** | **T-colleague-brief** | **方法论文档化 / 同事向讲义**：$\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做**。含原 **T-bootstrap**（底层首用例月级耗时能否压——方法外，勿承诺）。做方案介绍时 **须连带** **T-f205-impl-doc**。 | **待定** |
-| **P2** | **T-f205-impl-doc** | **FIPS205 实现原理与流程说明（文档债）**：实现侧（stable V1/V2、SHAKE/SHA2、表 7.x/8.x、分片 flag、Host shard 禁 SyncAll、liboqs 对照口径）**先告一段落**；后续做**文档化 / 方案介绍**时，须补一版可读的**实现原理 + 端到端流程**（勿只堆 ΣTD 表）。素材入口：[`pqc_operators_perf.md`](pqc_operators_perf.md) §7/§8 · [`2026-10-20-FIPS205-多核单用例-两版实现计划.md`](2026-10/2026-10-20-FIPS205-多核单用例-两版实现计划.md) · [`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · `examples/stable/slh-dsa/`。 | **打开 · 文档化时做** |
+| **P2** | **T-f205-impl-doc** | **FIPS205 实现原理与流程说明（文档债）**：实现侧（stable V1/V2、SHAKE/SHA2、表 7.x/8.x、分片 flag、Host shard 禁 SyncAll、liboqs 对照口径）**先告一段落**；后续做**文档化 / 方案介绍**时，须补一版可读的**实现原理 + 端到端流程**（勿只堆 ΣTD 表）。素材入口：[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §7/§8 · [`2026-10-20-FIPS205-多核单用例-两版实现计划.md`](2026-10/2026-10-20-FIPS205-多核单用例-两版实现计划.md) · [`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · `examples/stable/slh-dsa/`。 | **打开 · 文档化时做** |
 | **P2** | **T-f203-204-reuse-f205** | **FIPS203 / FIPS204 能否套用当前 F205 优化（先想、后写）**。F203 拍板：主因=SHA3/标量墙；**Q1=Y**（多路独立 XOF）· **Q2=待分析**（向量 SHA3）· **Q3=单例延迟=T_io，ΣTD 作分解**。下一问收窄为 **Q1 落地账**（\(k^2\) SampleNTT 等怎么多 AIV 分片+归约，T_io↓？）。方法文 [`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10/2026-10-21-FIPS203性能拆解-第一性原理.md) §8。F204 同法待补；**开 Write 等点名**。 | **打开 · F203 已拍 Q1/Q3 · 待 Q1 草图** |
 
 ### T-pipeline — 备注（非执行清单）
@@ -50,7 +50,7 @@
 
 > 空。SHA3hp（原 T21）等已迁关闭「不再做」。
 
-> **说明**：原 **T9**（AscendC 查阅索引）、**T22**（`pqc_operators_perf.md`）属仓库长期维护习惯，**不算 TODO 打开项**，不在本表跟踪。
+> **说明**：原 **T9**（AscendC 查阅索引）、**T22**（`pqc_operators_perf_910B3.md`）属仓库长期维护习惯，**不算 TODO 打开项**，不在本表跟踪。
 
 ---
 
@@ -58,7 +58,7 @@
 
 | ID | 事项 | 关闭日 |
 |----|------|--------|
-| **T-f205-orch-metric** | SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 全部接入预构造 Model-RI 图；ON/图 V2 correctness+ΣTD **72/72 PASS**；非 profiler `T_io` 3 轮中位全矩阵入 [`pqc_operators_perf.md`](pqc_operators_perf.md)（当时 C.0；**现行表 9.1**），最大波动 4.84% | 2026-10-21（**完成**） |
+| **T-f205-orch-metric** | SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 全部接入预构造 Model-RI 图；ON/图 V2 correctness+ΣTD **72/72 PASS**；非 profiler `T_io` 3 轮中位全矩阵入 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（当时 C.0；**现行表 9**），最大波动 4.84% | 2026-10-21（**完成**） |
 | **T-decrypt-hang** | PKE Decrypt fused 实机卡死线 | 2026-10-08（**不再做**） |
 | **T-decrypt-fused-hang** | stable decrypt prod input-only 卡死线 | 2026-10-08（**不再做**） |
 | **T2-npu-l18** | Encaps/Decaps `l18_l19` SynchronizeStream | 2026-10-08（**不再做**；诊断已冻） |
@@ -74,13 +74,13 @@
 | **T-lead-brief** | 领导短讲 CASE-002 v4 | 2026-08-18 |
 | **T2-npu-env** | 实机 env 适配 | 2026-08-19（已合入） |
 | **T7-cube-npu-507057** | Cube NPU `507057`：`GetUserWorkspace` 未 `SetSysWorkspaceForce` → 用户区 `0x1000000`；修后 KeyGen/Sign/Verify 复验绿；纪要 [`2026-10-07-…507057根因与修复`](2026-10/2026-10-07-ML-DSA-cube-NPU-507057根因与修复.md) | 2026-10-07 |
-| **T7-cube-npu-matrix** | ML-DSA NPU 正确性矩阵（HiDevLab 910B3）：AIV×9 PASS · Cube 初测 9/9 FAIL（`507057`）→ 已修 9/9；入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §6；**未**晋级 stable | 2026-10-07 |
+| **T7-cube-npu-matrix** | ML-DSA NPU 正确性矩阵（HiDevLab 910B3）：AIV×9 PASS · Cube 初测 9/9 FAIL（`507057`）→ 已修 9/9；入 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §6；**未**晋级 stable | 2026-10-07 |
 | **T7-mldsa-npu-lean** | ML-DSA 单实例 lean ΣTD×18（44/65/87 × KG/Sign/Ver × aiv+cube）：`MLDSA_LEAN_DONE pass=18 fail=0` · stamp `mldsa_npu_lean_20261007T112111Z` · 表入 §6（**禁 wall_sec**） | 2026-10-07 |
 | **T7-mldsa-aiv-fullchip** | ML-DSA AIV 满核 N=40 lean（44/65/87 × KG/Sign/Ver · stable）：表入 §5；Cube 满核未脚手架 | 2026-10-07 |
 | **T7-sign-mi-packsig** | Sign-44/65 满核 golden：`PackSig` 标量 GM 写 → 本地+`CopyWordsToGm`；复验 N=1/4/40 PASS；87 同修 | 2026-10-07 |
 | **T7-cube-stable** | ML-DSA cube-ntt → stable：9 树落盘 · CPU+SIM 24/24 · NPU N=1/20 lean 18/18（入 §5/§6）· [`F204-ML-DSA-cube-ntt-stable晋级计划.md`](../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md) · artifacts `2026-10-07-mldsa-cube-stable-cpu-sim` + `2026-10-08-mldsa-stable-cube-fullchip` | 2026-10-08 |
-| **T7-cube-inc** | ML-DSA cube-ntt incubating Write：44/65/87 × KeyGen/Sign/Verify 落树 · CPU+SIM ACVP · CT Stop；性能入 [`pqc_operators_perf.md`](pqc_operators_perf.md) §2；**未**做 NPU / **未**晋级 stable | 2026-10-06 |
-| **T22-archive** | 旧 [`active_metrics_summary.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁 `docs/history/notes/`；现行唯一性能表 [`pqc_operators_perf.md`](pqc_operators_perf.md)（T22 改指此文件，持续维护） | 2026-10-06 |
+| **T7-cube-inc** | ML-DSA cube-ntt incubating Write：44/65/87 × KeyGen/Sign/Verify 落树 · CPU+SIM ACVP · CT Stop；性能入 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §2；**未**做 NPU / **未**晋级 stable | 2026-10-06 |
+| **T22-archive** | 旧 [`active_metrics_summary.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁 `docs/history/notes/`；现行唯一性能表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（T22 改指此文件，持续维护） | 2026-10-06 |
 | **T2a** | 写 `docs/specs/fips203-mlkem1024-keygen-plan.md` | 2026-10-06（**不做**：Ops12 已交付，计划文过时） |
 | **T3** | 他人 AscendC 代码引入流程 | 2026-10-06（**不做**） |
 | **T4** | 换机后可选重编 liboqs（OpenSSL） | 2026-10-06（**不做**：`clone-thirdparty` / `build-liboqs` 已够用） |

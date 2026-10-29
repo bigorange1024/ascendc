@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """从 lean msprof CSV 汇总 2-launch 算子端到端时间。
 
-权威口径（与 npu_msprof_summarize.py / qa/pqc_operators_perf.md lean ΣTD 一致）：
+权威口径（与 npu_msprof_summarize.py / qa/pqc_operators_perf_910B3.md lean ΣTD 一致）：
   * 主指标 e2e_compute_us = Σ Task Duration（各 kernel Task Duration 之和）
     —— 即 msprof 打出的算子设备计算端到端，2-launch 不是只能拆开报。
   * 辅指标 e2e_span_us = L1.duration + L2.wait + L2.duration

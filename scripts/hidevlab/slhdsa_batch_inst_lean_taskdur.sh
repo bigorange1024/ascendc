@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SLH-DSA · N 核每核 K 用例（表 B）· 主口径 T_io + 次指标 ΣTD
 #
-# 口径（与 qa/pqc_operators_perf.md 一致）：
+# 口径（与 qa/pqc_operators_perf_910B3.md 一致）：
 #   **主指标 = T_io**（正确性日志 `[T_io]`；input 已在 NPU → 标准输出 Host 可读）
 #   完整用例吞吐 op/s = (MULTI_INST × BATCH_INST) / (T_io × 1e-6)
 #   ΣTD 仍采 msprof，仅分解；**禁止** host [wall_sec]；**禁**用 ΣTD 冒充主栏

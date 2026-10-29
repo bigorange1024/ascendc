@@ -5,7 +5,7 @@
 #     bash scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
 #
 # 路径：examples/stable/ml-kem/...（不再用 ascendc-tests history 探针）
-# 口径（对齐 F205 / DSA / qa/pqc_operators_perf.md）：
+# 口径（对齐 F205 / DSA / qa/pqc_operators_perf_910B3.md）：
 #   - blockDim=N；每 AIV/AIC 1 份完整算子（非 Host 串行×N）
 #   - **主指标 = T_io**（正确性日志 `[T_io]`）；ΣTD 次指标
 #   - op/s = N/(T_io×1e-6)；η = T_io(N=1)/T_io(N)

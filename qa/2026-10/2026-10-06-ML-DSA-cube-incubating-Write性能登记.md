@@ -4,7 +4,7 @@
 
 ## 做了
 
-- 新建现行唯一性能表 [`../pqc_operators_perf.md`](../pqc_operators_perf.md)；旧 [`active_metrics_summary`](../../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁出 `qa/` → `docs/history/notes/`（**不再维护**）
+- 新建现行唯一性能表 [`../pqc_operators_perf_910B3.md`](../pqc_operators_perf_910B3.md)；旧 [`active_metrics_summary`](../../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁出 `qa/` → `docs/history/notes/`（**不再维护**）
 - 刷新 [`../TODO.md`](../TODO.md)：T7/T23/T22/打开项总述对齐 2026-10-06；关闭项补 **T7-cube-inc** / **T22-archive**
 - 对照笔记 [`../../docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md`](../../docs/notes/F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md)
 

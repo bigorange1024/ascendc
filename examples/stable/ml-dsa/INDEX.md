@@ -10,6 +10,6 @@
 
 **晋级计划**：[docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md](../../../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md)  
 **CPU+SIM 矩阵**：[`qa/artifacts/2026-10-07-mldsa-cube-stable-cpu-sim/`](../../../qa/artifacts/2026-10-07-mldsa-cube-stable-cpu-sim/) · **24/24 PASS**  
-**NPU**：满核数字仍见 incubating [`qa/pqc_operators_perf.md`](../../../qa/pqc_operators_perf.md) §5.1（待在 stable 树复采）。
+**NPU**：满核数字仍见 incubating [`qa/pqc_operators_perf_910B3.md`](../../../qa/pqc_operators_perf_910B3.md) §5.1（待在 stable 树复采）。
 
 更新：2026-10-07

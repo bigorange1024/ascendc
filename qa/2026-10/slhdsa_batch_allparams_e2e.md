@@ -21,7 +21,7 @@ Not SHAKE-128f-only.
 
 ## Perf tables
 
-写入现行唯一性能表 [`../pqc_operators_perf.md`](../pqc_operators_perf.md)：
+写入现行唯一性能表 [`../pqc_operators_perf_910B3.md`](../pqc_operators_perf_910B3.md)：
 
 - **§7 表 B** · SHAKE E2E `BATCH_INST` K=1 vs K=8
 - **§8 表 B** · SHA2 E2E `BATCH_INST` K=1 vs K=8
