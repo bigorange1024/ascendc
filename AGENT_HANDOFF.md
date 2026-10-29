@@ -2,16 +2,16 @@
 
 **日期**：2026-10-29  
 **分支**：`cursor/fips205-internal-host-io`  
-**机时**：**不用了**（无强制上机；Cube KeyGen N20 ΣTD lean 可选补采）
+**机时**：**要** — 开 CANNLab/HiDevLab 跑 `slhdsa_tpipe_full_matrix.sh`（采 `[T_pipe]`）
 
 ## ★ 现行真相
 
-- **ML-KEM / ML-DSA / SLH 1-launch** 算子性能主口径 = **Task Duration（ΣTD）**；T_io 旁注。  
-- SLH：**表 7.1/7.2/8.1/8.2** 与 **表 7.3 单核列**已回滚 ΣTD，并标明 **1-launch**；**表 7.3 分片/图列仍 T_io**。  
-  [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) · [`qa/2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md`](qa/2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md)。
-- Cube KeyGen MULTI_INST 正确性已绿；N=20 ΣTD 标 †（09-29 lean，待补）。
+- **1-launch**（KEM/DSA/SLH 无 shard）：算子性能主口径 = **Task Duration（ΣTD）**；T_io 旁注。  
+- **多-launch**（SLH SHARD/图）：新增 **T_pipe**（掐头去尾：首段编排→设备就绪；含中途调度；不含构图/最终 D2H）。Host 已打 `[T_pipe]`；**表 7.3 数字仍为旧 T_io，待重测后迁主栏**。  
+  [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) · [`qa/2026-10/2026-10-29-SLH-T_pipe口径与重测.md`](qa/2026-10/2026-10-29-SLH-T_pipe口径与重测.md)。
 
 ## ★ 下一刀
 
-1. （可选）有卡时补 Cube KeyGen N=20 lean ΣTD，去掉 †  
-2. 无其它强制上机任务
+1. **开服务器**跑 `scripts/cannlab/slhdsa_tpipe_full_matrix.sh`（324 行；`t_pipe_us` 非 NA）  
+2. 用中位刷新表 7.3 分片/图列主栏 → **T_pipe**（T_io 旁列）  
+3. （可选）Cube KeyGen N=20 lean ΣTD 补采

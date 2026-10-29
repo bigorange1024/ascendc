@@ -62,7 +62,7 @@ if ! command -v msprof >/dev/null 2>&1; then
   echo "FATAL: msprof missing"; exit 3
 fi
 
-echo -e "tree\thash\tparam\top\tN\tstatus\ttio_us\tlaunches\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV"
+echo -e "tree\thash\tparam\top\tN\tstatus\ttio_us\ttpipe_us\tlaunches\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV"
 {
   echo "# SLH-DSA-${HASH_U} AIV · N 核每核 K=1 · 主口径 T_io + 次指标 ΣTD"
   echo "- stamp: $(basename "$OUT")"
@@ -72,8 +72,8 @@ echo -e "tree\thash\tparam\top\tN\tstatus\ttio_us\tlaunches\ttask_dur_us\teta_vs
   echo "- 语义：blockDim=N → N 个 AIV 各跑 1 份完整用例"
   echo "- 口径：**T_io** µs（正确性日志）；op/s=N/(T_io×1e-6)；η=T1/TN；ΣTD 旁注；**禁 host wall**"
   echo
-  echo "| tree | hash | param | op | N | status | T_io (µs) | launches | ΣTD (µs) | η | op/s |"
-  echo "|------|------|-------|----|---|--------|----------:|---------:|---------:|--:|------:|"
+  echo "| tree | hash | param | op | N | status | T_io (µs) | T_pipe (µs) | launches | ΣTD (µs) | η | op/s |"
+  echo "|------|------|-------|----|---|--------|----------:|-----------:|---------:|---------:|--:|------:|"
 } >"$SUMMARY"
 
 extract_taskdur() {
@@ -117,12 +117,12 @@ run_one() {
   dir="$(case_dir "$param" "$op")"
   local log="$OUT/${tag}.log"
   local lean="$OUT/lean/${tag}"
-  local st="FAIL" tio="NA" launches="NA" td="NA" eta="NA" ops="NA" rc=1
+  local st="FAIL" tio="NA" tpipe="NA" launches="NA" td="NA" eta="NA" ops="NA" rc=1
   mkdir -p "$lean"
   echo "===== ${tag} $(date -Is) dir=${dir} ====="
   if [[ ! -d "$dir" ]]; then
     echo "FAIL missing ${dir}"
-    echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\tNO_DIR\tNA\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\tNO_DIR\tNA\tNA\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
     echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | NO_DIR | NA | NA | NA | NA | NA |" >>"$SUMMARY"
     return 1
   fi
@@ -140,17 +140,17 @@ run_one() {
   if ! grep -qE '\[SUCCESS\]' "$log" || [[ $rc -ne 0 ]]; then
     echo "FAIL ${tag} correctness rc=${rc}"
     tail -40 "$log" || true
-    echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\tFAIL\tNA\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\tFAIL\tNA\tNA\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
     echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | FAIL | NA | NA | NA | NA | NA |" >>"$SUMMARY"
     return 1
   fi
 
-  read -r tio launches _ninst < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "$log") || true
+  read -r tio launches _ninst tpipe < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "$log") || true
 
   local bin="${dir}/${BIN_NAME}"
   if [[ ! -x "$bin" ]]; then
     echo "FAIL ${tag} no_bin"
-    echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\tNO_BIN\t${tio}\t${launches}\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\tNO_BIN\t${tio}\t${tpipe}\t${launches}\tNA\tNA\tNA\t${log}" >>"$TSV"
     echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | NO_BIN | ${tio} | ${launches} | NA | NA | NA |" >>"$SUMMARY"
     return 1
   fi
@@ -195,9 +195,9 @@ run_one() {
     st="TIO_FAIL"
   fi
 
-  echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\t${st}\t${tio}\t${launches}\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
-  echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | ${st} | ${tio} | ${launches} | ${td} | ${eta} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} T_io=${tio} launches=${launches} ΣTD=${td} η=${eta} op/s=${ops}"
+  echo -e "${TREE}\t${HASH}\t${param}\t${op}\t${n}\t${st}\t${tio}\t${tpipe}\t${launches}\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
+  echo "| ${TREE} | ${HASH} | ${param} | ${op} | ${n} | ${st} | ${tio} | ${tpipe} | ${launches} | ${td} | ${eta} | ${ops} |" >>"$SUMMARY"
+  echo "RESULT ${tag} ${st} T_io=${tio} T_pipe=${tpipe} launches=${launches} ΣTD=${td} η=${eta} op/s=${ops}"
   [[ "$st" == "PASS" ]]
 }
 

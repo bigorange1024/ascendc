@@ -11,7 +11,8 @@
 |------|------|
 | 模拟器时钟周期 | CAModel `Total tick`，只用于软件模拟对比，**不能**当成真机微秒 |
 | **Σ Task Duration（ΣTD）** | 设备 `Task Duration` 加总（lean msprof）。**KEM/DSA 算子性能主口径**；**SLH 仅在 1-launch 无 shard 形态可作算子本体口径**（见下方对照表）。 |
-| 真机任务耗时 / **T_io** | Host 墙钟窗：input 已在 NPU → launch → sync → 标准输出 D2H。Host 打印 `[T_io]`。**KEM/DSA 与 SLH 1-launch 表保留旁注**；**SLH 多 launch / 分片 / 图编排必须用 T_io**（表 7.3 分片/图列）。 |
+| 真机任务耗时 / **T_io** | Host 墙钟窗：input 已在 NPU → launch → sync → 标准输出 D2H。Host 打印 `[T_io]`。**KEM/DSA 与 SLH 1-launch 旁注**；多-launch 端到端参考。 |
+| **T_pipe**（掐头去尾） | **首段编排 → 设备结果就绪 sync**：含中途 launch/sync/phase-meta；**不含**构图/`graph_setup`、大块输入 H2D、最终标准输出 D2H。Host 打印 `[T_pipe]`。**多-launch（SHARD/图）拟主口径**（待重测写入表 7.3）。 |
 | **单核单用例** | `MULTI_INST=1`，每核跑 1 份完整作业（端到端 1 次算子） |
 | **满核每核单用例** | `MULTI_INST=40`，**每 AIV 各** 1 份完整单用例 |
 | **单核 Batch（E2E）** | `MULTI_INST=1`，`BATCH_INST=K`（核内连续 K 份完整 KeyGen/Sign/Verify） |
@@ -54,9 +55,9 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 | S0 | **ON 单核**（无分片、无批） | `MULTI_INST=1` · `BATCH_INST=1` · 无 `SLH_*_SHARD` | **1** | **主栏 → Task Duration（ΣTD）**；T_io 旁注 | 表 7.3 单核列 |
 | S1 | **模型② · 每核单用例** | `MULTI_INST=N` · `BATCH_INST=1` · **无 shard** | **1** | **主栏 → Task Duration（ΣTD）**；T_io 旁列 | 表 **7.1 / 8.1** |
 | S2 | **模型② · 单核 Batch** | `MULTI_INST=1` · `BATCH_INST=K` · 无 shard | **1** | **主栏 → Task Duration（ΣTD）**；T_io 旁列 | 表 **7.2 / 8.2** |
-| S3 | **模型① · SHARD + 同步编排** | `SLH_*_SHARD=1` · `SLH_GRAPH_ORCH=0` | 多（KeyGen~2；Sign/Verify 最坏约数十） | **必须 T_io**；ΣTD 旁注 | 表 7.3「多核旧编排」 |
-| S4 | **模型① · SHARD + 单流异步** | shard + `SLH_ASYNC_ORCH` / 图默认附带 | 多、显式 sync↓ | **必须 T_io** | 诊断列（10-21）；非现行主列 |
-| S5 | **模型① · SHARD + 预构造图**（现行默认） | shard + `SLH_GRAPH_ORCH=1`（默认开） | 逻辑多段；一次 `ExecuteAsync` 提交 | **必须 T_io**（不含构图）；ΣTD 旁注 | 表 7.3「当前预构造图」= **发布主列** |
+| S3 | **模型① · SHARD + 同步编排** | `SLH_*_SHARD=1` · `SLH_GRAPH_ORCH=0` | KeyGen **2**；Sign/Verify **≈1+2d**（随 hypertree 层数 `d`） | **拟主栏 T_pipe**（掐头去尾）；T_io 旁注；ΣTD 分解 | 表 7.3「多核旧编排」 |
+| S4 | **模型① · SHARD + 单流异步** | shard + `SLH_ASYNC_ORCH` / 图默认附带 | 逻辑段数同 S3；显式 sync↓ | **拟主栏 T_pipe** | 诊断列（10-21）；非现行主列 |
+| S5 | **模型① · SHARD + 预构造图**（现行默认） | shard + `SLH_GRAPH_ORCH=1`（默认开） | 逻辑段数同 S3；一次 `ExecuteAsync` 提交 | **拟主栏 T_pipe**（不含构图）；T_io 旁注 | 表 7.3「当前预构造图」 |
 | S6 | **HashF Bridge 探针** | `batch=35` 等 | 另册 | 历史 lean **ΣTD**；**≠** E2E `BATCH_INST` | **不进**对外主表 |
 
 **两套并行模型（语义）**
@@ -69,10 +70,11 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 **现行发布约定（避免混读）**
 
 - **表 7.1 / 7.2 / 8.1 / 8.2** 与 **表 7.3 单核列**：主栏 = **Task Duration（ΣTD）**，并标明 **1-launch**；T_io 旁列/旁注保留。  
-- **表 7.3 多核旧编排 / 图列**：主栏仍 **T_io**（SHARD 多段）。  
-- **不要**用 1-launch 的 ΣTD 去和 S3–S5 的 T_io 抢「谁更快」的严谨结论（表 7.3「单核→旧」仅量级）。  
+- **表 7.3 多核旧编排 / 图列**：现行数字仍为 2026-10-22 **T_io**；**已加 Host `[T_pipe]`，待全矩阵重测后主栏迁 T_pipe**（T_io 旁注）。  
+- **不要**用 1-launch 的 ΣTD 去和 S3–S5 的端到端窗抢「谁更快」的严谨结论（表 7.3「单核→旧」仅量级）。  
 - 表 7.3 多核 T_io = 2026-10-22；单核 ΣTD 同源表 7.4/8.3；表 7.1/7.2/8.1/8.2 = 2026-10-26 stamp `pending_tio_20261026T083702Z`。  
-- 取证：[`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10/2026-10-21-FIPS203性能拆解-第一性原理.md) §8 · [`2026-10-22-FIPS205-T_io全矩阵重测.md`](2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md) · [`2026-10-29-SLH性能口径为何仍用T_io.md`](2026-10/2026-10-29-SLH性能口径为何仍用T_io.md) · [`2026-10-29-SLH-1launch表回滚TaskDuration.md`](2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md)。
+- 重测脚本：[`scripts/cannlab/slhdsa_tpipe_full_matrix.sh`](../scripts/cannlab/slhdsa_tpipe_full_matrix.sh)。  
+- 取证：[`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10/2026-10-21-FIPS203性能拆解-第一性原理.md) §8 · [`2026-10-22-FIPS205-T_io全矩阵重测.md`](2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md) · [`2026-10-29-SLH-T_pipe口径与重测.md`](2026-10/2026-10-29-SLH-T_pipe口径与重测.md)。
 
 **章节地图**
 
@@ -263,7 +265,7 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 |------|------|
 | **表 7.1** | 模型② · N×K=1 · **1-launch · Task Duration 主栏** |
 | **表 7.2** | 模型② · Batch K=1/8 · **1-launch · Task Duration 主栏** |
-| **表 7.3** | 模型① · 单核列 Task Duration；分片/图列 T_io（含 SHAKE+SHA2） |
+| **表 7.3** | 模型① · 单核 1-launch ΣTD；分片/图 T_io（KeyGen 2 launches；Sign/Verify ≈1+2d） |
 | **表 7.4** | 旁注 · 时间 + cycles（SHAKE） |
 | **表 7.5** | 旁注 · op/s（SHAKE） |
 
@@ -332,7 +334,11 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 ### 表 7.3 · 多核单用例 · 四级演进（2026-10-22/29）· **发布对照表**
 
 > **单核列 = 1-launch ON 的 Task Duration（ΣTD）**（无 `SLH_*_SHARD`；与表 7.4/8.3「NPU ON ΣTD」同源）。  
-> **多核旧编排 / 预构造图列仍 = Host `T_io`**（SHARD 多段；编排税必须进账）。  
+> **多核旧编排 / 预构造图列仍 = Host `T_io`**（`SLH_*_SHARD=1`；编排税必须进账）。  
+> **SHARD 开启后的 Host launches（旧编排计数；图路径为同结构逻辑段、一次提交）**  
+> - **KeyGen**（`SLH_KEYGEN_LEAF_SHARD`）：固定 **2** = 顶层叶 SHARD → REDUCE。  
+> - **Sign / Verify**（`SLH_SIGN_AUTH_SHARD` / `SLH_VERIFY_WOTS_SHARD`）：**≈ 1 + 2d** = FORS 1 次 + 每层 XMSS（共 hypertree 层数 `d`）各 SHARD→REDUCE。  
+> - 因此 Sign/Verify launches **随参数 `d` 变**，不是固定 45：128s/192s `d=7`→**15**；256s `d=8`→**17**；256f `d=17`→**35**；128f/192f `d=22`→**45**。  
 > 因此「单核→旧」是 **ΣTD(1-launch) / T_io(分片)** 的跨口径量级对照；「旧→图」「CPU/当前」仍在 T_io 域内。  
 > 开关：分片列 `SLH_*_SHARD=1` · `MULTI_INST=N`；图默认 `SLH_GRAPH_ORCH`。构图不含在 T_io。  
 > tip `16344e53` · CANNLab · T_io 矩阵 **324/324 PASS** · 纪要 [`2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md`](2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md)。
@@ -381,8 +387,8 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 
 读数：
 
-1. **单核列已改为 1-launch Task Duration**；「单核→旧」为跨口径量级（ΣTD / 分片 T_io），约 **1.65×–20×** 量级，严谨端到端对比请只看旧编排↔图两列（同为 T_io）。
-2. **预构造图是第二级优化**：图相对旧编排 **36/36 更快**；Verify 再提速约 **1.24×–1.52×**；KeyGen 再提速约 **1.01×–1.49×**；Sign 多在 **1.00×–1.04×**。
+1. **单核列 = 1-launch Task Duration**；分片列 KeyGen **2 launches**、Sign/Verify **≈1+2d**（f 档层数多 → launch 多，编排税更敏感）。「单核→旧」为跨口径量级（ΣTD / 分片 T_io），约 **1.65×–20×**；严谨端到端只比旧编排↔图（同为 T_io）。
+2. **预构造图是第二级优化**：图相对旧编排 **36/36 更快**；Verify 再提速约 **1.24×–1.52×**；KeyGen 再提速约 **1.01×–1.49×**；Sign 多在 **1.00×–1.04×**（设备计算主导，launch 合并收益有限）。
 3. 相对 portable `-O3` CPU，当前 NPU 图路径 **6/36** 更快，均为 KeyGen：SHAKE-256f/128s/192s/256s、SHA2-128s/256s；Sign/Verify 仍慢于 CPU。
 4. 设备侧 runtime mode-gate 已撤；T_io 矩阵 324/324 PASS。
 

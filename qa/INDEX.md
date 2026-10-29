@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-29 — [SLH T_pipe 口径与重测](2026-10/2026-10-29-SLH-T_pipe口径与重测.md)
+关键字：**T_pipe** · 掐头去尾 · 多-launch · `[T_pipe]` · `slhdsa_tpipe_full_matrix.sh`
+
 ### 2026-10-29 — [SLH 1-launch 表回滚 Task Duration](2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md)
 关键字：**表 7.1/7.2/8.1/8.2** · **表 7.3 单核列** · Task Duration 主栏 · 1-launch · T_io 旁注
 

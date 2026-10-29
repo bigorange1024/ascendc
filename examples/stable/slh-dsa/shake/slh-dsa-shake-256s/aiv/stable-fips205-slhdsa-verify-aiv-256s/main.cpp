@@ -292,6 +292,8 @@ int32_t main()
     CHECK_ACL(aclrtMemcpy(dSig, kMaxSig * nSlots, sigHost.data(), kMaxSig * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
     auto tIo0 = std::chrono::steady_clock::now();
+    auto tPipe0 = tIo0;
+    bool tPipe0Armed = false;
     uint32_t launches = 0U;
     uint32_t syncs = 0U;
     aclmdlRI graphModel = nullptr;
@@ -331,10 +333,16 @@ int32_t main()
                            std::chrono::steady_clock::now() - graphSetup0)
                            .count();
         tIo0 = std::chrono::steady_clock::now();
+        tPipe0 = tIo0;
+        tPipe0Armed = true;
         CHECK_ACL(aclmdlRIExecuteAsync(graphModel, stream));
         CHECK_ACL(aclrtSynchronizeStream(stream));
         syncs = 1U;
     } else if (vfShard) {
+        if (!tPipe0Armed) {
+            tPipe0 = std::chrono::steady_clock::now();
+            tPipe0Armed = true;
+        }
         CHECK_ACL(copyPhase(kPhaseFors));
         aiv_slh_keygen_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
         ++launches;
@@ -364,6 +372,10 @@ int32_t main()
         }
         std::printf("[main] verify_wots_shard Host loop OK (npu, d=%u)\n", htD);
     } else {
+        if (!tPipe0Armed) {
+            tPipe0 = std::chrono::steady_clock::now();
+            tPipe0Armed = true;
+        }
         CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
                               ACL_MEMCPY_HOST_TO_DEVICE));
         aiv_slh_keygen_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
@@ -371,6 +383,12 @@ int32_t main()
         CHECK_ACL(aclrtSynchronizeStream(stream));
         ++syncs;
     }
+    if (!tPipe0Armed) {
+        tPipe0 = tIo0;
+        tPipe0Armed = true;
+    }
+    const auto tPipe1 = std::chrono::steady_clock::now();
+    /* F205_TPIPE: end before final standard-output D2H */
     /* 仅回传标准输出：KeyGen=pk/sk；Sign=sig(+sig_len)；Verify=ok。计入 input-on-NPU→Host 可读耗时。 */
     /* F205_FACE_HOST: exact D2H */
 #if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 3)
@@ -387,6 +405,10 @@ int32_t main()
     std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
                 static_cast<long long>(tioUs), launches, syncs, vfShard ? 1U : 0U,
                 asyncOrch ? 1U : 0U, graphOrch ? 1U : 0U, nCores);
+    const auto tpipeUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tPipe1 - tPipe0).count();
+    std::printf("[T_pipe] us=%lld /* 首段编排→设备结果就绪；含中途调度；不含构图/最终D2H */\n",
+                static_cast<long long>(tpipeUs));
     if (graphOrch) {
         std::printf("[graph_setup] us=%lld\n", graphSetupUs);
     }

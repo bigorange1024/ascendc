@@ -326,7 +326,7 @@ for row in "${ALL[@]}"; do
   nk=0
   # T_io：从非 profiler 正确性日志取最后一条（禁止从 msprof 子进程日志取）
   if [[ -f "${log}" ]]; then
-    read -r tio_us launches _ninst < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "${log}") || true
+    read -r tio_us launches _ninst tpipe < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "${log}") || true
   fi
   if [[ "$hang" -eq 0 && "$status" == "PASS" ]]; then
     lean_msprof_once "$id" "$dir" || true

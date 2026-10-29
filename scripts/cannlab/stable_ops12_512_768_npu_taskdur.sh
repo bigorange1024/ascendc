@@ -336,7 +336,7 @@ for row in "${ALL[@]}"; do
   span_us=NA
   nk=0
   if [[ -f "${log}" ]]; then
-    read -r tio_us launches _ninst < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "${log}") || true
+    read -r tio_us launches _ninst tpipe < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "${log}") || true
   fi
   if [[ "$hang" -eq 0 && "$status" == "PASS" ]]; then
     lean_msprof_once "$id" "$dir" || true

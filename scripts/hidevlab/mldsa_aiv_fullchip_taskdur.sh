@@ -164,7 +164,7 @@ run_one() {
       echo "| ${tree} | ${ps} | ${op} | ${n} | ${st} | NA | NA | NA | NA | NA |" >>"$SUMMARY"
       return 1
     fi
-    read -r tio launches _ninst < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "$log") || true
+    read -r tio launches _ninst tpipe < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "$log") || true
     bin="$(find_bin "$case")" || { echo "FAIL ${tag} no_bin"; return 1; }
   else
     st="SKIP_CORR"

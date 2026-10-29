@@ -146,7 +146,7 @@ run_one() {
     echo "| ${tag} | ${n} | ${k} | ${slots} | FAIL | NA | NA | NA | NA |" >>"$SUMMARY"
     return 1
   fi
-  read -r tio launches _ninst < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "$log") || true
+  read -r tio launches _ninst tpipe < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "$log") || true
 
   if [[ ! -x "${CASE_DIR}/${BIN_NAME}" ]]; then
     echo "FAIL ${tag} no_bin"

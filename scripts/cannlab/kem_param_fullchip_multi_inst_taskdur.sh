@@ -196,7 +196,7 @@ run_route() {
         continue
       fi
       st="PASS"
-      read -r tio launches _ninst < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "${log}") || true
+      read -r tio launches _ninst tpipe < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "${log}") || true
     else
       st="SKIP_CORR"
       echo "(SKIP_CORRECTNESS=1 — 仅 lean msprof MULTI_INST=${N})" | tee -a "$SUMMARY" | tee "$log"
