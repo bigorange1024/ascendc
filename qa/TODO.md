@@ -80,7 +80,7 @@
 | **T7-sign-mi-packsig** | Sign-44/65 满核 golden：`PackSig` 标量 GM 写 → 本地+`CopyWordsToGm`；复验 N=1/4/40 PASS；87 同修 | 2026-10-07 |
 | **T7-cube-stable** | ML-DSA cube-ntt → stable：9 树落盘 · CPU+SIM 24/24 · NPU N=1/20 lean 18/18（入 §5/§6）· [`F204-ML-DSA-cube-ntt-stable晋级计划.md`](../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md) · artifacts `2026-10-07-mldsa-cube-stable-cpu-sim` + `2026-10-08-mldsa-stable-cube-fullchip` | 2026-10-08 |
 | **T7-cube-inc** | ML-DSA cube-ntt incubating Write：44/65/87 × KeyGen/Sign/Verify 落树 · CPU+SIM ACVP · CT Stop；性能入 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §2；**未**做 NPU / **未**晋级 stable | 2026-10-06 |
-| **T22-archive** | 旧 [`active_metrics_summary.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁 `docs/history/notes/`；现行唯一性能表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（T22 改指此文件，持续维护） | 2026-10-06 |
+| **T22-archive** | 旧 [`active_metrics_summary.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md) 迁 `docs/history/notes/`；Ascend 910B3 性能表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（T22 改指此文件，持续维护） | 2026-10-06 |
 | **T2a** | 写 `docs/specs/fips203-mlkem1024-keygen-plan.md` | 2026-10-06（**不做**：Ops12 已交付，计划文过时） |
 | **T3** | 他人 AscendC 代码引入流程 | 2026-10-06（**不做**） |
 | **T4** | 换机后可选重编 liboqs（OpenSSL） | 2026-10-06（**不做**：`clone-thirdparty` / `build-liboqs` 已够用） |

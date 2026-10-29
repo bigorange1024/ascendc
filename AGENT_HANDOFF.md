@@ -13,4 +13,5 @@
 ## ★ 下一刀
 
 1. （可选）Cube KeyGen N=20 lean ΣTD 补采  
+2. Ascend 950 性能表另册（`pqc_operators_perf_950.md`），勿与 910B3 混写  
 3. 无其它强制上机任务

@@ -11,13 +11,13 @@
 ## 按时间（新→旧）
 
 ### 2026-10-29 — [SLH T_pipe 口径与重测](2026-10/2026-10-29-SLH-T_pipe口径与重测.md)
-关键字：**T_pipe** · 掐头去尾 · 多-launch · `[T_pipe]` · `slhdsa_tpipe_full_matrix.sh`
+关键字：**T_pipe** · 掐头去尾 · 多-launch · **表 9** · 主表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（已删无后缀旧名）
 
 ### 2026-10-29 — [SLH 1-launch 表回滚 Task Duration](2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md)
 关键字：**表 7.1/7.2/8.1/8.2** · **表 9 单核列** · Task Duration 主栏 · 1-launch · T_io 旁注
 
 ### 2026-10-29 — [SLH 性能口径：按实现形态区分](2026-10/2026-10-29-SLH性能口径为何仍用T_io.md)
-关键字：**S0–S6** · **表 7.x / 8.x**（废 A/B/C）· 1-launch→ΣTD · SHARD/图→T_io
+关键字：**S0/S1/S2/S5** · **表 7.x / 8.x / 表 9** · 1-launch→ΣTD · 现行图→`T_pipe` · 权威表 `_910B3`
 
 ### 2026-10-28 — [ML-KEM 算子性能口径回归 ΣTD](2026-10/2026-10-28-ML-KEM算子性能口径回归ΣTD.md)
 关键字：**ΣTD 主栏** · T_io 保留 · 1-launch · §3/§4
@@ -172,8 +172,8 @@
 ### 2026-10-11 — [SLH-DSA-SHA2 六参数用例矩阵](2026-10/2026-10-11-SLH-DSA-SHA2六参数用例矩阵.md)
 关键字：**SHA2 六参数** · ADRSc/state_seeded/HMAC/MGF1 · library/sha2_kernel · CPU 全 PASS · SIM wots · 消 bswap+栈溢出
 
-### 常用表 — [PQC 算子性能一览 · 910B3](pqc_operators_perf_910B3.md)
-关键字：**Ascend 910B3 性能表** · KEM/DSA + SLH §7/§8 分项 + **§9 表 9 终表**（2026-10-29 `T_pipe`）· 950 另册 · HashF Bridge 探针见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
+### 常用表 — [PQC 算子性能一览 · Ascend 910B3](pqc_operators_perf_910B3.md)
+关键字：**唯一 910B3 性能正文** · KEM/DSA §1–§6 · SLH §7/§8 分项 + **§9 表 9 终表**（`T_pipe`）· **无** `pqc_operators_perf.md` 旧名 · Ascend 950 另开 `pqc_operators_perf_950.md` · HashF Bridge 见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
 ### 2026-10-09 — [SLH-DSA 最优哈希路径结论](2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md)
 关键字：**最优=OneShot+PermuteFast** · Bridge 无拷贝 **202421** · PI 批非 SIM 默认
@@ -597,7 +597,7 @@ library/docs/qa 分工 · 仅根 README · 各目录 INDEX 侧重点
 | **同日多份（跨分支）** | 不同分支各自实验、内容难以合并时，**允许同日多份**；用分支/战役关键词区分文件名，文首标明分支 |
 | **文件名** | `YYYY-MM-DD-<关键词>.md`（可含分支/战役缩写） |
 | **标题** | 文件名与文首标题含当日讨论**关键词**（可随当日追加话题更新文件名/标题，须同步 INDEX） |
-| **根目录** | `qa/` 根下仅 **`INDEX.md`**、**`TODO.md`**、现行性能表 **[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)** 与 **`YYYY-MM/`** 月目录，**不**直接放日纪要；粗产物可放 [`artifacts/`](artifacts/)（见该目录说明）。旧 `active_metrics_summary.md` 已归档至 `docs/history/notes/` |
+| **根目录** | `qa/` 根下仅 **`INDEX.md`**、**`TODO.md`**、平台性能表 **[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)**（950 另册）与 **`YYYY-MM/`** 月目录，**不**直接放日纪要；粗产物可放 [`artifacts/`](artifacts/)（见该目录说明）。旧 `active_metrics_summary.md` 已归档至 `docs/history/notes/`；**已删除**无后缀 `pqc_operators_perf.md`。 |
 
 ---
 
