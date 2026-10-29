@@ -1,6 +1,6 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-29（**1-launch = ΣTD**；**现行多核 = 预构造图 `T_pipe`**。表 7.3（文末 §9）/ 7.4/7.5/8.3/8.4 已用 stamp `f205_tpipe_full_20261029T040054Z` 刷新。F205 两模型不变。）  
+**刷新**：2026-10-29（**1-launch = ΣTD**；**现行多核 = 预构造图 `T_pipe`**。表 9.1 / 7.3/7.4/8.3/8.4 已用 stamp `f205_tpipe_full_20261029T040054Z` 刷新。F205 两模型不变。）  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7 **表 7.2** / §8 **表 8.2** = stable `BATCH_INST` 全参数矩阵（stamp `pending_tio_20261026T083702Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -12,14 +12,14 @@
 | 模拟器时钟周期 | CAModel `Total tick`，只用于软件模拟对比，**不能**当成真机微秒 |
 | **Σ Task Duration（ΣTD）** | 设备 `Task Duration` 加总（lean msprof）。**KEM/DSA 算子性能主口径**；**SLH 仅在 1-launch 无 shard 形态可作算子本体口径**（见下方对照表）。 |
 | 真机任务耗时 / **T_io** | Host 墙钟窗：input 已在 NPU → launch → sync → 标准输出 D2H。Host 打印 `[T_io]`。**KEM/DSA 与 SLH 1-launch 旁注**；多-launch 端到端参考。 |
-| **T_pipe**（掐头去尾） | **首段编排 → 设备结果就绪 sync**：含中途段；**不含**构图/`graph_setup`、大块输入 H2D、最终标准输出 D2H。Host 打印 `[T_pipe]`。**现行多核（SHARD+预构造图）主口径**（文末表 7.3 / §9）。 |
+| **T_pipe**（掐头去尾） | **首段编排 → 设备结果就绪 sync**：含中途段；**不含**构图/`graph_setup`、大块输入 H2D、最终标准输出 D2H。Host 打印 `[T_pipe]`。**现行多核（SHARD+预构造图）主口径**（表 9.1）。 |
 | **单核单用例** | `MULTI_INST=1`，每核跑 1 份完整作业（端到端 1 次算子） |
 | **满核每核单用例** | `MULTI_INST=40`，**每 AIV 各** 1 份完整单用例 |
 | **单核 Batch（E2E）** | `MULTI_INST=1`，`BATCH_INST=K`（核内连续 K 份完整 KeyGen/Sign/Verify） |
 | 单核吞吐（op/s） | **KEM/DSA / SLH 1-launch 表**：`round(10⁶/ΣTD)`；SLH 现行图：`round(10⁶/T_pipe)`；N×K 时分母同上、分子乘槽数 |
 | 满核吞吐（op/s） | **KEM/DSA / SLH 1-launch 表**：`round(N / (ΣTD × 10⁻⁶))`；SLH 现行图：分母 `T_pipe` |
-| **表 7.5 / 8.4 · CPU op/s** | `f / C`；`C = CPU耗时_µs × 2400`（云端报频 2.4 GHz）；另列估 5.4 / 3.7 GHz（假设 \(C\) 不变） |
-| **表 7.5 / 8.4 · NPU op/s** | **CPU↔NPU 对照**：`10⁶ / T_pipe`（现行预构造图；与文末表 7.3（§9）同源）。 |
+| **表 7.4 / 8.4 · CPU op/s** | `f / C`；`C = CPU耗时_µs × 2400`（云端报频 2.4 GHz）；另列估 5.4 / 3.7 GHz（假设 \(C\) 不变） |
+| **表 7.4 / 8.4 · NPU op/s** | **CPU↔NPU 对照**：`10⁶ / T_pipe`（现行预构造图；与表 9.1 同源）。 |
 | 并行效率 η | 单核耗时 ÷ 满核耗时（KEM/DSA / SLH 1-launch 表用 ΣTD；SLH 现行图用 T_pipe） |
 | 吞吐比 K8/K1 | 表 7.2 / 8.2：`8·ΣTD(K=1)/ΣTD(K=8)`；>1 表示跨槽批有收益 |
 | 满核实例数 | AIV **40** 路；Cube **20** 路。**禁止横比**两路线满核 op/s |
@@ -51,25 +51,26 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 
 | # | 实现形态 | 开关（要点） | **适用口径** | 性能表落点 |
 |---|----------|--------------|--------------|------------|
-| S0 | **ON 单核**（无分片、无批） | `MULTI_INST=1` · `BATCH_INST=1` · 无 `SLH_*_SHARD` | **ΣTD**；T_io 旁注 | 表 7.3（§9）单核列 |
+| S0 | **ON 单核**（无分片、无批） | `MULTI_INST=1` · `BATCH_INST=1` · 无 `SLH_*_SHARD` | **ΣTD**；T_io 旁注 | 表 9.1 单核列 |
 | S1 | **模型② · 每核单用例** | `MULTI_INST=N` · `BATCH_INST=1` · **无 shard** | **ΣTD**；T_io 旁列 | 表 **7.1 / 8.1** |
 | S2 | **模型② · 单核 Batch** | `MULTI_INST=1` · `BATCH_INST=K` · 无 shard | **ΣTD**；T_io 旁列 | 表 **7.2 / 8.2** |
-| S5 | **模型① · SHARD + 预构造图**（现行默认） | shard + `SLH_GRAPH_ORCH=1`（默认开） | **T_pipe**（不含构图） | 表 7.3（§9）图列；表 7.4/7.5/8.3/8.4 NPU 侧 |
+| S5 | **模型① · SHARD + 预构造图**（现行默认） | shard + `SLH_GRAPH_ORCH=1`（默认开） | **T_pipe**（不含构图） | 表 9.1 图列；表 7.3/7.4/8.3/8.4 NPU 侧 |
 
 **两套并行模型（语义）**
 
 | 模型 | 语义 | 上表行 |
 |------|------|--------|
-| **① 多核单用例** | 一份用例跨核分片降延迟 | S5 → 表 7.3（§9）；**CPU↔NPU** → 表 7.4/7.5（及 SHA2 的 8.3/8.4） |
+| **① 多核单用例** | 一份用例跨核分片降延迟 | S5 → 表 9.1；**CPU↔NPU** → 表 7.3/7.4（及 SHA2 的 8.3/8.4） |
 | **② N 核每核 K 用例** | 每核各跑 K 份完整算子；总槽 = N·K | S1–S2 → 表 7.1/7.2 与 8.1/8.2；K=1 即每核单用例 |
 
 **现行发布约定（避免混读）**
 
-- **表 7.1 / 7.2 / 8.1 / 8.2** 与 **表 7.3（§9）单核列**：主栏 = **Task Duration（ΣTD）**，并标明 **1-launch**；T_io 旁列/旁注保留。  
-- **表 7.3（§9）预构造图列**：主栏 = **T_pipe**（stamp `f205_tpipe_full_20261029T040054Z`）；历史其它 Host 编排对照只留在 TSV/日志。  
-- **表 7.4 / 7.5 / 8.3 / 8.4**：**CPU ↔ NPU** 对照；NPU 侧 = 同上图 **`T_pipe`**。  
+- **表 7.1 / 7.2 / 8.1 / 8.2** 与 **表 9.1 单核列**：主栏 = **Task Duration（ΣTD）**，并标明 **1-launch**；T_io 旁列/旁注保留。  
+- **表 9.1 预构造图列**：主栏 = **T_pipe**（stamp `f205_tpipe_full_20261029T040054Z`）；历史其它 Host 编排对照只留在 TSV/日志。  
+- **表 7.3 / 7.4 / 8.3 / 8.4**：**CPU ↔ NPU** 对照；NPU 侧 = 同上图 **`T_pipe`**。  
 - 表 7.1/7.2/8.1/8.2 = 2026-10-26 stamp `pending_tio_20261026T083702Z`。  
 - 取证：[`2026-10/2026-10-29-SLH-T_pipe口径与重测.md`](2026-10/2026-10-29-SLH-T_pipe口径与重测.md) · [`tsv-slhdsa-tpipe-full-20261029.tsv`](2026-10/tsv-slhdsa-tpipe-full-20261029.tsv)。
+
 
 **章节地图**
 
@@ -81,9 +82,9 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 | §4 | ML-KEM · 真机满核（**ΣTD 主栏**；T_io 保留） |
 | §5 | ML-DSA · 真机单实例（**ΣTD 主栏**；T_io 保留） |
 | §6 | ML-DSA · 真机满核（**ΣTD 主栏**；T_io 保留） |
-| §7 | SLH-SHAKE · 表 7.1/7.2（1-launch ΣTD）+ 7.4/7.5（**CPU↔NPU**） |
+| §7 | SLH-SHAKE · 表 7.1/7.2（1-launch ΣTD）+ 7.3/7.4（**CPU↔NPU**） |
 | §8 | SLH-SHA2 · 表 8.1/8.2（1-launch ΣTD）+ 8.3/8.4（**CPU↔NPU**） |
-| §9 | **SLH 实验最终结果** · 表 7.3（单核 ΣTD + 现行预构造图 `T_pipe`；SHAKE+SHA2） |
+| §9 | **SLH 实验最终结果** · 表 9.1（单核 ΣTD + 现行预构造图 `T_pipe`；SHAKE+SHA2） |
 
 ---
 
@@ -261,9 +262,9 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 |------|------|
 | **表 7.1** | 模型② · N×K=1 · **1-launch · Task Duration 主栏** |
 | **表 7.2** | 模型② · Batch K=1/8 · **1-launch · Task Duration 主栏** |
-| **表 7.4** | **CPU ↔ NPU** · 时间（SHAKE；NPU=`T_pipe` 图） |
-| **表 7.5** | **CPU ↔ NPU** · op/s（SHAKE） |
-| **表 7.3** | → **文末 §9 · 实验最终结果**（SHAKE+SHA2 汇总） |
+| **表 7.3** | **CPU ↔ NPU** · 时间（SHAKE；NPU=`T_pipe` 图） |
+| **表 7.4** | **CPU ↔ NPU** · op/s（SHAKE） |
+| **表 9.1** | → **§9 · 实验最终结果**（SHAKE+SHA2 汇总） |
 
 ### 表 7.1 · N 核每核 K=1（`MULTI_INST` · stable · **1-launch · Task Duration 主栏** · 2026-10-26/29）  
 
@@ -327,9 +328,9 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 
 读数：**1-launch** Batch；按 ΣTD 吞吐比：SHAKE-**128\*** 约 **1.04–1.19×**（Verify 较高）；192/256 多数 ≈**0.9–1.1×**。
 
-### 表 7.4 · CPU ↔ NPU 时间（SHAKE）
+### 表 7.3 · CPU ↔ NPU 时间（SHAKE）
 
-> **定位：CPU ↔ NPU 对照**。CPU = portable `gcc -O3` 单线程中位；NPU = 现行预构造图 **`T_pipe`**（stamp `f205_tpipe_full_20261029T040054Z`，与文末表 7.3（§9）同源）。  
+> **定位：CPU ↔ NPU 对照**。CPU = portable `gcc -O3` 单线程中位；NPU = 现行预构造图 **`T_pipe`**（stamp `f205_tpipe_full_20261029T040054Z`，与表 9.1 同源）。  
 > cycles：`C = CPU_µs × 2400`（云端报频 2.4 GHz）。取证：[`tsv-slhdsa-tpipe-medians-20261029.tsv`](2026-10/tsv-slhdsa-tpipe-medians-20261029.tsv)。
 
 | 参数 | 算子 | CPU 耗时 (µs) | CPU 估 cycles | NPU 现行图 `T_pipe` (µs) | CPU / NPU |
@@ -353,7 +354,7 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 | 256s | sign | 1,089,265.5 | 2,614,237,200 | **5,051,390** | 0.22× |
 | 256s | verify | 1,468.2 | 3,523,680 | **4,462** | 0.33× |
 
-### 表 7.5 · CPU ↔ NPU op/s（SHAKE）
+### 表 7.4 · CPU ↔ NPU op/s（SHAKE）
 
 > **定位：CPU ↔ NPU 吞吐对照**。CPU op/s = `f / C`（`C = CPU_µs × 2400`）；NPU op/s = `10⁶ / T_pipe`（现行图）。  
 > 主读 **NPU / 云CPU** 与 **NPU / 估 i7**。
@@ -382,7 +383,7 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 读数：相对云 CPU@2.4 GHz，NPU 图 `T_pipe` 更快 **5/18**（多为 KeyGen）；Sign/Verify 多数仍是 CPU 更高。估 i7@5.4 GHz 后 Sign/Verify 差距更大。
 
 
-## 8. SLH-DSA-SHA2 · 多核单用例 + N 核每核 K 用例（六参数 E2E · AIV）
+## 8. SLH-DSA-SHA2 · N 核每核 K 用例 + CPU↔NPU（六参数 E2E · AIV）
 
 | 编号 | 内容 |
 |------|------|
@@ -390,7 +391,7 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 | **表 8.2** | 模型② · Batch K=1/8 · **1-launch · Task Duration 主栏** |
 | **表 8.3** | **CPU ↔ NPU** · 时间（SHA2；NPU=`T_pipe` 图） |
 | **表 8.4** | **CPU ↔ NPU** · op/s（SHA2） |
-| **表 7.3** | → **文末 §9 · 实验最终结果**（含 SHA2 行） |
+| **表 9.1** | → **§9 · 实验最终结果**（含 SHA2 行） |
 
 ### 表 8.1 · N 核每核 K=1（`MULTI_INST` · **1-launch · Task Duration 主栏** · 2026-10-26/29）  
 
@@ -453,8 +454,8 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 
 ### 表 8.3 · CPU ↔ NPU 时间（SHA2）
 
-> **定位：CPU ↔ NPU 对照**。CPU = portable `gcc -O3` 单线程中位；NPU = 现行预构造图 **`T_pipe`**（stamp `f205_tpipe_full_20261029T040054Z`，与文末表 7.3（§9）同源）。  
-> **对外汇总仍认文末表 7.3（§9）的 SHA2 行**；本表与表 8.4 专供 CPU↔NPU 换算。
+> **定位：CPU ↔ NPU 对照**。CPU = portable `gcc -O3` 单线程中位；NPU = 现行预构造图 **`T_pipe`**（stamp `f205_tpipe_full_20261029T040054Z`，与表 9.1 同源）。  
+> **对外汇总仍认表 9.1 的 SHA2 行**；本表与表 8.4 专供 CPU↔NPU 换算。
 
 | 参数 | 算子 | CPU 耗时 (µs) | CPU 估 cycles | NPU 现行图 `T_pipe` (µs) | CPU / NPU |
 |------|------|-------------:|--------------:|-------------------------:|----------:|
@@ -507,10 +508,10 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 
 ## 9. SLH-DSA · 实验最终结果
 
-本节把 **表 7.3** 单独放在文末：汇总 F205 SLH（SHAKE / SHA2）在 **现行默认路径**（SHARD + 预构造图）上的终态读数。  
+**表 9.1** 汇总 F205 SLH（SHAKE / SHA2）在 **现行默认路径**（SHARD + 预构造图）上的终态读数。  
 §7 / §8 保留分项矩阵（1-launch 满核/Batch、CPU↔NPU 换算）；此处不再展开历史 Host 编排对照。
 
-### 表 7.3 · SLH-DSA 实验最终结果（SHAKE + SHA2 · 2026-10-29）
+### 表 9.1 · SLH-DSA 实验最终结果（SHAKE + SHA2 · 2026-10-29）
 
 > **单核列** = 1-launch ON、无 `SLH_*_SHARD` 的 Task Duration（ΣTD；历史 lean）。  
 > **预构造图列** = 现行默认路径：`SLH_*_SHARD=1` · `MULTI_INST=35` · `SLH_GRAPH_ORCH=1`（默认开）的 Host **`T_pipe`**（掐头去尾：首段编排→设备结果就绪；**含**中途段；**不含**一次性 `[graph_setup]` 与最终标准输出 D2H）。  
@@ -560,7 +561,7 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 
 读数：
 
-1. **现行多核路径主栏 = 预构造图 `T_pipe`**（与表 7.4/7.5/8.3/8.4 NPU 侧同源）。  
+1. **现行多核路径主栏 = 预构造图 `T_pipe`**（与表 7.3/7.4/8.3/8.4 NPU 侧同源）。  
 2. **单核列为 1-launch ΣTD**，仅作无分片基线；勿与图列的 `T_pipe` 做严谨同口径比拼。  
 3. 相对 portable `-O3` CPU，当前 NPU 图路径更快 **7/36**（均为 KeyGen）；Sign/Verify 仍慢于 CPU。  
 4. 历史其它 Host 路径对照只留在 TSV / 当日日志，不进本表。

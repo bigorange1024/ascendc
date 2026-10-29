@@ -14,7 +14,7 @@
 关键字：**T_pipe** · 掐头去尾 · 多-launch · `[T_pipe]` · `slhdsa_tpipe_full_matrix.sh`
 
 ### 2026-10-29 — [SLH 1-launch 表回滚 Task Duration](2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md)
-关键字：**表 7.1/7.2/8.1/8.2** · **表 7.3 单核列** · Task Duration 主栏 · 1-launch · T_io 旁注
+关键字：**表 7.1/7.2/8.1/8.2** · **表 9.1 单核列** · Task Duration 主栏 · 1-launch · T_io 旁注
 
 ### 2026-10-29 — [SLH 性能口径：按实现形态区分](2026-10/2026-10-29-SLH性能口径为何仍用T_io.md)
 关键字：**S0–S6** · **表 7.x / 8.x**（废 A/B/C）· 1-launch→ΣTD · SHARD/图→T_io
@@ -173,7 +173,7 @@
 关键字：**SHA2 六参数** · ADRSc/state_seeded/HMAC/MGF1 · library/sha2_kernel · CPU 全 PASS · SIM wots · 消 bswap+栈溢出
 
 ### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
-关键字：**现行唯一性能表** · KEM/DSA + SLH 端到端 §7/§8（**表 7.1/7.2/8.1/8.2** 2026-10-26 T_io + **表 7.3** 2026-10-22）· HashF Bridge 探针见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
+关键字：**现行唯一性能表** · KEM/DSA + SLH §7/§8 分项 + **§9 表 9.1 终表**（2026-10-29 `T_pipe`）· HashF Bridge 探针见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
 ### 2026-10-09 — [SLH-DSA 最优哈希路径结论](2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md)
 关键字：**最优=OneShot+PermuteFast** · Bridge 无拷贝 **202421** · PI 批非 SIM 默认

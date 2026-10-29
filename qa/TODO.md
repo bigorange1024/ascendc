@@ -58,7 +58,7 @@
 
 | ID | 事项 | 关闭日 |
 |----|------|--------|
-| **T-f205-orch-metric** | SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 全部接入预构造 Model-RI 图；ON/图 V2 correctness+ΣTD **72/72 PASS**；非 profiler `T_io` 3 轮中位全矩阵入 [`pqc_operators_perf.md`](pqc_operators_perf.md) C.0，最大波动 4.84% | 2026-10-21（**完成**） |
+| **T-f205-orch-metric** | SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 全部接入预构造 Model-RI 图；ON/图 V2 correctness+ΣTD **72/72 PASS**；非 profiler `T_io` 3 轮中位全矩阵入 [`pqc_operators_perf.md`](pqc_operators_perf.md)（当时 C.0；**现行表 9.1**），最大波动 4.84% | 2026-10-21（**完成**） |
 | **T-decrypt-hang** | PKE Decrypt fused 实机卡死线 | 2026-10-08（**不再做**） |
 | **T-decrypt-fused-hang** | stable decrypt prod input-only 卡死线 | 2026-10-08（**不再做**） |
 | **T2-npu-l18** | Encaps/Decaps `l18_l19` SynchronizeStream | 2026-10-08（**不再做**；诊断已冻） |
