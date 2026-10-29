@@ -16,4 +16,12 @@ DSA_KEYGEN_ROW_SHARD=1 MULTI_INST=4 bash run.sh -r cpu -v Ascend910B4
 DSA_KEYGEN_ROW_SHARD=1 MULTI_INST=4 bash run.sh -r sim -v Ascend910B4
 ```
 
-更新：2026-10-29（新建实验树）
+## SIM Total tick（初步优化依据）
+
+| 配置 | tick | vs 基线 |
+|------|-----:|--------:|
+| 基线 `ROW_SHARD=0` N=1 | 1564851 | — |
+| 分片 N=2 | 1208368 | −22.8% / 1.30× |
+| 分片 N=4 | 931441 | −40.5% / 1.68× |
+
+更新：2026-10-29（SIM tick 对照：有优化）
