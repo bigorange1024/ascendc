@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-29 — [FIPS204 KeyGen 行分片 · F205 V2 迁移 · SIM](2026-10/2026-10-29-FIPS204-KeyGen行分片-F205V2迁移-SIM.md)
+关键字：**DSA_KEYGEN_ROW_SHARD** · PREP/SHARD/REDUCE · **CPU+SIM ACVP PASS** · tick 931441 · T-f203-204-reuse-f205
+
 ### 2026-10-29 — [SLH T_pipe 口径与重测](2026-10/2026-10-29-SLH-T_pipe口径与重测.md)
 关键字：**T_pipe** · 掐头去尾 · 多-launch · **表 9** · 主表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（已删无后缀旧名）
 
