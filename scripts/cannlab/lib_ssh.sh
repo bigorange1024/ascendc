@@ -13,9 +13,36 @@
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/cannlab}"
 SSH_PORT="${SSH_PORT:-2222}"
 SOCKS="${SOCKS:-127.0.0.1:1055}"
-TS_SOCK="${TS_SOCK:-/var/run/tailscale/tailscaled.sock}"
+# Cursor 云代理常注入失效的 TS_SOCK（~/.tailscale-agent/...）；实际 daemon 在 /var/run。
+# 见 cannlab_resolve_ts_sock：选第一个 `tailscale status` 能通的 socket。
+TS_SOCK="${TS_SOCK:-${TS_SOCKET:-/var/run/tailscale/tailscaled.sock}}"
 TS_HOSTNAME="${TS_HOSTNAME:-cursor-agent}"
 # SSH_HOST 由 cannlab_pick_host 填充；调用前可不设
+
+cannlab_resolve_ts_sock() {
+  local c candidates=()
+  [ -n "${TS_SOCK:-}" ] && candidates+=("${TS_SOCK}")
+  [ -n "${TS_SOCKET:-}" ] && candidates+=("${TS_SOCKET}")
+  candidates+=("/var/run/tailscale/tailscaled.sock")
+  candidates+=("${HOME}/.tailscale-agent/run/tailscaled.sock")
+  for c in "${candidates[@]}"; do
+    [ -S "${c}" ] || continue
+    if tailscale --socket="${c}" status >/dev/null 2>&1; then
+      if [ "${c}" != "${TS_SOCK:-}" ]; then
+        echo "[cannlab-ssh] TS_SOCK ${TS_SOCK:-unset} 不可用 → ${c}" >&2
+      fi
+      TS_SOCK="${c}"
+      return 0
+    fi
+  done
+  for c in "${candidates[@]}"; do
+    if [ -S "${c}" ]; then
+      TS_SOCK="${c}"
+      return 0
+    fi
+  done
+  TS_SOCK="${TS_SOCK:-/var/run/tailscale/tailscaled.sock}"
+}
 
 # rsync Cursor→CANNLab 时必须排除的本机 host 二进制（Cursor=x86，CANNLab=aarch64）
 # 漏排除会覆盖远端正确产物 → Exec format error（已反复踩坑）
@@ -83,12 +110,14 @@ cannlab_ensure_tailscale() {
   if ! command -v tailscale >/dev/null 2>&1; then
     return 0
   fi
+  cannlab_resolve_ts_sock
   if ! tailscale --socket="${TS_SOCK}" status >/dev/null 2>&1; then
     if [ -n "${TAILSCALE_AUTHKEY:-}" ]; then
       echo "[cannlab-ssh] tailscale status fail → up --reset" >&2
       sudo tailscale --socket="${TS_SOCK}" up --reset \
         --authkey="${TAILSCALE_AUTHKEY}" --hostname="${TS_HOSTNAME}" >/dev/null 2>&1 || true
       sleep 2
+      cannlab_resolve_ts_sock
     fi
     return 0
   fi
@@ -98,6 +127,7 @@ cannlab_ensure_tailscale() {
       sudo tailscale --socket="${TS_SOCK}" up --reset \
         --authkey="${TAILSCALE_AUTHKEY}" --hostname="${TS_HOSTNAME}" >/dev/null 2>&1 || true
       sleep 2
+      cannlab_resolve_ts_sock
     fi
   fi
 }
