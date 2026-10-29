@@ -1,10 +1,8 @@
 /**
  * @file aiv_mldsa_keygen_gm.cpp
- * @brief KeyGen GM 入口：基线整算子 / 行分片 PREP·SHARD·REDUCE。
+ * @brief KeyGen GM 入口：基线 / 行分片 / Â-poly 分片 / PREP-S 分片。
  *
- * phase：0=Full（每核一份完整 KeyGen，MULTI_INST=实例数）
- *        1=PREP · 2=SHARD · 3=REDUCE（单槽；MULTI_INST=分片核数）
- * 禁设备 SyncAll；分片汇合靠 Host 段间 sync（对齐 F205 V2）。
+ * phase：见 params.hpp。禁设备 SyncAll；分片汇合靠 Host 段间 sync。
  */
 #include "dsa_gm_keygen.hpp"
 #include "aiv_ntt_engine.hpp"
@@ -21,9 +19,12 @@ extern "C" __global__ __aicore__ void aiv_mldsa_keygen_gm(GM_ADDR seed, GM_ADDR 
     }
     const uint32_t u = static_cast<uint32_t>(bid);
 
-    // 行分片：单槽 workspace/pk/sk；nInst = 分片核数
-    if (phase == mldsa44_device::kPhasePrep || phase == mldsa44_device::kPhaseShard ||
-        phase == mldsa44_device::kPhaseReduce) {
+    const bool shardPhase =
+        phase == mldsa44_device::kPhasePrep || phase == mldsa44_device::kPhaseShard ||
+        phase == mldsa44_device::kPhaseReduce || phase == mldsa44_device::kPhaseAPolyShard ||
+        phase == mldsa44_device::kPhaseRowMatvec || phase == mldsa44_device::kPhasePrepSShard;
+
+    if (shardPhase) {
         if (u >= nInst) {
             return;
         }
@@ -45,19 +46,39 @@ extern "C" __global__ __aicore__ void aiv_mldsa_keygen_gm(GM_ADDR seed, GM_ADDR 
             if (u != 0U) {
                 return;
             }
-            mldsa44_device::KeyGenPrep(seed, wsI, ops);
+            // 若随后有 PrepSShard，此处仅写 seed；否则整段 PREP
+            // Host 通过是否再 launch phase=6 区分；kernel 侧 Prep 始终整段，
+            // PrepSeed 单独用：当 Host 先 launch Prep 且 prep_shard 时改为只 PrepSeed。
+            // 约定：phase=1 + nIters==0xSEED 不可靠；改用：phase Prep 看 nIters 高位？
+            // 更简：phase Prep 仅 PrepSeed；整段 PREP = PrepSeed launch + PrepSShard(N=1)
+            // 为少改 Host 行分片路径：nIters==2 表示 seed-only；nIters==1 表示整段。
+            if (nIters == 2U) {
+                mldsa44_device::KeyGenPrepSeed(seed, wsI);
+            } else {
+                mldsa44_device::KeyGenPrep(seed, wsI, ops);
+            }
+            return;
+        }
+        if (phase == mldsa44_device::kPhasePrepSShard) {
+            mldsa44_device::KeyGenPrepSShard(wsI, ops, nInst);
             return;
         }
         if (phase == mldsa44_device::kPhaseShard) {
             mldsa44_device::KeyGenRowShard(wsI, ops, nInst);
             return;
         }
-        // REDUCE
+        if (phase == mldsa44_device::kPhaseAPolyShard) {
+            mldsa44_device::KeyGenAPolyShard(wsI, nInst);
+            return;
+        }
+        if (phase == mldsa44_device::kPhaseRowMatvec) {
+            mldsa44_device::KeyGenRowMatvecShard(wsI, ops, nInst);
+            return;
+        }
         mldsa44_device::KeyGenReduce(pkI, skI, wsI, ops);
         return;
     }
 
-    // —— 基线：每 AIV 一份完整实例 × RUN_ITERS ——
     if (u >= nInst || nIters == 0u) {
         return;
     }

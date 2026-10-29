@@ -1,8 +1,11 @@
 /**
  * @file main.cpp
- * @brief Host：KeyGen 基线（1 launch）或行分片 V2（PREP→SHARD→REDUCE，禁 SyncAll）。
+ * @brief Host：KeyGen 基线 / 行分片 / Â-poly 分片 / PREP-S 分片（禁 SyncAll）。
  *
- * DSA_KEYGEN_ROW_SHARD=1：MULTI_INST=N 为分片核数；单槽 seed/pk/sk；RUN_ITERS 固定 1。
+ * DSA_KEYGEN_ROW_SHARD=1  → PREP → 行SHARD → REDUCE
+ * DSA_KEYGEN_POLY_SHARD=1 → PREP → Â-SHARD → 行matvec → REDUCE
+ * DSA_KEYGEN_PREP_SHARD=1 → 与上叠加：PREP 拆成 seed + ExpandS/NTT 分片
+ * MULTI_INST=N：分片核数（单槽）；基线时为实例数。
  */
 #include "data_utils.h"
 #include "params.hpp"
@@ -70,6 +73,22 @@ void FillAivNttTables(uint8_t *wsBytes)
     std::memcpy(ws + mldsa44_device::kWsAivInttMap, single_ntt::kInttPermutations,
                 sizeof(uint32_t) * mldsa44_device::kAivMapWords);
 }
+
+#ifdef ASCENDC_CPU_DEBUG
+void Launch(uint32_t blockDim, uint8_t *seed, uint8_t *pk, uint8_t *sk, uint8_t *ws, uint32_t nCores,
+            uint32_t nItersHint, uint32_t phase)
+{
+    ICPU_RUN_KF(aiv_mldsa_keygen_gm, blockDim, seed, pk, sk, ws, nCores, nItersHint, phase);
+}
+#else
+void Launch(uint32_t blockDim, uint8_t *seedD, uint8_t *pkD, uint8_t *skD, uint8_t *wsD,
+            uint32_t nCores, uint32_t nItersHint, uint32_t phase, aclrtStream stream)
+{
+    ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_gm)
+    (blockDim, stream, seedD, pkD, skD, wsD, nCores, nItersHint, phase);
+    CHECK_ACL(aclrtSynchronizeStream(stream));
+}
+#endif
 }  // namespace
 
 int32_t main()
@@ -80,19 +99,31 @@ int32_t main()
         return 2;
     }
     const bool rowShard = EnvFlagOn("DSA_KEYGEN_ROW_SHARD");
+    const bool polyShard = EnvFlagOn("DSA_KEYGEN_POLY_SHARD");
+    const bool prepShard = EnvFlagOn("DSA_KEYGEN_PREP_SHARD");
+    if (rowShard && polyShard) {
+        std::printf("[FATAL] ROW_SHARD 与 POLY_SHARD 互斥\n");
+        return 2;
+    }
+    if (prepShard && !(rowShard || polyShard)) {
+        std::printf("[FATAL] PREP_SHARD 需配合 ROW_SHARD 或 POLY_SHARD\n");
+        return 2;
+    }
+    const bool anyShard = rowShard || polyShard;
     const uint32_t nInst = ParseU32Env("MULTI_INST", 1u, 1u, 64u);
     uint32_t nIters = ParseU32Env("RUN_ITERS", 1u, 1u, 100000u);
-    if (rowShard && nIters != 1u) {
-        std::printf("[WARN] ROW_SHARD 强制 RUN_ITERS=1（was %u）\n", nIters);
+    if (anyShard && nIters != 1u) {
+        std::printf("[WARN] shard 模式强制 RUN_ITERS=1（was %u）\n", nIters);
         nIters = 1u;
     }
-    // 行分片：单槽；MULTI_INST=核数。基线：MULTI_INST=实例数。
-    const uint32_t nSlots = rowShard ? 1u : nInst;
+    const uint32_t nSlots = anyShard ? 1u : nInst;
     const uint32_t nCores = nInst;
     const size_t seedTotal = kSeedBytes * nSlots * nIters;
 
     std::printf("[KEYGEN_MEM] gm\n");
     std::printf("[DSA_KEYGEN_ROW_SHARD] %u\n", rowShard ? 1u : 0u);
+    std::printf("[DSA_KEYGEN_POLY_SHARD] %u\n", polyShard ? 1u : 0u);
+    std::printf("[DSA_KEYGEN_PREP_SHARD] %u\n", prepShard ? 1u : 0u);
     std::printf("[MULTI_INST] N=%u blockDim_shard=%u slots=%u\n", nInst, nCores, nSlots);
     std::printf("[RUN_ITERS] R=%u\n", nIters);
 
@@ -110,18 +141,31 @@ int32_t main()
     for (uint32_t i = 0; i < nSlots; ++i) {
         FillAivNttTables(wsBuf + i * kWsBytes);
     }
-    if (rowShard) {
-        // Host 三段：PREP(1) → SHARD(N) → REDUCE(1)；无 SyncAll
-        ICPU_RUN_KF(aiv_mldsa_keygen_gm, 1, seedBuf, pkBuf, skBuf, wsBuf, nCores, 1u,
-                    mldsa44_device::kPhasePrep);
-        ICPU_RUN_KF(aiv_mldsa_keygen_gm, nCores, seedBuf, pkBuf, skBuf, wsBuf, nCores, 1u,
-                    mldsa44_device::kPhaseShard);
-        ICPU_RUN_KF(aiv_mldsa_keygen_gm, 1, seedBuf, pkBuf, skBuf, wsBuf, nCores, 1u,
-                    mldsa44_device::kPhaseReduce);
-        std::printf("[main] row_shard three-launch OK (cpu twin) nCores=%u\n", nCores);
+    if (anyShard) {
+        if (prepShard) {
+            // nItersHint=2 → PrepSeed only
+            Launch(1, seedBuf, pkBuf, skBuf, wsBuf, nCores, 2u, mldsa44_device::kPhasePrep);
+            Launch(nCores, seedBuf, pkBuf, skBuf, wsBuf, nCores, 1u,
+                   mldsa44_device::kPhasePrepSShard);
+        } else {
+            Launch(1, seedBuf, pkBuf, skBuf, wsBuf, nCores, 1u, mldsa44_device::kPhasePrep);
+        }
+        if (polyShard) {
+            Launch(nCores, seedBuf, pkBuf, skBuf, wsBuf, nCores, 1u,
+                   mldsa44_device::kPhaseAPolyShard);
+            const uint32_t rowCores = nCores > static_cast<uint32_t>(mldsa44_device::kK)
+                                          ? static_cast<uint32_t>(mldsa44_device::kK)
+                                          : nCores;
+            Launch(rowCores, seedBuf, pkBuf, skBuf, wsBuf, rowCores, 1u,
+                   mldsa44_device::kPhaseRowMatvec);
+        } else {
+            Launch(nCores, seedBuf, pkBuf, skBuf, wsBuf, nCores, 1u, mldsa44_device::kPhaseShard);
+        }
+        Launch(1, seedBuf, pkBuf, skBuf, wsBuf, nCores, 1u, mldsa44_device::kPhaseReduce);
+        std::printf("[main] shard multi-launch OK (cpu) nCores=%u poly=%u prep=%u\n", nCores,
+                    polyShard ? 1u : 0u, prepShard ? 1u : 0u);
     } else {
-        ICPU_RUN_KF(aiv_mldsa_keygen_gm, nCores, seedBuf, pkBuf, skBuf, wsBuf, nInst, nIters,
-                    mldsa44_device::kPhaseFull);
+        Launch(nCores, seedBuf, pkBuf, skBuf, wsBuf, nInst, nIters, mldsa44_device::kPhaseFull);
     }
     if (!WriteFile("./output/pk.bin", pkBuf, kPkBytes * nSlots)) {
         return 2;
@@ -159,21 +203,30 @@ int32_t main()
     CHECK_ACL(aclrtMalloc((void **)&wsD, kWsBytes * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMemcpy(seedD, seedTotal, seedH, seedTotal, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsD, kWsBytes * nSlots, wsH, kWsBytes * nSlots, ACL_MEMCPY_HOST_TO_DEVICE));
-    if (rowShard) {
-        ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_gm)
-        (1, stream, seedD, pkD, skD, wsD, nCores, 1u, mldsa44_device::kPhasePrep);
-        CHECK_ACL(aclrtSynchronizeStream(stream));
-        ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_gm)
-        (nCores, stream, seedD, pkD, skD, wsD, nCores, 1u, mldsa44_device::kPhaseShard);
-        CHECK_ACL(aclrtSynchronizeStream(stream));
-        ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_gm)
-        (1, stream, seedD, pkD, skD, wsD, nCores, 1u, mldsa44_device::kPhaseReduce);
-        CHECK_ACL(aclrtSynchronizeStream(stream));
-        std::printf("[main] row_shard three-launch OK (sim/npu) nCores=%u\n", nCores);
+    if (anyShard) {
+        if (prepShard) {
+            Launch(1, seedD, pkD, skD, wsD, nCores, 2u, mldsa44_device::kPhasePrep, stream);
+            Launch(nCores, seedD, pkD, skD, wsD, nCores, 1u, mldsa44_device::kPhasePrepSShard,
+                   stream);
+        } else {
+            Launch(1, seedD, pkD, skD, wsD, nCores, 1u, mldsa44_device::kPhasePrep, stream);
+        }
+        if (polyShard) {
+            Launch(nCores, seedD, pkD, skD, wsD, nCores, 1u, mldsa44_device::kPhaseAPolyShard,
+                   stream);
+            const uint32_t rowCores = nCores > static_cast<uint32_t>(mldsa44_device::kK)
+                                          ? static_cast<uint32_t>(mldsa44_device::kK)
+                                          : nCores;
+            Launch(rowCores, seedD, pkD, skD, wsD, rowCores, 1u, mldsa44_device::kPhaseRowMatvec,
+                   stream);
+        } else {
+            Launch(nCores, seedD, pkD, skD, wsD, nCores, 1u, mldsa44_device::kPhaseShard, stream);
+        }
+        Launch(1, seedD, pkD, skD, wsD, nCores, 1u, mldsa44_device::kPhaseReduce, stream);
+        std::printf("[main] shard multi-launch OK (sim/npu) nCores=%u poly=%u prep=%u\n", nCores,
+                    polyShard ? 1u : 0u, prepShard ? 1u : 0u);
     } else {
-        ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_gm)
-        (nCores, stream, seedD, pkD, skD, wsD, nInst, nIters, mldsa44_device::kPhaseFull);
-        CHECK_ACL(aclrtSynchronizeStream(stream));
+        Launch(nCores, seedD, pkD, skD, wsD, nInst, nIters, mldsa44_device::kPhaseFull, stream);
     }
     CHECK_ACL(aclrtMemcpy(pkH, kPkBytes * nSlots, pkD, kPkBytes * nSlots, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(skH, kSkBytes * nSlots, skD, kSkBytes * nSlots, ACL_MEMCPY_DEVICE_TO_HOST));

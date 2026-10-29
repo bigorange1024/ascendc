@@ -25,10 +25,12 @@ def main() -> int:
     n = int(os.environ.get("MULTI_INST", "1"))
     r = int(os.environ.get("RUN_ITERS", "1"))
     row_shard = _flag_on("DSA_KEYGEN_ROW_SHARD")
+    poly_shard = _flag_on("DSA_KEYGEN_POLY_SHARD")
+    any_shard = row_shard or poly_shard
     if not (1 <= n <= 64 and 1 <= r <= 100000):
         print("FAIL: MULTI_INST/RUN_ITERS", file=sys.stderr); return 2
-    slots = 1 if row_shard else n
-    if row_shard:
+    slots = 1 if any_shard else n
+    if any_shard:
         r = 1
     if os.environ.get("DSA_KG_EXT_SEED", "0") == "1":
         sys.path.insert(0, str(REPO / "scripts"))
@@ -54,7 +56,7 @@ def main() -> int:
     (inp / "pk_golden.bin").write_bytes(pk * slots)
     (inp / "sk_golden.bin").write_bytes(sk * slots)
     print(f"gen_data: KeyGen-44 slots={slots} MULTI_INST={n} RUN_ITERS={r} "
-          f"row_shard={int(row_shard)} mode={mode}")
+          f"row_shard={int(row_shard)} poly_shard={int(poly_shard)} mode={mode}")
     return 0
 if __name__ == "__main__":
     raise SystemExit(main())

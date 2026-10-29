@@ -3,25 +3,22 @@
 | 项 | 值 |
 |----|-----|
 | 参数 | ML-DSA-44 |
-| 命题 | 套用 F205 V2：**单用例行分片**（PREP→SHARD→REDUCE · Host sync · 禁 SyncAll） |
-| Launch | 基线 1×Full；分片 3×（1 + N + 1）· `AIV_ONLY` |
-| customspec | [`exp-…-row-shard-实现方案-customspec.md`](exp-fips204-mldsa-keygen-aiv-ntt-44-row-shard-实现方案-customspec.md) |
-| SHAKE | `PermuteFast`（本实验相对原 KeyGen Chain） |
+| 模式 | ROW / POLY / PREP 分片（F205 V2 Host 多段 · 禁 SyncAll） |
+| 正确性 | CPU+SIM ACVP 全档 PASS |
+| **SIM 最优** | `POLY+PREP · N=16` · tick **609224**（基线 1564851 · **−61% / 2.57×**） |
+
+## SIM tick 摘要
+
+| 配置 | tick | 倍率 |
+|------|-----:|-----:|
+| 基线 | 1564851 | 1.00× |
+| ROW N=4 | 931441 | 1.68× |
+| ROW+PREP N=4 | 709118 | 2.21× |
+| POLY N=16 | 841160 | 1.86× |
+| **POLY+PREP N=16** | **609224** | **2.57×** |
 
 ```bash
-# 基线
-bash run.sh -r cpu -v Ascend910B4
-# 行分片 CPU / SIM
-DSA_KEYGEN_ROW_SHARD=1 MULTI_INST=4 bash run.sh -r cpu -v Ascend910B4
-DSA_KEYGEN_ROW_SHARD=1 MULTI_INST=4 bash run.sh -r sim -v Ascend910B4
+DSA_KEYGEN_POLY_SHARD=1 DSA_KEYGEN_PREP_SHARD=1 MULTI_INST=16 bash run.sh -r sim -v Ascend910B4
 ```
 
-## SIM Total tick（初步优化依据）
-
-| 配置 | tick | vs 基线 |
-|------|-----:|--------:|
-| 基线 `ROW_SHARD=0` N=1 | 1564851 | — |
-| 分片 N=2 | 1208368 | −22.8% / 1.30× |
-| 分片 N=4 | 931441 | −40.5% / 1.68× |
-
-更新：2026-10-29（SIM tick 对照：有优化）
+更新：2026-10-29（poly+prep SIM 收口）

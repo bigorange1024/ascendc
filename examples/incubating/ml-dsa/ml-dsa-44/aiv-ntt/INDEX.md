@@ -3,7 +3,7 @@
 | 用例 | 说明 | liboqs CPU |
 |------|------|------------|
 | [exp-fips204-mldsa-keygen-aiv-ntt-44](exp-fips204-mldsa-keygen-aiv-ntt-44/) | KeyGen · MULTI_INST × RUN_ITERS | RT 绿 |
-| [exp-fips204-mldsa-keygen-aiv-ntt-44-row-shard](exp-fips204-mldsa-keygen-aiv-ntt-44-row-shard/) | KeyGen **行分片 V2**（F205 多核单用例迁移）· CPU+SIM PASS | ACVP 绿 |
+| [exp-fips204-mldsa-keygen-aiv-ntt-44-row-shard](exp-fips204-mldsa-keygen-aiv-ntt-44-row-shard/) | KeyGen **ROW/POLY/PREP 分片** · SIM 最优 −61%/2.57× | ACVP 绿 |
 | [exp-fips204-mldsa-sign-aiv-ntt-44](exp-fips204-mldsa-sign-aiv-ntt-44/) | Sign · MULTI_INST × RUN_ITERS | RT 绿 |
 | [exp-fips204-mldsa-verify-aiv-ntt-44](exp-fips204-mldsa-verify-aiv-ntt-44/) | Verify · MULTI_INST × RUN_ITERS | RT 绿 |
 

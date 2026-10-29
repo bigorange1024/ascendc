@@ -10,8 +10,8 @@
 
 ## 按时间（新→旧）
 
-### 2026-10-29 — [FIPS204 KeyGen 行分片 · F205 V2 迁移 · SIM](2026-10/2026-10-29-FIPS204-KeyGen行分片-F205V2迁移-SIM.md)
-关键字：**DSA_KEYGEN_ROW_SHARD** · SIM tick 基线 **1564851**→N4 **931441（−40%/1.68×）** · 初步有优化 · T-f203-204-reuse-f205
+### 2026-10-29 — [FIPS204 KeyGen 多核分片 · F205 V2 · SIM 收口](2026-10/2026-10-29-FIPS204-KeyGen行分片-F205V2迁移-SIM.md)
+关键字：**POLY+PREP N=16** · tick **609224** · 基线 1564851 · **−61%/2.57×** · ROW/POLY/PREP 矩阵 · T-f203-204-reuse-f205
 
 ### 2026-10-29 — [SLH T_pipe 口径与重测](2026-10/2026-10-29-SLH-T_pipe口径与重测.md)
 关键字：**T_pipe** · 掐头去尾 · 多-launch · **表 9** · 主表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（已删无后缀旧名）

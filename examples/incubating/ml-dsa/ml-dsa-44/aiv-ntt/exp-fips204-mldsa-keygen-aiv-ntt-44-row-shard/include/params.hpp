@@ -3,7 +3,7 @@
  * @brief ML-DSA-44 设备 KeyGen 公共参数 + GM workspace（含 Gather aiv-ntt 表）。
  *
  * 主路径：`dsa_gm_keygen.hpp` + `aiv_ntt_engine`（Gather）。
- * 行分片实验：PREP/SHARD/REDUCE 共用本布局；ρ‖ρ'‖key 落在 seed 材料字节区。
+ * 分片实验：行 / Â-poly / PREP-S；ρ‖ρ'‖key 在 seed 材料区；满 Â 矩阵在表尾。
  * `KEYGEN_MEM=ub` 入口兼容名，实现同 gm。
  */
 #pragma once
@@ -49,22 +49,34 @@ constexpr int kWsAivMap = kWsAivRoots + kAivRootWords;
 constexpr int kWsAivInttRoots = kWsAivMap + kAivMapWords;
 constexpr int kWsAivInttScale = kWsAivInttRoots + kAivRootWords;
 constexpr int kWsAivInttMap = kWsAivInttScale + kAivInttScaleWords;
-constexpr int kWsInt32Words = kWsAivInttMap + kAivMapWords;
-/** poly spill + Gather fwd/intt 表 → 固定 128KiB。 */
+/** NTT 表区终点（不含 Â 矩阵）。 */
+constexpr int kWsTablesEnd = kWsAivInttMap + kAivMapWords;
+/** 满 Â 矩阵：K×L 个 poly，供 poly 分片写后由行 matvec 读。 */
+constexpr int kWsAMat = kWsTablesEnd;
+constexpr int kWsAMatWords = kK * kL * kN; // 4096
+constexpr int kWsInt32Words = kWsAMat + kWsAMatWords;
+/** poly spill + Gather 表 + Â → 固定 128KiB。 */
 constexpr int kWorkspaceBytes = 128 * 1024;
 
-/** 行分片：ρ(32)‖ρ'(64)‖key(32) 字节区（与 int32 表尾错开，落在 120KiB）。 */
+/** ρ(32)‖ρ'(64)‖key(32) 字节区（120KiB 起，避开 int32 区）。 */
 constexpr int kWsSeedMatByteOff = 120 * 1024;
 constexpr int kWsRhoByteOff = kWsSeedMatByteOff;
 constexpr int kWsRhoprimeByteOff = kWsRhoByteOff + kSeedBytes;
 constexpr int kWsKeyByteOff = kWsRhoprimeByteOff + kCrhBytes;
 constexpr int kWsSeedMatBytes = kSeedBytes + kCrhBytes + kSeedBytes; // 128
 
-/** Host/kernel phase：0=整算子基线 · 1=PREP · 2=SHARD · 3=REDUCE */
+/**
+ * Host/kernel phase：
+ * 0=Full · 1=PREP(整段或仅 seed) · 2=行 SHARD(边扩边乘)
+ * 3=REDUCE · 4=Â poly SHARD · 5=行 matvec(读 GM Â) · 6=PREP ExpandS+NTT 分片
+ */
 constexpr uint32_t kPhaseFull = 0U;
 constexpr uint32_t kPhasePrep = 1U;
 constexpr uint32_t kPhaseShard = 2U;
 constexpr uint32_t kPhaseReduce = 3U;
+constexpr uint32_t kPhaseAPolyShard = 4U;
+constexpr uint32_t kPhaseRowMatvec = 5U;
+constexpr uint32_t kPhasePrepSShard = 6U;
 
 static_assert(kWsSeedMatByteOff + kWsSeedMatBytes <= kWorkspaceBytes, "seed mat OOB");
 static_assert(kWsInt32Words * 4 <= kWsSeedMatByteOff, "int32 ws overlaps seed mat");
