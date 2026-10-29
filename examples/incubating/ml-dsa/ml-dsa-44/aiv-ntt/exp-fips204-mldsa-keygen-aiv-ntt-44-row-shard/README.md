@@ -1,9 +1,13 @@
 # exp-fips204-mldsa-keygen-aiv-ntt-44-row-shard
 
-ML-DSA-44 KeyGen · 将 SLH-DSA **多核单用例（V2）** 编排迁到矩阵**行分片**：
+ML-DSA-44 KeyGen · F205 V2 风格多核单用例分片（Host 多段 · 禁 SyncAll）。
 
-1. **PREP**（1 AIV）：ξ → ρ/ρ'/key · ExpandS · NTT(s₁)
-2. **SHARD**（N AIV）：行 \(i \bmod N = \mathrm{bid}\) 的 Â·ŝ₁+s₂ → t/t₀
-3. **REDUCE**（1 AIV）：拼 pk/sk
+| 开关 | 作用 |
+|------|------|
+| `DSA_KEYGEN_ROW_SHARD` | 按行分片（N≤4） |
+| `DSA_KEYGEN_POLY_SHARD` | Â 的 16 poly 分片后再 matvec |
+| `DSA_KEYGEN_PREP_SHARD` | ExpandS/NTT 多核（需配合上两者之一） |
 
-规格：[`exp-…-row-shard-实现方案-customspec.md`](exp-fips204-mldsa-keygen-aiv-ntt-44-row-shard-实现方案-customspec.md)
+**SIM 最优**：`POLY_SHARD=1 PREP_SHARD=1 MULTI_INST=16` → tick **609224**（基线 1564851 · **2.57×**）。
+
+规格：[`*-实现方案-customspec.md`](exp-fips204-mldsa-keygen-aiv-ntt-44-row-shard-实现方案-customspec.md)
