@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-29 — [SLH 1-launch 表回滚 Task Duration](2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md)
+关键字：**表 7.1/7.2/8.1/8.2** · **表 7.3 单核列** · Task Duration 主栏 · 1-launch · T_io 旁注
+
 ### 2026-10-29 — [SLH 性能口径：按实现形态区分](2026-10/2026-10-29-SLH性能口径为何仍用T_io.md)
 关键字：**S0–S6** · **表 7.x / 8.x**（废 A/B/C）· 1-launch→ΣTD · SHARD/图→T_io
 

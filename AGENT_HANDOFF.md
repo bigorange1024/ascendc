@@ -6,10 +6,9 @@
 
 ## ★ 现行真相
 
-- **ML-KEM / ML-DSA 算子性能 = ΣTD**（§3–§6）；T_io 保留旁注。  
-- **SLH 按实现分口径**（S0–S6）：无 shard · 1-launch → 算子本体可用 **ΣTD**；SHARD/多编排/图 → **必须 T_io**。  
-- **SLH 表编号**：§7 **表 7.1–7.5**、§8 **表 8.1–8.4**（已废除 A/B/C.0 混称）。发布主栏 T_io 仍为 7.1/7.2/7.3 与 8.1/8.2。  
-  [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) · [`qa/2026-10/2026-10-29-SLH性能口径为何仍用T_io.md`](qa/2026-10/2026-10-29-SLH性能口径为何仍用T_io.md)。
+- **ML-KEM / ML-DSA / SLH 1-launch** 算子性能主口径 = **Task Duration（ΣTD）**；T_io 旁注。  
+- SLH：**表 7.1/7.2/8.1/8.2** 与 **表 7.3 单核列**已回滚 ΣTD，并标明 **1-launch**；**表 7.3 分片/图列仍 T_io**。  
+  [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) · [`qa/2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md`](qa/2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md)。
 - Cube KeyGen MULTI_INST 正确性已绿；N=20 ΣTD 标 †（09-29 lean，待补）。
 
 ## ★ 下一刀
