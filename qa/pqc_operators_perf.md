@@ -1,6 +1,6 @@
 # PQC 算子性能一览（精简）
 
-**刷新**：2026-10-29（**ML-KEM §3/§4、ML-DSA §5/§6 算子性能 = ΣTD**，T_io 保留；**SLH 对外仍 = Host `T_io`**——实现形态多样，不可照搬 KEM/DSA 一律回 ΣTD，见下方专条。F205 两模型不变。）  
+**刷新**：2026-10-29（**ML-KEM / ML-DSA 算子性能 = ΣTD**（T_io 保留）；**SLH 按实现形态分口径**：1-launch 无 shard 可用 ΣTD 评算子本体，SHARD/多编排路径**必须** T_io；现行发布表 A/B/C.0 主栏仍统一 T_io，见下方对照表。F205 两模型不变。）  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7/§8 **表 B** = stable `BATCH_INST` 全参数矩阵（stamp `pending_tio_20261026T083702Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为现行唯一性能表**（端到端 + KEM/DSA）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -10,16 +10,16 @@
 | 指标 | 含义 |
 |------|------|
 | 模拟器时钟周期 | CAModel `Total tick`，只用于软件模拟对比，**不能**当成真机微秒 |
-| **Σ Task Duration（ΣTD）** | **ML-KEM / ML-DSA 算子性能主口径**（见下方专条）。lean msprof `op_summary` 的设备 `Task Duration`（µs）；1-launch 时通常即该条 task 时长。 |
-| 真机任务耗时 / **T_io** | Host 墙钟窗：input 已在 NPU → launch → sync → 标准输出 D2H。Host 打印 `[T_io]`。**KEM/DSA 保留采集、不作算子性能主栏**；**SLH 对外仍用 T_io**。 |
+| **Σ Task Duration（ΣTD）** | 设备 `Task Duration` 加总（lean msprof）。**KEM/DSA 算子性能主口径**；**SLH 仅在 1-launch 无 shard 形态可作算子本体口径**（见下方对照表）。 |
+| 真机任务耗时 / **T_io** | Host 墙钟窗：input 已在 NPU → launch → sync → 标准输出 D2H。Host 打印 `[T_io]`。**KEM/DSA 保留旁注**；**SLH 多 launch / 分片 / 图编排必须用 T_io**；现行 §7/§8 发布主栏统一 T_io。 |
 | **单核单用例** | `MULTI_INST=1`，每核跑 1 份完整作业（端到端 1 次算子） |
 | **满核每核单用例** | `MULTI_INST=40`，**每 AIV 各** 1 份完整单用例 |
 | **单核 Batch（E2E）** | `MULTI_INST=1`，`BATCH_INST=K`（核内连续 K 份完整 KeyGen/Sign/Verify） |
-| 单核吞吐（op/s） | **KEM/DSA**：`round(10⁶/ΣTD)`；**SLH**：`round(10⁶/T_io)`；N×K 时分母同上、分子乘槽数 |
-| 满核吞吐（op/s） | **KEM/DSA**：`round(N / (ΣTD × 10⁻⁶))`；**SLH**：分母为 `T_io` |
+| 单核吞吐（op/s） | **KEM/DSA**：`round(10⁶/ΣTD)`；**SLH 发布表**：`round(10⁶/T_io)`；N×K 时分母同上、分子乘槽数 |
+| 满核吞吐（op/s） | **KEM/DSA**：`round(N / (ΣTD × 10⁻⁶))`；**SLH 发布表**：分母为 `T_io` |
 | **表 C · CPU op/s** | `f / C`；`C = CPU耗时_µs × 2400`（云端报频 2.4 GHz）；另列估 5.4 / 3.7 GHz（假设 \(C\) 不变） |
-| **表 C · NPU op/s** | 现表用 `10⁶ / ΣTD_µs`（**设备-only**）。主人钉：多 launch **须另报 T_io**（含 launch/sync），否则与单 launch 比 **不公平** → 债 **T-f205-orch-metric** |
-| 并行效率 η | 单核耗时 ÷ 满核耗时（越接近 1 越好；KEM/DSA 用 ΣTD） |
+| **表 C · NPU op/s** | C.1/C.2 旁注曾用 `10⁶ / ΣTD`（**设备-only**）。跨编排比拼 **须认 T_io** → 债 **T-f205-orch-metric** |
+| 并行效率 η | 单核耗时 ÷ 满核耗时（越接近 1 越好；KEM/DSA 用 ΣTD；SLH 发布表用 T_io） |
 | 吞吐比 K8/K1 | E2E 表 B：`(K=8 op/s) / (K=1 op/s)`；>1 表示跨槽批有收益 |
 | 满核实例数 | AIV **40** 路；Cube **20** 路。**禁止横比**两路线满核 op/s |
 | host `[wall_sec]` | 主机侧整机耗时，**禁止**填性能栏 |
@@ -35,28 +35,44 @@ stable **ML-KEM** 与 **ML-DSA**（AIV / Cube）均为 **Host 1× `ACLRT_LAUNCH_
 | **为何≈算子实际性能** | 它量的是 **设备侧这一次 kernel task 从开工到收工** 的时长，覆盖核内初始化 / MTE 搬运 / 计算；**不含** Host `launch`、`SynchronizeStream`、输出 D2H。对 1-launch KEM/DSA，这与「算子本体跑多快」对齐。Cube 行内的 `aicore_time`/`aiv_time` 是同 task 内管线忙时（可重叠），**禁止相加当延迟**。 |
 | **T_io 怎么办** | 已采数据**全部保留**（§3–§6 旁列与 TSV `tio_us`）。T_io = launch + 等设备（含算子）+ 输出 D2H，适合「Host 何时读到标准输出」；其中相对 ΣTD 多出的约 0.5 ms 多为固定 ACL 工作流，不宜当作算子算力。 |
 
-### SLH-DSA 为何仍用 T_io（实现多样 · 不可照搬 KEM/DSA）（2026-10-29）
+### SLH-DSA：实现形态 → 性能统计口径（2026-10-29）
 
-SLH 与 KEM/DSA **不是同一种 Host 形态**。stable 同树里叠了两套并行模型、多种编排后端，再加探针路径；**不能**像 KEM/DSA 那样「一律主栏改 ΣTD」。
+SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T_io」。按 Host 形态选用：
 
-**F205 现行只认两种并行模型（同树、同 `T_io` 主口径）**
+**判别规则（先看这个）**
 
-| 模型 | 语义 | 开关 | 性能表落点 | Host 形态（要点） |
-|------|------|------|------------|-------------------|
-| **① 多核单用例** | **一份**用例跨核分片降延迟 | `SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽 | §7/§8 **表 C.0** | 逻辑上常 **多段 kernel**（Sign/Verify 最坏约数十次）；另有同步编排 / 单流异步 / **预构造图重放**（`SLH_GRAPH_ORCH`）。图提交仍覆盖多段设备工作，编排税进 `T_io`，**不含**一次性 `[graph_setup]`。 |
-| **② N 核每核 K 用例** | 每核各跑 K 份完整算子；总槽 = N·K | `MULTI_INST=N` · `BATCH_INST=K` · **无 shard** | **表 A**=K=1；**表 B**=单核 K=1 vs K | 实测 stamp 多为 **`launches=1`**；算子本体常 **数百 ms～数十 s**，`T_io−ΣTD` 相对占比很小（表 A 多在 **≪1%**）。数字上 ΣTD≈T_io，但对外仍统一报 T_io，避免与表 C 混口径。 |
+| 条件 | 算子本体（NPU 干活多快） | 端到端 / 跨路径发布 |
+|------|--------------------------|---------------------|
+| **`launches=1` 且无 `SLH_*_SHARD`**（ON 单核、模型② N×K） | **可用 ΣTD**（与 KEM/DSA 同形） | T_io 可作参考；长作业上 T_io≈ΣTD（相对差多 ≪1%） |
+| **启用 SHARD**，或 Host 多段 launch / 图重放（模型①） | ΣTD **仅设备分解**，不得单独冒充端到端 | **必须 T_io**（含 launch/sync/段间 meta/图提交；**不含**一次性 `[graph_setup]`） |
+| **横比** 单核 ↔ 旧编排 ↔ 图 / 多 launch vs 1-launch | — | **两侧都用 T_io**（只比 ΣTD 不公平 → 债 **T-f205-orch-metric**） |
 
-| 为何不能照搬 ΣTD 回滚 | 说明 |
-|----------------------|------|
-| **跨路径必须公平** | 表 C.0 要对比：CPU ↔ NPU 单核 ↔ 多核旧编排 ↔ 预构造图。只报 ΣTD 会把 launch/sync/段间 meta/图提交税踢出账本——历史上 V2 多 launch 曾出现「ΣTD 大赢、端到端是否仍赢未知」→ 债 **T-f205-orch-metric**；已用非 profiler `T_io` 定案。 |
-| **编排税真实且路径相关** | 同设备工作量下，同步编排 / 异步 / 图重放的 **ΣTD 接近、T_io 可差一截**（例：SHAKE-128f Verify 图相对旧编排约再快 30%+ 量级，见 10-21/10-22 纪要）。评「用户何时拿到输出」只能认 T_io。 |
-| **表 A/B 虽常 1-launch** | 长作业上 T_io≈ΣTD，**不会**出现 KEM 那种「~0.5 ms 税把吞吐腰斩」；为整份 SLH 表统一口径，主栏仍 T_io，ΣTD 留 TSV/`task_dur_us` 与表 C.1/C.2 作设备分解。 |
-| **探针另册** | HashF Bridge `batch=35` **≠** E2E `BATCH_INST`；不进对外主表。 |
+**实现形态对照（stable 同树）**
 
-- **SLH 对外主口径 = Host `T_io`**；ΣTD = 旁注/分解（表 A/B TSV · 表 C.1/C.2）。**ML-KEM / ML-DSA 算子性能 = ΣTD**（T_io 保留旁注）。  
-- 表 A 与表 B 是同一模型② 的两个切片，不是第三套并行；K=1 即「每核单用例」。  
-- 表 C.0 = 2026-10-22；表 A / 表 B = 2026-10-26 HiDevLab（stamp `pending_tio_20261026T083702Z`）。  
-- 取证：[`2026-10/2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10/2026-10-21-FIPS203性能拆解-第一性原理.md) §8.1–8.5 · [`2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md`](2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md) · [`2026-10/2026-10-29-SLH性能口径为何仍用T_io.md`](2026-10/2026-10-29-SLH性能口径为何仍用T_io.md)。
+| # | 实现形态 | 开关（要点） | 典型 launches | **适用口径** | 性能表落点 |
+|---|----------|--------------|--------------:|--------------|------------|
+| S0 | **ON 单核**（无分片、无批） | `MULTI_INST=1` · `BATCH_INST=1` · 无 `SLH_*_SHARD` | **1** | **算子本体 → ΣTD**；端到端可报 T_io | 表 C.0「NPU 单核」列（发布用 T_io；与 ΣTD 接近） |
+| S1 | **模型② · 每核单用例** | `MULTI_INST=N` · `BATCH_INST=1` · **无 shard** | **1**（实测 stamp） | **算子本体 → ΣTD 合法**；现行发布主栏仍 **T_io**（统一读表；TSV 留 `task_dur_us`） | §7/§8 **表 A** |
+| S2 | **模型② · 单核 Batch** | `MULTI_INST=1` · `BATCH_INST=K` · 无 shard | **1** | 同 S1：ΣTD 可评核内连续 K 份设备耗时；发布主栏 **T_io** | §7/§8 **表 B** |
+| S3 | **模型① · SHARD + 同步编排** | `SLH_*_SHARD=1` · `SLH_GRAPH_ORCH=0` | 多（KeyGen~2；Sign/Verify 最坏约数十） | **必须 T_io**；ΣTD 旁注 | 表 C.0「多核旧编排」 |
+| S4 | **模型① · SHARD + 单流异步** | shard + `SLH_ASYNC_ORCH` / 图默认附带 | 多、显式 sync↓ | **必须 T_io** | 诊断列（10-21）；非现行主列 |
+| S5 | **模型① · SHARD + 预构造图**（现行默认） | shard + `SLH_GRAPH_ORCH=1`（默认开） | 逻辑多段；一次 `ExecuteAsync` 提交 | **必须 T_io**（不含构图）；ΣTD 旁注 | 表 C.0「当前预构造图」= **发布主列** |
+| S6 | **HashF Bridge 探针** | `batch=35` 等 | 另册 | 历史 lean **ΣTD**；**≠** E2E `BATCH_INST` | **不进**对外主表 |
+
+**两套并行模型（语义）**
+
+| 模型 | 语义 | 上表行 |
+|------|------|--------|
+| **① 多核单用例** | 一份用例跨核分片降延迟 | S3–S5 → 表 C |
+| **② N 核每核 K 用例** | 每核各跑 K 份完整算子；总槽 = N·K | S1–S2 → 表 A/B；K=1 即每核单用例 |
+
+**现行发布约定（避免混读）**
+
+- §7/§8 **表 A / 表 B / 表 C.0 主栏一律 Host `T_io`**（已采矩阵）；ΣTD 在 TSV / 表 C.1·C.2。  
+- 评 **S0/S1/S2 算子本体**时，允许（也鼓励）同时看 TSV `task_dur_us`（ΣTD）——与 KEM/DSA 同形；**不要**用 ΣTD 去和 S3–S5 的端到端抢叙事。  
+- **禁止**「整份 SLH 一律改 ΣTD」或「整份只能 T_io、ΣTD 作废」。  
+- 表 C.0 = 2026-10-22；表 A/B = 2026-10-26（stamp `pending_tio_20261026T083702Z`）。  
+- 取证：[`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10/2026-10-21-FIPS203性能拆解-第一性原理.md) §8 · [`2026-10-22-FIPS205-T_io全矩阵重测.md`](2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md) · [`2026-10-29-SLH性能口径为何仍用T_io.md`](2026-10/2026-10-29-SLH性能口径为何仍用T_io.md)。
 
 **章节地图**
 
@@ -245,8 +261,9 @@ SLH 与 KEM/DSA **不是同一种 Host 形态**。stable 同树里叠了两套�
 
 ### 表 A · N 核每核 K=1（`MULTI_INST` · stable · 2026-10-26 T_io）  
 
-> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**。  
-> η = T_io(N=1)/T_io(N=40)；满核吞吐 = `round(40/(T_io×10⁻⁶))`。ΣTD 旁注见 TSV。  
+> **形态 S1**（无 shard · 实测 `launches=1`）：发布主栏 = Host `T_io`；**算子本体亦可看 ΣTD**（TSV `task_dur_us`，与 T_io 相对差多 ≪1%）。口径对照见文首专条。  
+> HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**。  
+> η = T_io(N=1)/T_io(N=40)；满核吞吐 = `round(40/(T_io×10⁻⁶))`。  
 > TSV：[`2026-10/tsv-slhdsa-shake-aiv-fullchip-tio-20261026.tsv`](2026-10/tsv-slhdsa-shake-aiv-fullchip-tio-20261026.tsv)。
 
 | 参数组 | 算子 | 路线 | 单核单用例（µs） | 单核吞吐（op/s） | 满核每核单用例（µs） | 并行效率 η | 满核吞吐（op/s） |
@@ -274,8 +291,9 @@ SLH 与 KEM/DSA **不是同一种 Host 形态**。stable 同树里叠了两套�
 
 ### 表 B · N 核每核 K 用例 · 单核上 K=1 vs K=8（`BATCH_INST` · 2026-10-26 T_io）
 
-> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**（K1+K8）。  
-> 现行模型② 切片：`MULTI_INST=1`，`BATCH_INST=K`（同核连续 K 份；总槽=K）。吞吐 = `round((N×K)/(T_io×10⁻⁶))`；吞吐比 = `8·T_io(K=1)/T_io(K=8)`（连续式，避免 Sign 整数 op/s=0）。ΣTD 旁注见 TSV。  
+> **形态 S2**（无 shard · `launches=1`）：发布主栏 = Host `T_io`；核内连续 K 份的**设备耗时可用 ΣTD**（TSV）。勿与 HashF `batch=35` 混。  
+> HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**（K1+K8）。  
+> `MULTI_INST=1`，`BATCH_INST=K`；吞吐 = `round((N×K)/(T_io×10⁻⁶))`；吞吐比 = `8·T_io(K=1)/T_io(K=8)`。  
 > SHAKE-128\* 跨槽 Hash 批；192/256 核内串行槽。脚本：`TREE=stable bash scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh`。  
 > TSV：[`2026-10/tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv`](2026-10/tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv)。历史 ΣTD：[`2026-10/tsv-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/tsv-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv)。
 
@@ -303,8 +321,9 @@ SLH 与 KEM/DSA **不是同一种 Host 形态**。stable 同树里叠了两套�
 读数：SHAKE-**128\*** 跨槽批吞吐比约 **1.04–1.33×**（Verify 最高）；192/256 多数 ≈**0.9–1.1×**（长 Sign 受 Host 窗抖动可略低于 1）。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)（`batch=35` ≠ 本表 `BATCH_INST`）。
 ### 表 C · 多核单用例（一份用例跨核分片）
 
-> **现行模型①**：`SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽 · 禁 SyncAll。  
-> **对外只认下方 C.0 的 Host `T_io`**。C.1/C.2 为 ΣTD/cycles/CPU 对照旁注（2026-10-20/21），不得单独发布为端到端。  
+> **形态 S0 + S3–S5（模型①）**：有 SHARD / 多段编排时 **必须 T_io**；ΣTD 不得单独作端到端。  
+> 开关：`SLH_*_SHARD=1` · `MULTI_INST=N` · 单槽 · 禁 SyncAll；现行默认预构造图（S5）。  
+> **对外只认下方 C.0 的 Host `T_io`**。C.1/C.2 = ΣTD/cycles/CPU 旁注（2026-10-20/21）。  
 > tip `16344e53` · CANNLab · **324/324 PASS** · 纪要 [`2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md`](2026-10/2026-10-22-FIPS205-T_io全矩阵重测.md)。
 
 #### C.0 完整端到端 T_io · 四级演进对照（2026-10-22）· **发布主表**
@@ -411,8 +430,9 @@ SLH 与 KEM/DSA **不是同一种 Host 形态**。stable 同树里叠了两套�
 
 ### 表 A · N 核每核 K=1（`MULTI_INST` · stable · 2026-10-26 T_io）  
 
-> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**。  
-> η = T_io(N=1)/T_io(N=40)；满核吞吐 = `round(40/(T_io×10⁻⁶))`。ΣTD 旁注见 TSV。  
+> **形态 S1**（同 §7）：发布主栏 = Host `T_io`；算子本体亦可看 ΣTD（TSV）。  
+> HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**。  
+> η = T_io(N=1)/T_io(N=40)；满核吞吐 = `round(40/(T_io×10⁻⁶))`。  
 > TSV：[`2026-10/tsv-slhdsa-sha2-aiv-fullchip-tio-20261026.tsv`](2026-10/tsv-slhdsa-sha2-aiv-fullchip-tio-20261026.tsv)。
 
 | 参数组 | 算子 | 路线 | 单核单用例（µs） | 单核吞吐（op/s） | 满核每核单用例（µs） | 并行效率 η | 满核吞吐（op/s） |
@@ -440,8 +460,8 @@ SLH 与 KEM/DSA **不是同一种 Host 形态**。stable 同树里叠了两套�
 
 ### 表 B · N 核每核 K 用例 · 单核上 K=1 vs K=8（`BATCH_INST` · 2026-10-26 T_io）
 
-> **主口径 = Host `T_io`（µs）** · HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**（K1+K8）。  
-> 现行模型② 切片：`MULTI_INST=1`，`BATCH_INST=K`（SHA2 阶段 0 核内串行槽，预期吞吐比≈1.0×）。与表 A 同属 N×K。  
+> **形态 S2**（同 §7）：发布主栏 = Host `T_io`；设备耗时可看 ΣTD（TSV）。SHA2 阶段 0 核内串行槽，预期吞吐比≈1.0×。  
+> HiDevLab Ascend910B3 · stamp `pending_tio_20261026T083702Z` · **36/36 PASS**（K1+K8）。  
 > TSV：[`2026-10/tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv`](2026-10/tsv-slhdsa-batch-inst-tio-k1k8-20261026.tsv)。历史 ΣTD：[`2026-10/tsv-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv`](2026-10/tsv-slhdsa-batch-inst-stable-20261019-lean-k1k8.tsv)。
 
 | 参数组 | 算子 | 路线 | 单核 K=1（µs） | K=1 吞吐（op/s） | 单核 Batch K=8（µs） | K=8 吞吐（op/s） | 吞吐比 K8/K1 |
@@ -468,7 +488,7 @@ SLH 与 KEM/DSA **不是同一种 Host 形态**。stable 同树里叠了两套�
 读数：SHA2 表 B 吞吐比≈**1.00–1.10×**（串行槽，符合阶段 0）；与 SHAKE-128\* 跨槽批 **分列**对照。HashF 探针台账见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。
 ### 表 C · 多核单用例（一份用例跨核分片）
 
-> **现行模型①**（SHA2）：与 §7 同协议。**对外只认 §7 表 C.0 中的 SHA2 行（T_io）**；下列 C.1/C.2 为 ΣTD/CPU 旁注。  
+> **形态 S0 + S3–S5**（SHA2）：与 §7 同协议——有 SHARD 时 **必须 T_io**。**对外只认 §7 表 C.0 中的 SHA2 行**；下列 C.1/C.2 为 ΣTD/CPU 旁注。  
 > 细节：[`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md)。
 
 #### C.1 时间 + cycles（SHA2）· 旁注

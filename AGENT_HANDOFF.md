@@ -6,10 +6,9 @@
 
 ## ★ 现行真相
 
-- **ML-KEM / ML-DSA 算子性能 = ΣTD**（§3–§6）；**T_io 保留**旁注/TSV。  
-  [`qa/2026-10/2026-10-28-ML-KEM算子性能口径回归ΣTD.md`](qa/2026-10/2026-10-28-ML-KEM算子性能口径回归ΣTD.md) · [`…ML-DSA…`](qa/2026-10/2026-10-28-ML-DSA算子性能口径回归ΣTD.md)。
-- **SLH 对外仍 = Host `T_io`**（两模型 + 多编排；**不可**照搬 KEM/DSA 一律 ΣTD）。  
-  [`qa/2026-10/2026-10-29-SLH性能口径为何仍用T_io.md`](qa/2026-10/2026-10-29-SLH性能口径为何仍用T_io.md) · `qa/pqc_operators_perf.md` 专条。
+- **ML-KEM / ML-DSA 算子性能 = ΣTD**（§3–§6）；T_io 保留旁注。  
+- **SLH 按实现分口径**（S0–S6）：无 shard · 1-launch → 算子本体可用 **ΣTD**；SHARD/多编排/图 → **必须 T_io**。发布表 A/B/C.0 主栏仍统一 T_io。  
+  [`qa/pqc_operators_perf.md`](qa/pqc_operators_perf.md) 专条 · [`qa/2026-10/2026-10-29-SLH性能口径为何仍用T_io.md`](qa/2026-10/2026-10-29-SLH性能口径为何仍用T_io.md)。
 - Cube KeyGen MULTI_INST 正确性已绿；N=20 ΣTD 标 †（09-29 lean，待补）。
 
 ## ★ 下一刀
