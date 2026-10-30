@@ -1,0 +1,7 @@
+label	MULTI_INST	ROW	POLY	PREP	tick	pass
+poly-n4	4	0	1	0	1004721	1
+poly-n8	8	0	1	0	905280	1
+poly-n16	16	0	1	0	841160	1
+polyprep-n8	8	0	1	1	655677	1
+polyprep-n16	16	0	1	1	609224	1
+rowprep-n4	4	1	0	1	709118	1
