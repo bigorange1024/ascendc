@@ -12,6 +12,7 @@
 # 用法（Cursor 侧，CANNLab 已 bootstrap）：
 #   bash scripts/cannlab/sync_then_run_from_agent.sh              # 默认 dsa-then-kem
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-mi       # 仅 DSA MULTI_INST
+#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-shard    # 多核单用例分片 T_io
 #   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip
 #   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip-ae-cube
 #   SKIP_SYNC=1 POLL=0 bash ...
@@ -135,6 +136,29 @@ echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
     ;;
+  dsa-shard|mldsa-shard|shard-si)
+    JOB_NAME="str_dsa_shard_si"
+    cat >"${PAYLOAD}" <<'PL'
+#!/usr/bin/env bash
+# ML-DSA 多核单用例分片 · 44/65/87 × KG/Sign/Ver · 主口径 T_io
+set -uo pipefail
+cd /mnt/workspace/ascendc
+export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
+export PS_LIST="${PS_LIST:-44 65 87}"
+export OPS="${OPS:-keygen sign verify}"
+export NS_SHARD="${NS_SHARD:-16}"
+export RUN_BASELINE="${RUN_BASELINE:-1}"
+export PRIORITY="${PRIORITY:-keygen-first}"
+chmod +x scripts/cannlab/mldsa_shard_single_inst_npu.sh \
+  scripts/hidevlab/mldsa_shard_single_inst_npu.sh
+bash scripts/cannlab/mldsa_shard_single_inst_npu.sh
+rc=$?
+pkill -f 'agent_link_keepalive' 2>/dev/null || true
+echo "DSA_SHARD_SI_NPU_DONE rc=${rc} PS_LIST=${PS_LIST} OPS=${OPS} NS_SHARD=${NS_SHARD}"
+echo "NO_KEEPALIVE"
+exit "${rc}"
+PL
+    ;;
   fullchip)
     JOB_NAME="str_kem_fullchip"
     cat >"${PAYLOAD}" <<'PL'
@@ -184,7 +208,7 @@ exit "${rc}"
 PL
     ;;
   *)
-    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-mi|fullchip|fullchip-ae-cube)" >&2
+    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-mi|dsa-shard|fullchip|fullchip-ae-cube)" >&2
     rm -f "${PAYLOAD}"
     exit 3
     ;;
