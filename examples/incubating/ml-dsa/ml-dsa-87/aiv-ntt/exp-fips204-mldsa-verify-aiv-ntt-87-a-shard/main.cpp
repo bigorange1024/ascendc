@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
@@ -235,20 +236,36 @@ int32_t main()
     CHECK_ACL(aclrtMemcpy(msgD, kMaxMsg * nSlots, msgH, kMaxMsg * nSlots, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsD, kWsBytes * nSlots, wsH, kWsBytes * nSlots, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(mlenD, 4 * nSlots, mlenH, 4 * nSlots, ACL_MEMCPY_HOST_TO_DEVICE));
+    uint32_t launches = 0u;
+    uint32_t syncs = 0u;
+    const auto tIo0 = std::chrono::steady_clock::now();
     if (aShard) {
         Launch(1, pkD, sigD, msgD, okD, wsD, mlenD, nCores, 1u, mldsa87_verify_device::kPhasePrep,
                stream);
+        launches++;
+        syncs++;
         Launch(nCores, pkD, sigD, msgD, okD, wsD, mlenD, nCores, 1u,
                mldsa87_verify_device::kPhaseAPolyShard, stream);
+        launches++;
+        syncs++;
         Launch(1, pkD, sigD, msgD, okD, wsD, mlenD, nCores, 1u,
                mldsa87_verify_device::kPhaseVerifyBody, stream);
+        launches++;
+        syncs++;
         std::printf("[main] A_SHARD multi-launch OK (sim/npu) nCores=%u\n", nCores);
     } else {
         Launch(nCores, pkD, sigD, msgD, okD, wsD, mlenD, nInst, nIters,
                mldsa87_verify_device::kPhaseFull, stream);
+        launches++;
+        syncs++;
     }
     CHECK_ACL(aclrtMemcpy(okH, mldsa87_verify_device::kOkStrideBytes * nSlots, okD,
                           mldsa87_verify_device::kOkStrideBytes * nSlots, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), launches, syncs, aShard ? 1u : 0u, 0u, 0u, nCores);
     {
         uint8_t packed[4 * 64];
         for (uint32_t i = 0; i < nSlots; ++i) {

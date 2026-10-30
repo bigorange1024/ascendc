@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
@@ -203,33 +204,57 @@ int32_t main()
     CHECK_ACL(aclrtMalloc((void **)&wsD, kWsBytes * nSlots, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMemcpy(seedD, seedTotal, seedH, seedTotal, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsD, kWsBytes * nSlots, wsH, kWsBytes * nSlots, ACL_MEMCPY_HOST_TO_DEVICE));
+    uint32_t launches = 0u;
+    uint32_t syncs = 0u;
+    const auto tIo0 = std::chrono::steady_clock::now();
     if (anyShard) {
         if (prepShard) {
             Launch(1, seedD, pkD, skD, wsD, nCores, 2u, mldsa65_device::kPhasePrep, stream);
+            launches++;
+            syncs++;
             Launch(nCores, seedD, pkD, skD, wsD, nCores, 1u, mldsa65_device::kPhasePrepSShard,
                    stream);
+            launches++;
+            syncs++;
         } else {
             Launch(1, seedD, pkD, skD, wsD, nCores, 1u, mldsa65_device::kPhasePrep, stream);
+            launches++;
+            syncs++;
         }
         if (polyShard) {
             Launch(nCores, seedD, pkD, skD, wsD, nCores, 1u, mldsa65_device::kPhaseAPolyShard,
                    stream);
+            launches++;
+            syncs++;
             const uint32_t rowCores = nCores > static_cast<uint32_t>(mldsa65_device::kK)
                                           ? static_cast<uint32_t>(mldsa65_device::kK)
                                           : nCores;
             Launch(rowCores, seedD, pkD, skD, wsD, rowCores, 1u, mldsa65_device::kPhaseRowMatvec,
                    stream);
+            launches++;
+            syncs++;
         } else {
             Launch(nCores, seedD, pkD, skD, wsD, nCores, 1u, mldsa65_device::kPhaseShard, stream);
+            launches++;
+            syncs++;
         }
         Launch(1, seedD, pkD, skD, wsD, nCores, 1u, mldsa65_device::kPhaseReduce, stream);
+        launches++;
+        syncs++;
         std::printf("[main] shard multi-launch OK (sim/npu) nCores=%u poly=%u prep=%u\n", nCores,
                     polyShard ? 1u : 0u, prepShard ? 1u : 0u);
     } else {
         Launch(nCores, seedD, pkD, skD, wsD, nInst, nIters, mldsa65_device::kPhaseFull, stream);
+        launches++;
+        syncs++;
     }
     CHECK_ACL(aclrtMemcpy(pkH, kPkBytes * nSlots, pkD, kPkBytes * nSlots, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(skH, kSkBytes * nSlots, skD, kSkBytes * nSlots, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), launches, syncs, anyShard ? 1u : 0u, 0u, 0u, nCores);
     if (!WriteFile("./output/pk.bin", pkH, kPkBytes * nSlots)) {
         return 2;
     }
