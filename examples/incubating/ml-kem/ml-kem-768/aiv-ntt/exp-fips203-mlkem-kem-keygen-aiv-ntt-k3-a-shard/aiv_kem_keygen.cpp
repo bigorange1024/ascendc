@@ -34,7 +34,8 @@ constexpr uint32_t kPhaseFull = 0u;
 constexpr uint32_t kPhasePrep = 1u;
 constexpr uint32_t kPhaseAShard = 2u;
 constexpr uint32_t kPhaseBody = 3u;
-constexpr uint32_t kMetaBytes = 96u;  // rho32|sigma32|z32
+constexpr uint32_t kPhaseCbdShard = 4u;
+constexpr uint32_t kMetaBytes = 128u;  // rho32|sigma32|z32|flag...
 }
 
 namespace {
@@ -196,9 +197,13 @@ public:
                 PipeBarrier<PIPE_ALL>();
                 DataCopy(metaG[64], mloc, 32);
                 PipeBarrier<PIPE_ALL>();
+                for (int i = 0; i < 32; ++i) mloc.SetValue(i, 0);
+                PipeBarrier<PIPE_ALL>();
+                DataCopy(metaG[96], mloc, 32);
+                PipeBarrier<PIPE_ALL>();
                 return;
             }
-        } else if (doA || doBody) {
+        } else if (doA || doBody || phase == kem_shard::kPhaseCbdShard) {
             auto mloc = hBuf.Get<uint8_t>();
             DataCopy(mloc, metaG[0], 32);
             PipeBarrier<PIPE_ALL>();
@@ -237,23 +242,55 @@ public:
             return;
         }
 
-        // CBD η1=2：nonce 0..2 → s；3..5 → e
-        for (int nonce = 0; nonce < 2 * K; ++nonce) {
-            uint8_t seed[33];
-            for (int i = 0; i < 32; ++i) {
-                seed[i] = sigma[i];
+        // CBD：Full/Body 默认串行；CbdShard 按 nonce%nCores==bid；Body 若 meta[95]==0xCB 则跳过
+        bool skipCbdInBody = false;
+        if (phase == kem_shard::kPhaseBody) {
+            auto mflag = hBuf.Get<uint8_t>();
+            DataCopy(mflag, metaG[96], 32);
+            PipeBarrier<PIPE_ALL>();
+            skipCbdInBody = (mflag.GetValue(0) == static_cast<uint8_t>(0xCB));
+        }
+        if ((phase == kem_shard::kPhaseCbdShard) || (doFull) || (doBody && !skipCbdInBody)) {
+            if (phase == kem_shard::kPhaseCbdShard && bid < 0) {
+                return;
             }
-            seed[32] = static_cast<uint8_t>(nonce & 0xFF);
+            if (phase == kem_shard::kPhaseBody && bid != 0) {
+                // already gated above for Body
+            }
+            const bool shardCbd = (phase == kem_shard::kPhaseCbdShard);
+            const uint32_t cores = shardCbd ? (nCores == 0u ? 1u : nCores) : 1u;
+            for (int nonce = 0; nonce < 2 * K; ++nonce) {
+                if (shardCbd && (static_cast<uint32_t>(nonce) % cores) != static_cast<uint32_t>(bid)) {
+                    continue;
+                }
+                uint8_t seed[33];
+                for (int i = 0; i < 32; ++i) {
+                    seed[i] = sigma[i];
+                }
+                seed[32] = static_cast<uint8_t>(nonce & 0xFF);
             uint8_t prf[128];
             F203SeDeviceKeccak::Shake256OneShot(prf, 128, seed, 33);
             CbdEta2FromPrf(data, prf);
-            PipeBarrier<PIPE_ALL>();
-            if (nonce < K) {
-                DataCopy(sG[nonce * N], data, N);
-            } else {
-                DataCopy(eG[(nonce - K) * N], data, N);
+                PipeBarrier<PIPE_ALL>();
+                if (nonce < K) {
+                    DataCopy(sG[nonce * N], data, N);
+                } else {
+                    DataCopy(eG[(nonce - K) * N], data, N);
+                }
+                PipeBarrier<PIPE_ALL>();
             }
-            PipeBarrier<PIPE_ALL>();
+            if (shardCbd) {
+                // 标记 CBD 已由分片完成，供 Body 跳过
+                if (bid == 0) {
+                    auto mloc = hBuf.Get<uint8_t>();
+                    for (int i = 0; i < 32; ++i) mloc.SetValue(i, 0);
+                    mloc.SetValue(0, static_cast<uint8_t>(0xCB));  // meta[96]
+                    PipeBarrier<PIPE_ALL>();
+                    DataCopy(metaG[96], mloc, 32);
+                    PipeBarrier<PIPE_ALL>();
+                }
+                return;
+            }
         }
 
         // —— (c) ŝ←NTT(s)；ê←NTT(e) ——

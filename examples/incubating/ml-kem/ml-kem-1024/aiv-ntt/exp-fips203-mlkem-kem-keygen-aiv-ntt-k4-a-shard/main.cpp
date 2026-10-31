@@ -38,11 +38,12 @@ constexpr size_t S_BYTES = K * POLY;
 constexpr size_t ROOT_BYTES = 1024 * sizeof(int32_t);
 constexpr size_t MAP_BYTES = 1792 * sizeof(uint32_t);
 constexpr size_t GAMMA_BYTES = 128 * sizeof(int32_t);
-constexpr size_t META_BYTES = 96;
+constexpr size_t META_BYTES = 128;
 constexpr uint32_t kPhaseFull = 0u;
 constexpr uint32_t kPhasePrep = 1u;
 constexpr uint32_t kPhaseAShard = 2u;
 constexpr uint32_t kPhaseBody = 3u;
+constexpr uint32_t kPhaseCbdShard = 4u;
 
 uint32_t ParseU32(const char *name, uint32_t def, uint32_t lo, uint32_t hi)
 {
@@ -88,10 +89,16 @@ void Launch(uint32_t blockDim, uint8_t *dz, uint8_t *roots, uint8_t *map, uint8_
 int32_t main()
 {
     const bool aShard = FlagOn("KEM_KEYGEN_A_SHARD");
+    const bool cbdShard = FlagOn("KEM_KEYGEN_CBD_SHARD");
     const uint32_t nInst = ParseU32("MULTI_INST", 1u, 1u, 64u);
+    if (cbdShard && !aShard) {
+        std::printf("[FATAL] KEM_KEYGEN_CBD_SHARD requires KEM_KEYGEN_A_SHARD\n");
+        return 2;
+    }
     const uint32_t nSlots = aShard ? 1u : nInst;
     const uint32_t nCores = nInst;
     std::printf("[KEM_KEYGEN_A_SHARD] %u\n", aShard ? 1u : 0u);
+    std::printf("[KEM_KEYGEN_CBD_SHARD] %u\n", cbdShard ? 1u : 0u);
     std::printf("[MULTI_INST] N=%u slots=%u\n", nInst, nSlots);
 
 #ifdef ASCENDC_CPU_DEBUG
@@ -129,9 +136,13 @@ int32_t main()
                nCores, kPhasePrep);
         Launch(nCores, dz, roots, map, invRoots, invMap, gamma, ahat, s, e, shat, ehat, that, ek, dk,
                meta, nCores, kPhaseAShard);
+        if (cbdShard) {
+            Launch(nCores, dz, roots, map, invRoots, invMap, gamma, ahat, s, e, shat, ehat, that, ek, dk,
+                   meta, nCores, kPhaseCbdShard);
+        }
         Launch(1, dz, roots, map, invRoots, invMap, gamma, ahat, s, e, shat, ehat, that, ek, dk, meta,
                nCores, kPhaseBody);
-        std::printf("[main] A_SHARD multi-launch OK (cpu) nCores=%u\n", nCores);
+        std::printf("[main] A_SHARD multi-launch OK (cpu) nCores=%u cbd=%u\n", nCores, cbdShard ? 1u : 0u);
     } else {
         Launch(nCores, dz, roots, map, invRoots, invMap, gamma, ahat, s, e, shat, ehat, that, ek, dk,
                meta, nCores, kPhaseFull);
@@ -188,9 +199,14 @@ int32_t main()
                dmeta, nCores, kPhasePrep, stream); launches++; syncs++;
         Launch(nCores, ddz, droots, dmap, dinvR, dinvM, dgamma, dahat, ds, de, dshat, dehat, dthat, dek,
                ddk, dmeta, nCores, kPhaseAShard, stream); launches++; syncs++;
+        if (cbdShard) {
+            Launch(nCores, ddz, droots, dmap, dinvR, dinvM, dgamma, dahat, ds, de, dshat, dehat, dthat, dek,
+                   ddk, dmeta, nCores, kPhaseCbdShard, stream); launches++; syncs++;
+        }
         Launch(1, ddz, droots, dmap, dinvR, dinvM, dgamma, dahat, ds, de, dshat, dehat, dthat, dek, ddk,
                dmeta, nCores, kPhaseBody, stream); launches++; syncs++;
-        std::printf("[main] A_SHARD multi-launch OK (sim/npu) nCores=%u\n", nCores);
+        std::printf("[main] A_SHARD multi-launch OK (sim/npu) nCores=%u cbd=%u\n", nCores,
+                    cbdShard ? 1u : 0u);
     } else {
         Launch(nCores, ddz, droots, dmap, dinvR, dinvM, dgamma, dahat, ds, de, dshat, dehat, dthat, dek,
                ddk, dmeta, nCores, kPhaseFull, stream); launches++; syncs++;

@@ -19,6 +19,7 @@ REPO_ROOT="$(cd "${CURRENT_DIR}/../../../../../.." && pwd)"
 export KEM_KG_EXT_SEED="${KEM_KG_EXT_SEED:-0}"
 export KEM_KEYGEN_VERIFY="${KEM_KEYGEN_VERIFY:-1}"
 export KEM_KEYGEN_A_SHARD="${KEM_KEYGEN_A_SHARD:-0}"
+export KEM_KEYGEN_CBD_SHARD="${KEM_KEYGEN_CBD_SHARD:-0}"
 export MULTI_INST="${MULTI_INST:-1}"
 CUSTOM_SPEC="${CURRENT_DIR}/exp-fips203-mlkem-kem-keygen-aiv-ntt-k3-a-shard-实现方案-customspec.md"
 
@@ -85,7 +86,7 @@ if [ "${RUN_MODE}" = "npu" ]; then
 elif [ "${RUN_MODE}" = "sim" ]; then
     export ASCEND_DEVICE_ID=0
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} A_SHARD=${KEM_KEYGEN_A_SHARD} CANN=${_ASCEND_INSTALL_PATH} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID:-n/a}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} A_SHARD=${KEM_KEYGEN_A_SHARD} CBD_SHARD=${KEM_KEYGEN_CBD_SHARD} CANN=${_ASCEND_INSTALL_PATH} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID:-n/a}"
 
 if [ "${RUN_MODE}" = "sim" ]; then
     export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
@@ -180,5 +181,5 @@ for ((_r=1; _r<=RUN_ROUNDS; _r++)); do
     echo "[round] ${_r}/${RUN_ROUNDS} PASS"
 done
 
-echo "[SUCCESS] exp-fips203-mlkem-kem-keygen-aiv-ntt-k3-a-shard (${RUN_MODE} MULTI_INST=${MULTI_INST} A_SHARD=${KEM_KEYGEN_A_SHARD}) rounds=${_pass}/${RUN_ROUNDS}"
+echo "[SUCCESS] exp-fips203-mlkem-kem-keygen-aiv-ntt-k3-a-shard (${RUN_MODE} MULTI_INST=${MULTI_INST} A_SHARD=${KEM_KEYGEN_A_SHARD} CBD_SHARD=${KEM_KEYGEN_CBD_SHARD}) rounds=${_pass}/${RUN_ROUNDS}"
 exit 0
