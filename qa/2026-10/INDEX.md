@@ -2,6 +2,8 @@
 
 | 日 | 纪要 |
 |----|------|
+| 31 | [F203 ML-KEM KeyGen SampleNTT 分片 SIM · CBD 叠片 · Encaps Â-shard](2026-10-31-FIPS203-MLKEM-KeyGen-SampleNTT分片-SIM.md) |
+| 30 | [Ascend950 批处理原型 thirdparty 归档](2026-10-30-Ascend950批处理原型-thirdparty归档.md) · [F204 多核单用例 NPU 上机就绪](2026-10-30-FIPS204-多核单用例-NPU上机就绪.md) |
 | 29 | [FIPS204 KeyGen 行分片 · F205 V2 迁移 · SIM](2026-10-29-FIPS204-KeyGen行分片-F205V2迁移-SIM.md) · [SLH 性能口径：形态区分 + 表 7.x/8.x/表 9](2026-10-29-SLH性能口径为何仍用T_io.md) · [SLH 1-launch 表回滚 Task Duration](2026-10-29-SLH-1launch表回滚TaskDuration.md) · [SLH T_pipe 口径与重测 · 主表 `_910B3`](2026-10-29-SLH-T_pipe口径与重测.md) |
 | 28 | [ML-KEM 算子性能口径回归 ΣTD](2026-10-28-ML-KEM算子性能口径回归ΣTD.md) · [ML-DSA 算子性能口径回归 ΣTD](2026-10-28-ML-DSA算子性能口径回归ΣTD.md) |
 | 27 | [Cube KeyGen MULTI_INST CBD 内嵌修复](2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md) · [HiDevLab 表 B T_io 救援写回](2026-10-27-HiDevLab-表B-T_io救援写回.md) |
