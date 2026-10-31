@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-10-31 — [FIPS203 ML-KEM KeyGen SampleNTT 分片 · SIM](2026-10/2026-10-31-FIPS203-MLKEM-KeyGen-SampleNTT分片-SIM.md)
+关键字：**KEM_KEYGEN_A_SHARD** · 512/768/1024 · **1.20/1.40/1.59×** · 多核单用例可行中等
+
 ### 2026-10-30 — [Ascend 950 批处理原型 · thirdparty 归档](2026-10/2026-10-30-Ascend950批处理原型-thirdparty归档.md)
 关键字：**ascend950-pqc-batch** · 第三方授权 · **未迁交付** · 待 950 复现
 
