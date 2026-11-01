@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-01 — [FIPS204 ML-DSA 多核单用例 · NPU lean ΣTD](2026-11/2026-11-01-FIPS204-MLDSA-多核单用例-NPU-lean-ΣTD.md)
+关键字：**910B2** · msprof · 18/18 · KeyGen ΣTD **2.85/3.73/4.64×** · η_ΣTD≫η_Tio
+
 ### 2026-11-01 — [FIPS204 ML-DSA 多核单用例 · NPU T_io](2026-11/2026-11-01-FIPS204-MLDSA-多核单用例-NPU-T_io.md)
 关键字：**910B2** · 18/18 PASS · KeyGen **1.36/1.96/2.48×** · Sign/Verify 中等正收益
 

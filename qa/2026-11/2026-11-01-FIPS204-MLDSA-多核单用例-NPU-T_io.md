@@ -52,7 +52,7 @@ TSV：`/opt/cursor/artifacts/mldsa-ashard-npu/results.tsv`
 | vs KEM Â | 同机同日 KEM Â 仅 **~1.0–1.17×**；DSA 分片在 910B2 上更值得默认考虑 |
 | vs SIM | NPU 低于 SIM（launch/sync），但 KeyGen 仍清晰加速 |
 
-## 未做
+## 未做 / 已补
 
-- msprof lean ΣTD（`SKIP_LEAN=0`）  
-- 其它 N（4/8）扫点  
+- ~~msprof lean ΣTD（`SKIP_LEAN=0`）~~ → 同日补采见 [`2026-11-01-FIPS204-MLDSA-多核单用例-NPU-lean-ΣTD.md`](2026-11-01-FIPS204-MLDSA-多核单用例-NPU-lean-ΣTD.md)（KeyGen ΣTD **2.85–4.64×**）
+- 其它 N（4/8）扫点
