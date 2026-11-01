@@ -259,6 +259,7 @@ int32_t main()
         launches++;
         syncs++;
     }
+    const auto tPipe1 = std::chrono::steady_clock::now();
     CHECK_ACL(aclrtMemcpy(okH, mldsa44_verify_device::kOkStrideBytes * nSlots, okD,
                           mldsa44_verify_device::kOkStrideBytes * nSlots, ACL_MEMCPY_DEVICE_TO_HOST));
     const auto tIo1 = std::chrono::steady_clock::now();
@@ -266,6 +267,10 @@ int32_t main()
         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
     std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
                 static_cast<long long>(tioUs), launches, syncs, aShard ? 1u : 0u, 0u, 0u, nCores);
+    const auto tpipeUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tPipe1 - tIo0).count();
+    std::printf("[T_pipe] us=%lld /* 首段编排→设备结果就绪；含中途调度；不含构图/最终D2H */\n",
+                static_cast<long long>(tpipeUs));
     {
         uint8_t packed[4 * 64];
         for (uint32_t i = 0; i < nSlots; ++i) {

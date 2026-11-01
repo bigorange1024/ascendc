@@ -64,7 +64,7 @@ if [[ ! -f "$PARSE_TIO" ]]; then
   PARSE_TIO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/cannlab/parse_tio_from_log.py"
 fi
 
-echo -e "ps\top\tmode\tN\tstatus\ttio_us\tlaunches\ttask_dur_us\teta_vs_base\tlog" >"$TSV"
+echo -e "ps\top\tmode\tN\tstatus\ttio_us\ttpipe_us\tlaunches\ttask_dur_us\teta_tio_vs_base\tlog" >"$TSV"
 {
   echo "# ML-DSA aiv-ntt · 多核单用例分片 · NPU"
   echo "- stamp: $(basename "$OUT")"
@@ -73,11 +73,11 @@ echo -e "ps\top\tmode\tN\tstatus\ttio_us\tlaunches\ttask_dur_us\teta_vs_base\tlo
   echo "- PS_LIST=${PS_LIST} OPS=${OPS} NS_SHARD=${NS_SHARD}"
   echo "- RUN_BASELINE=${RUN_BASELINE} SKIP_LEAN=${SKIP_LEAN} PRIORITY=${PRIORITY}"
   echo "- 语义：**单槽** 1 用例；N=分片核数（非每核一例）"
-  echo "- 口径：正确性=[SUCCESS]；**主=T_io**；ΣTD 旁注；禁 host wall"
+  echo "- 口径：正确性=[SUCCESS]；**1-launch→ΣTD**；**多-launch→T_pipe**；T_io 旁注；禁 host wall"
   echo "- msprof=$(command -v msprof || echo MISSING)"
   echo
-  echo "| ps | op | mode | N | status | T_io (µs) | launches | ΣTD (µs) | η vs base |"
-  echo "|----|----|------|--:|--------|----------:|---------:|---------:|----------:|"
+  echo "| ps | op | mode | N | status | T_io (µs) | T_pipe (µs) | launches | ΣTD (µs) | η_Tio vs base |"
+  echo "|----|----|------|--:|--------|----------:|-----------:|---------:|---------:|---------------:|"
 } >"$SUMMARY"
 
 extract_taskdur() {
@@ -159,13 +159,14 @@ fail=0
 
 run_one() {
   local ps="$1" op="$2" mode="$3" n="$4"
-  local case tag log lean st tio launches td eta rc=1 bin work lean_case
+  local case tag log lean st tio tpipe launches td eta rc=1 bin work lean_case
   case="$(case_path "$ps" "$op")"
   tag="${ps}_${op}_${mode}_N${n}"
   log="$OUT/${tag}.log"
   lean="$OUT/lean/${tag}"
   st="FAIL"
   tio="NA"
+  tpipe="NA"
   launches="NA"
   td="NA"
   eta="NA"
@@ -174,8 +175,8 @@ run_one() {
 
   if [[ ! -d "$case" ]]; then
     echo "${tag}: MISSING_DIR ${case}"
-    echo -e "${ps}\t${op}\t${mode}\t${n}\tMISSING\t${tio}\t${launches}\t${td}\t${eta}\t${log}" >>"$TSV"
-    echo "| ${ps} | ${op} | ${mode} | ${n} | MISSING | — | — | — | — |" >>"$SUMMARY"
+    echo -e "${ps}\t${op}\t${mode}\t${n}\tMISSING\t${tio}\t${tpipe}\t${launches}\t${td}\t${eta}\t${log}" >>"$TSV"
+    echo "| ${ps} | ${op} | ${mode} | ${n} | MISSING | — | — | — | — | — |" >>"$SUMMARY"
     fail=$((fail + 1))
     return 1
   fi
@@ -192,8 +193,8 @@ run_one() {
   if ! grep -qE '\[SUCCESS\]' "$log" || [[ $rc -ne 0 ]]; then
     echo "${tag} correctness FAIL rc=${rc}"
     tail -40 "$log" || true
-    echo -e "${ps}\t${op}\t${mode}\t${n}\tFAIL\t${tio}\t${launches}\t${td}\t${eta}\t${log}" >>"$TSV"
-    echo "| ${ps} | ${op} | ${mode} | ${n} | FAIL | — | — | — | — |" >>"$SUMMARY"
+    echo -e "${ps}\t${op}\t${mode}\t${n}\tFAIL\t${tio}\t${tpipe}\t${launches}\t${td}\t${eta}\t${log}" >>"$TSV"
+    echo "| ${ps} | ${op} | ${mode} | ${n} | FAIL | — | — | — | — | — |" >>"$SUMMARY"
     fail=$((fail + 1))
     return 1
   fi
@@ -204,11 +205,14 @@ run_one() {
     parsed="$(python3 "$PARSE_TIO" "$log" 2>/dev/null || echo $'NA\tNA\tNA\tNA')"
     tio="$(echo "$parsed" | awk '{print $1}')"
     launches="$(echo "$parsed" | awk '{print $2}')"
+    tpipe="$(echo "$parsed" | awk '{print $4}')"
   else
     tio="$(grep -oE '\[T_io\] us=[0-9]+' "$log" | tail -1 | sed 's/.*us=//' || true)"
     [[ -z "$tio" ]] && tio="NA"
     launches="$(grep -oE 'launches=[0-9]+' "$log" | tail -1 | sed 's/launches=//' || true)"
     [[ -z "$launches" ]] && launches="NA"
+    tpipe="$(grep -oE '\[T_pipe\] us=[0-9]+' "$log" | tail -1 | sed 's/.*us=//' || true)"
+    [[ -z "$tpipe" ]] && tpipe="NA"
   fi
 
   if [[ "$mode" == "base" && "$tio" != "NA" ]]; then
@@ -249,9 +253,9 @@ run_one() {
   fi
 
   pass=$((pass + 1))
-  echo -e "${ps}\t${op}\t${mode}\t${n}\t${st}\t${tio}\t${launches}\t${td}\t${eta}\t${log}" >>"$TSV"
-  echo "| ${ps} | ${op} | ${mode} | ${n} | ${st} | ${tio} | ${launches} | ${td} | ${eta} |" >>"$SUMMARY"
-  echo "RESULT ${tag} st=${st} T_io=${tio} launches=${launches} ΣTD=${td} η=${eta}"
+  echo -e "${ps}\t${op}\t${mode}\t${n}\t${st}\t${tio}\t${tpipe}\t${launches}\t${td}\t${eta}\t${log}" >>"$TSV"
+  echo "| ${ps} | ${op} | ${mode} | ${n} | ${st} | ${tio} | ${tpipe} | ${launches} | ${td} | ${eta} |" >>"$SUMMARY"
+  echo "RESULT ${tag} st=${st} T_io=${tio} T_pipe=${tpipe} launches=${launches} ΣTD=${td} η_Tio=${eta}"
 }
 
 
@@ -289,7 +293,7 @@ done
 {
   echo
   echo "## 读数"
-  echo "- η = T_io(base N=1) / T_io(shard N)；>1 表示加速"
+  echo "- 多-launch 主读 **T_pipe**；1-launch 主读 ΣTD；η_Tio 仅旁注"
   echo "- SIM 预期：KeyGen ~2.5–4.2×；Sign/Verify ~1.3–1.5×（Body 仍串行）"
   echo "- pass=${pass} fail=${fail}"
   echo
