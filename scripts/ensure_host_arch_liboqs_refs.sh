@@ -44,14 +44,34 @@ REFS=(
 arch_ok() {
   local bin="$1"
   [[ -e "${bin}" ]] || return 1
-  # resolve symlink for file(1)
+  # resolve symlink for file(1)/readelf
   local target="${bin}"
   if [[ -L "${bin}" ]]; then
     target="$(readlink -f "${bin}" 2>/dev/null || readlink "${bin}")"
   fi
   [[ -f "${target}" ]] || return 1
-  local desc
-  desc="$(file -b "${target}" 2>/dev/null || true)"
+  local desc=""
+  if command -v file >/dev/null 2>&1; then
+    desc="$(file -b "${target}" 2>/dev/null || true)"
+  fi
+  # HiDevLab 等精简镜像常无 file(1)：退回 readelf Machine
+  if [[ -z "${desc}" ]] || ! echo "${desc}" | grep -qiE 'ELF'; then
+    local mach
+    mach="$(readelf -h "${target}" 2>/dev/null | awk -F: '/Machine:/ {gsub(/^ +/,"",$2); print $2; exit}')"
+    case "${HOST_MACH}" in
+      aarch64|arm64)
+        echo "${mach}" | grep -qiE 'AArch64|ARM' || return 1
+        echo "${mach}" | grep -qiE 'X86-64|80386' && return 1
+        return 0
+        ;;
+      x86_64|amd64)
+        echo "${mach}" | grep -qiE 'X86-64|80386|Intel' || return 1
+        echo "${mach}" | grep -qiE 'AArch64|ARM' && return 1
+        return 0
+        ;;
+    esac
+    return 1
+  fi
   # must be ELF executable for this host
   echo "${desc}" | grep -qiE 'ELF' || return 1
   echo "${desc}" | grep -qiE "${WANT_FILE}" || return 1
@@ -72,7 +92,13 @@ for entry in "${REFS[@]}"; do
   IFS='|' read -r rel build <<<"${entry}"
   bin="${REPO_ROOT}/${rel}"
   if arch_ok "${bin}"; then
-    echo "[ensure-arch-refs] OK ${rel} ($(file -b "$(readlink -f "${bin}" 2>/dev/null || echo "${bin}")" | cut -c1-60))"
+    okdesc=""
+    if command -v file >/dev/null 2>&1; then
+      okdesc="$(file -b "$(readlink -f "${bin}" 2>/dev/null || echo "${bin}")" | cut -c1-60)"
+    else
+      okdesc="$(readelf -h "${bin}" 2>/dev/null | awk -F: '/Machine:/ {gsub(/^ +/,"",$2); print $2; exit}')"
+    fi
+    echo "[ensure-arch-refs] OK ${rel} (${okdesc})"
   else
     echo "[ensure-arch-refs] BAD/MISSING ${rel} host=${HOST_MACH} → rebuild" >&2
     need_rebuild=1
@@ -98,7 +124,8 @@ for entry in "${REFS[@]}"; do
     bash "${REPO_ROOT}/${build}"
     if ! arch_ok "${bin}"; then
       echo "[ensure-arch-refs] FATAL: still wrong arch after rebuild: ${rel}" >&2
-      file "${bin}" >&2 || true
+      if command -v file >/dev/null 2>&1; then file "${bin}" >&2 || true; fi
+      readelf -h "${bin}" >&2 || true
       exit 3
     fi
     echo "[ensure-arch-refs] REBUILT ${rel}"
