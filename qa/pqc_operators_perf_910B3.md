@@ -1,7 +1,8 @@
 # PQC 算子性能一览（精简）
 
-**平台**：Ascend **910B3**（本文件只记本平台结果；Ascend **950** 等另开 `pqc_operators_perf_<soc>.md`）。  
-**刷新**：2026-10-29（**1-launch = ΣTD**；**现行多核 = 预构造图 `T_pipe`**。表 9 / 7.3/7.4/8.3/8.4 已用 stamp `f205_tpipe_full_20261029T040054Z` 刷新。F205 两模型不变。）  
+**按路线分表（推荐入口）**：[`pqc_operators_perf_by_route.md`](pqc_operators_perf_by_route.md) — **每个路线一张表**（KEM/DSA AIV·Cube、SLH SHAKE·SHA2、DSA 分片、KEM Â）；各路线代码均保留。本文件仍为 **910B3 详细源表**。  
+**平台**：Ascend **910B3**（本文件只记本平台结果；Ascend **950** 等另开 `pqc_operators_perf_<soc>.md`；910B2 分片旁注见 by-route §7/§8）。  
+**刷新**：2026-10-29（**1-launch = ΣTD**；**现行多核 = 预构造图 `T_pipe`**。表 9 / 7.3/7.4/8.3/8.4 已用 stamp `f205_tpipe_full_20261029T040054Z` 刷新。F205 两模型不变。）· 2026-11-01 增 by-route 入口。  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7 **表 7.2** / §8 **表 8.2** = stable `BATCH_INST` 全参数矩阵（stamp `pending_tio_20261026T083702Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为 Ascend 910B3 现行性能表**（端到端 + KEM/DSA；其它 SoC 另册）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -77,6 +78,7 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 
 | 节 | 内容 |
 |----|------|
+| — | **按路线分表** → [`pqc_operators_perf_by_route.md`](pqc_operators_perf_by_route.md) |
 | §1 | ML-KEM · 模拟器时钟周期 |
 | §2 | ML-DSA · 模拟器时钟周期 |
 | §3 | ML-KEM · 真机单实例（**ΣTD 主栏**；T_io 保留） |

@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-01 — [按路线性能表](pqc_operators_perf_by_route.md)
+关键字：**每路线一张表** · KEM/DSA AIV·Cube · SLH SHAKE·SHA2 · DSA shard@16 · KEM Â（不宜默认）· 代码全保留 · 源表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)
+
 ### 2026-11-01 — [FIPS203 ML-KEM Â 分片 · NPU T_pipe + lean](2026-11/2026-11-01-FIPS203-MLKEM-Â分片-NPU-T_pipe与lean.md)
 关键字：**910B2** · 9/9 · T_pipe≈T_io · ΣTD≪T_pipe · **不宜默认开**
 

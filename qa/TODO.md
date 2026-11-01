@@ -26,7 +26,7 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-10-21）**：**v1.0 基线**仍在（tag `v1.0` · [`v1.0-baseline.md`](../docs/notes/v1.0-baseline.md)）：KEM Ops12 + ML-DSA aiv/cube **stable 交付完成**。**FIPS205 / SLH-DSA**：stable V1（满核/Batch）+ V2（多核单用例分片）**实现告一段落**（性能入 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §7/§8）；**不再开新 Write 刀**，除非主人点名。文档债见 **T-f205-impl-doc**。
+**主线现状（2026-11-01）**：**v1.0 基线**仍在（tag `v1.0` · [`v1.0-baseline.md`](../docs/notes/v1.0-baseline.md)）：KEM Ops12 + ML-DSA aiv/cube **stable 交付完成**。**FIPS205 / SLH-DSA**：stable V1（满核/Batch）+ V2（多核单用例分片）**实现告一段落**。**按路线性能表**：[`pqc_operators_perf_by_route.md`](pqc_operators_perf_by_route.md)（每路线一张；源表仍 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)）。DSA shard / KEM Â 树**保留**；Â 不宜默认开。**不再开新 Write 刀**，除非主人点名。文档债见 **T-f205-impl-doc**。
 
 **用户钉（2026-10-08，仍有效）**：打开项主线仍是 (1) **单核多用例/流水**；(2) **方法论文档化 / 讲义**。2026-10-21 追加：**F205 实现原理/流程**须在文档化与方案介绍时补齐。
 
