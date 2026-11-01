@@ -10,6 +10,12 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-01 — [FIPS203 ML-KEM Â 分片 · NPU T_pipe + lean](2026-11/2026-11-01-FIPS203-MLKEM-Â分片-NPU-T_pipe与lean.md)
+关键字：**910B2** · 9/9 · T_pipe≈T_io · ΣTD≪T_pipe · **不宜默认开**
+
+### 2026-11-01 — [FIPS204 ML-DSA 分片 · T_pipe N 扫点](2026-11/2026-11-01-FIPS204-MLDSA-分片-T_pipe-N扫点.md)
+关键字：**N=4/8/16** · 推荐仍 **N=16** · KeyGen 对 N 最敏感
+
 ### 2026-11-01 — [ML-KEM Cube KeyGen 满核 lean ΣTD · 910B2](2026-11/2026-11-01-MLKEM-Cube-KeyGen-满核lean-ΣTD-910B2.md)
 关键字：**§4 †** · N=20 ΣTD **304.5/480.0/726.3** · 不覆盖 910B3 单元格
 

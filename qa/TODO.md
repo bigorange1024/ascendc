@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-11-01（DSA shard T_pipe×9 + KEM Cube KeyGen lean×3 · 910B2）
+**最近刷新**：2026-11-01（F203/F204 分片 NPU 口径矩阵收束 · 910B2）
 
 ---
 
@@ -35,21 +35,20 @@
 | **P1** | **T-pipeline** | **单核多用例 / 流水**：在同一 AI Core 或 AIV 上重叠多份算子（或系统多流 QPS），相对现行「1 launch × MULTI_INST、每核 1 份完整算子」的满核模型。契约底见 [`ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md)（满核 ΣTD 已采：KEM §4 · DSA §6）。**当前无可行思路**；禁把「单核时间×N」当吞吐，禁空转上机硬抠。 | **打开 · 待研究** |
 | **P1** | **T-colleague-brief** | **方法论文档化 / 同事向讲义**：$\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做**。含原 **T-bootstrap**（底层首用例月级耗时能否压——方法外，勿承诺）。做方案介绍时 **须连带** **T-f205-impl-doc**。 | **待定** |
 | **P2** | **T-f205-impl-doc** | **FIPS205 实现原理与流程说明（文档债）**：实现侧（stable V1/V2、SHAKE/SHA2、表 7.x/8.x、分片 flag、Host shard 禁 SyncAll、liboqs 对照口径）**先告一段落**；后续做**文档化 / 方案介绍**时，须补一版可读的**实现原理 + 端到端流程**（勿只堆 ΣTD 表）。素材入口：[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §7/§8 · [`2026-10-20-FIPS205-多核单用例-两版实现计划.md`](2026-10/2026-10-20-FIPS205-多核单用例-两版实现计划.md) · [`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · `examples/stable/slh-dsa/`。 | **打开 · 文档化时做** |
-| **P2** | **T-f203-204-reuse-f205** | **FIPS203 / FIPS204 套用 F205**。分片 SIM/NPU（含 DSA **T_pipe×9**、lean ΣTD、KEM Â T_io）已收。KEM Â 不宜默认开。余：可选 KEM Â `T_pipe`/lean、DSA N=4/8；**文档化**。 | **打开 · 文档化** |
+| **P2** | **T-f203-204-reuse-f205** | **FIPS203 / FIPS204 套用 F205**。SIM + NPU（910B2）分片口径矩阵**已收束**：DSA T_io/lean/`T_pipe`（含 N=4/8/16）· KEM Â T_io/`T_pipe`/lean（不宜默认开）。余下仅 **文档化**（实现原理/讲义另见 T-f205-impl-doc / T-colleague-brief）。 | **打开 · 仅文档化** |
 
-### 待测缺口（按口径 · 2026-11-01）
+### 待测缺口（按口径 · 2026-11-01 收束）
 
 规则：**1-launch → ΣTD**；**多-launch → `T_pipe`**（ΣTD 仅设备分解；T_io 旁注）。
 
-| 优先级 | 项 | 状态 |
-|--------|----|------|
-| ~~P0~~ | F204 DSA 分片 `T_pipe` ×9（仅 shard@16） | **已采** · [`…分片-NPU-T_pipe`](2026-11/2026-11-01-FIPS204-MLDSA-分片-NPU-T_pipe.md) |
-| ~~P2~~ | KEM §4 Cube KeyGen N=20 lean（910B2） | **已采** · [`…Cube-KeyGen-满核lean…`](2026-11/2026-11-01-MLKEM-Cube-KeyGen-满核lean-ΣTD-910B2.md)；910B3 主表†保留 |
-| **P3 · 可选** | F203 KEM Â `T_pipe` / lean（仅 shard） | T_io 已不宜默认开；非阻塞 |
-| **P3 · 可选** | DSA shard N=4/8 | 最优档叙事已够 |
-| **P3 · 可选** | 910B3 同 SoC 重盖 §4 Cube KeyGen † 单元格 | 有 910B3 再做 |
-| **不做** | KEM Â cube / CBD·matvec；T-pipeline 上机 | 未立项 / 无设计 |
-| **已齐** | F205 `T_pipe`；stable 1-launch ΣTD；DSA T_io+lean；KEM Â T_io | — |
+| 项 | 状态 |
+|----|------|
+| F204 DSA `T_pipe` @16 ×9 | **已采** · [`…分片-NPU-T_pipe`](2026-11/2026-11-01-FIPS204-MLDSA-分片-NPU-T_pipe.md) |
+| F204 DSA `T_pipe` N=4/8 扫点 | **已采** · [`…T_pipe-N扫点`](2026-11/2026-11-01-FIPS204-MLDSA-分片-T_pipe-N扫点.md)（推荐仍 N=16） |
+| F203 KEM Â `T_pipe` + lean ×9 | **已采** · [`…Â分片-NPU-T_pipe与lean`](2026-11/2026-11-01-FIPS203-MLKEM-Â分片-NPU-T_pipe与lean.md)（不宜默认开） |
+| KEM §4 Cube KeyGen lean（910B2） | **已采** · [`…Cube-KeyGen-满核lean…`](2026-11/2026-11-01-MLKEM-Cube-KeyGen-满核lean-ΣTD-910B2.md) |
+| 910B3 同 SoC 盖 §4 † 单元格 | **阻塞**：当前机为 910B2；有 910B3 再盖 |
+| KEM Â cube / CBD·matvec；T-pipeline 上机 | **不做**（未立项 / 无设计） |
 
 ### T-pipeline — 备注（非执行清单）
 
