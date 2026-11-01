@@ -10,8 +10,11 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-02 — [CANNLab 910B3 重测 · 作废清单写回](2026-11/2026-11-02-CANNLab-910B3重测-F203204作废清单.md)
+关键字：**910B3** · DSA shard T_pipe · KEM Â（不宜默认）· Cube KG lean **303/482/725** · by-route §7/§8
+
 ### 2026-11-02 — [HiDevLab 910B2 实测作废 · 910B3 重测准备](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md)
-关键字：**只认 910B3** · 11-01 HiDevLab=**910B2 不作数** · by-route §7/§8 空置 · [`remeasure_f203204_shard_910b3.sh`](../scripts/hidevlab/remeasure_f203204_shard_910b3.sh)
+关键字：**只认 910B3** · 11-01 HiDevLab=**910B2 不作数** · 政策篇
 
 ### 2026-11-01 — [按路线性能表](pqc_operators_perf_by_route.md)
 关键字：**每路线一张表** · 代码全保留 · **表数只认 910B3** · 源表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)
