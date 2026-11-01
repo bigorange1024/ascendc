@@ -237,11 +237,16 @@ int32_t main()
                dy, de1, de2, dahat, dthat, dyhat, dcprime, dk, dmeta, nCores, kPhaseFull, stream);
         launches++; syncs++;
     }
+        const auto tPipe1 = std::chrono::steady_clock::now();
     CHECK_ACL(aclrtMemcpy(hk, K_BYTES * nSlots, dk, K_BYTES * nSlots, ACL_MEMCPY_DEVICE_TO_HOST));
     const auto tIo1 = std::chrono::steady_clock::now();
     const auto tioUs = std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
     std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
                 static_cast<long long>(tioUs), launches, syncs, aShard ? 1u : 0u, 0u, 0u, nCores);
+    const auto tpipeUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tPipe1 - tIo0).count();
+    std::printf("[T_pipe] us=%lld /* 首段编排→设备结果就绪；含中途调度；不含构图/最终D2H */\n",
+                static_cast<long long>(tpipeUs));
     if (!WriteFile("./output/K.bin", hk, K_BYTES * nSlots)) return 8;
 
     CHECK_ACL(aclrtFree(ddk)); CHECK_ACL(aclrtFree(dc)); CHECK_ACL(aclrtFree(droots));
