@@ -28,11 +28,14 @@ exec > >(tee -a "${LOG}") 2>&1
 echo -e "op\tparam\tlabel\tN\tA_SHARD\tt_io_us\tt_pipe_us\tlaunches\ttask_dur_us\tpass\tlog" >"${SUMMARY}"
 
 set +u
-export PATH="/usr/local/python3.12.13/bin:/root/.local/bin:/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:${PATH:-}"
+export PATH="/usr/local/python3.12.13/bin:/root/.local/bin:/home/developer/Ascend/cann-9.0.0/tools/profiler/bin:/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:${PATH:-}"
 export LD_LIBRARY_PATH="/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}"
 # shellcheck source=/dev/null
-source /usr/local/Ascend/cann/set_env.sh 2>/dev/null || true
-export PATH="${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${PATH:-}"
+source /home/developer/Ascend/ascend-toolkit/set_env.sh 2>/dev/null \
+  || source /usr/local/Ascend/ascend-toolkit/set_env.sh 2>/dev/null \
+  || source /usr/local/Ascend/cann/set_env.sh 2>/dev/null \
+  || true
+export PATH="${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:/home/developer/Ascend/cann-9.0.0/tools/profiler/bin:/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${PATH:-}"
 set -u
 export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 CMAKE_BUILD_JOBS SOC_VERSION ASCENDC_CASE_SUPPORTS_NPU=1
 

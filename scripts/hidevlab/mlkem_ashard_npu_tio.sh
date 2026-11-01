@@ -24,11 +24,15 @@ SUMMARY="${OUT_DIR}/summary.tsv"
 echo -e "op\tparam\tlabel\tN\tA_SHARD\tt_io_us\tlaunches\tsyncs\tpass\tlog" >"${SUMMARY}"
 
 set +u
-export PATH="/root/.local/bin:${PATH:-}"
+export PATH="/root/.local/bin:/usr/local/python3.12.13/bin:${PATH:-}"
 export PYTHONPATH="/root/.local/lib/python3.10/site-packages:${PYTHONPATH:-}"
 export LD_LIBRARY_PATH="/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}"
 # shellcheck source=/dev/null
-source /usr/local/Ascend/cann/set_env.sh
+source /home/developer/Ascend/ascend-toolkit/set_env.sh 2>/dev/null \
+  || source /usr/local/Ascend/ascend-toolkit/set_env.sh 2>/dev/null \
+  || source /usr/local/Ascend/cann/set_env.sh 2>/dev/null \
+  || true
+export PATH="${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:/home/developer/Ascend/cann-9.0.0/tools/profiler/bin:/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${PATH:-}"
 set -u
 export ASCEND_DEVICE_ID CANNLAB=1 CMAKE_BUILD_JOBS SOC_VERSION
 export ASCENDC_CASE_SUPPORTS_NPU=1
