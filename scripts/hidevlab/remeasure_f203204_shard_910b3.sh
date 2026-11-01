@@ -25,7 +25,12 @@ export ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 STEPS="${STEPS:-A B C D E}"
 FORCE_SOC="${FORCE_SOC:-0}"
 STAMP="${STAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
-OUT_ROOT="${OUT_ROOT:-/workspace/user_data/remeasure_910b3_${STAMP}}"
+# CANNLab 默认 /mnt/workspace；HiDevLab 可 OUT_ROOT=/workspace/user_data/...
+if [[ -d /mnt/workspace ]]; then
+  OUT_ROOT="${OUT_ROOT:-/mnt/workspace/remeasure_910b3_${STAMP}}"
+else
+  OUT_ROOT="${OUT_ROOT:-/workspace/user_data/remeasure_910b3_${STAMP}}"
+fi
 mkdir -p "${OUT_ROOT}"
 MASTER_LOG="${OUT_ROOT}/master.log"
 exec > >(tee -a "${MASTER_LOG}") 2>&1
@@ -43,6 +48,8 @@ assert_910b3() {
     echo "[FAIL] npu-smi missing; refuse to run without SoC check" >&2
     exit 2
   fi
+  # CANNLab/HiDevLab：npu-smi 依赖 driver libc_sec
+  export LD_LIBRARY_PATH="/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}"
   local info
   info="$(npu-smi info 2>/dev/null || true)"
   printf '%s\n' "${info}" | head -60 | tee "${OUT_ROOT}/npu-smi.head.txt"
