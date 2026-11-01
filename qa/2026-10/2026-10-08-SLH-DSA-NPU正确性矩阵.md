@@ -29,7 +29,7 @@
 | 128s | sign | PASS | 6482019.070 | 0.154 |
 | 128s | verify | PASS | 6454.429 | 154.932 |
 
-**解读（实验探针，非交付）**：标量 SHAKE 路径下 Sign 最重（128s ≈ 6.48 s 设备 Task Duration）；Verify 相对轻。不计入 `pqc_operators_perf.md` stable 表。
+**解读（实验探针，非交付）**：标量 SHAKE 路径下 Sign 最重（128s ≈ 6.48 s 设备 Task Duration）；Verify 相对轻。不计入 `pqc_operators_perf_910B3.md` stable 表。
 
 ## 证据
 

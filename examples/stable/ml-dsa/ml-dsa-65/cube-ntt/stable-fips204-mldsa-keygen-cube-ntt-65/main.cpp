@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
@@ -208,12 +209,18 @@ int32_t main()
     CHECK_ACL(aclrtMemcpy(tilingDev, tilingBytes, tilingHost, tilingBytes, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemset(cubeWsDev, cubeWsBytes, 0, cubeWsBytes));
 
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(kg_fused_1)
     (launchBlockDim, stream, seedDev, pkDev, skDev, kgDev, xDev, zDev, mFwdDev, mInvDev, twDev, cubeWsDev, tilingDev,
      nInst);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(pkHost, pkBytes, pkDev, pkBytes, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(skHost, skBytes, skDev, skBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, nInst);
     if (!WriteFile("./output/pk.bin", pkHost, pkBytes) || !WriteFile("./output/sk.bin", skHost, skBytes)) {
         return 11;
     }

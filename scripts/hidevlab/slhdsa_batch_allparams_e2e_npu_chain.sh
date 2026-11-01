@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
-# SLH-DSA · 全部参数组 × KeyGen/Sign/Verify · BATCH_INST NPU 整链
+# SLH-DSA · 全部参数组 × KeyGen/Sign/Verify · N×K（表 B）NPU 整链
 #
-# 默认 TREE=stable（2026-10-19 已合入 BATCH_INST）；TREE=incubating 可回落实验树。
+# 默认 TREE=stable；主口径经 slhdsa_batch_inst_lean_taskdur.sh = **T_io**（ΣTD 旁注）。
 # HASH∈{shake,sha2} × PARAM∈{128s,128f,192s,192f,256s,256f} × MODE∈{keygen,sign,verify}
 # 默认 CORR：1:1 1:8；LEAN：1:1 1:8（Sign 不做满核；KG/Ver 可选 FULLCHIP=1）
 #
 #   bash scripts/hidevlab/slhdsa_batch_allparams_e2e_npu_chain.sh
 #
 set -uo pipefail
-ROOT="${ROOT:-/workspace/ascendc}"
-OUT="${OUT:-/workspace/user_data/slhdsa_batch_allparams_$(date -u +%Y%m%dT%H%M%SZ)}"
+if [[ -z "${ROOT:-}" ]]; then
+  if [[ -d /mnt/workspace/ascendc ]]; then ROOT="/mnt/workspace/ascendc"
+  elif [[ -d /workspace/ascendc ]]; then ROOT="/workspace/ascendc"
+  else ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; fi
+fi
+if [[ -d /mnt/workspace ]]; then
+  OUT="${OUT:-/mnt/workspace/slhdsa_batch_allparams_$(date -u +%Y%m%dT%H%M%SZ)}"
+else
+  OUT="${OUT:-${ROOT}/user_data/slhdsa_batch_allparams_$(date -u +%Y%m%dT%H%M%SZ)}"
+fi
 SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 TREE="${TREE:-stable}"   # stable | incubating
@@ -44,13 +52,14 @@ export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
 unset PYTHONPATH
 
 {
-  echo "# SLH BATCH all-params e2e NPU"
+  echo "# SLH N×K all-params e2e NPU · 主口径 T_io（lean 脚本）"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC}"
   echo "- HASHES=${HASHES}"
   echo "- PARAMS=${PARAMS}"
   echo "- MODES=${MODES}"
   echo "- CORR_PAIRS=${CORR_PAIRS} LEAN_PAIRS=${LEAN_PAIRS} FULLCHIP_KV=${FULLCHIP_KV}"
+  echo "- lean: ${LEAN_SH}（T_io 主栏；ΣTD 旁注）"
   echo
 } >"$SUMMARY"
 echo -e "hash\tparam\tmode\tkind\tN\tK\tstatus\tnote" >"$TSV"

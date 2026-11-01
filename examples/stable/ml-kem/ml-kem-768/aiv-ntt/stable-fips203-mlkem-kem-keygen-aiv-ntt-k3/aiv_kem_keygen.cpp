@@ -507,17 +507,28 @@ private:
 /**
  * @brief 单 AIV PKE.KeyGen 入口：d + 表 → ek_pke|dk_pke；workspace 由设备填充。
  */
+/**
+ * T23 多实例：blockDim=N；AIV[bid] = 第 bid 份 ML-KEM-768 KeyGen。
+ */
 extern "C" __global__ __aicore__ void aiv_kem_keygen(
     GM_ADDR dzGm, GM_ADDR rootsGm, GM_ADDR mapGm, GM_ADDR invRootsGm, GM_ADDR invMapGm,
     GM_ADDR gammaGm, GM_ADDR aHatGm, GM_ADDR sGm, GM_ADDR eGm, GM_ADDR sHatGm, GM_ADDR eHatGm,
-    GM_ADDR tHatGm, GM_ADDR ekGm, GM_ADDR dkGm)
+    GM_ADDR tHatGm, GM_ADDR ekGm, GM_ADDR dkGm, uint32_t nInst)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-
-    // 【注释补强 · 核入口分段】ML-KEM-768 KEM KeyGen（FIPS 203 Alg.16） · aiv-ntt
-    // 单 launch 全链；中间态仅 GM/UB；k=3 η1=2。
-    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
+    const int32_t bid = static_cast<int32_t>(AscendC::GetBlockIdx());
+    if (bid < 0 || static_cast<uint32_t>(bid) >= nInst) return;
+    const uint32_t u = static_cast<uint32_t>(bid);
+    GM_ADDR dzI = dzGm + u * DZ_BYTES;
+    GM_ADDR aHatI = aHatGm + u * (K * K * N * 4);
+    GM_ADDR sI = sGm + u * (K * N * 4);
+    GM_ADDR eI = eGm + u * (K * N * 4);
+    GM_ADDR sHatI = sHatGm + u * (K * N * 4);
+    GM_ADDR eHatI = eHatGm + u * (K * N * 4);
+    GM_ADDR tHatI = tHatGm + u * (K * N * 4);
+    GM_ADDR ekI = ekGm + u * EK_BYTES;
+    GM_ADDR dkI = dkGm + u * DK_KEM_BYTES;
     AivKemKeygen kernel;
-    kernel.Run(dzGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, aHatGm, sGm, eGm, sHatGm,
-               eHatGm, tHatGm, ekGm, dkGm);
+    kernel.Run(dzI, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, aHatI, sI, eI, sHatI, eHatI,
+               tHatI, ekI, dkI);
 }

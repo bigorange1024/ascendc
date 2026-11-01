@@ -41,15 +41,15 @@ unset PYTHONPATH
 command -v msprof >/dev/null || { echo FATAL:msprof; exit 3; }
 [[ -d "$CASE_DIR" ]] || { echo FATAL:missing "$CASE_DIR"; exit 3; }
 
-echo -e "tag\tmode\tN\tcorr\tstatus\tt_io_us\tlaunches\ttask_dur_us\teta\tpct_of_sign_on\tdelta_vs_on\tlog" >"$TSV"
+echo -e "tag\tmode\tN\tcorr\tstatus\tt_io_us\tt_pipe_us\tlaunches\ttask_dur_us\teta\tpct_of_sign_on\tdelta_vs_on\tlog" >"$TSV"
 {
   echo "# stable SHA2 Sign V2 · AUTH_SHARD · ${PARAM} · T_io + ΣTD"
   echo "- stamp: $(basename "$OUT")"
   echo "- tip: $(cd "$ROOT" && git rev-parse --short HEAD 2>/dev/null || echo '?')"
   echo "- SOC=${SOC} SIGN_BASE_US=${SIGN_BASE_US}"
   echo
-  echo "| tag | mode | N | corr | status | T_io (µs) | launches | ΣTD (µs) | η | %ON | Δ vs ON |"
-  echo "|-----|------|--:|------|--------|----------:|---------:|---------:|--:|----:|---------:|"
+  echo "| tag | mode | N | corr | status | T_io (µs) | T_pipe (µs) | launches | ΣTD (µs) | η | %ON | Δ vs ON |"
+  echo "|-----|------|--:|------|--------|----------:|-----------:|---------:|---------:|--:|----:|---------:|"
 } >"$SUMMARY"
 
 extract_taskdur() {
@@ -70,12 +70,9 @@ PY
 }
 
 extract_tio() {
-  python3 - "$1" <<'PY'
-import re,sys
-text=open(sys.argv[1],encoding="utf-8",errors="replace").read()
-hits=re.findall(r"\[T_io\]\s+us=(\d+)\s+launches=(\d+)",text)
-print("\t".join(hits[-1]) if hits else "NA\tNA")
-PY
+  # prints: tio_us  t_pipe_us  launches
+  python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "$1" | awk -F"	" '{printf "%s	%s	%s
+", $1, $4, $2}'
 }
 
 N1_SHARD_TD=""; ON_TD=""; ON_TIO=""
@@ -84,7 +81,7 @@ run_one() {
   local mode="$1" n="$2"
   local tag="sign_${mode}_N${n}"
   local log="$OUT/${tag}.log" lean="$OUT/lean/${tag}"
-  local st=FAIL td=NA tio=NA launches=NA eta=NA pct=NA dlt=NA corr=FAIL rc=1
+  local st=FAIL td=NA tio=NA tpipe=NA launches=NA eta=NA pct=NA dlt=NA corr=FAIL rc=1
   local shard_flag=0
   mkdir -p "$lean"
   [[ "$mode" == "shard" ]] && shard_flag=1
@@ -104,12 +101,12 @@ run_one() {
   rc=$?
   if grep -qE '\[SUCCESS\]' "$log" && [[ $rc -eq 0 ]]; then
     corr=PASS
-    IFS=$'\t' read -r tio launches < <(extract_tio "$log")
+    IFS=$'\t' read -r tio tpipe launches < <(extract_tio "$log")
   else
     echo "CORR_FAIL ${tag}"; tail -40 "$log"
     fail=$((fail+1))
-    echo -e "${tag}\t${mode}\t${n}\t${corr}\tFAIL\tNA\tNA\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
-    echo "| ${tag} | ${mode} | ${n} | ${corr} | FAIL | — | — | — | — | — | — |" >>"$SUMMARY"
+    echo -e "${tag}\t${mode}\t${n}\t${corr}\tFAIL\tNA\tNA\tNA\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${tag} | ${mode} | ${n} | ${corr} | FAIL | — | — | — | — | — | — | — |" >>"$SUMMARY"
     return
   fi
   local work="$OUT/_prof_${tag}"
@@ -148,9 +145,9 @@ run_one() {
   else
     fail=$((fail+1))
   fi
-  echo -e "${tag}\t${mode}\t${n}\t${corr}\t${st}\t${tio}\t${launches}\t${td}\t${eta}\t${pct}\t${dlt}\t${log}" >>"$TSV"
-  echo "| ${tag} | ${mode} | ${n} | ${corr} | ${st} | ${tio} | ${launches} | ${td} | ${eta} | ${pct}% | ${dlt} |" >>"$SUMMARY"
-  echo "RESULT ${tag} corr=${corr} st=${st} T_io=${tio} launches=${launches} ΣTD=${td} η=${eta} %ON=${pct} Δ=${dlt}"
+  echo -e "${tag}\t${mode}\t${n}\t${corr}\t${st}\t${tio}\t${tpipe}\t${launches}\t${td}\t${eta}\t${pct}\t${dlt}\t${log}" >>"$TSV"
+  echo "| ${tag} | ${mode} | ${n} | ${corr} | ${st} | ${tio} | ${tpipe} | ${launches} | ${td} | ${eta} | ${pct}% | ${dlt} |" >>"$SUMMARY"
+  echo "RESULT ${tag} corr=${corr} st=${st} T_io=${tio} T_pipe=${tpipe} launches=${launches} ΣTD=${td} η=${eta} %ON=${pct} Δ=${dlt}"
 }
 
 for pair in $PAIRS; do

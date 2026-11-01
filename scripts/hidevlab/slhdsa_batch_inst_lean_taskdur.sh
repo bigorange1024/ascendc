@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
-# SLH-DSA incubating · BATCH_INST lean Σ Task Duration（HiDevLab）
+# SLH-DSA · N 核每核 K 用例（表 B）· 主口径 T_io + 次指标 ΣTD
 #
-# 口径（与 qa/pqc_operators_perf.md 一致）：
-#   主指标 = Σ Task Duration（µs）← msprof op_summary*.csv
-#   完整用例吞吐 op/s = (MULTI_INST × BATCH_INST) / (ΣTD × 1e-6)
-#   **禁止** host [wall_sec]
+# 口径（与 qa/pqc_operators_perf_910B3.md 一致）：
+#   **主指标 = T_io**（正确性日志 `[T_io]`；input 已在 NPU → 标准输出 Host 可读）
+#   完整用例吞吐 op/s = (MULTI_INST × BATCH_INST) / (T_io × 1e-6)
+#   ΣTD 仍采 msprof，仅分解；**禁止** host [wall_sec]；**禁**用 ΣTD 冒充主栏
 #
 #   SLH_MODE=sign|keygen|verify CASE_DIR=... bash scripts/hidevlab/slhdsa_batch_inst_lean_taskdur.sh
 #
 set -uo pipefail
-ROOT="${ROOT:-/workspace/ascendc}"
-OUT="${OUT:-/workspace/user_data/slhdsa_batch_inst_lean_$(date -u +%Y%m%dT%H%M%SZ)}"
+if [[ -z "${ROOT:-}" ]]; then
+  if [[ -d /mnt/workspace/ascendc ]]; then ROOT="/mnt/workspace/ascendc"
+  elif [[ -d /workspace/ascendc ]]; then ROOT="/workspace/ascendc"
+  else ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; fi
+fi
+if [[ -d /mnt/workspace ]]; then
+  OUT="${OUT:-/mnt/workspace/slhdsa_batch_inst_lean_$(date -u +%Y%m%dT%H%M%SZ)}"
+else
+  OUT="${OUT:-${ROOT}/user_data/slhdsa_batch_inst_lean_$(date -u +%Y%m%dT%H%M%SZ)}"
+fi
 SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 BUDGET_BUILD="${BUDGET_BUILD:-900}"
@@ -42,14 +50,13 @@ TSV="$OUT/results.tsv"
 SUMMARY="$OUT/SUMMARY.md"
 exec > >(tee -a "$LOG") 2>&1
 
-echo "===== SLH BATCH_INST lean ΣTD start $(date -Is) ====="
+echo "===== SLH BATCH_INST T_io start $(date -Is) ====="
 echo "OUT=${OUT} CASE=${CASE_DIR}"
 
 export PATH="/usr/local/python3.12.13/bin:/root/.local/bin:${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${PATH}"
 export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
 set +u
 # shellcheck disable=SC1091
-# CANNLab: /home/developer/Ascend/ascend-toolkit；HiDevLab: /usr/local/Ascend/cann
 source /home/developer/Ascend/ascend-toolkit/set_env.sh 2>/dev/null   || source /usr/local/Ascend/ascend-toolkit/set_env.sh 2>/dev/null   || source /usr/local/Ascend/cann/set_env.sh 2>/dev/null   || true
 export PATH="${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:/home/developer/Ascend/cann-9.0.0/tools/profiler/bin:/home/developer/Ascend/ascend-toolkit/latest/tools/profiler/bin:${PATH:-}"
 set -u
@@ -74,17 +81,17 @@ if [[ "$CASE_DIR" == *"/sha2/"* || "$CASE_DIR" == *"/slh-dsa-sha2-"* ]]; then
   HASH_TAG="sha2"
 fi
 
-echo -e "tag\tN\tK\tslots\tstatus\ttask_dur_us\tops_per_s\tlog" >"$TSV"
+echo -e "tag\tN\tK\tslots\tstatus\ttio_us\tlaunches\ttask_dur_us\tops_per_s\tlog" >"$TSV"
 {
-  echo "# SLH-DSA-$(printf '%s' "$HASH_TAG" | tr '[:lower:]' '[:upper:]')-${SLH_PARAM_TAG} ${OP_NAME} · BATCH_INST lean Σ Task Duration"
+  echo "# SLH-DSA-$(printf '%s' "$HASH_TAG" | tr '[:lower:]' '[:upper:]')-${SLH_PARAM_TAG} ${OP_NAME} · N×K · 主口径 T_io + 次指标 ΣTD"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
   echo "- case: $(basename "$CASE_DIR") SLH_MODE=${SLH_MODE} SLH_PARAM=${SLH_PARAM_TAG}"
-  echo "- 口径：ΣTD µs；op/s = (N×K)/(ΣTD×1e-6)；**禁 host wall**"
+  echo "- 口径：**T_io** µs；op/s=(N×K)/(T_io×1e-6)；ΣTD 旁注；**禁 host wall**"
   echo "- msprof=$(command -v msprof)"
   echo
-  echo "| tag | N | K | slots | status | ΣTD (µs) | op/s |"
-  echo "|-----|---|---|------:|--------|---------:|------:|"
+  echo "| tag | N | K | slots | status | T_io (µs) | launches | ΣTD (µs) | op/s |"
+  echo "|-----|---|---|------:|--------|----------:|---------:|---------:|------:|"
 } >"$SUMMARY"
 
 extract_taskdur() {
@@ -116,7 +123,7 @@ run_one() {
   local tag="slh_${SLH_PARAM_TAG}_${OP_NAME}_N${n}_K${k}"
   local log="$OUT/${tag}.log"
   local lean="$OUT/lean/${tag}"
-  local st="FAIL" td="NA" ops="NA" rc=1
+  local st="FAIL" tio="NA" launches="NA" td="NA" ops="NA" rc=1
   mkdir -p "$lean"
   echo "===== ${tag} $(date -Is) ====="
 
@@ -124,12 +131,10 @@ run_one() {
     cd "$CASE_DIR" || exit 91
     export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
     export MULTI_INST="$n" BATCH_INST="$k"
-    # SLH_PARAM 由用例 run.sh 目录钉死；勿在此强制 128f
     export SLH_MODE
     export SLH_PARAM="$SLH_PARAM_TAG"
     export KERNEL_COMPUTE_BUDGET_SEC="${BUDGET_BUILD}"
     unset PYTHONPATH
-    # 防并发 rm -rf 后缺目录：kernel 前再确保 input/output
     mkdir -p input output
     timeout --foreground -k 20 "$BUDGET_BUILD" bash run.sh -r npu -v "$SOC"
   ) >"$log" 2>&1
@@ -137,14 +142,16 @@ run_one() {
   if ! grep -qE '\[SUCCESS\]' "$log" || [[ $rc -ne 0 ]]; then
     echo "FAIL ${tag} correctness rc=${rc}"
     tail -40 "$log" || true
-    echo -e "${tag}\t${n}\t${k}\t${slots}\tFAIL\tNA\tNA\t${log}" >>"$TSV"
-    echo "| ${tag} | ${n} | ${k} | ${slots} | FAIL | NA | NA |" >>"$SUMMARY"
+    echo -e "${tag}\t${n}\t${k}\t${slots}\tFAIL\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${tag} | ${n} | ${k} | ${slots} | FAIL | NA | NA | NA | NA |" >>"$SUMMARY"
     return 1
   fi
+  read -r tio launches _ninst tpipe < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "$log") || true
+
   if [[ ! -x "${CASE_DIR}/${BIN_NAME}" ]]; then
     echo "FAIL ${tag} no_bin"
-    echo -e "${tag}\t${n}\t${k}\t${slots}\tNO_BIN\tNA\tNA\t${log}" >>"$TSV"
-    echo "| ${tag} | ${n} | ${k} | ${slots} | NO_BIN | NA | NA |" >>"$SUMMARY"
+    echo -e "${tag}\t${n}\t${k}\t${slots}\tNO_BIN\t${tio}\t${launches}\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${tag} | ${n} | ${k} | ${slots} | NO_BIN | ${tio} | ${launches} | NA | NA |" >>"$SUMMARY"
     return 1
   fi
 
@@ -160,36 +167,34 @@ run_one() {
     unset PYTHONPATH
     mkdir -p input output
     python3 gen_data.py >>"$log" 2>&1
-    # 绝对路径启动，避免 getcwd 被并发 rm -rf build 打坏后相对路径失效
     timeout --foreground -k 20 "$BUDGET_PROF" \
       msprof --application="${CASE_DIR}/${BIN_NAME}" \
         --output="$work/msprof_raw" --export=on \
       >"${lean}/msprof.log" 2>&1
   )
-  # 从 work 抽 ΣTD（勿先 cp 再抽：export 末段偶发未进 lean 副本）
   td="$(extract_taskdur "$work")"
   local lean_case
   lean_case="$(find "$work" -type d -name 'PROF_*' 2>/dev/null | sort | tail -1 || true)"
   if [[ -n "${lean_case}" ]]; then
     cp -a "$lean_case" "$lean/" 2>/dev/null || true
   else
-    echo "${tag}: no PROF_*"
-    tail -40 "${lean}/msprof.log" 2>/dev/null || true
+    echo "${tag}: no PROF_* (ΣTD optional)"
+    tail -20 "${lean}/msprof.log" 2>/dev/null || true
   fi
   if [[ "$td" == "NA" ]]; then
     td="$(extract_taskdur "$lean")"
   fi
 
-  if [[ "$td" != "NA" ]]; then
-    ops="$(python3 -c "print(f'{float(\"${slots}\")/(float(\"${td}\")*1e-6):.3f}')")"
+  if [[ "$tio" != "NA" ]]; then
+    ops="$(python3 -c "print(round(float(\"${slots}\")/(float(\"${tio}\")*1e-6)))" 2>/dev/null || echo NA)"
     st="PASS"
   else
-    st="PROF_FAIL"
+    st="TIO_FAIL"
   fi
 
-  echo -e "${tag}\t${n}\t${k}\t${slots}\t${st}\t${td}\t${ops}\t${log}" >>"$TSV"
-  echo "| ${tag} | ${n} | ${k} | ${slots} | ${st} | ${td} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} ΣTD=${td} op/s=${ops}"
+  echo -e "${tag}\t${n}\t${k}\t${slots}\t${st}\t${tio}\t${launches}\t${td}\t${ops}\t${log}" >>"$TSV"
+  echo "| ${tag} | ${n} | ${k} | ${slots} | ${st} | ${tio} | ${launches} | ${td} | ${ops} |" >>"$SUMMARY"
+  echo "RESULT ${tag} ${st} T_io=${tio} launches=${launches} ΣTD=${td} op/s=${ops}"
   [[ "$st" == "PASS" ]]
 }
 

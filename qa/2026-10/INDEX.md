@@ -2,6 +2,14 @@
 
 | 日 | 纪要 |
 |----|------|
+| 31 | [F203 ML-KEM KeyGen SampleNTT 分片 SIM · CBD 叠片 · Encaps Â-shard](2026-10-31-FIPS203-MLKEM-KeyGen-SampleNTT分片-SIM.md) |
+| 30 | [Ascend950 批处理原型 thirdparty 归档](2026-10-30-Ascend950批处理原型-thirdparty归档.md) · [F204 多核单用例 NPU 上机就绪](2026-10-30-FIPS204-多核单用例-NPU上机就绪.md) |
+| 29 | [FIPS204 KeyGen 行分片 · F205 V2 迁移 · SIM](2026-10-29-FIPS204-KeyGen行分片-F205V2迁移-SIM.md) · [SLH 性能口径：形态区分 + 表 7.x/8.x/表 9](2026-10-29-SLH性能口径为何仍用T_io.md) · [SLH 1-launch 表回滚 Task Duration](2026-10-29-SLH-1launch表回滚TaskDuration.md) · [SLH T_pipe 口径与重测 · 主表 `_910B3`](2026-10-29-SLH-T_pipe口径与重测.md) |
+| 28 | [ML-KEM 算子性能口径回归 ΣTD](2026-10-28-ML-KEM算子性能口径回归ΣTD.md) · [ML-DSA 算子性能口径回归 ΣTD](2026-10-28-ML-DSA算子性能口径回归ΣTD.md) |
+| 27 | [Cube KeyGen MULTI_INST CBD 内嵌修复](2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md) · [HiDevLab 表 B T_io 救援写回](2026-10-27-HiDevLab-表B-T_io救援写回.md) |
+
+| 26 | [F205 性能表收口两模型](2026-10-26-FIPS205性能表收口两模型.md) · [F203 KEM 满核 T_io→stable](2026-10-26-FIPS203-KEM满核-T_io迁入stable.md) · [F203/204 T_io 重测](2026-10-26-FIPS203-204-T_io重测.md) · [T_io 主口径落地](2026-10-26-FIPS203-204-T_io主口径落地.md) · [性能口径取证](2026-10-26-FIPS203-204性能口径取证.md) |
+| 22 | [F205 internal Host 精确 I/O](2026-10-22-FIPS205-internal接口契约与Host精确IO.md) · [算子拆分与禁止静默截断](2026-10-22-FIPS205-算子拆分与禁止静默截断.md) · [KernelLaunch 编译面收口](2026-10-22-FIPS205-KernelLaunch编译面收口.md) |
 | 21 | [liboqs 仅 `-O3` vs NPU V2 · F205 告一段落](2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · [F203 性能拆解（第一性原理；§8.3–8.5 含 F205 全参数图重放 T_io）](2026-10-21-FIPS203性能拆解-第一性原理.md) |
 | 20 | [V2 多核单用例 SHAKE 全矩阵](2026-10-20-stable-SHAKE-多核单用例-全矩阵-NPU.md) · [SHA2 全矩阵](2026-10-20-stable-SHA2-多核单用例-全矩阵-NPU.md) · [两版计划](2026-10-20-FIPS205-多核单用例-两版实现计划.md) |
 | 16 | [ML-DSA 每核 RUN_ITERS（44+65+87 · 54/54）](2026-10-16-ML-DSA-44-Verify-每核RUN_ITERS计划.md) |

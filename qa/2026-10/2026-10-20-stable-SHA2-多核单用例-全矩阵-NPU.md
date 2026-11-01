@@ -49,4 +49,4 @@ SHA2 **6 参数 × KeyGen/Sign/Verify = 18 格** 全 PASS（tip `2d826e65`）。
 
 ## 落点 · stable
 
-已写入 `examples/stable/slh-dsa/sha2/slh-dsa-sha2-*/aiv/stable-fips205-slhdsa-{keygen,sign,verify}-aiv-*`（同树 dual-flag，默认 OFF）。主表表 C 指针：[`../pqc_operators_perf.md`](../pqc_operators_perf.md)。vs liboqs：[`2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10-20-liboqs单线程ref-vs-NPU-V2.md)。
+已写入 `examples/stable/slh-dsa/sha2/slh-dsa-sha2-*/aiv/stable-fips205-slhdsa-{keygen,sign,verify}-aiv-*`（同树 dual-flag，默认 OFF）。主表表 C 指针：[`../pqc_operators_perf_910B3.md`](../pqc_operators_perf_910B3.md)。vs liboqs：[`2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10-20-liboqs单线程ref-vs-NPU-V2.md)。

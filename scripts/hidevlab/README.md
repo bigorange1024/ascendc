@@ -17,6 +17,7 @@
 | [`webide_recipe.sh`](webide_recipe.sh) | 打印可贴进 WebIDE 的真机配方（不 SSH） |
 | [`mldsa_npu_hang_stress.sh`](mldsa_npu_hang_stress.sh) | stable ML-DSA **同卡连跑×N**（默认 cube×30）查粘性卡死 |
 | [`mldsa_aiv_fullchip_taskdur.sh`](mldsa_aiv_fullchip_taskdur.sh) · [`mldsa_stable_cube_fullchip_taskdur.sh`](mldsa_stable_cube_fullchip_taskdur.sh) | AIV/Cube 满核 lean ΣTD |
+| [`mldsa_shard_single_inst_npu.sh`](mldsa_shard_single_inst_npu.sh) | F204 多核**单用例**分片 · 主口径 T_io（对照 base N=1） |
 | [`slhdsa_aiv_fullchip_taskdur.sh`](slhdsa_aiv_fullchip_taskdur.sh) | SLH-DSA stable AIV 单核+满核 lean ΣTD（`HASH=shake|sha2`） |
 | [`slhdsa_npu_lean_taskdur.sh`](slhdsa_npu_lean_taskdur.sh) | SLH-DSA 实验探针 NPU lean ΣTD（128s/f × KG/Sign/Ver） |
 | [`sign_wots_pk_batch_npu_lean.sh`](sign_wots_pk_batch_npu_lean.sh) | incubating Sign-128f · `SLH_WOTS_PK_BATCH` A/B NPU lean ΣTD（须 `SLH_MODE=sign`） |

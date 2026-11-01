@@ -4,6 +4,7 @@
  */
 #include "data_utils.h"
 #include "params.hpp"
+#include <chrono>
 #if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV
 #include "vendor/aiv_ntt/generated/constants.hpp"
 #include "vendor/aiv_ntt/generated/tables.hpp"
@@ -119,9 +120,15 @@ int32_t main() {
     CHECK_ACL(aclrtMemcpy(msgD,kMaxMsg*nInst,msgH,kMaxMsg*nInst,ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsD,kWsBytes*nInst,wsH,kWsBytes*nInst,ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(mlenD,4*nInst,mlenH,4*nInst,ACL_MEMCPY_HOST_TO_DEVICE));
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(aiv_mldsa_verify_gm)(blockDim,stream,pkD,sigD,msgD,okD,wsD,mlenD,nInst,nIters);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(okH,mldsa87_verify_device::kOkStrideBytes*nInst,okD,mldsa87_verify_device::kOkStrideBytes*nInst,ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, nInst);
     {
         uint8_t packed[4 * 64];
         for (uint32_t i = 0; i < nInst; ++i) {

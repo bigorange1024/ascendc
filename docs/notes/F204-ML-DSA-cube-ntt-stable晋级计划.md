@@ -18,7 +18,7 @@
 | **stable** CPU+SIM（含 Verify reject） | ✓ | ✓ | ✓ |
 | **stable** NPU 单核+满核 N=20（perf §5/§6） | ✓ | ✓ | ✓ |
 
-**口径**：stable 落树 + CPU/SIM + **stable 树 NPU 复采**（[`pqc_operators_perf.md`](../../qa/pqc_operators_perf.md) §5/§6）= Cube ML-DSA 交付闭环。incubating 原始 artifacts 保留，**不**再进现行性能表。
+**口径**：stable 落树 + CPU/SIM + **stable 树 NPU 复采**（[`pqc_operators_perf_910B3.md`](../../qa/pqc_operators_perf_910B3.md) §5/§6）= Cube ML-DSA 交付闭环。incubating 原始 artifacts 保留，**不**再进现行性能表。
 
 ---
 
@@ -51,6 +51,6 @@ VERIFY_TC=reject SIM_DIRECT=1 MULTI_INST=1 bash run.sh -r sim -v Ascend910B4   #
 
 - `examples/stable/ml-dsa/INDEX.md` · 各 `ml-dsa-{ps}/INDEX.md` · `cube-ntt/INDEX.md`
 - 每算子 `STATUS.md`
-- `AGENT_HANDOFF.md` · `qa/TODO.md` · `qa/pqc_operators_perf.md`（stable-only：§5 单实例 · §6 满核）
+- `AGENT_HANDOFF.md` · `qa/TODO.md` · `qa/pqc_operators_perf_910B3.md`（stable-only：§5 单实例 · §6 满核）
 - 采集脚本：`scripts/hidevlab/mldsa_stable_cube_fullchip_taskdur.sh`
 - 原始表：[`qa/artifacts/2026-10-08-mldsa-stable-cube-fullchip/`](../../qa/artifacts/2026-10-08-mldsa-stable-cube-fullchip/)

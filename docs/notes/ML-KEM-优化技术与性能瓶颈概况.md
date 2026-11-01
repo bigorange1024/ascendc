@@ -4,9 +4,10 @@
 |----|------|
 | **性质** | 概况短文（给人读）；**不是**交付验收依据 |
 | **范围** | 现行交付：`examples/stable/ml-kem/{1024,768,512}/` 的 **Ops12**（cube-ntt + aiv-ntt 双路线 × 六算子） |
-| **性能权威表** | [`qa/pqc_operators_perf.md`](../../qa/pqc_operators_perf.md)（现行）；旧全量台账 [`docs/history/notes/qa-active-metrics-summary-2026-10.md`](../history/notes/qa-active-metrics-summary-2026-10.md) |
+| **性能权威表** | [`qa/pqc_operators_perf_910B3.md`](../../qa/pqc_operators_perf_910B3.md)（现行）；旧全量台账 [`docs/history/notes/qa-active-metrics-summary-2026-10.md`](../history/notes/qa-active-metrics-summary-2026-10.md) |
 | **刷新** | 2026-09-23（对齐 2026-09-21 SHA3 R4 全量 NPU 重测） |
-| **口径硬规矩** | 真机吞吐主口径 = **Σ Task Duration（µs）**；op/s ≈ `1e6/Σus`；**禁止**用 host `[wall_sec]` / 压力环 wall 冒充算子性能 |
+| **口径硬规矩** | **算子性能主口径 = ΣTD**（lean msprof `Task Duration`；1-launch AIV/Cube）；**T_io 保留**（Host launch/sync/D2H 窗，不作算力主栏）；op/s ≈ `1e6/ΣTD_µs`；**禁止**用 host `[wall_sec]` / 压力环 wall 冒充；专条见 `qa/pqc_operators_perf_910B3.md` |
+
 
 ---
 
@@ -102,7 +103,7 @@
 
 ### 3.1 NPU Σ Task Duration（910B3 · 2026-09-21 · SHA3 R4）
 
-单位 µs；摘自现行 [`qa/pqc_operators_perf.md`](../../qa/pqc_operators_perf.md) §3（原台账 B2/B2s）。
+单位 µs；摘自现行 [`qa/pqc_operators_perf_910B3.md`](../../qa/pqc_operators_perf_910B3.md) §3（原台账 B2/B2s）。
 
 #### ML-KEM-1024
 
@@ -205,7 +206,7 @@ Ops12 stable-1024（2026-09-17 Part A）cube 例：KeyGen ~1.03M、Encrypt ~1.00
 
 | 类型 | 路径 |
 |------|------|
-| 指标总表 | [`qa/pqc_operators_perf.md`](../../qa/pqc_operators_perf.md) |
+| 指标总表 | [`qa/pqc_operators_perf_910B3.md`](../../qa/pqc_operators_perf_910B3.md) |
 | NPU 重测纪要 | [`qa/2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md`](../../qa/2026-09/2026-09-21-SHA3-R4-全量Ops12-NPU重测.md) |
 | Decrypt 剖面 | [`docs/history/perf/round_003_pke_decrypt_1launch/`](../history/perf/round_003_pke_decrypt_1launch/) |
 | NTT / 融合 / CBD / Encode | 本目录 `MLKEM-NTT-*`、`F203-2s1e-*`、`F203-CBD-*`、`F203-ByteEncode12-*` |
@@ -213,4 +214,4 @@ Ops12 stable-1024（2026-09-17 Part A）cube 例：KeyGen ~1.03M、Encrypt ~1.00
 
 ---
 
-**维护**：Ops12 数字变更时，先改 `qa/pqc_operators_perf.md`，再改本概况 §3；技术条目变更时回链对应 note，避免本文件膨胀成第二本教材。
+**维护**：Ops12 数字变更时，先改 `qa/pqc_operators_perf_910B3.md`，再改本概况 §3；技术条目变更时回链对应 note，避免本文件膨胀成第二本教材。

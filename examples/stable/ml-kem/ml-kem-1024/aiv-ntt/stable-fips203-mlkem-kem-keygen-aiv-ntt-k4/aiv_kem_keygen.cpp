@@ -1,16 +1,10 @@
 /**
  * @file aiv_kem_keygen.cpp
- * @brief AK-K：ML-KEM-1024 单 AIV 单 launch 全 AscendC KEM.KeyGen（FIPS 203 Alg.16）。
+ * @brief T23 探针：ML-KEM-1024 AIV_ONLY KEM.KeyGen · **多实例**（每 AIV 一份完整算子）。
  *
- * 流水线（同 launch）：
- *   (a) G(d‖k)=SHA3-512 → ρ‖σ
- *   (b) SampleNTT×16(ρ) → Â；CBD_η1(PRF(σ,N)) → s/e
- *   (c) ŝ←NTT(s)；ê←NTT(e)；t̂←Â∘ŝ+ê（NTT 域，非 Âᵀ）
- *   (d) ek←ByteEncode₁₂(t̂)‖ρ；dk_pke←ByteEncode₁₂(ŝ)
- *   (e) dk_kem←dk_pke‖ek‖H(ek)‖z；ek_kem←ek
- *
- * Host 仅喂 d|z[64] + NTT 常量表；Â/s/e/ŝ/ê/t̂ 为设备写 workspace。
- * 约束：KERNEL_TYPE_AIV_ONLY、blockDim=1、禁 Cube/CrossCore。
+ * 与 Ops12 AK-K 同构；差异仅入口：`GetBlockIdx()` 步进 per-instance I/O。
+ * Host `blockDim=N`（`MULTI_INST`）；满卡 N≤40（910B3 量级）。禁 Host 串行 ×N。
+ * 共享 LUT（roots/map/gamma）不分片；dz/workspace/ek/dk 按 bid 步进。
  */
 #include "kernel_operator.h"
 #include "constants.hpp"
@@ -287,7 +281,6 @@ private:
     /** Alg.8 SamplePolyCBD_η=2：prf[128] → data[256] ∈[0,q)。 */
     __aicore__ inline void CbdEta2FromPrf(LocalTensor<int32_t> data, const uint8_t prf[128])
     {
-        // 每 4B PRF → 8 个 η=2 系数；a,b 各 2 bit，c=a-b mod q；下标 8*i+j
         for (int i = 0; i < (N / 8); ++i) {
             uint32_t t = static_cast<uint32_t>(prf[4 * i]) |
                          (static_cast<uint32_t>(prf[4 * i + 1]) << 8) |
@@ -312,7 +305,6 @@ private:
     __aicore__ inline void SampleNttPoly(LocalTensor<int32_t> out, const uint8_t rho[32], int j,
                                          int p)
     {
-        // seed=ρ‖j‖p；SHAKE128→672B；12-bit 对 (d1,d2) 拒绝采样至满 N；不足补 0
         uint8_t seed[34];
         for (int i = 0; i < 32; ++i) {
             seed[i] = rho[i];
@@ -347,7 +339,6 @@ private:
     __aicore__ inline void Butterfly(LocalTensor<int32_t> a, LocalTensor<int32_t> b,
                                      LocalTensor<int32_t> rt, int stage)
     {
-        // Montgomery 蝶形：t=b*ζ；减模后 a←a+t，b←a-t（半长 128）
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         Mul(t, b, rt[stage * 128], 128);
@@ -365,7 +356,6 @@ private:
     __aicore__ inline void FwdNtt(LocalTensor<int32_t> data, LocalTensor<int32_t> spare,
                                   LocalTensor<int32_t> rt, LocalTensor<uint32_t> map)
     {
-        // 7 层蝶形 + 末次 Gather 重排 + Barrett 规范到 [0,q)
         int ping = 0;
         for (int stage = 0; stage < 7; ++stage) {
             if (stage == 0) {
@@ -392,7 +382,6 @@ private:
     /** 向量 Barrett 风格收到 [0,q)。 */
     __aicore__ inline void BarrettCanonical(LocalTensor<int32_t> data)
     {
-        // 整 poly Barrett：把系数收束到 [0,q)
         auto t = tBuf.Get<int32_t>();
         auto s = sBuf.Get<int32_t>();
         PipeBarrier<PIPE_ALL>();
@@ -409,7 +398,6 @@ private:
     /** 对 ≈q² 量级中间积约减到 [0,q)。 */
     __aicore__ inline void BarrettRed128(LocalTensor<int32_t> data)
     {
-        // 半长 128 点 Barrett（蝶形中间态）
         PipeBarrier<PIPE_V>();
         for (int i = 0; i < 128; ++i) {
             int64_t x = static_cast<int64_t>(data.GetValue(i));
@@ -428,7 +416,6 @@ private:
                                       LocalTensor<uint32_t> ge, LocalTensor<uint32_t> go,
                                       LocalTensor<uint32_t> gp, LocalTensor<int32_t> spare)
     {
-        // NTT 域基乘累加：acc += f⊙g（含 γ 与 even/odd gather 映射）
         auto a0 = a0Buf.Get<int32_t>();
         auto a1 = a1Buf.Get<int32_t>();
         auto b0 = b0Buf.Get<int32_t>();
@@ -466,7 +453,6 @@ private:
     __aicore__ inline void ByteEncode12(GlobalTensor<uint8_t> outG, int byteOff,
                                         LocalTensor<int32_t> coeffs)
     {
-        // 12-bit 打包：256 系数 → 384B，写入 outG[byteOff:)
         auto enc = encBuf.Get<uint8_t>();
         for (int i = 0; i < N / 2; ++i) {
             int32_t t0 = coeffs.GetValue(2 * i) % kQ;
@@ -497,18 +483,34 @@ private:
 };
 
 /**
- * @brief 单 AIV PKE.KeyGen 入口：d + 表 → ek_pke|dk_pke；workspace 由设备填充。
+ * @brief 多实例入口：blockDim=N 时 AIV[bid] 跑第 bid 份完整 KeyGen。
+ * @param nInst 实例数（与 Host blockDim 一致；bid>=nInst 早退）
  */
 extern "C" __global__ __aicore__ void aiv_kem_keygen(
     GM_ADDR dzGm, GM_ADDR rootsGm, GM_ADDR mapGm, GM_ADDR invRootsGm, GM_ADDR invMapGm,
     GM_ADDR gammaGm, GM_ADDR aHatGm, GM_ADDR sGm, GM_ADDR eGm, GM_ADDR sHatGm, GM_ADDR eHatGm,
-    GM_ADDR tHatGm, GM_ADDR ekGm, GM_ADDR dkGm)
+    GM_ADDR tHatGm, GM_ADDR ekGm, GM_ADDR dkGm, uint32_t nInst)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
 
-    // 【注释补强 · 核入口分段】KEM KeyGen（FIPS 203 Alg.16） · aiv-ntt
-    // 单 launch 全链；中间态仅 GM/UB。分段见 *_phase.hpp / Run() 内「——」条。
+    const int32_t bid = static_cast<int32_t>(AscendC::GetBlockIdx());
+    if (bid < 0 || static_cast<uint32_t>(bid) >= nInst) {
+        return;
+    }
+    const uint32_t u = static_cast<uint32_t>(bid);
+
+    // per-instance 缓冲步进；LUT（roots/map/gamma）共享，不步进
+    GM_ADDR dzI = dzGm + u * DZ_BYTES;
+    GM_ADDR aHatI = aHatGm + u * (K * K * N * 4);
+    GM_ADDR sI = sGm + u * (K * N * 4);
+    GM_ADDR eI = eGm + u * (K * N * 4);
+    GM_ADDR sHatI = sHatGm + u * (K * N * 4);
+    GM_ADDR eHatI = eHatGm + u * (K * N * 4);
+    GM_ADDR tHatI = tHatGm + u * (K * N * 4);
+    GM_ADDR ekI = ekGm + u * EK_BYTES;
+    GM_ADDR dkI = dkGm + u * DK_KEM_BYTES;
+
     AivKemKeygen kernel;
-    kernel.Run(dzGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, aHatGm, sGm, eGm, sHatGm,
-               eHatGm, tHatGm, ekGm, dkGm);
+    kernel.Run(dzI, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, aHatI, sI, eI, sHatI, eHatI,
+               tHatI, ekI, dkI);
 }

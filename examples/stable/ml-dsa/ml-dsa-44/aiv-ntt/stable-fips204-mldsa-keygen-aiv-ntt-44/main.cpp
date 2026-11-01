@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
@@ -103,10 +104,16 @@ int32_t main()
     CHECK_ACL(aclrtMalloc((void**)&wsD, kWsBytes * nInst, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMemcpy(seedD, seedTotal, seedH, seedTotal, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsD, kWsBytes * nInst, wsH, kWsBytes * nInst, ACL_MEMCPY_HOST_TO_DEVICE));
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(aiv_mldsa_keygen_gm)(blockDim, stream, seedD, pkD, skD, wsD, nInst, nIters);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(pkH, kPkBytes * nInst, pkD, kPkBytes * nInst, ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(skH, kSkBytes * nInst, skD, kSkBytes * nInst, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, nInst);
     if (!WriteFile("./output/pk.bin", pkH, kPkBytes * nInst)) return 2;
     if (!WriteFile("./output/sk.bin", skH, kSkBytes * nInst)) return 2;
     CHECK_ACL(aclrtFree(seedD)); CHECK_ACL(aclrtFree(pkD)); CHECK_ACL(aclrtFree(skD)); CHECK_ACL(aclrtFree(wsD));

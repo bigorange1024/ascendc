@@ -15,7 +15,13 @@ SOC_VERSION="Ascend910B4"
 RUN_MODE="cpu"
 CCEC_ARCH="dav-c220"
 export SLH_PARAM="192f"  # pinned by directory
-export SLH_MODE="${SLH_MODE:-sign}"
+export SLH_MODE="${SLH_MODE:-sign}"  # directory-pinned sign
+
+# 目录钉死算子：禁止跨算子 SLH_MODE
+case "${SLH_MODE}" in
+  sign) ;;
+  *) echo "[FAIL] sign tree rejects SLH_MODE=${SLH_MODE}"; exit 2 ;;
+esac
 export MULTI_INST="${MULTI_INST:-1}"   # blockDim=N（核数）
 export BATCH_INST="${BATCH_INST:-1}"   # 每核 K 份完整用例；Sign 且 K>1 走跨签名批 FORS_PRF
 

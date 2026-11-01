@@ -21,7 +21,7 @@
 | CPU op/s | \(f_{\mathrm{Hz}} / C\)（**单线程 · 单次算子**） |
 | NPU op/s | \(10^6 / \Sigma\mathrm{TD}_{\mu s}\)（**单用例 · 现表仅 ΣTD**） |
 
-> **T_io 全矩阵（2026-10-21）**：SHAKE+SHA2 六参数 × 三算子全部接入预构造 Model-RI 图并重测。`T_io` 取非 profiler 3 轮中位，ΣTD 只取 profiler；72/72 正确性 PASS。图 V2 相对 NPU ON 36/36 加速，但相对本表 portable `-O3` CPU 仅 5/36 更快。完整端到端表见 [`../pqc_operators_perf.md`](../pqc_operators_perf.md) C.0；方法与结论见 [`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10-21-FIPS203性能拆解-第一性原理.md) §8.5。
+> **T_io 全矩阵（2026-10-21）**：SHAKE+SHA2 六参数 × 三算子全部接入预构造 Model-RI 图并重测。`T_io` 取非 profiler 3 轮中位，ΣTD 只取 profiler；72/72 正确性 PASS。图 V2 相对 NPU ON 36/36 加速，但相对本表 portable `-O3` CPU 仅 5/36 更快。完整端到端表见 [`../pqc_operators_perf_910B3.md`](../pqc_operators_perf_910B3.md)（当日 C.0；**现行表 9**）；方法与结论见 [`2026-10-21-FIPS203性能拆解-第一性原理.md`](2026-10-21-FIPS203性能拆解-第一性原理.md) §8.5。
 
 
 CPU 频率列：

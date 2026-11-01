@@ -12,6 +12,8 @@
 # 用法（Cursor 侧，CANNLab 已 bootstrap）：
 #   bash scripts/cannlab/sync_then_run_from_agent.sh              # 默认 dsa-then-kem
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-mi       # 仅 DSA MULTI_INST
+#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-shard    # 多核单用例分片 T_io
+#   bash scripts/cannlab/sync_then_run_from_agent.sh remasure-910b3  # F203/F204 作废清单重测（须 910B3）
 #   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip
 #   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip-ae-cube
 #   SKIP_SYNC=1 POLL=0 bash ...
@@ -135,6 +137,29 @@ echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
     ;;
+  dsa-shard|mldsa-shard|shard-si)
+    JOB_NAME="str_dsa_shard_si"
+    cat >"${PAYLOAD}" <<'PL'
+#!/usr/bin/env bash
+# ML-DSA 多核单用例分片 · 44/65/87 × KG/Sign/Ver · 主口径 T_io
+set -uo pipefail
+cd /mnt/workspace/ascendc
+export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
+export PS_LIST="${PS_LIST:-44 65 87}"
+export OPS="${OPS:-keygen sign verify}"
+export NS_SHARD="${NS_SHARD:-16}"
+export RUN_BASELINE="${RUN_BASELINE:-1}"
+export PRIORITY="${PRIORITY:-keygen-first}"
+chmod +x scripts/cannlab/mldsa_shard_single_inst_npu.sh \
+  scripts/hidevlab/mldsa_shard_single_inst_npu.sh
+bash scripts/cannlab/mldsa_shard_single_inst_npu.sh
+rc=$?
+pkill -f 'agent_link_keepalive' 2>/dev/null || true
+echo "DSA_SHARD_SI_NPU_DONE rc=${rc} PS_LIST=${PS_LIST} OPS=${OPS} NS_SHARD=${NS_SHARD}"
+echo "NO_KEEPALIVE"
+exit "${rc}"
+PL
+    ;;
   fullchip)
     JOB_NAME="str_kem_fullchip"
     cat >"${PAYLOAD}" <<'PL'
@@ -183,8 +208,33 @@ echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
     ;;
+  remasure-910b3|remeasure|f203204-remeasure)
+    JOB_NAME="str_remeasure_910b3"
+    cat >"${PAYLOAD}" <<'PL'
+#!/usr/bin/env bash
+# 2026-11-01 作废清单 · Ascend910B3 全量重测（DSA shard / KEM Â / Cube KG lean）
+set -uo pipefail
+cd /mnt/workspace/ascendc
+export ROOT=/mnt/workspace/ascendc
+export SOC_VERSION=Ascend910B3 ASCEND_DEVICE_ID=0 CANNLAB=1
+export STEPS="${STEPS:-A B C D E}"
+export OUT_ROOT="${OUT_ROOT:-/mnt/workspace/remeasure_910b3_$(date -u +%Y%m%dT%H%M%SZ)}"
+chmod +x scripts/hidevlab/remeasure_f203204_shard_910b3.sh \
+  scripts/hidevlab/mldsa_shard_single_inst_npu.sh \
+  scripts/hidevlab/mlkem_ashard_npu_tpipe_lean.sh \
+  scripts/hidevlab/mlkem_ashard_npu_tio.sh \
+  scripts/cannlab/mldsa_shard_single_inst_npu.sh \
+  scripts/cannlab/kem_param_fullchip_multi_inst_taskdur.sh
+bash scripts/hidevlab/remeasure_f203204_shard_910b3.sh
+rc=$?
+pkill -f 'agent_link_keepalive' 2>/dev/null || true
+echo "REMEASURE_910B3_DONE rc=${rc} OUT_ROOT=${OUT_ROOT} STEPS=${STEPS}"
+echo "NO_KEEPALIVE"
+exit "${rc}"
+PL
+    ;;
   *)
-    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-mi|fullchip|fullchip-ae-cube)" >&2
+    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-mi|dsa-shard|remeasure-910b3|fullchip|fullchip-ae-cube)" >&2
     rm -f "${PAYLOAD}"
     exit 3
     ;;

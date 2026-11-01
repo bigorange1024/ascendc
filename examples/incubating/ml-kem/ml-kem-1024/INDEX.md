@@ -17,7 +17,7 @@
 | **cube-ntt** | [cube-ntt/](cube-ntt/) | Cube / MIX · 6 算子 · [INDEX](cube-ntt/INDEX.md) |
 | **aiv-ntt** | [aiv-ntt/](aiv-ntt/) | 纯 AIV · 6 算子 · [INDEX](aiv-ntt/INDEX.md) |
 
-对照交付：[`examples/stable/ml-kem/ml-kem-1024/`](../../../stable/ml-kem/ml-kem-1024/)；指标见 [`qa/pqc_operators_perf.md`](../../../../qa/pqc_operators_perf.md)。
+对照交付：[`examples/stable/ml-kem/ml-kem-1024/`](../../../stable/ml-kem/ml-kem-1024/)；指标见 [`qa/pqc_operators_perf_910B3.md`](../../../../qa/pqc_operators_perf_910B3.md)。
 
 ---
 

@@ -10,6 +10,114 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-02 — [CANNLab 910B3 重测 · 作废清单写回](2026-11/2026-11-02-CANNLab-910B3重测-F203204作废清单.md)
+关键字：**910B3** · DSA shard T_pipe · KEM Â（不宜默认）· Cube KG lean **303/482/725** · by-route §7/§8
+
+### 2026-11-02 — [HiDevLab 910B2 实测作废 · 910B3 重测准备](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md)
+关键字：**只认 910B3** · 11-01 HiDevLab=**910B2 不作数** · 政策篇
+
+### 2026-11-01 — [按路线性能表](pqc_operators_perf_by_route.md)
+关键字：**每路线一张表** · 代码全保留 · **表数只认 910B3** · 源表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)
+
+### 2026-11-01 — [FIPS203 ML-KEM Â 分片 · NPU T_pipe + lean](2026-11/2026-11-01-FIPS203-MLKEM-Â分片-NPU-T_pipe与lean.md)
+关键字：**910B2** · 9/9 · T_pipe≈T_io · ΣTD≪T_pipe · **不宜默认开**
+
+### 2026-11-01 — [FIPS204 ML-DSA 分片 · T_pipe N 扫点](2026-11/2026-11-01-FIPS204-MLDSA-分片-T_pipe-N扫点.md)
+关键字：**N=4/8/16** · 推荐仍 **N=16** · KeyGen 对 N 最敏感
+
+### 2026-11-01 — [ML-KEM Cube KeyGen 满核 lean ΣTD · 910B2](2026-11/2026-11-01-MLKEM-Cube-KeyGen-满核lean-ΣTD-910B2.md)
+关键字：**§4 †** · N=20 ΣTD **304.5/480.0/726.3** · 不覆盖 910B3 单元格
+
+### 2026-11-01 — [FIPS204 ML-DSA 分片 · NPU T_pipe](2026-11/2026-11-01-FIPS204-MLDSA-分片-NPU-T_pipe.md)
+关键字：**910B2** · shard@16 · **9/9** · T_pipe≈T_io−22–39µs · base 不重测
+
+### 2026-11-01 — [待测口径缺口梳理](2026-11/2026-11-01-待测口径缺口梳理.md)
+关键字：**T_pipe** · DSA shard×9 P0 · KEM Â 非阻塞 · §4 Cube KeyGen† · 同步 TODO
+
+### 2026-11-01 — [FIPS204 ML-DSA 多核单用例 · NPU lean ΣTD](2026-11/2026-11-01-FIPS204-MLDSA-多核单用例-NPU-lean-ΣTD.md)
+关键字：**910B2** · msprof · 18/18 · KeyGen ΣTD **2.85/3.73/4.64×** · shard 主栏应 `T_pipe`
+
+### 2026-11-01 — [FIPS204 ML-DSA 多核单用例 · NPU T_io](2026-11/2026-11-01-FIPS204-MLDSA-多核单用例-NPU-T_io.md)
+关键字：**910B2** · 18/18 PASS · KeyGen **1.36/1.96/2.48×** · Sign/Verify 中等正收益
+
+### 2026-11-01 — [FIPS203 ML-KEM 多核单用例 · NPU T_io](2026-11/2026-11-01-FIPS203-MLKEM-多核单用例-NPU-T_io.md)
+关键字：**910B2** · KeyGen/Encaps/Decaps · **0.95–1.17×** · 正确性绿 · 实机弱于 SIM
+
+### 2026-11-01 — [FIPS203 ML-KEM Decaps SampleNTT 分片 · SIM](2026-11/2026-11-01-FIPS203-MLKEM-Decaps-SampleNTT分片-SIM.md)
+关键字：**KEM_DECAPS_A_SHARD** · 512/768/1024 · **1.08/1.17/1.25×** · 多核单用例弱正收益
+
+### 2026-11-01 — [FIPS203 ML-KEM Encaps SampleNTT 分片 · SIM](2026-11/2026-11-01-FIPS203-MLKEM-Encaps-SampleNTT分片-SIM.md)
+关键字：**KEM_ENCAPS_A_SHARD** · SHA3 对齐 · **1.12/1.24/1.34×** · T-f203-204-reuse-f205
+
+### 2026-10-31 — [FIPS203 ML-KEM KeyGen SampleNTT 分片 · SIM](2026-10/2026-10-31-FIPS203-MLKEM-KeyGen-SampleNTT分片-SIM.md)
+关键字：**KEM_KEYGEN_A_SHARD** · 512/768/1024 · **1.20/1.40/1.59×** · 多核单用例可行中等
+
+### 2026-10-30 — [Ascend 950 批处理原型 · thirdparty 归档](2026-10/2026-10-30-Ascend950批处理原型-thirdparty归档.md)
+关键字：**ascend950-pqc-batch** · 第三方授权 · **未迁交付** · 待 950 复现
+
+### 2026-10-30 — [FIPS204 多核单用例 · NPU 上机就绪](2026-10/2026-10-30-FIPS204-多核单用例-NPU上机就绪.md)
+关键字：**dsa-shard** · T_io · 9 树 `[T_io]` · **可安排上机** · 多核单用例可行
+
+### 2026-10-29 — [FIPS204 ML-DSA 三参数×三算子多核分片 · SIM 全矩阵](2026-10/2026-10-29-FIPS204-MLDSA-三参数多核分片-SIM全矩阵.md)
+关键字：**KeyGen 2.57/3.46/4.24×** · Sign **1.33/1.28/1.43×** · Verify **1.29/1.39/1.47×** · A_SHARD · **多核单用例可行** · T-f203-204-reuse-f205
+
+### 2026-10-29 — [FIPS204 KeyGen 多核分片 · 44 SIM 详表](2026-10/2026-10-29-FIPS204-KeyGen行分片-F205V2迁移-SIM.md)
+关键字：**POLY+PREP N=16** · tick **609224** · 基线 1564851 · **−61%/2.57×** · ROW/POLY/PREP 矩阵 · T-f203-204-reuse-f205
+
+### 2026-10-29 — [SLH T_pipe 口径与重测](2026-10/2026-10-29-SLH-T_pipe口径与重测.md)
+关键字：**T_pipe** · 掐头去尾 · 多-launch · **表 9** · 主表 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（已删无后缀旧名）
+
+### 2026-10-29 — [SLH 1-launch 表回滚 Task Duration](2026-10/2026-10-29-SLH-1launch表回滚TaskDuration.md)
+关键字：**表 7.1/7.2/8.1/8.2** · **表 9 单核列** · Task Duration 主栏 · 1-launch · T_io 旁注
+
+### 2026-10-29 — [SLH 性能口径：按实现形态区分](2026-10/2026-10-29-SLH性能口径为何仍用T_io.md)
+关键字：**S0/S1/S2/S5** · **表 7.x / 8.x / 表 9** · 1-launch→ΣTD · 现行图→`T_pipe` · 权威表 `_910B3`
+
+### 2026-10-28 — [ML-KEM 算子性能口径回归 ΣTD](2026-10/2026-10-28-ML-KEM算子性能口径回归ΣTD.md)
+关键字：**ΣTD 主栏** · T_io 保留 · 1-launch · §3/§4
+
+### 2026-10-28 — [ML-DSA 算子性能口径回归 ΣTD](2026-10/2026-10-28-ML-DSA算子性能口径回归ΣTD.md)
+关键字：**ΣTD 主栏** · T_io 保留 · 1-launch · §5/§6 · SLH 仍 T_io
+
+### 2026-10-27 — [Cube KeyGen MULTI_INST CBD 内嵌修复](2026-10/2026-10-27-Cube-KeyGen-MULTI_INST-CBD内嵌修复.md)
+关键字：**CORR_FAIL†已清** · CBD 内嵌 · SIM+NPU N=20 6/6 PASS · §4 **36/36** · **卡时不用了**
+
+### 2026-10-27 — [HiDevLab 表 B T_io 救援写回](2026-10/2026-10-27-HiDevLab-表B-T_io救援写回.md)
+关键字：**表 B 36/36 T_io** · 救援 rsync · §7/§8 主栏已刷 · **卡时不用了**
+
+### 2026-10-26 — [HiDevLab KEM 满核 T_io](2026-10/2026-10-26-HiDevLab-KEM满核-T_io.md)
+关键字：**§4 T_io** · 33/36 PASS · Cube KeyGen N20 CORR_FAIL† · HiDevLab
+
+### 2026-10-26 — [HiDevLab 待 T_io 重测 · 表 A 完成](2026-10/2026-10-26-HiDevLab-待T_io重测-表A完成.md)
+关键字：**表 A 72/72 T_io** · HiDevLab · §7/§8 主栏已刷 · KEM cube N20 债
+
+### 2026-10-26 — [待 T_io 重测清单](2026-10/2026-10-26-待T_io重测清单.md)
+关键字：**统一主口径 T_io** · ΣTD 旁注 · KEM §4 + SLH 表 A/B · `remasure_pending_tio.sh`
+
+### 2026-10-26 — [FIPS205 性能表收口两模型](2026-10/2026-10-26-FIPS205性能表收口两模型.md)
+关键字：**多核单用例** · **N 核每核 K 用例** · `MULTI_INST×BATCH_INST` · 同 T_io
+
+### 2026-10-26 — [FIPS203 KEM 满核 T_io 迁入 stable](2026-10/2026-10-26-FIPS203-KEM满核-T_io迁入stable.md)
+关键字：**MULTI_INST** · 18 stable 树 · 满核脚本主栏 T_io · §4 数字待上机
+
+### 2026-10-26 — [FIPS203/204 T_io 完整口径重测](2026-10/2026-10-26-FIPS203-204-T_io重测.md)
+关键字：**Ops12 36/36** · **DSA 36/36** · cannlab-npu · §3/§5/§6 换 T_io · tip `2a466984`
+
+### 2026-10-26 — [FIPS203/204 T_io 主口径落地](2026-10/2026-10-26-FIPS203-204-T_io主口径落地.md)
+关键字：**Host `[T_io]`** · lean 主栏 · ΣTD 次指标 · 54 Host · 取证见同日
+
+### 2026-10-26 — [FIPS203/204 性能口径取证](2026-10/2026-10-26-FIPS203-204性能口径取证.md)
+关键字：**ΣTD vs T_io** · 1-launch · 无中途 Host memcpy · 须联机重测（已完成见上）
+
+### 2026-10-22 — [FIPS205 internal 接口契约与 Host 精确 I/O](2026-10/2026-10-22-FIPS205-internal接口契约与Host精确IO.md)
+关键字：**KeyGen/Sign/Verify_internal** · 共享契约 · 精确 D2H · 超长拒绝 · Verify reject · 对外只认 T_io · ΣTD 不作对外端到端
+
+### 2026-10-22 — [FIPS205 算子拆分与禁止静默截断](2026-10/2026-10-22-FIPS205-算子拆分与禁止静默截断.md)
+关键字：**F205_INTERNAL_OP** · 目录钉死 · 设备拒截断 · Batch `gMetas[j]` · `VERIFY_TC=reject` 逐槽 · Host BadMsgLen
+
+### 2026-10-22 — [FIPS205 KernelLaunch 编译面收口](2026-10/2026-10-22-FIPS205-KernelLaunch编译面收口.md)
+关键字：**编译面裁剪** · `F205_FACE_*` · host_api/orch 锚点 · 待 NPU T_io 复测
+
 ### 2026-10-20 — [WOTS SyncAll 相对 Host 两段 · 开销隔离 · NPU](2026-10/2026-10-20-WOTS-SyncAll相对Host两段-开销隔离-NPU.md)
 关键字：**软 SyncAll +102 µs** · Host 两段 **+34 µs** · 硬 507015 · 软 MI>1 挂 · **不用 SyncAll** · stamp `…T101346Z`
 
@@ -98,10 +206,10 @@
 关键字：**HashF Bridge** · 探针 · batch=1/35 · 原主表 §9 迁出 · 与 E2E `BATCH_INST` 分表
 
 ### 2026-10-11 — [SLH-DSA-SHA2 stable 满核矩阵](2026-10/2026-10-11-SLH-DSA-SHA2-stable满核矩阵.md)
-关键字：**stable** · SHA2-128f/s × KG/Sign/Ver · N=1/40 · stamp `slhdsa_sha2_aiv_fullchip_20261011T070303Z` · **12/12** · 进 `pqc_operators_perf.md` §8
+关键字：**stable** · SHA2-128f/s × KG/Sign/Ver · N=1/40 · stamp `slhdsa_sha2_aiv_fullchip_20261011T070303Z` · **12/12** · 进 `pqc_operators_perf_910B3.md` §8
 
 ### 2026-10-11 — [SLH-DSA-SHAKE stable 满核矩阵](2026-10/2026-10-11-SLH-DSA-SHAKE-stable满核矩阵.md)
-关键字：**stable** · 128f/s × KG/Sign/Ver · N=1/40 · stamp `slhdsa_aiv_fullchip_20261011T061544Z` · **12/12** · 进 `pqc_operators_perf.md` §7
+关键字：**stable** · 128f/s × KG/Sign/Ver · N=1/40 · stamp `slhdsa_aiv_fullchip_20261011T061544Z` · **12/12** · 进 `pqc_operators_perf_910B3.md` §7
 
 ### 2026-10-11 — [SLH-DSA-SHAKE MULTI_INST meta@32](2026-10/2026-10-11-SLH-DSA-SHAKE-MULTI_INST-meta32.md)
 关键字：**WriteMetaSlot32** · meta 32B · 禁标量 meta[3] · 128s NPU N=40 假绿 → 对齐 ML-DSA WriteOk · 13 树同步
@@ -118,8 +226,8 @@
 ### 2026-10-11 — [SLH-DSA-SHA2 六参数用例矩阵](2026-10/2026-10-11-SLH-DSA-SHA2六参数用例矩阵.md)
 关键字：**SHA2 六参数** · ADRSc/state_seeded/HMAC/MGF1 · library/sha2_kernel · CPU 全 PASS · SIM wots · 消 bswap+栈溢出
 
-### 常用表 — [PQC 算子性能一览](pqc_operators_perf.md)
-关键字：**现行唯一性能表** · KEM/DSA + SLH 端到端 §7/§8（表 A 2026-10-11 + 表 B `BATCH_INST` 2026-10-19 + **表 C V2 指针** 2026-10-20）· HashF Bridge 探针见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账已归档 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
+### 常用表 — [PQC 算子性能一览 · Ascend 910B3](pqc_operators_perf_910B3.md)
+关键字：**唯一 910B3 性能正文** · KEM/DSA §1–§6 · SLH §7/§8 分项 + **§9 表 9 终表**（`T_pipe`）· **无** `pqc_operators_perf.md` 旧名 · Ascend 950 另开 `pqc_operators_perf_950.md` · HashF Bridge 见 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md) · 禁 wall_sec；旧全量台账 [`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)
 
 ### 2026-10-09 — [SLH-DSA 最优哈希路径结论](2026-10/2026-10-09-SLH-DSA-最优哈希路径结论.md)
 关键字：**最优=OneShot+PermuteFast** · Bridge 无拷贝 **202421** · PI 批非 SIM 默认
@@ -167,7 +275,7 @@
 关键字：**GetUserWorkspace** · **SetSysWorkspaceForce** · `0x1000000` · cannbot · suspect remote error · 修后 KeyGen/Sign 绿
 
 ### 2026-10-07 — [ML-DSA NPU 正确性矩阵](2026-10/2026-10-07-ML-DSA-NPU正确性矩阵.md)
-关键字：**正确性 18/18** · **lean ΣTD 18/18** · HiDevLab 910B3 · SLH 不交付 · [`pqc_operators_perf.md`](pqc_operators_perf.md) §6 · [`artifacts/2026-10-07-mldsa-npu-lean/`](artifacts/2026-10-07-mldsa-npu-lean/)
+关键字：**正确性 18/18** · **lean ΣTD 18/18** · HiDevLab 910B3 · SLH 不交付 · [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §6 · [`artifacts/2026-10-07-mldsa-npu-lean/`](artifacts/2026-10-07-mldsa-npu-lean/)
 
 ### 2026-10-06 — [SLH-DSA-SHAKE-128 冷启动实验（耗时/token）](2026-10/2026-10-06-SLH-DSA-SHAKE-128-冷启动实验日志.md)
 关键字：**FIPS 205** · AscendC 实验算子 · KeyGen CPU · WOTS SIM tick **3365080** · 非交付 · token 配额 Agent 不可读
@@ -543,7 +651,7 @@ library/docs/qa 分工 · 仅根 README · 各目录 INDEX 侧重点
 | **同日多份（跨分支）** | 不同分支各自实验、内容难以合并时，**允许同日多份**；用分支/战役关键词区分文件名，文首标明分支 |
 | **文件名** | `YYYY-MM-DD-<关键词>.md`（可含分支/战役缩写） |
 | **标题** | 文件名与文首标题含当日讨论**关键词**（可随当日追加话题更新文件名/标题，须同步 INDEX） |
-| **根目录** | `qa/` 根下仅 **`INDEX.md`**、**`TODO.md`**、现行性能表 **[`pqc_operators_perf.md`](pqc_operators_perf.md)** 与 **`YYYY-MM/`** 月目录，**不**直接放日纪要；粗产物可放 [`artifacts/`](artifacts/)（见该目录说明）。旧 `active_metrics_summary.md` 已归档至 `docs/history/notes/` |
+| **根目录** | `qa/` 根下仅 **`INDEX.md`**、**`TODO.md`**、平台性能表 **[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)**（950 另册）与 **`YYYY-MM/`** 月目录，**不**直接放日纪要；粗产物可放 [`artifacts/`](artifacts/)（见该目录说明）。旧 `active_metrics_summary.md` 已归档至 `docs/history/notes/`；**已删除**无后缀 `pqc_operators_perf.md`。 |
 
 ---
 

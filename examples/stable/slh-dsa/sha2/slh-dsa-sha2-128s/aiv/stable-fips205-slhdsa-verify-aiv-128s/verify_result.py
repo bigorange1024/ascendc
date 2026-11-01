@@ -77,7 +77,10 @@ def main() -> int:
                 return 1
         print(f"[OK] sign {sig_len}B ×{n_slots} (N={n_cores} K={batch_k})")
     elif mode == "verify":
-        got = (ROOT / "output/verify.bin").read_bytes()
+        got_path = ROOT / "output/ok.bin"
+        if not got_path.is_file():
+            got_path = ROOT / "output/verify.bin"
+        got = got_path.read_bytes()
         exp = (ROOT / "input/golden_verify.bin").read_bytes()
         if len(got) != 4 * n_slots or len(exp) != 4 * n_slots:
             print("[FAIL] verify size")
@@ -85,10 +88,13 @@ def main() -> int:
         for i in range(n_slots):
             gv = struct.unpack("<I", got[i * 4 : (i + 1) * 4])[0]
             ev = struct.unpack("<I", exp[i * 4 : (i + 1) * 4])[0]
-            if gv != ev or gv != 1:
+            if gv != ev:
                 print(f"[FAIL] verify slot{i} got={gv} exp={ev}")
                 return 1
-        print(f"[OK] verify accept ×{n_slots}")
+        label = "accept" if all(
+            struct.unpack("<I", exp[i * 4 : (i + 1) * 4])[0] == 1 for i in range(n_slots)
+        ) else "reject"
+        print(f"[OK] verify {label} ×{n_slots}")
     print(
         f"[SUCCESS] AscendC SHA2 {mode} param_id={param_id} "
         f"MULTI_INST={n_cores} BATCH_INST={batch_k}"

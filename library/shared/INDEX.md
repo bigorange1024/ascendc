@@ -33,6 +33,7 @@
 | [`shake_xof_kernel/`](shake_xof_kernel/) | SHAKE128/256 XOF：`KernelShakeGeneral`（**LocalTensor I/O only**） |
 | [`keccak_f1600_kernel/`](keccak_f1600_kernel/) | Keccak-f[1600] 置换（device header-only）+ **`fips203_device_sha3.hpp`**（AI Core 标量 SHA3-256/512、SHAKE256；语义对齐 tiny_sha3） |
 | [`sha2_kernel/`](sha2_kernel/) | **SHA-256/512** 标量 + MGF1 + **`fips205_device_sha2.hpp`**（SLH-DSA-SHA2：ADRSc / state_seeded / HMAC-PRFmsg）；探针 [`probe-f205-sha2-toy`](../../ascendc-tests/probe-f205-sha2-toy/) · [`probe-f205-slhdsa-sha2-device`](../../ascendc-tests/probe-f205-slhdsa-sha2-device/) · [`probe-f205-slhdsa-sha2-hash-batch`](../../ascendc-tests/probe-f205-slhdsa-sha2-hash-batch/) |
+| [`f205_slhdsa_internal/`](f205_slhdsa_internal/) | **FIPS 205 SLH-DSA internal** Host 契约：`params.hpp` / `host_io.hpp`（KeyGen/Sign/Verify_internal；消息超长拒绝；无外部 RNG API）；登记表 [`docs/specs/fips205-slhdsa-internal-baseline-registry.md`](../../docs/specs/fips205-slhdsa-internal-baseline-registry.md) |
 | [`fips203_host_rng/`](fips203_host_rng/) | Host `SEED_D` / `m` / `coins`：**定点** `SEED_D=` 可覆盖；默认 SHA3/SHAKE 派生（examples PKE/KEM 正确性后用例） |
 | [`fips203_se_sample/`](fips203_se_sample/) | FIPS 203 采样参考 C + **`golden_se_sampling.py`**（`sample_poly_cbd2` / **`sample_poly_cbd3`**；`SEED_D`→`src` Host golden） |
 | [`f203_kem_ref/`](f203_kem_ref/) | **KEM 层 golden 后端** `kem_ref.py`：KeyGen/Encaps/Decaps 与密钥对自举；**liboqs 优先，缺失回落**仓内已验证 PKE golden + SHA3（`KEM_GOLDEN_BACKEND=python` 强制回落、`KEM_GOLDEN_CROSS=1` 两路互校）。供无 thirdparty 的实机跑 KEM 用例 |

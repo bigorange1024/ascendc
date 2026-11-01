@@ -1,75 +1,57 @@
-#!/usr/bin/python3
-# coding=utf-8
-# 【注释补强 · 2026-09-19】
-# 本文件：ML-KEM-768 KEM Encaps（FIPS 203 Alg.17） · cube-ntt 的 Host 对拍脚本。
-# 作用：读 output/ 设备产物，与 gen_data 写入的 golden_* 做 max_abs=0 / 逐字节比较。
-# 权威：liboqs（与设备核不同源）；失败非 0，供 run.sh 门禁。
-# 假绿防护：若存在 cross_backend.txt，须指向 liboqs。
-"""
-EP07：硬门禁 — c/K vs liboqs Encaps（scripts/liboqs_kem_vs_ascendc_verify.py）。
-"""
-
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""cube multi-inst Encaps verify：每 AIC 实例 c/K 切片 ≡ liboqs golden。"""
 from __future__ import annotations
 
-import subprocess
+import os
 import sys
 from pathlib import Path
 
-def _repo_root(start: Path) -> Path:
-    """自本脚本向上定位仓库根（须含 AGENTS.md 与 scripts/）。"""
-    p = start.resolve()
-    for d in [p, *p.parents]:
-        if (d / "AGENTS.md").is_file() and (d / "scripts").is_dir():
-            return d
-    raise RuntimeError(f"cannot locate repo root from {start}")
-
-
 import numpy as np
 
-_REPO = _repo_root(Path(__file__).resolve())
+CASE = Path(__file__).resolve().parents[1]
 C_BYTES = 1088
 K_BYTES = 32
 
 
 def main() -> int:
-    c = Path("output/c.bin")
-    k = Path("output/K.bin")
-    if not c.is_file() or c.stat().st_size != C_BYTES:
-        print(f"[FAIL] c size want={C_BYTES}")
+    meta = CASE / "output" / "meta.txt"
+    n = int(os.environ.get("MULTI_INST", "0") or "0")
+    if n <= 0 and meta.is_file():
+        for line in meta.read_text(encoding="utf-8").splitlines():
+            if line.startswith("MULTI_INST="):
+                n = int(line.split("=", 1)[1])
+                break
+    if n <= 0:
+        print("[FAIL] cannot resolve MULTI_INST")
+        return 2
+
+    c = np.fromfile(CASE / "output" / "c.bin", dtype=np.uint8)
+    k = np.fromfile(CASE / "output" / "K.bin", dtype=np.uint8)
+    gc = np.fromfile(CASE / "output" / "golden_c.bin", dtype=np.uint8)
+    gk = np.fromfile(CASE / "output" / "golden_K.bin", dtype=np.uint8)
+    if c.shape != (C_BYTES * n,) or gc.shape != (C_BYTES * n,):
+        print(f"[FAIL] c shape dst={c.shape} golden={gc.shape} want={(C_BYTES * n,)}")
         return 1
-    if not k.is_file() or k.stat().st_size != K_BYTES:
-        print(f"[FAIL] K size want={K_BYTES}")
+    if k.shape != (K_BYTES * n,) or gk.shape != (K_BYTES * n,):
+        print(f"[FAIL] K shape dst={k.shape} golden={gk.shape} want={(K_BYTES * n,)}")
         return 1
 
-    fx = Path("input/encaps_fixture")
-    if not (fx / "c.bin").is_file() or not (fx / "K.bin").is_file():
-        print("[FAIL] missing encaps_fixture c/K")
-        return 1
-
-    cmd = [
-        sys.executable,
-        str(_REPO / "scripts" / "liboqs_kem_vs_ascendc_verify.py"),
-        "--stage",
-        "encaps",
-        "--fixture-dir",
-        str(fx),
-        "--ascendc-out",
-        "output",
-    ]
-    print("[EP07] running", " ".join(cmd))
-    rc = subprocess.call(cmd)
-    if rc != 0:
-        got_c = np.fromfile(c, dtype=np.uint8)
-        ref_c = np.fromfile(fx / "c.bin", dtype=np.uint8)
-        got_k = np.fromfile(k, dtype=np.uint8)
-        ref_k = np.fromfile(fx / "K.bin", dtype=np.uint8)
-        mx_c = int(np.abs(got_c.astype(np.int16) - ref_c.astype(np.int16)).max())
-        mx_k = int(np.abs(got_k.astype(np.int16) - ref_k.astype(np.int16)).max())
-        print(f"[EP07] HARD FAIL c_max={mx_c} K_max={mx_k}")
-        return 1
-    print("[EP07] HARD PASS c/K vs liboqs Encaps max=0")
-    print("test pass (EP07 Encaps × liboqs)")
-    return 0
+    rc = 0
+    for i in range(n):
+        c0, c1 = i * C_BYTES, (i + 1) * C_BYTES
+        k0, k1 = i * K_BYTES, (i + 1) * K_BYTES
+        dc = np.abs(c[c0:c1].astype(np.int16) - gc[c0:c1].astype(np.int16))
+        dk = np.abs(k[k0:k1].astype(np.int16) - gk[k0:k1].astype(np.int16))
+        mx_c, mx_k = int(dc.max()), int(dk.max())
+        print(f"[inst {i}] c max={mx_c} K max={mx_k}")
+        if mx_c != 0 or mx_k != 0:
+            rc = 1
+    if rc == 0:
+        print(f"[PASS] cube multi-inst Encaps N={n} all c/K ≡ liboqs max=0")
+    else:
+        print(f"[FAIL] cube multi-inst Encaps N={n}")
+    return rc
 
 
 if __name__ == "__main__":

@@ -1,2 +1,8 @@
-% stub FIPS205 SLH-DSA-SHAKE 256f keygen
-\documentclass{article}\begin{document}MULTI_INST\end{document}
+% FIPS 205 SLH-DSA internal 算子规格指针
+% 完整契约见 docs/specs/fips205-slhdsa-internal-baseline-registry.md
+% 与 library/shared/f205_slhdsa_internal/
+\documentclass{article}
+\begin{document}
+FIPS 205 KeyGen\_internal / Sign\_internal / Verify\_internal.
+I/O = 标准 internal 输入输出；phase/meta 非用户 I/O；消息超长拒绝不截断；graph 仅为可选执行方式。
+\end{document}

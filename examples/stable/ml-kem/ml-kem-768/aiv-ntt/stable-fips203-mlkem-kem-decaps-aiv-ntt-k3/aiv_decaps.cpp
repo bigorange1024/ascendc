@@ -759,18 +759,43 @@ private:
     TBuf<TPosition::VECCALC> bytesBuf, ekBuf, kOutBuf, cCmpBuf;
 };
 
+/**
+ * @brief 多实例入口：blockDim=N 时 AIV[bid] 跑第 bid 份完整 Decaps。
+ * @param nInst 实例数（与 Host blockDim 一致；bid>=nInst 早退）
+ */
 extern "C" __global__ __aicore__ void aiv_decaps(
     GM_ADDR dkKemGm, GM_ADDR cGm, GM_ADDR rootsGm, GM_ADDR mapGm, GM_ADDR invRootsGm,
     GM_ADDR invMapGm, GM_ADDR gammaGm, GM_ADDR sHatGm, GM_ADDR uGm, GM_ADDR vGm, GM_ADDR uHatGm,
     GM_ADDR wHatGm, GM_ADDR wGm, GM_ADDR yGm, GM_ADDR e1Gm, GM_ADDR e2Gm, GM_ADDR aHatGm,
-    GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cPrimeGm, GM_ADDR kGm)
+    GM_ADDR tHatGm, GM_ADDR yHatGm, GM_ADDR cPrimeGm, GM_ADDR kGm, uint32_t nInst)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
 
-    // 【注释补强 · 核入口分段】ML-KEM-768 KEM Decaps（FIPS 203 Alg.18） · aiv-ntt
-    // 单 launch 全链；中间态仅 GM/UB；k=3 η1=2。
-    // 分段见 *_phase.hpp / Run() 内「——」条；禁 GATE/SoftSync/Host mid-sync。
+    const int32_t bid = static_cast<int32_t>(AscendC::GetBlockIdx());
+    if (bid < 0 || static_cast<uint32_t>(bid) >= nInst) {
+        return;
+    }
+    const uint32_t u = static_cast<uint32_t>(bid);
+
+    // per-instance 缓冲步进；LUT（roots/map/gamma）共享，不步进
+    GM_ADDR dkI = dkKemGm + u * DK_KEM_BYTES;
+    GM_ADDR cI = cGm + u * CT_BYTES;
+    GM_ADDR sHatI = sHatGm + u * (K * N * 4);
+    GM_ADDR uI = uGm + u * (K * N * 4);
+    GM_ADDR vI = vGm + u * (N * 4);
+    GM_ADDR uHatI = uHatGm + u * (K * N * 4);
+    GM_ADDR wHatI = wHatGm + u * (N * 4);
+    GM_ADDR wI = wGm + u * (N * 4);
+    GM_ADDR yI = yGm + u * (K * N * 4);
+    GM_ADDR e1I = e1Gm + u * (K * N * 4);
+    GM_ADDR e2I = e2Gm + u * (N * 4);
+    GM_ADDR aHatI = aHatGm + u * (K * K * N * 4);
+    GM_ADDR tHatI = tHatGm + u * (K * N * 4);
+    GM_ADDR yHatI = yHatGm + u * (K * N * 4);
+    GM_ADDR cPrimeI = cPrimeGm + u * CT_BYTES;
+    GM_ADDR kI = kGm + u * K_BYTES;
+
     AivDecaps kernel;
-    kernel.Run(dkKemGm, cGm, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, sHatGm, uGm, vGm,
-               uHatGm, wHatGm, wGm, yGm, e1Gm, e2Gm, aHatGm, tHatGm, yHatGm, cPrimeGm, kGm);
+    kernel.Run(dkI, cI, rootsGm, mapGm, invRootsGm, invMapGm, gammaGm, sHatI, uI, vI, uHatI,
+               wHatI, wI, yI, e1I, e2I, aHatI, tHatI, yHatI, cPrimeI, kI);
 }

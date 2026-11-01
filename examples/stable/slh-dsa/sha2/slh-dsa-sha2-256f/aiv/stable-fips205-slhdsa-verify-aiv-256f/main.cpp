@@ -1,12 +1,14 @@
 /**
  * @file main.cpp
- * @brief Host：SLH-DSA-SHA2 · MULTI_INST × BATCH_INST。
+ * @brief Host（FIPS 205 internal）：KeyGen_internal / Sign_internal / Verify_internal · SLH-DSA-SHA2 · MULTI_INST × BATCH_INST。
  *
  * MULTI_INST=N → blockDim=N（核数）
  * BATCH_INST=K → 每核 K 份完整用例；总槽 T=N·K
  * 缓冲按槽：key@128 · aux@160 · sig@49856 · meta@32
  */
 #include "data_utils.h"
+#include "f205_slhdsa_internal/host_io.hpp"
+#include "f205_slhdsa_internal/host_layers.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -125,6 +127,7 @@ static uint32_t HtLayers(uint32_t paramId)
     return (paramId <= 5U) ? dTab[paramId] : 22U;
 }
 
+/* F205_HOST_LAYER: [host_api]=I/O+契约；[orch]=graph/shard/async/T_io — KernelLaunch，非 CANN op_host */
 int32_t main()
 {
     const uint32_t nCores = ParseU32Env("MULTI_INST", 1U, 1U, 64U);
@@ -146,6 +149,25 @@ int32_t main()
     uint32_t meta0[4] = {0, 0, 0, 0};
     std::memcpy(meta0, metaAll.data(), sizeof(meta0));
     const uint32_t mode = meta0[1];
+
+#if defined(F205_INTERNAL_OP)
+#if F205_INTERNAL_OP == 0
+    if (!(mode == 0U || mode == 1U)) {
+        std::fprintf(stderr, "[FAIL] this tree is KeyGen_internal only (got mode=%u)\n", mode);
+        return 2;
+    }
+#elif F205_INTERNAL_OP == 2
+    if (mode != 2U) {
+        std::fprintf(stderr, "[FAIL] this tree is Sign_internal only (got mode=%u)\n", mode);
+        return 2;
+    }
+#elif F205_INTERNAL_OP == 3
+    if (mode != 3U) {
+        std::fprintf(stderr, "[FAIL] this tree is Verify_internal only (got mode=%u)\n", mode);
+        return 2;
+    }
+#endif
+#endif
     const bool vfShard = vfShardReq && (mode == 3U);
     if (vfShardReq && mode != 3U) {
         std::fprintf(stderr, "[FAIL] SLH_VERIFY_WOTS_SHARD requires mode=verify\n");
@@ -154,40 +176,18 @@ int32_t main()
     const ParamGeom g = Geom(meta0[0]);
     const uint32_t htD = HtLayers(meta0[0]);
 
+    if ((mode == 2U || mode == 3U) && !f205_slhdsa_internal::MsgLenOk(meta0[2])) {
+        f205_slhdsa_internal::PrintIoError(f205_slhdsa_internal::IoError::BadMsgLen);
+        return static_cast<int>(f205_slhdsa_internal::IoError::BadMsgLen);
+    }
+
     std::vector<uint8_t> keyHost(kKeyBytes * nSlots, 0);
     std::vector<uint8_t> auxHost(kAuxBytes * nSlots, 0);
     std::vector<uint8_t> sigHost(kMaxSig * nSlots, 0);
 
-    if (mode == 0 || mode == 1) {
-        std::vector<uint8_t> seedsCompact(g.seed * nSlots, 0);
-        if (!ReadFile("./input/seeds.bin", rs, seedsCompact.data(), seedsCompact.size()) ||
-            rs != seedsCompact.size()) {
-            std::fprintf(stderr, "[FAIL] seeds.bin\n");
-            return 1;
-        }
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(keyHost.data() + i * kKeyBytes, seedsCompact.data() + i * g.seed, g.seed);
-        }
-    } else if (mode == 2) {
-        std::vector<uint8_t> skCompact(g.sk * nSlots, 0);
-        if (!ReadFile("./input/sk.bin", rs, skCompact.data(), skCompact.size()) ||
-            rs != skCompact.size()) {
-            std::fprintf(stderr, "[FAIL] sk.bin\n");
-            return 1;
-        }
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(keyHost.data() + i * kKeyBytes, skCompact.data() + i * g.sk, g.sk);
-        }
-        const size_t maLen = 32U + g.n;
-        std::vector<uint8_t> ma(maLen * nSlots, 0);
-        if (!ReadFile("./input/msg_addrnd.bin", rs, ma.data(), ma.size()) || rs != ma.size()) {
-            std::fprintf(stderr, "[FAIL] msg_addrnd.bin\n");
-            return 1;
-        }
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(auxHost.data() + i * kAuxBytes, ma.data() + i * maLen, maLen);
-        }
-    } else if (mode == 3) {
+    /* F205_FACE_HOST: input load */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 3)
+    if (true) {
         std::vector<uint8_t> pkCompact(g.pk * nSlots, 0);
         if (!ReadFile("./input/pk.bin", rs, pkCompact.data(), pkCompact.size()) ||
             rs != pkCompact.size()) {
@@ -217,6 +217,7 @@ int32_t main()
             std::memcpy(sigHost.data() + i * kMaxSig, sigCompact.data() + i * g.sig, g.sig);
         }
     }
+#endif /* F205_INTERNAL_OP face */
 
     std::printf("[main] SLH-DSA-SHA2-%s AscendC · mode=%s ParamId=%u MULTI_INST=%u BATCH_INST=%u "
                 "slots=%u verify_wots_shard=%u ht_d=%u async_orch=%u graph_orch=%u\n",
@@ -291,6 +292,8 @@ int32_t main()
     CHECK_ACL(aclrtMemcpy(dSig, kMaxSig * nSlots, sigHost.data(), kMaxSig * nSlots,
                           ACL_MEMCPY_HOST_TO_DEVICE));
     auto tIo0 = std::chrono::steady_clock::now();
+    auto tPipe0 = tIo0;
+    bool tPipe0Armed = false;
     uint32_t launches = 0U;
     uint32_t syncs = 0U;
     aclmdlRI graphModel = nullptr;
@@ -330,10 +333,16 @@ int32_t main()
                            std::chrono::steady_clock::now() - graphSetup0)
                            .count();
         tIo0 = std::chrono::steady_clock::now();
+        tPipe0 = tIo0;
+        tPipe0Armed = true;
         CHECK_ACL(aclmdlRIExecuteAsync(graphModel, stream));
         CHECK_ACL(aclrtSynchronizeStream(stream));
         syncs = 1U;
     } else if (vfShard) {
+        if (!tPipe0Armed) {
+            tPipe0 = std::chrono::steady_clock::now();
+            tPipe0Armed = true;
+        }
         CHECK_ACL(copyPhase(kPhaseFors));
         aiv_slh_sha2_do(1U, nullptr, stream, dKey, dSig, dAux, dMeta, 1U, batchK);
         ++launches;
@@ -363,6 +372,10 @@ int32_t main()
         }
         std::printf("[main] verify_wots_shard Host loop OK (npu, d=%u)\n", htD);
     } else {
+        if (!tPipe0Armed) {
+            tPipe0 = std::chrono::steady_clock::now();
+            tPipe0Armed = true;
+        }
         CHECK_ACL(aclrtMemcpy(dMeta, kMetaBytes * nSlots, metaAll.data(), kMetaBytes * nSlots,
                               ACL_MEMCPY_HOST_TO_DEVICE));
         aiv_slh_sha2_do(blockDim, nullptr, stream, dKey, dSig, dAux, dMeta, nCores, batchK);
@@ -370,18 +383,32 @@ int32_t main()
         CHECK_ACL(aclrtSynchronizeStream(stream));
         ++syncs;
     }
-    CHECK_ACL(aclrtMemcpy(metaAll.data(), kMetaBytes * nSlots, dMeta, kMetaBytes * nSlots,
-                          ACL_MEMCPY_DEVICE_TO_HOST));
-    CHECK_ACL(aclrtMemcpy(sigHost.data(), kMaxSig * nSlots, dSig, kMaxSig * nSlots,
-                          ACL_MEMCPY_DEVICE_TO_HOST));
-    CHECK_ACL(aclrtMemcpy(auxHost.data(), kAuxBytes * nSlots, dAux, kAuxBytes * nSlots,
-                          ACL_MEMCPY_DEVICE_TO_HOST));
+    if (!tPipe0Armed) {
+        tPipe0 = tIo0;
+        tPipe0Armed = true;
+    }
+    const auto tPipe1 = std::chrono::steady_clock::now();
+    /* F205_TPIPE: end before final standard-output D2H */
+    /* 仅回传标准输出：KeyGen=pk/sk；Sign=sig(+sig_len)；Verify=ok。计入 input-on-NPU→Host 可读耗时。 */
+    /* F205_FACE_HOST: exact D2H */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 3)
+    if (true) {
+        for (uint32_t i = 0; i < nSlots; ++i) {
+            CHECK_ACL(aclrtMemcpy(metaAll.data() + i * kMetaBytes + 12, 4,
+                                  dMeta + i * kMetaBytes + 12, 4, ACL_MEMCPY_DEVICE_TO_HOST));
+        }
+    }
+#endif /* F205_INTERNAL_OP face */
     const auto tIo1 = std::chrono::steady_clock::now();
     const auto tioUs =
         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
-    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u\n",
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
                 static_cast<long long>(tioUs), launches, syncs, vfShard ? 1U : 0U,
                 asyncOrch ? 1U : 0U, graphOrch ? 1U : 0U, nCores);
+    const auto tpipeUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tPipe1 - tPipe0).count();
+    std::printf("[T_pipe] us=%lld /* 首段编排→设备结果就绪；含中途调度；不含构图/最终D2H */\n",
+                static_cast<long long>(tpipeUs));
     if (graphOrch) {
         std::printf("[graph_setup] us=%lld\n", graphSetupUs);
     }
@@ -400,34 +427,17 @@ int32_t main()
     CHECK_ACL(aclFinalize());
 #endif
 
-    if (mode == 0 || mode == 1) {
-        std::vector<uint8_t> pkOut(g.pk * nSlots, 0);
-        std::vector<uint8_t> skOut(g.sk * nSlots, 0);
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            std::memcpy(pkOut.data() + i * g.pk, sigHost.data() + i * kMaxSig, g.pk);
-            std::memcpy(skOut.data() + i * g.sk, auxHost.data() + i * kAuxBytes, g.sk);
-        }
-        WriteFile("./output/pk.bin", pkOut.data(), pkOut.size());
-        WriteFile("./output/sk.bin", skOut.data(), skOut.size());
-    } else if (mode == 2) {
-        std::vector<uint8_t> sigOut(g.sig * nSlots, 0);
-        for (uint32_t i = 0; i < nSlots; ++i) {
-            uint32_t m3 = 0;
-            std::memcpy(&m3, metaAll.data() + i * kMetaBytes + 12, 4);
-            if (m3 != g.sig) {
-                std::fprintf(stderr, "[WARN] slot%u sig_len=%u want=%u\n", i, m3, g.sig);
-            }
-            std::memcpy(sigOut.data() + i * g.sig, sigHost.data() + i * kMaxSig, g.sig);
-        }
-        WriteFile("./output/sig.bin", sigOut.data(), sigOut.size());
-        WriteFile("./output/meta_out.bin", metaAll.data(), metaAll.size());
-    } else if (mode == 3) {
+    /* F205_FACE_HOST: pack standard outputs */
+#if !defined(F205_INTERNAL_OP) || (F205_INTERNAL_OP == 3)
+    if (true) {
         std::vector<uint8_t> vOut(4 * nSlots, 0);
         for (uint32_t i = 0; i < nSlots; ++i) {
             std::memcpy(vOut.data() + i * 4, metaAll.data() + i * kMetaBytes + 12, 4);
         }
         WriteFile("./output/verify.bin", vOut.data(), vOut.size());
+        WriteFile("./output/ok.bin", vOut.data(), vOut.size());
     }
+#endif /* F205_INTERNAL_OP face */
     std::printf("[main] done mode=%s MULTI_INST=%u BATCH_INST=%u slots=%u\n", ModeName(mode), nCores,
                 batchK, nSlots);
     return 0;

@@ -130,14 +130,22 @@ __aicore__ inline void SamplePolyCbd3Batch4(__gm__ const uint8_t *prf_gm, __gm__
 #else
 
 /**
- * 默认入口：DataCopy + SWAR+LUT；按 blockIdx 走单核串行或双 AIV 分片。
+ * 默认入口：DataCopy + SWAR+LUT。
+ * - F203_CBD_BLOCK_DIM==1（KeyGen prep 内嵌）：强制 blockIdx=0 跑满 4 行。
+ *   外层 MULTI_INST 时 AIV 的 GetBlockIdx() 是全局号（2,4,…），若仍用其判
+ *   `blockIdx!=0 → return`，则仅 inst0 写出 ŝ/ê（SIM/NPU 同现：inst≥1 ρ/Â 对、sIn=0）。
+ * - F203_CBD_BLOCK_DIM==2：独立双 AIV 分片探针，仍按 GetBlockIdx()。
  * @param prf_gm [in]  GM 指针，形状 [4,192] uint8
  * @param src_gm [out] GM 指针，形状 [4,256] int32
  */
 __aicore__ inline void SamplePolyCbd3Batch4(__gm__ const uint8_t *prf_gm, __gm__ int32_t *src_gm)
 {
+#if F203_CBD_BLOCK_DIM == 1
+    SamplePolyCbd3Batch4DataCopy(0U, prf_gm, src_gm);
+#else
     const uint32_t blockIdx = AscendC::GetBlockIdx();
     SamplePolyCbd3Batch4DataCopy(blockIdx, prf_gm, src_gm);
+#endif
 }
 
 #endif

@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
@@ -317,11 +318,17 @@ int32_t main()
     CHECK_ACL(aclrtMemset(cubeWsDev, cubeWsBytes, 0, cubeWsBytes));
     CHECK_ACL(aclrtMemset(sigDev, sigDevBytes, 0, sigDevBytes));
 
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(sig_fused_1)
     (launchBlockDim, stream, skDev, msgDev, rndDev, sigDev, mlenDev, sigWsDev, xDev, zDev, mFwdDev, mInvDev,
      twDev, cubeWsDev, tilingDev, nInst);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(sigHost, sigDevBytes, sigDev, sigDevBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, nInst);
     {
         std::vector<uint8_t> packed(static_cast<size_t>(kSigBytes) * nInst);
         for (uint32_t i = 0; i < nInst; ++i) {

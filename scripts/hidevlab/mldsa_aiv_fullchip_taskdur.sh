@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# ML-DSA AIV · HiDevLab 满核 MULTI_INST lean Σ Task Duration + 吞吐
+# ML-DSA AIV · HiDevLab 满核 MULTI_INST · 主口径 T_io + 次指标 ΣTD
 #
-# 口径（对齐 qa/pqc_operators_perf.md §4/§5 / KEM 满核）：
+# 口径（对齐 F205 / qa/pqc_operators_perf_910B3.md）：
 #   - blockDim=N；每 AIV 1 份完整算子（非 Host 串行×N）
-#   - 主指标 = Σ Task Duration（µs）；op/s = N / (ΣTD×1e-6)
-#   - η = T(N=1) / T(N=full)；**禁** host wall；**禁** T(1)/N 假装 T(N)
-#   - AIV 满核默认 N=40；本脚本只跑 aiv-ntt（Cube 满核见 mldsa_cube_fullchip_taskdur.sh）
+#   - **主指标 = T_io**（非 profiler；input 已在 NPU → 标准输出 Host 可读）
+#   - op/s = N / (T_io×1e-6)；η = T_io(N=1) / T_io(N=full)
+#   - ΣTD 仍采 msprof，仅作设备分解；**禁** host wall；**禁** T(1)/N 假装 T(N)
+#   - AIV 满核默认 N=40；本脚本只跑 aiv-ntt（Cube 满核见 mldsa_stable_cube_fullchip_taskdur.sh）
 #
 #   bash scripts/hidevlab/mldsa_aiv_fullchip_taskdur.sh
 #   PS_LIST="44 65 87" OPS="keygen sign verify" NS_AIV="1 40"
@@ -46,19 +47,19 @@ if ! command -v msprof >/dev/null 2>&1; then
   echo "FATAL: msprof missing"; exit 3
 fi
 
-echo -e "tree\tps\top\tN\tstatus\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV"
+echo -e "tree\tps\top\tN\tstatus\ttio_us\tlaunches\ttask_dur_us\teta_vs_N1\tops_per_s\tlog" >"$TSV"
 {
-  echo "# ML-DSA AIV 满核 · lean Σ Task Duration"
+  echo "# ML-DSA AIV 满核 · 主口径 T_io + 次指标 ΣTD"
   echo "- stamp: $(basename "$OUT")"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
   echo "- TREE=${TREE} PS_LIST=${PS_LIST} OPS=${OPS}"
   echo "- NS_AIV=${NS_AIV} FULLCHIP_N=${FULLCHIP_N}"
   echo "- 语义：blockDim=N → N 个 AIV 各跑 1 份完整用例"
-  echo "- 口径：ΣTD µs；op/s=N/(ΣTD×1e-6)；η=T1/TN；**禁 host wall**"
+  echo "- 口径：**T_io** µs（正确性日志）；op/s=N/(T_io×1e-6)；η=T1/TN；ΣTD 旁注；**禁 host wall**"
   echo "- msprof=$(command -v msprof)"
   echo
-  echo "| tree | ps | op | N | status | ΣTD (µs) | η | op/s |"
-  echo "|------|----|----|---|--------|---------:|--:|------:|"
+  echo "| tree | ps | op | N | status | T_io (µs) | launches | ΣTD (µs) | η | op/s |"
+  echo "|------|----|----|---|--------|----------:|---------:|---------:|--:|------:|"
 } >"$SUMMARY"
 
 extract_taskdur() {
@@ -114,12 +115,14 @@ declare -A T1_MAP=()
 
 run_one() {
   local tree="$1" ps="$2" op="$3" n="$4"
-  local case tag log lean st td eta ops rc=1 bin work lean_case
+  local case tag log lean st tio launches td eta ops rc=1 bin work lean_case
   case="$(case_path "$tree" "$ps" "$op")"
   tag="${tree}_${ps}_${op}_mi${n}"
   log="$OUT/${tag}.log"
   lean="$OUT/lean/${tag}"
   st="FAIL"
+  tio="NA"
+  launches="NA"
   td="NA"
   eta="NA"
   ops="NA"
@@ -128,8 +131,8 @@ run_one() {
 
   if [[ ! -d "$case" ]]; then
     echo "FAIL ${tag} missing ${case}"
-    echo -e "${tree}\t${ps}\t${op}\t${n}\tMISS\tNA\tNA\tNA\t${log}" >>"$TSV"
-    echo "| ${tree} | ${ps} | ${op} | ${n} | MISS | NA | NA | NA |" >>"$SUMMARY"
+    echo -e "${tree}\t${ps}\t${op}\t${n}\tMISS\tNA\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
+    echo "| ${tree} | ${ps} | ${op} | ${n} | MISS | NA | NA | NA | NA | NA |" >>"$SUMMARY"
     return 1
   fi
 
@@ -157,10 +160,11 @@ run_one() {
     else
       st="FAIL"
       echo "FAIL ${tag} correctness rc=${rc}"
-      echo -e "${tree}\t${ps}\t${op}\t${n}\t${st}\tNA\tNA\tNA\t${log}" >>"$TSV"
-      echo "| ${tree} | ${ps} | ${op} | ${n} | ${st} | NA | NA | NA |" >>"$SUMMARY"
+      echo -e "${tree}\t${ps}\t${op}\t${n}\t${st}\tNA\tNA\tNA\tNA\tNA\t${log}" >>"$TSV"
+      echo "| ${tree} | ${ps} | ${op} | ${n} | ${st} | NA | NA | NA | NA | NA |" >>"$SUMMARY"
       return 1
     fi
+    read -r tio launches _ninst tpipe < <(python3 "${ROOT}/scripts/cannlab/parse_tio_from_log.py" "$log") || true
     bin="$(find_bin "$case")" || { echo "FAIL ${tag} no_bin"; return 1; }
   else
     st="SKIP_CORR"
@@ -198,23 +202,24 @@ run_one() {
     tail -30 "${lean}/msprof.log" 2>/dev/null || true
   fi
 
-  if [[ "$td" != "NA" ]]; then
+  # 吞吐/η 用 T_io；无 T_io 时不回退到 ΣTD 冒充主口径
+  if [[ "$tio" != "NA" ]]; then
     local t1_key="${tree}_${ps}_${op}"
     if [[ "$n" == "1" ]]; then
-      T1_MAP["$t1_key"]="$td"
+      T1_MAP["$t1_key"]="$tio"
     fi
     if [[ -n "${T1_MAP[$t1_key]:-}" ]]; then
-      eta="$(python3 -c "print(f'{float(\"${T1_MAP[$t1_key]}\")/float(\"$td\"):.4f}')" 2>/dev/null || echo NA)"
+      eta="$(python3 -c "print(f'{float(\"${T1_MAP[$t1_key]}\")/float(\"$tio\"):.4f}')" 2>/dev/null || echo NA)"
     fi
-    ops="$(python3 -c "print(round(float(\"$n\")/(float(\"$td\")*1e-6)))" 2>/dev/null || echo NA)"
+    ops="$(python3 -c "print(round(float(\"$n\")/(float(\"$tio\")*1e-6)))" 2>/dev/null || echo NA)"
     [[ "$st" == "SKIP_CORR" ]] || st="PASS"
   elif [[ "$st" == "PASS" ]]; then
-    st="PROF_FAIL"
+    st="TIO_FAIL"
   fi
 
-  echo -e "${tree}\t${ps}\t${op}\t${n}\t${st}\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
-  echo "| ${tree} | ${ps} | ${op} | ${n} | ${st} | ${td} | ${eta} | ${ops} |" >>"$SUMMARY"
-  echo "RESULT ${tag} ${st} ΣTD=${td} µs η=${eta} op/s=${ops}"
+  echo -e "${tree}\t${ps}\t${op}\t${n}\t${st}\t${tio}\t${launches}\t${td}\t${eta}\t${ops}\t${log}" >>"$TSV"
+  echo "| ${tree} | ${ps} | ${op} | ${n} | ${st} | ${tio} | ${launches} | ${td} | ${eta} | ${ops} |" >>"$SUMMARY"
+  echo "RESULT ${tag} ${st} T_io=${tio} µs launches=${launches} ΣTD=${td} µs η=${eta} op/s=${ops}"
   [[ "$st" == "PASS" || "$st" == "SKIP_CORR" ]]
 }
 

@@ -32,6 +32,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
+#include <chrono>
 
 #ifndef ASCENDC_CPU_DEBUG
 #include "acl/acl.h"
@@ -252,6 +253,7 @@ int32_t main(int32_t argc, char *argv[])
     CHECK_ACL(aclrtMemset(e2Dev, packVBytes, 0, packVBytes));
 
     std::printf("[EN16] SIM fused enc_fused_1 begin (expect 1 launch; Decode on device)\n");
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(enc_fused_1)
     (mixBlockDim, stream, cDev, aHatDev, yDev, e1Dev, e2Dev, ekDev, rhoDev, rDev, tPubDev,
      gammaDev, mDev, wsNttDev, wsInttDev, scratchDev, kMatvecK, kMatvecN, kMatvecQ, kPrepNonce0,
@@ -259,6 +261,11 @@ int32_t main(int32_t argc, char *argv[])
     ++g_hostLaunchCount;
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(cHost, kCipherBytes, cDev, kCipherBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, 1u);
     ok = WriteFile("./output/c.bin", cHost, kCipherBytes);
     if (!ok) {
         return 53;

@@ -150,8 +150,13 @@ __aicore__ inline void SamplePolyCbd2Batch8(__gm__ const uint8_t *prf_gm, __gm__
  */
 __aicore__ inline void SamplePolyCbd2Batch8(__gm__ const uint8_t *prf_gm, __gm__ int32_t *src_gm)
 {
+#if F203_CBD_BLOCK_DIM == 1
+    // MULTI_INST embed: outer AIV GetBlockIdx is global; force full-batch inline.
+    SamplePolyCbd2Batch8DataCopy(0U, prf_gm, src_gm);
+#else
     const uint32_t blockIdx = AscendC::GetBlockIdx();
     SamplePolyCbd2Batch8DataCopy(blockIdx, prf_gm, src_gm);
+#endif
 }
 
 #endif

@@ -53,7 +53,7 @@ __aicore__ inline void CrossSet(uint16_t flagId)
  * @param cIn       [in]  c[1568]
  * @param decWs     [in/out] d09 workspace（Host 预喂 ζ/γ/mat）
  */
-__aicore__ inline void DecPhaseBody(GM_ADDR mPrimeOut, GM_ADDR dkPke, GM_ADDR cIn, GM_ADDR decWs)
+__aicore__ inline void DecPhaseBody(GM_ADDR mPrimeOut, GM_ADDR dkPke, GM_ADDR cIn, GM_ADDR decWs, bool active)
 {
     using namespace d09;
     GM_ADDR traceGm = decWs + OFF_TRACE;
@@ -65,8 +65,8 @@ __aicore__ inline void DecPhaseBody(GM_ADDR mPrimeOut, GM_ADDR dkPke, GM_ADDR cI
     const bool isAic = (AscendC::GetSubBlockNum() == 1);
     const int32_t subIdx = static_cast<int32_t>(AscendC::GetSubBlockIdx());
 
-    // Segment0: AIV0 prep；SyncAll 在 CrossCore Wait 环外
-    if (!isAic && subIdx == 0) {
+    // Segment0: AIV0 prep（仅 active）；SyncAll 全体到达（含 inactive）
+    if (active && !isAic && subIdx == 0) {
         rb_d09::PrepUnpackDecrypt(dkPke, cIn, decWs);
         AscendC::PipeBarrier<PIPE_ALL>();
         TraceMark(traceGm, SLOT_PREP_DONE, MAGIC_PREP_DONE);
@@ -77,54 +77,57 @@ __aicore__ inline void DecPhaseBody(GM_ADDR mPrimeOut, GM_ADDR dkPke, GM_ADDR cI
     }
     AscendC::SyncAll();
 
-    if (isAic) {
-        rb_d09::LightCube cube;
-        cube.Init();
+    // CrossCore NTT/INTT：仅 active AIC 组执行；inactive 跳过但仍已过 SyncAll
+    if (active) {
+        if (isAic) {
+            rb_d09::LightCube cube;
+            cube.Init();
 
-        CrossWait(kFlagAivReady);
-        TraceMark(traceGm, SLOT_AIC_POST_WAIT1_NTT, MAGIC_AIC_POST_WAIT1_NTT);
-        cube.Process(matCNtt, matA, matB);
-        AscendC::PipeBarrier<PIPE_ALL>();
-        TraceMark(traceGm, SLOT_AIC_PRE_SET3_NTT, MAGIC_AIC_PRE_SET3_NTT);
-        CrossSet(kFlagAicDone);
+            CrossWait(kFlagAivReady);
+            TraceMark(traceGm, SLOT_AIC_POST_WAIT1_NTT, MAGIC_AIC_POST_WAIT1_NTT);
+            cube.Process(matCNtt, matA, matB);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            TraceMark(traceGm, SLOT_AIC_PRE_SET3_NTT, MAGIC_AIC_PRE_SET3_NTT);
+            CrossSet(kFlagAicDone);
 
-        CrossWait(kFlagAivReady);
-        TraceMark(traceGm, SLOT_AIC_POST_WAIT1_INTT, MAGIC_AIC_POST_WAIT1_INTT);
-        cube.Process(matCIntt, matA, matB);
-        AscendC::PipeBarrier<PIPE_ALL>();
-        TraceMark(traceGm, SLOT_AIC_PRE_SET3_INTT, MAGIC_AIC_PRE_SET3_INTT);
-        CrossSet(kFlagAicDone);
-    } else {
-        if (subIdx == 0) {
-            TraceMark(traceGm, SLOT_AIV0_PRE_SET1_NTT, MAGIC_AIV0_PRE_SET1_NTT);
+            CrossWait(kFlagAivReady);
+            TraceMark(traceGm, SLOT_AIC_POST_WAIT1_INTT, MAGIC_AIC_POST_WAIT1_INTT);
+            cube.Process(matCIntt, matA, matB);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            TraceMark(traceGm, SLOT_AIC_PRE_SET3_INTT, MAGIC_AIC_PRE_SET3_INTT);
+            CrossSet(kFlagAicDone);
         } else {
-            TraceMark(traceGm, SLOT_AIV1_PRE_SET1_NTT, MAGIC_AIV1_PRE_SET1_NTT);
-        }
-        CrossSet(kFlagAivReady);
+            if (subIdx == 0) {
+                TraceMark(traceGm, SLOT_AIV0_PRE_SET1_NTT, MAGIC_AIV0_PRE_SET1_NTT);
+            } else {
+                TraceMark(traceGm, SLOT_AIV1_PRE_SET1_NTT, MAGIC_AIV1_PRE_SET1_NTT);
+            }
+            CrossSet(kFlagAivReady);
 
-        CrossWait(kFlagAicDone);
-        if (subIdx == 0) {
-            TraceMark(traceGm, SLOT_AIV0_POST_WAIT3_NTT, MAGIC_AIV0_POST_WAIT3_NTT);
-            rb_d09::ComputeNttAndSuDot(decWs);
-            TraceMark(traceGm, SLOT_AIV0_NTT_DOT_DONE, MAGIC_AIV0_NTT_DOT_DONE);
-        } else {
-            TraceMark(traceGm, SLOT_AIV1_POST_WAIT3_NTT, MAGIC_AIV1_POST_WAIT3_NTT);
-        }
+            CrossWait(kFlagAicDone);
+            if (subIdx == 0) {
+                TraceMark(traceGm, SLOT_AIV0_POST_WAIT3_NTT, MAGIC_AIV0_POST_WAIT3_NTT);
+                rb_d09::ComputeNttAndSuDot(decWs);
+                TraceMark(traceGm, SLOT_AIV0_NTT_DOT_DONE, MAGIC_AIV0_NTT_DOT_DONE);
+            } else {
+                TraceMark(traceGm, SLOT_AIV1_POST_WAIT3_NTT, MAGIC_AIV1_POST_WAIT3_NTT);
+            }
 
-        if (subIdx == 0) {
-            TraceMark(traceGm, SLOT_AIV0_PRE_SET1_INTT, MAGIC_AIV0_PRE_SET1_INTT);
-        } else {
-            TraceMark(traceGm, SLOT_AIV1_PRE_SET1_INTT, MAGIC_AIV1_PRE_SET1_INTT);
-        }
-        CrossSet(kFlagAivReady);
+            if (subIdx == 0) {
+                TraceMark(traceGm, SLOT_AIV0_PRE_SET1_INTT, MAGIC_AIV0_PRE_SET1_INTT);
+            } else {
+                TraceMark(traceGm, SLOT_AIV1_PRE_SET1_INTT, MAGIC_AIV1_PRE_SET1_INTT);
+            }
+            CrossSet(kFlagAivReady);
 
-        CrossWait(kFlagAicDone);
-        if (subIdx == 0) {
-            TraceMark(traceGm, SLOT_AIV0_POST_WAIT3_INTT, MAGIC_AIV0_POST_WAIT3_INTT);
-            rb_d09::ComputeInttAndExtract(decWs, mPrimeOut);
-            TraceMark(traceGm, SLOT_AIV0_EXTRACT_DONE, MAGIC_AIV0_EXTRACT_DONE);
-        } else {
-            TraceMark(traceGm, SLOT_AIV1_POST_WAIT3_INTT, MAGIC_AIV1_POST_WAIT3_INTT);
+            CrossWait(kFlagAicDone);
+            if (subIdx == 0) {
+                TraceMark(traceGm, SLOT_AIV0_POST_WAIT3_INTT, MAGIC_AIV0_POST_WAIT3_INTT);
+                rb_d09::ComputeInttAndExtract(decWs, mPrimeOut);
+                TraceMark(traceGm, SLOT_AIV0_EXTRACT_DONE, MAGIC_AIV0_EXTRACT_DONE);
+            } else {
+                TraceMark(traceGm, SLOT_AIV1_POST_WAIT3_INTT, MAGIC_AIV1_POST_WAIT3_INTT);
+            }
         }
     }
 }

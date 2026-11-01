@@ -44,7 +44,8 @@
 \text{op/s}_{\text{chip}} \approx \frac{N}{T_{\text{multi}}(N)}
 \]
 
-其中 \(T\) 主口径仍为 **Σ Task Duration（µs）**（与单实例 Ops12 一致）。  
+其中 \(T\) **对外主口径 = Host `T_io`（µs）**（与 §3/F205/DSA 对齐；ΣTD 仅设备分解）。  
+实现入口：`examples/stable/ml-kem/...` 的 `MULTI_INST`（默认 1）；满核脚本 `scripts/cannlab/kem_*_fullchip_*_taskdur.sh`。  
 \(N\times(1/T_{\text{single}})\) 是理想上界；\(\eta<1\) 来自 SyncAll/带宽/调度等，**必须实测**。
 
 ---

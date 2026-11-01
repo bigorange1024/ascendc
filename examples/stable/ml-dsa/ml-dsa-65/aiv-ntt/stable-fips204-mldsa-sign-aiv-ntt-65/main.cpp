@@ -5,6 +5,7 @@
  */
 #include "data_utils.h"
 #include "params.hpp"
+#include <chrono>
 
 #if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
 #include "vendor/aiv_ntt/generated/constants.hpp"
@@ -209,11 +210,17 @@ int32_t main()
     CHECK_ACL(aclrtMemcpy(rndD, rndTotal, rndH, rndTotal, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wsD, kWsBytes * nInst, wsH, kWsBytes * nInst, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(mlenD, 4 * nInst, mlenH, 4 * nInst, ACL_MEMCPY_HOST_TO_DEVICE));
+    auto tIo0 = std::chrono::steady_clock::now();
     ACLRT_LAUNCH_KERNEL(aiv_mldsa_sign_gm)
     (blockDim, stream, skD, msgD, rndD, sigD, wsD, mlenD, nInst, nIters);
     CHECK_ACL(aclrtSynchronizeStream(stream));
     CHECK_ACL(aclrtMemcpy(sigH, kSigBytesAligned * nInst, sigD, kSigBytesAligned * nInst,
                           ACL_MEMCPY_DEVICE_TO_HOST));
+    const auto tIo1 = std::chrono::steady_clock::now();
+    const auto tioUs =
+        std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+    std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, nInst);
     {
         std::vector<uint8_t> compact(kSigBytes * nInst);
         CompactSigSlots(compact.data(), sigH, nInst);
