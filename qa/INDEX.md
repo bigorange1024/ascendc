@@ -10,6 +10,12 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-01 — [FIPS203 ML-KEM Decaps SampleNTT 分片 · SIM](2026-11/2026-11-01-FIPS203-MLKEM-Decaps-SampleNTT分片-SIM.md)
+关键字：**KEM_DECAPS_A_SHARD** · 512/768/1024 · **1.08/1.17/1.25×** · 多核单用例弱正收益
+
+### 2026-11-01 — [FIPS203 ML-KEM Encaps SampleNTT 分片 · SIM](2026-11/2026-11-01-FIPS203-MLKEM-Encaps-SampleNTT分片-SIM.md)
+关键字：**KEM_ENCAPS_A_SHARD** · SHA3 对齐 · **1.12/1.24/1.34×** · T-f203-204-reuse-f205
+
 ### 2026-10-31 — [FIPS203 ML-KEM KeyGen SampleNTT 分片 · SIM](2026-10/2026-10-31-FIPS203-MLKEM-KeyGen-SampleNTT分片-SIM.md)
 关键字：**KEM_KEYGEN_A_SHARD** · 512/768/1024 · **1.20/1.40/1.59×** · 多核单用例可行中等
 

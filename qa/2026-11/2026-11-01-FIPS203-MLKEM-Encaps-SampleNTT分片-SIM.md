@@ -32,6 +32,7 @@ TSV：`/opt/cursor/artifacts/mlkem-enc-sim.tsv`
 
 ## 未做
 
-- Decaps Â 分片  
 - NPU T_io  
 - cube-ntt  
+
+（Decaps Â 见同日 [`…Decaps…`](2026-11-01-FIPS203-MLKEM-Decaps-SampleNTT分片-SIM.md)。）
