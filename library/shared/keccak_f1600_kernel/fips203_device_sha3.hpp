@@ -12,12 +12,12 @@
  * 2026-09-21：R4 OPT 回灌 + 保留现网 Shake128OneShot（aiv SampleNTT）。
  *
  * --- 【通用最佳实践 · SHA3-256/512 标量 oneshot】可回灌 ascendc（R4 刷新）---
- *   1) XorBytes：满 8B 整 lane 用 u64 读入异或；尾部仍 LoadPartialLane
+ *   1) XorBytes / XorFullRateLanes：满 8B 亦 LoadPartialLane（禁栈缓冲 reinterpret u64）
  *   2) Sha3OneShot：a[0..24] 展开清零（通用 pad = rate-1，禁止硬编码）
- *   3) mdlen==32：按 lane 小端字节写出摘要
- *   4) mdlen==64：按 lane u64 直写摘要（SIM 下避免「u64 吸收 + 字节拆 lane」错结果）
- *   5) 满 rate 吸收走 XorFullRateLanes（G2 r4r3）；尾块 rem>0 才 XorBytes
- *   6) Sha3OneShot 置换：PermuteChain→PermuteFast（G1 r4-1；与 SHAKE 标量 BP 对齐）
+ *   3) mdlen==32/64：按 lane 小端字节写出摘要（禁 u64 直写 md[]）
+ *   4) 满 rate 吸收走 XorFullRateLanes；尾块 rem>0 才 XorBytes
+ *   5) Sha3OneShot 置换：PermuteFast（G1 r4-1）
+ *   6) 2026-11-01：修 SIM Encaps H(ek)/G 因未对齐 u64 宽读/写稳定错 K
  * 勿使用 G1 toy 硬编码 padLane=16 版本（仅 mdlen=32 正确）。
  * 勿把 XorFullRateLanes 外推到 SHAKE（G2 r4r4 长消息 worse）。
  */
@@ -43,15 +43,15 @@ __aicore__ inline uint64_t LoadPartialLane(const uint8_t *p, uint32_t n)
 }
 
 /**
- * 吸收异或：整 lane（8B）走 u64 宽读，降低标量逐字节开销；
- * 尾部 <8B 仍走 LoadPartialLane。调用方须保证 p 在满 8B 段上可读对齐语义与 SIM 一致。
+ * 吸收异或：满 8B 亦走 LoadPartialLane（字节拼 lane）。
+ * 2026-11-01：禁对栈上 in[] 做 reinterpret u64 宽读——SIM 上未对齐时
+ * Encaps H(ek)（800B SHA3-256）会稳定错 K；KeyGen 短消息偶发「看起来绿」。
  */
 __aicore__ inline void XorBytes(uint64_t a[25], const uint8_t *p, uint32_t n)
 {
     uint32_t lane = 0;
     while (n >= 8U) {
-        uint64_t v = *reinterpret_cast<const uint64_t *>(static_cast<const void *>(p));
-        a[lane] ^= v;
+        a[lane] ^= LoadPartialLane(p, 8U);
         p += 8U;
         n -= 8U;
         ++lane;
@@ -62,15 +62,12 @@ __aicore__ inline void XorBytes(uint64_t a[25], const uint8_t *p, uint32_t n)
 }
 
 /**
- * 满 rate 块吸收：SHA3 rate=200−2·mdlen 恒为 8 的倍数，按 nLanes=rate/8
- * 整 lane u64 异或；无逐字节 n 递减与尾部分支。通用于 mdlen=32/64（17 / 9 lanes）。
+ * 满 rate 块吸收：按 nLanes=rate/8 逐 lane LoadPartialLane（对齐安全）。
  */
 __aicore__ inline void XorFullRateLanes(uint64_t a[25], const uint8_t *p, uint32_t nLanes)
 {
     for (uint32_t lane = 0; lane < nLanes; ++lane) {
-        const uint64_t v =
-            *reinterpret_cast<const uint64_t *>(static_cast<const void *>(p + lane * 8U));
-        a[lane] ^= v;
+        a[lane] ^= LoadPartialLane(p + lane * 8U, 8U);
     }
 }
 
@@ -158,9 +155,18 @@ __aicore__ inline void Sha3OneShot(uint8_t *md, int mdlen, const uint8_t *in, ui
             p[7] = static_cast<uint8_t>((v >> 56) & 0xffU);
         }
     } else if (mdlen == 64) {
-        /* SHA3-512：8 个 lane u64 直写（与 G3 r4 峰一致） */
+        /* SHA3-512：按字节写出（禁 u64 直写未对齐 md[]；SIM Encaps G 同根因） */
         for (int lane = 0; lane < 8; ++lane) {
-            *reinterpret_cast<uint64_t *>(static_cast<void *>(md + lane * 8)) = a[lane];
+            const uint64_t v = a[lane];
+            uint8_t *p = md + lane * 8;
+            p[0] = static_cast<uint8_t>(v & 0xffU);
+            p[1] = static_cast<uint8_t>((v >> 8) & 0xffU);
+            p[2] = static_cast<uint8_t>((v >> 16) & 0xffU);
+            p[3] = static_cast<uint8_t>((v >> 24) & 0xffU);
+            p[4] = static_cast<uint8_t>((v >> 32) & 0xffU);
+            p[5] = static_cast<uint8_t>((v >> 40) & 0xffU);
+            p[6] = static_cast<uint8_t>((v >> 48) & 0xffU);
+            p[7] = static_cast<uint8_t>((v >> 56) & 0xffU);
         }
     } else {
         for (int i = 0; i < mdlen; ++i) {
