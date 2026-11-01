@@ -107,7 +107,7 @@
 | 1024 | KEM Encaps | 607.0 | 1647 |
 | 1024 | KEM Decaps | 1084.5 | 922 |
 
-读数：多数 Encrypt/Encaps/Decaps **Cube 快于 AIV**；Decrypt 常 AIV 更快。满核 N=20 见 `_910B3.md` §4 Cube 行（† = 910B3 旧 lean，待同 SoC 重采）。
+读数：多数 Encrypt/Encaps/Decaps **Cube 快于 AIV**；Decrypt 常 AIV 更快。满核 N=20 见 `_910B3.md` §4（Cube KeyGen lean 已于 2026-11-02 盖章）。
 
 ---
 
