@@ -1,3 +1,5 @@
+> **作废对照（2026-11-02）**：本篇 HiDevLab 机为 **910B2**；µs **不入**性能表。政策与重测见 [`2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md`](2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md)。
+
 # 2026-11-01 · FIPS203 ML-KEM Â-shard · NPU T_pipe + lean ΣTD
 
 关键字：**KEM_*_A_SHARD** · **T_pipe** · **ΣTD** · Ascend**910B2** · shard-only **9/9 PASS**

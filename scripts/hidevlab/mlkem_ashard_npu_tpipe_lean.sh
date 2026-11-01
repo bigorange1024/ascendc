@@ -9,7 +9,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${REPO_ROOT}"
 
-SOC_VERSION="${SOC_VERSION:-Ascend910B2}"
+SOC_VERSION="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 CMAKE_BUILD_JOBS="${CMAKE_BUILD_JOBS:-8}"
 OPS="${OPS:-keygen encaps decaps}"

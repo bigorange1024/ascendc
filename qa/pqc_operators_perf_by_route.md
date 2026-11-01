@@ -1,24 +1,24 @@
 # PQC 算子性能 · 按路线分表
 
 **定位**：每个实现路线 **一张表**；**各路线代码均保留**（stable + incubating shard 树不删、不并线）。  
-**详细源表**：[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（910B3 · stable 1-launch / SLH 图路径）。  
-**刷新**：2026-11-01（并入同日 910B2 DSA shard / KEM Â 分片 `T_pipe`+lean）。
+**详细源表**：[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（**只认 Ascend 910B3**）。  
+**刷新**：2026-11-02 — **性能表禁止填 910B2**；2026-11-01 HiDevLab 数仅日志作废对照，见 [`2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md`](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md)。
 
 **怎么用**
 
 | 用途 | 去哪 |
 |------|------|
 | 找「跑哪棵树 / 开哪些 flag」 | 各节 **代码用例** |
-| 比算子本体快慢（1-launch） | **ΣTD** |
-| 比多-launch / 预构造图端到端（掐 D2H） | **`T_pipe`** |
+| 比算子本体快慢（1-launch） | **ΣTD**（须 910B3） |
+| 比多-launch / 预构造图端到端（掐 D2H） | **`T_pipe`**（须 910B3） |
 | 全矩阵 / CPU↔NPU / Batch | 仍认 `_910B3.md` §3–§9 |
 
-**平台标注**
+**平台铁律**
 
 | 标记 | 含义 |
 |------|------|
-| **910B3** | CANNLab Ascend910B3 · stable 主表（§3–§9） |
-| **910B2** | HiDevLab Ascend910B2 · incubating 分片（2026-11-01）；**不覆盖** 910B3 单元格 |
+| **910B3** | **唯一**可写入本文件与 `_910B3.md` 的真机 SoC |
+| 910B2 等 | 只进 daylog；**不算数、不入表** |
 
 **路线目录（8）**
 
@@ -107,7 +107,7 @@
 | 1024 | KEM Encaps | 607.0 | 1647 |
 | 1024 | KEM Decaps | 1084.5 | 922 |
 
-读数：多数 Encrypt/Encaps/Decaps **Cube 快于 AIV**；Decrypt 常 AIV 更快。满核 N=20 见 `_910B3.md` §4 Cube 行（† = 910B3 旧 lean；910B2 旁注见 daylog，未改主表）。
+读数：多数 Encrypt/Encaps/Decaps **Cube 快于 AIV**；Decrypt 常 AIV 更快。满核 N=20 见 `_910B3.md` §4 Cube 行（† = 910B3 旧 lean，待同 SoC 重采）。
 
 ---
 
@@ -234,7 +234,8 @@
 
 ## 7. ML-DSA · 多核分片（incubating）
 
-> **保留** incubating 树；相对 stable 1-launch 在 910B2 上有 **正收益**；推荐档 **N=16**。对外主栏 = **`T_pipe`**（多-launch）。
+> **保留** incubating 树。对外主栏 = **`T_pipe`**（多-launch）；推荐档 **N=16**（SIM）。  
+> **表 7 空置**：等 **910B3** 重测后再填。2026-11-01 HiDevLab（910B2）数**作废**，仅见 daylog。
 
 **代码用例**
 
@@ -244,37 +245,20 @@
 | Sign | `…/exp-fips204-mldsa-sign-aiv-ntt-{ps}-a-shard` | `DSA_SIGN_A_SHARD=1 MULTI_INST=16` |
 | Verify | `…/exp-fips204-mldsa-verify-aiv-ntt-{ps}-a-shard` | `DSA_VERIFY_A_SHARD=1 MULTI_INST=16` |
 
-**表 7 · NPU `T_pipe` @ N=16（910B2 · 2026-11-01 · 9/9 PASS）**
+**表 7 · NPU `T_pipe` @ N=16（910B3 · 待采）**
 
-| 参数 | 算子 | launches | `T_pipe`（µs） | T_io（µs） | lean ΣTD（µs）旁注 |
-|-----:|------|---------:|---------------:|-----------:|-------------------:|
-| 44 | KeyGen | 5 | **849** | 884 | 267.6 |
-| 65 | KeyGen | 5 | **923** | 960 | 357.0 |
-| 87 | KeyGen | 5 | **1064** | 1103 | 463.2 |
-| 44 | Sign | 3 | **2855** | 2877 | 2286.4 |
-| 65 | Sign | 3 | **2127** | 2149 | 1571.7 |
-| 87 | Sign | 3 | **2696** | 2720 | 2107.6 |
-| 44 | Verify | 3 | **1284** | 1307 | 728.8 |
-| 65 | Verify | 3 | **1637** | 1659 | 1113.5 |
-| 87 | Verify | 3 | **2024** | 2047 | 1462.1 |
+| 参数 | 算子 | launches | `T_pipe`（µs） | T_io（µs） | lean ΣTD（µs） |
+|-----:|------|---------:|---------------:|-----------:|---------------:|
+| 44/65/87 | KeyGen / Sign / Verify | — | **待 910B3** | — | — |
 
-**N 扫点（`T_pipe` · 同日）**：N=4/8/16 均在 **N=16 最优或并列最优**（见 [`2026-11-01-FIPS204-MLDSA-分片-T_pipe-N扫点.md`](2026-11/2026-11-01-FIPS204-MLDSA-分片-T_pipe-N扫点.md)）。
-
-**相对 base N=1（旁注 · 同树 flags=0）**
-
-| 算子 | η_Tio（44/65/87） | η_ΣTD（设备） |
-|------|------------------:|--------------:|
-| KeyGen | 1.36 / 1.96 / 2.48× | 2.85 / 3.73 / 4.64× |
-| Sign | 1.22–1.36× | 1.32–1.45× |
-| Verify | 1.14–1.44× | 1.34–1.63× |
-
-取证：[`…分片-NPU-T_pipe.md`](2026-11/2026-11-01-FIPS204-MLDSA-分片-NPU-T_pipe.md) · [`…lean-ΣTD.md`](2026-11/2026-11-01-FIPS204-MLDSA-多核单用例-NPU-lean-ΣTD.md) · [`…T_io.md`](2026-11/2026-11-01-FIPS204-MLDSA-多核单用例-NPU-T_io.md)。
+重测：`scripts/hidevlab/remeasure_f203204_shard_910b3.sh` 步 A/B · 作废对照 [`2026-11-02-…910B2实测作废…`](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md)。
 
 ---
 
 ## 8. ML-KEM · Â 分片（incubating）
 
-> **保留** incubating 树；SIM 可行；**910B2 E2E 弱/零收益 → 不宜默认开**。主栏 = **`T_pipe`**；最优 N=`k²`。
+> **保留** incubating 树；SIM 可行。主栏 = **`T_pipe`**；最优 N=`k²`。  
+> **表 8 空置**：等 **910B3** 重测后再定是否默认开。910B2 数**作废**。
 
 **代码用例**
 
@@ -284,21 +268,13 @@
 | Encaps | `…/exp-fips203-mlkem-kem-encaps-aiv-ntt-k{2,3,4}-a-shard` | `KEM_ENCAPS_A_SHARD=1` · 同上 |
 | Decaps | `…/exp-fips203-mlkem-kem-decaps-aiv-ntt-k{2,3,4}-a-shard` | `KEM_DECAPS_A_SHARD=1` · 同上 |
 
-**表 8 · NPU `T_pipe` + lean ΣTD（910B2 · 最优 N=k² · 9/9 PASS）**
+**表 8 · NPU `T_pipe` + lean ΣTD（910B3 · 待采 · 最优 N=k²）**
 
-| 算子 | 参数 | N | launches | `T_pipe`（µs） | ΣTD（µs） | vs base T_io（旁注） |
-|------|-----:|--:|---------:|---------------:|----------:|---------------------:|
-| KeyGen | 512 | 4 | 3 | **795** | 241.5 | 0.97× |
-| KeyGen | 768 | 9 | 3 | **950** | 400.3 | 1.08× |
-| KeyGen | 1024 | 16 | 3 | **1127** | 616.7 | 1.21× |
-| Encaps | 512 | 4 | 3 | **1066** | 468.3 | 0.97× |
-| Encaps | 768 | 9 | 3 | **1244** | 704.1 | 1.07× |
-| Encaps | 1024 | 16 | 3 | **1582** | 1017.4 | 1.11× |
-| Decaps | 512 | 4 | 3 | **1273** | 691.4 | 0.97× |
-| Decaps | 768 | 9 | 3 | **1561** | 1001.7 | 1.03× |
-| Decaps | 1024 | 16 | 3 | **1938** | 1392.2 | 1.11× |
+| 算子 | 参数 | N | `T_pipe`（µs） | ΣTD（µs） |
+|------|-----:|--:|---------------:|----------:|
+| KeyGen / Encaps / Decaps | 512/768/1024 | 4/9/16 | **待 910B3** | — |
 
-读数：ΣTD ≪ `T_pipe`（设备 Â 有并行，Host 3×launch/sync 吃光收益）；掐 D2H 后仍无翻盘。取证：[`…Â分片-NPU-T_pipe与lean.md`](2026-11/2026-11-01-FIPS203-MLKEM-Â分片-NPU-T_pipe与lean.md) · [`…T_io.md`](2026-11/2026-11-01-FIPS203-MLKEM-多核单用例-NPU-T_io.md)。
+重测：同脚本步 C/D。
 
 ---
 
@@ -306,6 +282,5 @@
 
 1. **stable KEM/DSA**：1-launch → 主栏 **ΣTD**；AIV 与 Cube **分表**，满核勿横比 op/s。  
 2. **SLH**：现行默认多核图 → 主栏 **`T_pipe`**；1-launch 无 shard → **ΣTD**。  
-3. **DSA shard**：推荐保留并继续用；主栏 **`T_pipe`@16**。  
-4. **KEM Â**：代码保留；**产品默认仍关**。  
-5. 910B2 数字 **不得**写回 `_910B3.md` 单元格；本文件分节标注平台。
+3. **DSA shard / KEM Â**：代码保留；**表数只认 910B3**（重测前空置）。  
+4. **任何非 910B3 真机数** → 只进 daylog，**禁止**写入本文件或 `_910B3.md`。

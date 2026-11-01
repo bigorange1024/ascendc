@@ -2,6 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
+| 02 | [910B2 实测作废 · 910B3 重测准备](2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md) |
 | 01 | [按路线性能表](../pqc_operators_perf_by_route.md)（每路线一张表 · 入口） |
 | 01 | [F203 Â 分片 · NPU T_pipe+lean](2026-11-01-FIPS203-MLKEM-Â分片-NPU-T_pipe与lean.md) |
 | 01 | [F204 分片 · T_pipe N 扫点](2026-11-01-FIPS204-MLDSA-分片-T_pipe-N扫点.md) |

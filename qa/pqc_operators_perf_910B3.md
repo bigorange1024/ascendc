@@ -1,8 +1,8 @@
 # PQC 算子性能一览（精简）
 
-**按路线分表（推荐入口）**：[`pqc_operators_perf_by_route.md`](pqc_operators_perf_by_route.md) — **每个路线一张表**（KEM/DSA AIV·Cube、SLH SHAKE·SHA2、DSA 分片、KEM Â）；各路线代码均保留。本文件仍为 **910B3 详细源表**。  
-**平台**：Ascend **910B3**（本文件只记本平台结果；Ascend **950** 等另开 `pqc_operators_perf_<soc>.md`；910B2 分片旁注见 by-route §7/§8）。  
-**刷新**：2026-10-29（**1-launch = ΣTD**；**现行多核 = 预构造图 `T_pipe`**。表 9 / 7.3/7.4/8.3/8.4 已用 stamp `f205_tpipe_full_20261029T040054Z` 刷新。F205 两模型不变。）· 2026-11-01 增 by-route 入口。  
+**按路线分表（推荐入口）**：[`pqc_operators_perf_by_route.md`](pqc_operators_perf_by_route.md) — **每个路线一张表**；各路线代码均保留。本文件仍为 **910B3 详细源表**。  
+**平台**：Ascend **910B3 唯一**（本文件与 by-route **禁止**填其它 SoC；950 另册）。2026-11-01 HiDevLab **910B2** 实测**作废**，见 [`2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md`](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md)。  
+**刷新**：2026-10-29（**1-launch = ΣTD**；**现行多核 = 预构造图 `T_pipe`**。表 9 / 7.3/7.4/8.3/8.4 已用 stamp `f205_tpipe_full_20261029T040054Z` 刷新。F205 两模型不变。）· 2026-11-02 钉死「只认 910B3」。  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7 **表 7.2** / §8 **表 8.2** = stable `BATCH_INST` 全参数矩阵（stamp `pending_tio_20261026T083702Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为 Ascend 910B3 现行性能表**（端到端 + KEM/DSA；其它 SoC 另册）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -179,7 +179,7 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 > **T_io 保留**于 TSV `tio_us`（正确性窗仍打 `[T_io]`）。stamp `pending_tio_20261026T083702Z`；Cube KeyGen 正确性 2026-10-27 已绿（`cbd_kg_n20_…`）。  
 > TSV：[`tsv-kem-fullchip-tio-20261026.tsv`](2026-10/tsv-kem-fullchip-tio-20261026.tsv)。  
 > **正确性 36/36 PASS**（Cube KeyGen CBD 修后）。  
-> **†** Cube KeyGen N=20 的 ΣTD：表内仍为 **2026-09-29 / 910B3** 戳。**910B2** 已于 2026-11-01 补 lean（N=20 ΣTD **304.5 / 480.0 / 726.3** µs）见 [`2026-11/2026-11-01-MLKEM-Cube-KeyGen-满核lean-ΣTD-910B2.md`](2026-11/2026-11-01-MLKEM-Cube-KeyGen-满核lean-ΣTD-910B2.md)；未改本表单元格（SoC 不同）。
+> **†** Cube KeyGen N=20 的 ΣTD：表内仍为 **2026-09-29 / 910B3** 旧 lean 戳；**待同 SoC（910B3）重采后盖章**。2026-11-01 曾在 HiDevLab **910B2** 试采（daylog 保留）——按 2026-11-02 用户钉 **不作数、不引用其 µs**。
 
 | 参数组 | 算子 | 路线 | 同时实例数 | 单实例 ΣTD（µs） | 满核 ΣTD（µs） | 并行效率 | 满核吞吐（op/s） |
 |--------|------|------|----------:|-----------------:|---------------:|---------:|-----------------:|
@@ -202,7 +202,7 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 | 1024 | Decaps | AIV | 40 | 1616.8 | 1629.8 | 0.9920 | 24542 |
 | 1024 | Decaps | Cube | 20 | 1062.1 | 1120.3 | 0.9481 | 17852 |
 
-读数：AIV/Cube η≈**0.87–0.99**（ΣTD）；满核吞吐回到与 09-29 ΣTD 表同量级。Cube KeyGen 正确性债已清；† = 910B3 旧 lean 戳（910B2 新 lean 见上链 daylog）。
+读数：AIV/Cube η≈**0.87–0.99**（ΣTD）；满核吞吐回到与 09-29 ΣTD 表同量级。Cube KeyGen 正确性债已清；† = 910B3 旧 lean 戳（待 910B3 重采）。
 
 ## 5. ML-DSA · 真机单实例耗时与吞吐（stable · **ΣTD 主栏** · 2026-10-26/28）
 
