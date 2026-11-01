@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-01 — [FIPS203 ML-KEM 多核单用例 · NPU T_io](2026-11/2026-11-01-FIPS203-MLKEM-多核单用例-NPU-T_io.md)
+关键字：**910B2** · KeyGen/Encaps/Decaps · **0.95–1.17×** · 正确性绿 · 实机弱于 SIM
+
 ### 2026-11-01 — [FIPS203 ML-KEM Decaps SampleNTT 分片 · SIM](2026-11/2026-11-01-FIPS203-MLKEM-Decaps-SampleNTT分片-SIM.md)
 关键字：**KEM_DECAPS_A_SHARD** · 512/768/1024 · **1.08/1.17/1.25×** · 多核单用例弱正收益
 
