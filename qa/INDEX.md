@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-01 — [FIPS204 ML-DSA 多核单用例 · NPU T_io](2026-11/2026-11-01-FIPS204-MLDSA-多核单用例-NPU-T_io.md)
+关键字：**910B2** · 18/18 PASS · KeyGen **1.36/1.96/2.48×** · Sign/Verify 中等正收益
+
 ### 2026-11-01 — [FIPS203 ML-KEM 多核单用例 · NPU T_io](2026-11/2026-11-01-FIPS203-MLKEM-多核单用例-NPU-T_io.md)
 关键字：**910B2** · KeyGen/Encaps/Decaps · **0.95–1.17×** · 正确性绿 · 实机弱于 SIM
 
