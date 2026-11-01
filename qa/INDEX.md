@@ -10,8 +10,17 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-01 — [ML-KEM Cube KeyGen 满核 lean ΣTD · 910B2](2026-11/2026-11-01-MLKEM-Cube-KeyGen-满核lean-ΣTD-910B2.md)
+关键字：**§4 †** · N=20 ΣTD **304.5/480.0/726.3** · 不覆盖 910B3 单元格
+
+### 2026-11-01 — [FIPS204 ML-DSA 分片 · NPU T_pipe](2026-11/2026-11-01-FIPS204-MLDSA-分片-NPU-T_pipe.md)
+关键字：**910B2** · shard@16 · **9/9** · T_pipe≈T_io−22–39µs · base 不重测
+
+### 2026-11-01 — [待测口径缺口梳理](2026-11/2026-11-01-待测口径缺口梳理.md)
+关键字：**T_pipe** · DSA shard×9 P0 · KEM Â 非阻塞 · §4 Cube KeyGen† · 同步 TODO
+
 ### 2026-11-01 — [FIPS204 ML-DSA 多核单用例 · NPU lean ΣTD](2026-11/2026-11-01-FIPS204-MLDSA-多核单用例-NPU-lean-ΣTD.md)
-关键字：**910B2** · msprof · 18/18 · KeyGen ΣTD **2.85/3.73/4.64×** · η_ΣTD≫η_Tio
+关键字：**910B2** · msprof · 18/18 · KeyGen ΣTD **2.85/3.73/4.64×** · shard 主栏应 `T_pipe`
 
 ### 2026-11-01 — [FIPS204 ML-DSA 多核单用例 · NPU T_io](2026-11/2026-11-01-FIPS204-MLDSA-多核单用例-NPU-T_io.md)
 关键字：**910B2** · 18/18 PASS · KeyGen **1.36/1.96/2.48×** · Sign/Verify 中等正收益
