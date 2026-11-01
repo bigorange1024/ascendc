@@ -231,9 +231,14 @@ run_one() {
         export MULTI_INST="$n" RUN_ITERS=1
         export KEYGEN_MEM=gm
         export_flags "$op" "$mode"
+        # run.sh puts shared kernel under out/lib; msprof re-launch needs it on path
+        export LD_LIBRARY_PATH="$(pwd)/out/lib:$(pwd)/out/lib64:$(pwd)/lib:${LD_LIBRARY_PATH:-}"
+        # Prefer in-tree relative path (same as other lean scripts); fall back to abs
+        app_bin="./out/bin/ascendc_kernels_bbit"
+        [[ -x "$app_bin" ]] || app_bin="$bin"
         # gen already done by run.sh; re-launch binary under msprof
         timeout --foreground -k 20 "$BUDGET_PROF" \
-          msprof --application="$bin" --output="$work/msprof_raw" --export=on \
+          msprof --application="$app_bin" --output="$work/msprof_raw" --export=on \
           >"${lean}/msprof.log" 2>&1
       )
       td="$(extract_taskdur "$work")"
