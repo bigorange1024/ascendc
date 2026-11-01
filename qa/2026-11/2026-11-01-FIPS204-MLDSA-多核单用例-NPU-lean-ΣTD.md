@@ -18,7 +18,7 @@
 
 ## 结果（18/18 PASS）
 
-η_Tio = T_io(base)/T_io(shard)；η_ΣTD = ΣTD(base)/ΣTD(shard)。**对外主口径仍是 T_io**；ΣTD 只看设备侧。
+η_Tio = T_io(base)/T_io(shard)；η_ΣTD = ΣTD(base)/ΣTD(shard)。按仓规：**base（1-launch）主读 ΣTD**；**shard（多-launch）对外主栏应是 `T_pipe`**（本轮未接/未采，T_io 仅旁注）；ΣTD 在多-launch 上只作设备分解。
 
 | ps | op | T_io base→shard | η_Tio | ΣTD base→shard (µs) | η_ΣTD |
 |---:|----|----------------:|------:|--------------------:|------:|
@@ -47,8 +47,9 @@
 | 正确性 | 成立（lean 路径再跑 18/18） |
 | 设备侧 | KeyGen ΣTD 倍率接近 / 略超 SIM；Sign/Verify ΣTD 亦略高于 T_io |
 | Host 开销 | η_ΣTD ≫ η_Tio（尤其 KeyGen）——分片收益主要在设备；T_io 被 multi-launch/sync 吃掉一截 |
-| 口径 | **交付/对外仍认 T_io**；ΣTD 解释「算法分片本身」够不够快 |
+| 口径 | base→ΣTD；shard→应采 **`T_pipe`**（待补）；本轮 ΣTD 解释设备侧分片本身 |
 
 ## 未做
 
-- 其它 N（4/8）扫点
+- shard@16 的 **`T_pipe`**（9 点；见 `qa/TODO.md` 待测缺口 P0）
+- 其它 N（4/8）扫点（可选）
