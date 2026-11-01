@@ -69,16 +69,10 @@ KEM_KEYGEN_A_SHARD=1 MULTI_INST=16 bash run.sh -r sim -v Ascend910B4
 | 验证 | 结果 |
 |------|------|
 | CPU liboqs | 三参数 base + 最优档 **全 PASS** |
-| SIM（本会话曾绿） | 512 base **816598** / ash4 **735546** → **~1.11×** |
-| SIM（会话后段） | **stable Encaps 亦 FAIL**（K/c 错，同错误模式）；环境侧回归，**非 a-shard 独有**。768/1024 Encaps SIM 矩阵未收口 |
-
-TSV（暂存）：[`artifacts/mlkem-enc-sim.tsv`](../artifacts/mlkem-enc-sim.tsv)。
-
-**一句话（Encaps）**：多核单用例 **CPU 正确、SIM 曾见弱正收益（~1.1×）**；Encaps SIM 环境需先恢复（对照 stable）再扩矩阵；NPU 后置。
+| SIM（收口见次日） | 根因为 SHA3 未对齐 u64；修复后全矩阵见 [`2026-11-01-…Encaps…SIM`](../2026-11/2026-11-01-FIPS203-MLKEM-Encaps-SampleNTT分片-SIM.md) |
 
 ## 未做
 
-- Encaps SIM 全矩阵收口（blocked：stable Encaps SIM 环境回归）  
 - Decaps Â 分片；行 matvec 分片  
 - NPU T_io  
 - cube-ntt 路线
