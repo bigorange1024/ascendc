@@ -100,3 +100,13 @@ examples/stable/ml-dsa/
 | 87 | 1094 | 2682 | 2045 |
 
 η_ΣTD（vs 同树 base）：KeyGen **2.94 / 3.82 / 4.76×**；Sign **1.39 / 1.32 / 1.45×**；Verify **1.35 / 1.45 / 1.64×**。
+
+## 性能表核对（同日追加 · 交叉链）
+
+| 项 | 结论 |
+|----|------|
+| by-route **§7s** | 与产物 SUMMARY/results.tsv **逐格一致**（`T_pipe`/T_io/lean ΣTD/η）；**无需改数** |
+| by-route **§7** incubating | **保留对照、未覆盖** |
+| `_910B3.md` §5/§6 | **不写入**分片 `T_pipe`（仍为 1-launch ΣTD）；仅补入口交叉链 → §7s |
+| `aiv-ntt-shard/INDEX.md` ×3 | 补本参数组 `T_pipe`@16 摘要 + §7s 链 |
+| `AGENT_HANDOFF` / `qa/INDEX` / `TODO` | 去掉过时「未 commit」；标明 §7s 已入 `main` |

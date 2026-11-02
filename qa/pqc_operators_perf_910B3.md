@@ -1,9 +1,10 @@
 # PQC 算子性能一览（精简）
 
 **按路线分表（推荐入口）**：[`pqc_operators_perf_by_route.md`](pqc_operators_perf_by_route.md) — **每个路线一张表**；各路线代码均保留。本文件仍为 **910B3 详细源表**。  
-**平台**：Ascend **910B3 唯一**（本文件与 by-route **禁止**填其它 SoC；950 另册）。2026-11-01 HiDevLab **910B2** 实测**作废**；2026-11-02 CANNLab **910B3 重测已写回**（§4 Cube KeyGen · by-route §7/§8）。  
-**刷新**：2026-10-29（表 9 / 7.x/8.x）· 2026-11-02（Cube KeyGen lean 盖章 + 分片 by-route）。  
+**平台**：Ascend **910B3 唯一**（本文件与 by-route **禁止**填其它 SoC；950 另册）。2026-11-01 HiDevLab **910B2** 实测**作废**；2026-11-02 CANNLab **910B3 重测已写回**（§4 Cube KeyGen · by-route §7/§8 · **§7s stable `aiv-ntt-shard`**）。  
+**刷新**：2026-10-29（表 9 / 7.x/8.x）· 2026-11-02（Cube KeyGen lean 盖章 + 分片 by-route §7/§7s/§8）。  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7 **表 7.2** / §8 **表 8.2** = stable `BATCH_INST` 全参数矩阵（stamp `pending_tio_20261026T083702Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
+**ML-DSA 多核单用例分片（`aiv-ntt-shard`）**：数字落在 by-route **[§7s](pqc_operators_perf_by_route.md#7s-ml-dsa--aiv-ntt-shard-stable)**（stable · `T_pipe`@16 · 2026-11-02 · 18/18）；incubating 对照 by-route §7。**勿**把分片 `T_pipe` 写入本文件 §5/§6（该两节仍为 1-launch ΣTD）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为 Ascend 910B3 现行性能表**（端到端 + KEM/DSA；其它 SoC 另册）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
 
@@ -78,7 +79,7 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 
 | 节 | 内容 |
 |----|------|
-| — | **按路线分表** → [`pqc_operators_perf_by_route.md`](pqc_operators_perf_by_route.md) |
+| — | **按路线分表** → [`pqc_operators_perf_by_route.md`](pqc_operators_perf_by_route.md)（含 **§7s** stable `aiv-ntt-shard`） |
 | §1 | ML-KEM · 模拟器时钟周期 |
 | §2 | ML-DSA · 模拟器时钟周期 |
 | §3 | ML-KEM · 真机单实例（**ΣTD 主栏**；T_io 保留） |

@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 2026-11-02 — [ML-DSA stable 多核单用例目录决策](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)
-关键字：**aiv-ntt-shard** · 非 SLH 同目录双模 · **KEM Â 不做 stable** · 9 树 · **CANNLab 910B3 NPU 18/18** · by-route **§7s**（未 commit）
+关键字：**aiv-ntt-shard** · 非 SLH 同目录双模 · **KEM Â 不做 stable** · 9 树 · **CANNLab 910B3 NPU 18/18** · by-route **§7s**（已入 `main` · 交叉链齐）
 
 ### 2026-11-02 — [HiDevLab 950PR · 装机+真机冒烟 · ascend950 隔离](2026-11/2026-11-02-HiDevLab-950PR新机-tailscale装机.md)
 关键字：**ascend950-tests** · Ascend91 · 与 910 **不混** · hidevlab IP CONNECT · prepare 绿 · pqc **GLIBC_2.38** FAIL
