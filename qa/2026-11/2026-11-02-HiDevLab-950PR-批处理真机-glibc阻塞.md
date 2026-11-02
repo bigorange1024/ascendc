@@ -20,3 +20,16 @@
 
 **不是**编排/`pqc.py`/设备 `.so` 问题；预编译 Host 与当前 DevEnv glibc 不匹配。  
 解阻：换 **Ubuntu ≥24.04 / glibc≥2.38** 镜像，或上游发 **22.04 重编** Host ELF + `.a`。
+
+## 续：Host ELF rebind（同日后半）
+
+| 项 | 结论 |
+|----|------|
+| 根因收窄 | Host ELF **仅** `__isoc23_strtol`/`strtoul`@**GLIBC_2.38**；设备 `.so` max **2.34** |
+| 源码重编 | **不可快速做**：无完整 Host CMake；`.a` 内 `.o` 已带 `__isoc23_*`，22.04 上不能只 relink |
+| 落地 | `scripts/ascend950/host_glibc235_rebind.py` + `patch-runtime-glibc235.sh`；两探针 `runtime.tar.gz` 已写回；`execute.py` 解包后自动再绑 |
+| 本地验 | `objdump -T` max=**GLIBC_2.34**，`strtol@GLIBC_2.2.5`；loader **无** 2.38 报错（无卡则 ACL/参数错） |
+| 远端 | HiDevLab ping glibc 2.35 OK；大包 rsync 仍不稳，**未**完成 22.04 上 Host 冒烟 |
+| 提交 | `ca670c3e` → `main` |
+
+**下一刀（用户）**：lean 同步已 patch 的 `runtime.tar.gz` + `scripts/ascend950/*glibc235*` 到盒子，再 `bash run.sh prepare-one encaps 768` → 小 batch `pqc.py test`（期望越过 glibc，进入 ACL/NPU）。
