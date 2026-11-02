@@ -17,7 +17,7 @@
 关键字：**aiv-ntt-shard** · 非 SLH 同目录双模 · **KEM Â 不做 stable** · 9 树 · **CANNLab 910B3 NPU 18/18** · by-route **§7**（唯一分片栏）
 
 ### 2026-11-02 — [950PR 批处理 · rebind + 全矩阵 PASS + suite-all](2026-11/2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md)
-关键字：Host rebind ≤2.34 · 正确性 **36/36** · **suite-all 144/144** · PERF 18 行主表 · vs 第三方 ≈1.0× · **可关机** · COMPARE vs cuPQC@1×H100
+关键字：Host rebind ≤2.34 · 正确性 **36/36** · **suite-all 144/144** · PERF 18 行主表 · vs 第三方 ≈1.0× · **可关机** · COMPARE vs cuPQC@1×H100（§2.3 核实条件；撤回「整卡吃满」）
 
 ### 2026-11-02 — [HiDevLab 950PR · 装机+真机冒烟 · ascend950 隔离](2026-11/2026-11-02-HiDevLab-950PR新机-tailscale装机.md)
 关键字：**ascend950-tests** · Ascend91 · 与 910 **不混** · hidevlab IP CONNECT · prepare 绿 · pqc **GLIBC_2.38** FAIL（后半已 rebind，见上条）

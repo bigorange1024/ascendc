@@ -128,9 +128,26 @@
 | 耐久文 | [`ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md`](../../ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md) |
 | 950 列 | HiDevLab 窄扫默认大 batch：Encaps768 **1.605e6**@3584 · Sign65 **1.710e5**@4096 · Verify65 **5.374e5**@4096（峰值 Verify 在 B=1792） |
 | Ascend ×8 | **仅 950PR 侧**：一台服务器 **8× NPU** 线性估算（未测整机；标 caveats） |
-| cuPQC@H100 | **1× H100 整卡**（Blog *single* H100 SXM5 full-GPU）：Encaps **9.3M** · Sign **1.0M** · Verify **5.7M**；Product 旁注；**禁止 ×8 H100** / **禁止**说成「也是 8 卡」 |
-| 比率（Blog） | Comp A（×1 NPU / 1×H100）≈ **0.17 / 0.17 / 0.094**；Comp B（×8 NPU 估 / **同一** 1×H100）≈ **1.38 / 1.37 / 0.75** |
+| cuPQC@H100 | **1× H100**（Blog *single* H100 **SXM5**）：Encaps **9.3M** · Sign **1.0M** · Verify **5.7M**；Product 旁注；**禁止 ×8 H100** / **禁止**说成「也是 8 卡」 |
+| 比率（Blog） | Comp A（×1 NPU / 1×H100）≈ **0.17 / 0.17 / 0.094**；Comp B（×8 NPU 估 / **同一** 1×H100）≈ **1.38 / 1.37 / 0.75**（**条件比率**，见下） |
 | suite-all | **已跑齐**（stamp `20261102-101604`；cuPQC 对照主栏仍用三算子；全表见 PERF） |
 | 索引 | INDEX / PERF / HANDOFF / 本纪要指针已链 |
-| 口径修正 | 用户纠正：H100 公开数 = **单卡整卡算力**，不是 8-GPU 节点；只有 950PR 做 ×8 |
+| 口径修正（早） | 用户纠正：H100 公开数 = **1× GPU**，不是 8-GPU 节点；只有 950PR 做 ×8 |
+
+## 续：核实 cuPQC@H100 **测量条件**（同日 · 用户再纠）
+
+用户澄清：要核实的是 **H100 数字在什么算力条件下测的**，不是猜「单卡满算力还是 N 卡满算力」。
+
+| 条件 | 核实结果 | 来源 |
+|------|----------|------|
+| GPU 数 | **1×**（*single* / *On H100*） | [Blog](https://developer.nvidia.com/blog/introducing-nvidia-cupqc-for-gpu-accelerated-post-quantum-cryptography/) · [Product](https://developer.nvidia.com/cupqc) |
+| SXM vs PCIe | Blog ML-KEM / Conf. PDF：**H100 SXM5**；Product 仅写 H100 | 同上 + [Conf. PDF](https://na.eventscloud.com/file_uploads/933c1330805e495bea66a4e4b9e1d559_Day2-1620-NVIDIAAcceleratingPQCwithGPUs.pdf) |
+| 参数 | ML-KEM-768 · ML-DSA-65 | 三源 |
+| 吞吐定义 | ops/s（keygen/encaps/…/sign/verify per second） | 三源 |
+| per-GPU vs 多卡合计 | **per-GPU** | 无 multi-GPU 措辞 |
+| Batch | Blog/Product：**未写**；Conf. PDF：**KEM B=1 000 000** · **DSA B=100 000** | Conf. PDF 脚注 |
+| Full SM / 「整卡吃满」/ streams | **来源未声明** → 先前「整卡算力吃满」**撤回** | — |
+| 计时边界 / warmups | **未与本仓 Host API 对齐说明** | Conf. 写 Amortized GPU Time |
+
+**裁定**：先前「**1× H100**」成立；先前「**整卡算力吃满**」不成立。COMPARE §2.3 已写入；比率标条件比率。suite-all agent 仍可能 RUNNING，但不影响 H100 引用数字。
 
