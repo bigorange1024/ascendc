@@ -128,10 +128,10 @@
 | 耐久文 | [`ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md`](../../ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md) |
 | 950 列 | **suite-all** `20261102-101604` 默认大 batch：Encaps768 **1.612e6**@3584 · Sign65 **1.708e5**@4096 · Verify65 **5.393e5**@4096（与 PERF 同源；峰值 Sign/Verify 在 B=1792） |
 | Ascend ×8 | **仅 950PR 侧**：一台服务器 **8× NPU** 线性估算（未测整机；标 caveats） |
-| cuPQC@H100 | **1× H100**（Blog *single* H100 **SXM5**）：Encaps **9.3M** · Sign **1.0M** · Verify **5.7M**；主表只引 Blog |
-| 比率为何曾有「两版」 | NVIDIA **Blog ≠ Product 页**（Sign 1.0M vs 0.6M 等）；本仓未测 cuPQC。主表分母只留 Blog，Product/Conf. 退 §2.2 备查 |
-| 比率（Blog） | Comp A（×1 NPU / 1×H100）≈ **0.17 / 0.17 / 0.095**；Comp B（×8 NPU 估 / 1×H100）≈ **1.39 / 1.37 / 0.76**（**条件比率**） |
-| 对齐修订 | COMPARE 主栏与 PERF 同用 suite-all 默认 B；并去掉反复「不是 8×H100」类措辞 |
+| cuPQC@H100 | **1× H100** · 主分母 = **Product 官方页** https://developer.nvidia.com/cupqc ：Encaps **9.0M** · Sign **0.6M** · Verify **5.0M**（抓取 2026-11-02） |
+| 比率为何曾有「两版」 | NVIDIA Blog（2024-12-03：9.3M/1.0M/5.7M）≠ Product 现文；本仓未测 cuPQC。按用户口径 **官网 Product 更权威** → 主表用 Product，Blog/Conf. 备查 |
+| 比率（Product） | Comp A（×1 NPU / 1×H100）≈ **0.18 / 0.28 / 0.11**；Comp B（×8 NPU 估 / 1×H100）≈ **1.43 / 2.28 / 0.86**（**条件比率**） |
+| 对齐修订 | COMPARE 与 PERF 同用 suite-all 默认 B；去掉「不是 8×H100」类措辞；主分母改 Product |
 | 索引 | INDEX / PERF / HANDOFF / 本纪要指针已链 |
 | 口径 | H100 公开数按 **1× GPU** 引用；Ascend 侧另做 ×8 整机估算 |
 
