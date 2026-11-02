@@ -126,11 +126,11 @@
 | 项 | 结论 |
 |----|------|
 | 耐久文 | [`ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md`](../../ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md) |
-| 950 列 | HiDevLab 窄扫默认大 batch：Encaps768 **1.605e6**@3584 · Sign65 **1.710e5**@4096 · Verify65 **5.374e5**@4096（峰值 Verify 在 B=1792） |
+| 950 列 | **suite-all** `20261102-101604` 默认大 batch：Encaps768 **1.612e6**@3584 · Sign65 **1.708e5**@4096 · Verify65 **5.393e5**@4096（与 PERF 同源；峰值 Sign/Verify 在 B=1792） |
 | Ascend ×8 | **仅 950PR 侧**：一台服务器 **8× NPU** 线性估算（未测整机；标 caveats） |
 | cuPQC@H100 | **1× H100**（Blog *single* H100 **SXM5**）：Encaps **9.3M** · Sign **1.0M** · Verify **5.7M**；Product 旁注；**禁止 ×8 H100** / **禁止**说成「也是 8 卡」 |
-| 比率（Blog） | Comp A（×1 NPU / 1×H100）≈ **0.17 / 0.17 / 0.094**；Comp B（×8 NPU 估 / **同一** 1×H100）≈ **1.38 / 1.37 / 0.75**（**条件比率**，见下） |
-| suite-all | **已跑齐**（stamp `20261102-101604`；cuPQC 对照主栏仍用三算子；全表见 PERF） |
+| 比率（Blog） | Comp A（×1 NPU / 1×H100）≈ **0.17 / 0.17 / 0.095**；Comp B（×8 NPU 估 / **同一** 1×H100）≈ **1.39 / 1.37 / 0.76**（**条件比率**，见下） |
+| 对齐修订 | 先前 COMPARE 主栏误留窄扫 `090700`（1.605/1.710/5.374），与 PERF suite-all 对不齐 → 已切回 suite-all 默认 B |
 | 索引 | INDEX / PERF / HANDOFF / 本纪要指针已链 |
 | 口径修正（早） | 用户纠正：H100 公开数 = **1× GPU**，不是 8-GPU 节点；只有 950PR 做 ×8 |
 
@@ -150,4 +150,16 @@
 | 计时边界 / warmups | **未与本仓 Host API 对齐说明** | Conf. 写 Amortized GPU Time |
 
 **裁定**：先前「**1× H100**」成立；先前「**整卡算力吃满**」不成立。COMPARE §2.3 已写入；比率标条件比率。suite-all agent 仍可能 RUNNING，但不影响 H100 引用数字。
+
+## 续：PERF / COMPARE 自测数对齐（同日）
+
+用户指出两份新表「自己测的数据对不齐」：PERF 峰值主表已是 suite-all `20261102-101604`，COMPARE 主栏仍挂窄扫 `090700`（1.605 / 1.710 / 5.374）。
+
+| 项 | 处理 |
+|----|------|
+| 权威源 | COMPARE 主栏改取 **同一** `perf-suite-all.csv` 默认大 batch |
+| 新主栏 | Encaps768 **1.612e6**@3584 · Sign65 **1.708e5**@4096 · Verify65 **5.393e5**@4096 |
+| 峰值旁注 | Sign65 **1.715e5**@1792 · Verify65 **5.832e5**@1792（与 PERF 一致；COMPARE 对照仍用默认 B） |
+| 窄扫 | 退为脚注 / &lt;1% 交叉印证，不再并列主栏 |
+| 比率 | 两位有效数字基本不变（Comp A ≈ 0.17 / 0.17 / 0.095；Comp B ≈ 1.39 / 1.37 / 0.76） |
 
