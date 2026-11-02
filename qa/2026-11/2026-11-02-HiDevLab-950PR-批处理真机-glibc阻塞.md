@@ -47,3 +47,30 @@
 证据：`/opt/cursor/artifacts/hidevlab-950-rebind-*.log` · `hidevlab-950-rebind-summaries.json`
 
 **结论**：Host glibc235 rebind 在 22.04/2.35 **实机越过 loader**，且小 batch 已进 NPU 并 **PASS**。下一刀=`run-correctness-950pr.sh` / `run-perf-950pr.sh` 矩阵（勿默认整树大包 rsync；DSA runtime 优先分块）。
+
+## 续：正确性 + 性能全矩阵（同日 · 「继续跑」）
+
+| 项 | 结果 |
+|----|------|
+| 连通 / NPU | `HIDEVLAB_HOST=100.107.12.124` CONNECT_OK（≤2）；Ascend950PR Health OK；测后 **无进程**、未 keepalive |
+| sync | lean：`scripts/ascend950` + 两探针 `_common`/`pqc.py`/`run.sh`；`runtime.tar.gz` sha 已与本机对齐（未整树大包） |
+| 正确性 | `bash scripts/ascend950/run-correctness-950pr.sh all` → **36/36 PASS**（fail=0；ts=`20261102-090013`） |
+| 性能 suite | `bash scripts/ascend950/run-perf-950pr.sh suite` → **24/24 PASS**（fail=0；ts=`20261102-090700`；W=3/I=10） |
+| 脚本 | `run-correctness-950pr.sh` 改为单 case 失败继续扫（与 perf 一致） |
+
+### 性能要点（mean_host_api_us / ops/s）
+
+| 算子 | B=8 | 峰值 |
+|------|-----|------|
+| KEM Encaps 768 | 373.6 µs / 2.14e4 | **1.605e6 ops/s** @ B=3584（2233 µs） |
+| DSA Sign 65 | 766.4 µs / 1.04e4 | **1.710e5 ops/s** @ B=4096（23950 µs） |
+| DSA Verify 65 | 243.6 µs / 3.28e4 | **5.811e5 ops/s** @ B=1792（3084 µs） |
+
+产物：
+
+- `/opt/cursor/artifacts/hidevlab-950pr-correctness-20261102-090013/`（含 `correctness-all.{csv,json,md}`）
+- `/opt/cursor/artifacts/hidevlab-950pr-perf-20261102-090700/`（含 `perf-suite-all.*` + 分 sweep csv/md）
+- 摘要：`/opt/cursor/artifacts/hidevlab-950pr-matrix-summary-zh.md`
+- 本地镜像（`runs/` gitignore）：`ascend950-tests/probe-*/runs/950pr-{correctness,perf}-*`
+
+**阻塞**：无（glibc / 连通 / 矩阵均绿）。可选后续：950 数字入 by-route 新栏（须确认口径）、扩扫其它 flow/参数。

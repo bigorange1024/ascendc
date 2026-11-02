@@ -2,7 +2,7 @@
 
 **日期**：2026-11-02  
 **分支**：`main`（by-route **§7** = stable `aiv-ntt-shard` · 旧 incubating 表7已归档）  
-**机时**：CANNLab **910B3** 本轮已测完（stable `aiv-ntt-shard` 18/18）；HiDevLab **950PR** Host glibc235 rebind **上机复验 PASS**；两侧均**未**挂 keepalive。
+**机时**：CANNLab **910B3** stable `aiv-ntt-shard` 18/18 已写回；HiDevLab **950PR** Host rebind 后 **correctness 36/36 + perf suite 24/24 PASS**；两侧均**未**挂 keepalive。
 
 ## ★ 锁定决策（2026-11-02）· ML-DSA stable 多核单用例目录
 
@@ -23,14 +23,18 @@
 
 - **隔离**：950 ↔ 910 **勿混**。950 在 [`ascend950-tests/`](ascend950-tests/INDEX.md)。  
 - **CANNLab 910B3**：`cannlab-npu` / `100.102.255.27` · stable `aiv-ntt-shard` **18/18** → by-route **§7**（DSA 分片唯一交付栏）。  
-- **HiDevLab 950PR**：`100.107.12.124` · Ascend950PR OK · Ubuntu **22.04 / glibc 2.35** · CANN 9.1。  
-  - Host glibc235 rebind 已上机：**objdump max=GLIBC_2.34**，无 `GLIBC_2.38`。  
-  - KEM encaps768 B=8 **PASS**（≈1800 µs）；DSA sign65 B=8 **PASS**（≈2633 µs）。  
-  - 大包 rsync 经 SOCKS 不稳；DSA `runtime.tar.gz` 用 **1MiB SSH 分块**。纪要：[`qa/2026-11/2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md`](qa/2026-11/2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md)  
-- 性能表：[`qa/pqc_operators_perf_by_route.md`](qa/pqc_operators_perf_by_route.md) **§7**；源表入口 [`qa/pqc_operators_perf_910B3.md`](qa/pqc_operators_perf_910B3.md)。
+- **HiDevLab 950PR**：`100.107.12.124` · Ascend950PR OK · Ubuntu **22.04 / glibc 2.35** · CANN 9.1 · Host rebind max **GLIBC_2.34**。  
+  - **正确性** `run-correctness-950pr.sh all`：**36/36 PASS**（KEM 18 + DSA 18；B=8/56）。  
+  - **性能** `run-perf-950pr.sh suite`：**24/24 PASS**。  
+    - Encaps768 峰值 ≈**1.61e6 ops/s** @ B=3584（B=8 ≈374 µs）  
+    - Sign65 峰值 ≈**1.71e5 ops/s** @ B=4096（B=8 ≈766 µs）  
+    - Verify65 峰值 ≈**5.81e5 ops/s** @ B=1792（B=8 ≈244 µs）  
+  - 产物：`/opt/cursor/artifacts/hidevlab-950pr-{correctness,perf}-20261102-*` · 摘要 `hidevlab-950pr-matrix-summary-zh.md`  
+  - 纪要：[`qa/2026-11/2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md`](qa/2026-11/2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md)  
+- 性能表：[`qa/pqc_operators_perf_by_route.md`](qa/pqc_operators_perf_by_route.md) **§7**（910B3）；**950 数字尚未入 by-route**（须确认口径）。
 
 ## ★ 下一刀
 
-1. 950：`bash scripts/ascend950/run-correctness-950pr.sh kem|dsa` + `run-perf-950pr.sh`（lean sync；勿整树大包）。  
+1. （可选）950 数字写入 by-route 新栏 / 扩 perf 到其它 flow·参数组。  
 2. 建议补 9 树 **CPU+SIM** 全量验收（本轮 NPU 单例 perf 已齐）。  
 3. 文档债：T-f205-impl-doc / T-f203-204-reuse-f205（非本刀）。

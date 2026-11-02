@@ -43,28 +43,39 @@ run_one() {
   (cd "$dir" && "${args[@]}")
 }
 
+# 单 case 失败不中断矩阵（继续扫完再汇总）；与 run-perf-950pr 一致。
 run_kem() {
   local dir="${REPO_ROOT}/ascend950-tests/probe-f203-mlkem-batch-950"
   local flow param b
+  local fail=0
   for flow in keygen encaps decaps; do
     for param in 512 768 1024; do
       for b in $BATCHES_KEM; do
-        run_one "$dir" ML-KEM "$flow" "$param" "$b" || return 1
+        if ! run_one "$dir" ML-KEM "$flow" "$param" "$b"; then
+          fail=1
+          echo "[correctness] FAILED ML-KEM $flow $param B=$b (continue)" >&2
+        fi
       done
     done
   done
+  return "$fail"
 }
 
 run_dsa() {
   local dir="${REPO_ROOT}/ascend950-tests/probe-f204-mldsa-batch-950"
   local flow param b
+  local fail=0
   for flow in keygen sign verify; do
     for param in 44 65 87; do
       for b in $BATCHES_DSA; do
-        run_one "$dir" ML-DSA "$flow" "$param" "$b" || return 1
+        if ! run_one "$dir" ML-DSA "$flow" "$param" "$b"; then
+          fail=1
+          echo "[correctness] FAILED ML-DSA $flow $param B=$b (continue)" >&2
+        fi
       done
     done
   done
+  return "$fail"
 }
 
 case "$SCOPE" in
