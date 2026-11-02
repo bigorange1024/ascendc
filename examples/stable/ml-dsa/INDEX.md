@@ -12,6 +12,6 @@
 
 **晋级计划**：[docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md](../../../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md)  
 **CPU+SIM 矩阵**：[`qa/artifacts/2026-10-07-mldsa-cube-stable-cpu-sim/`](../../../qa/artifacts/2026-10-07-mldsa-cube-stable-cpu-sim/) · **24/24 PASS**（cube）；`aiv-ntt-shard` 建议另补 CPU/SIM。  
-**NPU**：`aiv-ntt-shard` 单例分片见 by-route **[§7s](../../../qa/pqc_operators_perf_by_route.md#7s-ml-dsa--aiv-ntt-shard-stable)**（910B3 · 18/18 · 唯一分片栏）；incubating 原表7 见 [`qa/2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md`](../../../qa/2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；满核仍见 [`qa/pqc_operators_perf_910B3.md`](../../../qa/pqc_operators_perf_910B3.md) §5.1。
+**NPU**：`aiv-ntt-shard` 单例分片见 by-route **[§7](../../../qa/pqc_operators_perf_by_route.md#7-ml-dsa--aiv-ntt-shard-stable)**（910B3 · 18/18 · 唯一分片栏）；**旧 incubating 表7已归档** → [`qa/2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md`](../../../qa/2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；满核仍见 [`qa/pqc_operators_perf_910B3.md`](../../../qa/pqc_operators_perf_910B3.md) §5.1。
 
 更新：2026-11-02（`aiv-ntt-shard` 九树 + CANNLab 910B3 NPU 复采）

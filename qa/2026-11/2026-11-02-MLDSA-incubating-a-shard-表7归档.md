@@ -1,21 +1,23 @@
 # 2026-11-02 · ML-DSA incubating a-shard · by-route 表7 归档
 
-关键字：**表7** · **incubating** · **aiv-ntt shard** · **by-route 不再携带 §7** · 交付主栏仅 **§7s**
+关键字：**表7** · **incubating** · **aiv-ntt shard** · **旧 incubating 表7已归档** · by-route 现行 **§7** = stable
 
 ## 为何归档
 
-`examples/stable/ml-dsa/*/aiv-ntt-shard/` 已晋级并写入 by-route **§7s**（910B3 · 18/18）。  
-用户决策：**`qa/pqc_operators_perf_by_route.md` 不再保存表7**；incubating 对照数迁入本 daylog。  
-**代码树不删**：`examples/incubating/ml-dsa/.../*-row-shard` / `*-a-shard` 仍保留；仅去掉 by-route 展示栏。
+`examples/stable/ml-dsa/*/aiv-ntt-shard/` 已晋级并写入 by-route（910B3 · 18/18）。  
+用户决策：incubating 对照数迁入本 daylog，**勿写回** by-route。  
+**代码树不删**：`examples/incubating/ml-dsa/.../*-row-shard` / `*-a-shard` 仍保留；仅去掉 by-route 展示栏。  
+同日再命名：by-route 交付栏不再叫「7s」，直接叫 **§7 / 表7**（stable `aiv-ntt-shard`）。
 
-交付读数：[`../pqc_operators_perf_by_route.md`](../pqc_operators_perf_by_route.md) **§7s**。  
+交付读数：[`../pqc_operators_perf_by_route.md`](../pqc_operators_perf_by_route.md) **§7**（stable）。  
 stable 目录决策：[2026-11-02-MLDSA-stable多核单用例目录决策.md](2026-11-02-MLDSA-stable多核单用例目录决策.md)。  
 incubating 取证：[2026-11-02-CANNLab-910B3重测-F203204作废清单.md](2026-11-02-CANNLab-910B3重测-F203204作废清单.md)。
 
-## 原 by-route §7（incubating · 对照）
+## 原 by-route incubating 表7（对照；已迁出）
 
 > 主栏 = **`T_pipe`**（多-launch）；推荐档 **N=16**。  
-> **表 7**：CANNLab **910B3** · 2026-11-02 · 18/18 PASS（incubating 路径）。
+> **本归档表 7（incubating）**：CANNLab **910B3** · 2026-11-02 · 18/18 PASS（incubating 路径）。  
+> 与 by-route 现行 **表7（stable）** 同号不同树——读交付请去 by-route §7。
 
 ### 代码用例（仍可跑；不入 by-route）
 
@@ -27,7 +29,7 @@ incubating 取证：[2026-11-02-CANNLab-910B3重测-F203204作废清单.md](2026
 
 跑法对照：`SHARD_TREE=incubating bash scripts/cannlab/sync_then_run_from_agent.sh dsa-shard`。
 
-### 表 7 · NPU `T_pipe` @ N=16（910B3 · incubating · 2026-11-02）
+### 归档表 7 · NPU `T_pipe` @ N=16（910B3 · incubating · 2026-11-02）
 
 | 参数 | 算子 | launches | `T_pipe`（µs） | T_io（µs） | lean ΣTD（µs） |
 |-----:|------|---------:|---------------:|-----------:|---------------:|
@@ -51,7 +53,7 @@ incubating 取证：[2026-11-02-CANNLab-910B3重测-F203204作废清单.md](2026
 
 N=4/8 扫点：KeyGen 仍 **N=16 最优**；Sign/Verify 8≈16。
 
-## 与 §7s（stable）的关系
+## 与 by-route §7（stable）的关系
 
-两树数字接近属预期（同源晋级）。**勿**把本归档表与 by-route §7s 混写成「当前交付主栏」。  
-现行交付主栏仅 **§7s**。
+两树数字接近属预期（同源晋级）。**勿**把本归档 incubating 数与 by-route **§7 / 表7** 混写成「当前交付主栏」。  
+现行交付主栏仅 by-route **§7**（stable `aiv-ntt-shard`）；本文件保留旧 incubating 数字供对照。

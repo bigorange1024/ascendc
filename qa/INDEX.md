@@ -11,16 +11,16 @@
 ## 按时间（新→旧）
 
 ### 2026-11-02 — [ML-DSA incubating a-shard · 表7 归档](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)
-关键字：**表7迁 daylog** · by-route **只留 §7s** · incubating **代码树保留**
+关键字：**旧 incubating 表7已归档** · by-route 现行 **§7**=stable · incubating **代码树保留**
 
 ### 2026-11-02 — [ML-DSA stable 多核单用例目录决策](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)
-关键字：**aiv-ntt-shard** · 非 SLH 同目录双模 · **KEM Â 不做 stable** · 9 树 · **CANNLab 910B3 NPU 18/18** · by-route **§7s**（唯一分片栏）
+关键字：**aiv-ntt-shard** · 非 SLH 同目录双模 · **KEM Â 不做 stable** · 9 树 · **CANNLab 910B3 NPU 18/18** · by-route **§7**（唯一分片栏）
 
 ### 2026-11-02 — [HiDevLab 950PR · 装机+真机冒烟 · ascend950 隔离](2026-11/2026-11-02-HiDevLab-950PR新机-tailscale装机.md)
 关键字：**ascend950-tests** · Ascend91 · 与 910 **不混** · hidevlab IP CONNECT · prepare 绿 · pqc **GLIBC_2.38** FAIL
 
 ### 2026-11-02 — [CANNLab 910B3 重测 · 作废清单写回](2026-11/2026-11-02-CANNLab-910B3重测-F203204作废清单.md)
-关键字：**910B3** · DSA shard T_pipe · KEM Â（不宜默认）· Cube KG lean **303/482/725** · by-route 当时 §7/§8（§7 后迁归档；现行 **§7s**/§8）
+关键字：**910B3** · DSA shard T_pipe · KEM Â（不宜默认）· Cube KG lean **303/482/725** · by-route 当时 incubating §7/§8（旧 incubating 表7 迁归档；现行 **§7**/§8）
 
 ### 2026-11-02 — [HiDevLab 910B2 实测作废 · 910B3 重测准备](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md)
 关键字：**只认 910B3** · 11-01 HiDevLab=**910B2 不作数** · 政策篇

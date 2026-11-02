@@ -18,6 +18,6 @@ DSA_SIGN_A_SHARD=1 MULTI_INST=16 bash run.sh -r cpu -v Ascend910B4
 DSA_VERIFY_A_SHARD=1 MULTI_INST=16 bash run.sh -r cpu -v Ascend910B4
 ```
 
-**NPU（910B3 · 交付主栏）**：by-route **[§7s](../../../../../qa/pqc_operators_perf_by_route.md#7s-ml-dsa--aiv-ntt-shard-stable)** · stamp `mldsa_shard_si_20261102T062402Z` · 18/18 PASS。本参数组 `T_pipe`@16（µs）：KeyGen **1094** · Sign **2682** · Verify **2045**。incubating 原表7 见 [归档](../../../../../qa/2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；勿与 1-launch ΣTD（`_910B3` §5/§6）混读。
+**NPU（910B3 · 交付主栏）**：by-route **[§7](../../../../../qa/pqc_operators_perf_by_route.md#7-ml-dsa--aiv-ntt-shard-stable)** · stamp `mldsa_shard_si_20261102T062402Z` · 18/18 PASS。本参数组 `T_pipe`@16（µs）：KeyGen **1094** · Sign **2682** · Verify **2045**。**旧 incubating 表7已归档** → [daylog](../../../../../qa/2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；勿与 1-launch ΣTD（`_910B3` §5/§6）混读。
 
-更新：2026-11-02（`#交付#` 九树 + 910B3 §7s 交叉链）
+更新：2026-11-02（`#交付#` 九树 + 910B3 §7 交叉链）

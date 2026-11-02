@@ -88,10 +88,10 @@ examples/stable/ml-dsa/
 | 矩阵 | PS 44/65/87 × KG/Sign/Ver × base N=1 + shard N=16 · **18/18 PASS** · `rc=0` · 无 keepalive |
 | stamp | `mldsa_shard_si_20261102T062402Z` · job `str_dsa_shard_si_20261102_062344` |
 | 产物 | `/opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/`（SUMMARY / results.tsv / 关键 logs / npu-smi） |
-| 表 | [`../pqc_operators_perf_by_route.md`](../pqc_operators_perf_by_route.md) **§7s**（stable · 唯一分片栏）；原 §7 incubating → [表7 归档](2026-11-02-MLDSA-incubating-a-shard-表7归档.md) |
+| 表 | [`../pqc_operators_perf_by_route.md`](../pqc_operators_perf_by_route.md) **§7**（stable · 唯一分片栏）；**旧 incubating 表7已归档** → [daylog](2026-11-02-MLDSA-incubating-a-shard-表7归档.md) |
 | 非混 | **未**做 950 / ascend950-tests |
 
-**表 7s 摘要（主栏 `T_pipe`@16 · µs）**
+**表 7 摘要（主栏 `T_pipe`@16 · µs）**
 
 | 参数 | KeyGen | Sign | Verify |
 |-----:|-------:|-----:|-------:|
@@ -105,8 +105,8 @@ examples/stable/ml-dsa/
 
 | 项 | 结论 |
 |----|------|
-| by-route **§7s** | 与产物 SUMMARY/results.tsv **逐格一致**（`T_pipe`/T_io/lean ΣTD/η）；**无需改数** |
-| by-route **§7** incubating | **已撤出 by-route** → [表7 归档](2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；代码树保留 |
-| `_910B3.md` §5/§6 | **不写入**分片 `T_pipe`（仍为 1-launch ΣTD）；仅补入口交叉链 → §7s |
-| `aiv-ntt-shard/INDEX.md` ×3 | 补本参数组 `T_pipe`@16 摘要 + §7s 链 |
-| `AGENT_HANDOFF` / `qa/INDEX` / `TODO` | 去掉过时「未 commit」；标明 §7s 已入 `main` |
+| by-route **§7** | 与产物 SUMMARY/results.tsv **逐格一致**（`T_pipe`/T_io/lean ΣTD/η）；**无需改数** |
+| **旧 incubating 表7** | **已撤出 by-route** → [归档 daylog](2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；代码树保留 |
+| `_910B3.md` §5/§6 | **不写入**分片 `T_pipe`（仍为 1-launch ΣTD）；仅补入口交叉链 → §7 |
+| `aiv-ntt-shard/INDEX.md` ×3 | 补本参数组 `T_pipe`@16 摘要 + §7 链 |
+| `AGENT_HANDOFF` / `qa/INDEX` / `TODO` | 去掉过时「未 commit」；标明 §7 已入 `main` |
