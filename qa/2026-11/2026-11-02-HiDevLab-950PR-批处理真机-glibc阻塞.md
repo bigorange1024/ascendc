@@ -103,3 +103,15 @@
 | 连通 | `100.107.12.124` / `hidevlab-npu` Tailscale **offline**（≤2 探活失败）→ **未跑** suite-all |
 | 下一刀 | 用户重新 **READY/开机 950PR** → sync → `bash scripts/ascend950/run-perf-950pr.sh suite-all` → 拉回写 PERF 18 行主表 |
 
+## 续：950PR vs cuPQC@H100 对照表（同日 · 文档）
+
+| 项 | 结论 |
+|----|------|
+| 耐久文 | [`ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md`](../../ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md) |
+| 950 列 | HiDevLab 窄扫默认大 batch：Encaps768 **1.605e6**@3584 · Sign65 **1.710e5**@4096 · Verify65 **5.374e5**@4096（峰值 Verify 在 B=1792） |
+| 8 卡 | **线性 ×8** 估算（未测整机；标 caveats） |
+| cuPQC | NVIDIA Blog H100 SXM5：Encaps **9.3M** · Sign **1.0M** · Verify **5.7M**；Product 页旁注（Sign 原文 `0.6 sign/s` 按 0.6M 解读） |
+| 比率（Blog） | 单卡/H100 ≈ **0.17 / 0.17 / 0.094**；8卡估/H100 ≈ **1.38 / 1.37 / 0.75** |
+| suite-all | **未**并入（无新全表 artifacts；不打断远端作业） |
+| 索引 | INDEX / PERF / HANDOFF / 本纪要指针已链 |
+

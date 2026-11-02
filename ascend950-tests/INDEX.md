@@ -33,6 +33,7 @@
 | 性能 suite-all | **待 READY 后跑**（脚本已扩；机曾关机） |
 | 窄扫峰值（参考） | Encaps768 **1.605e6** @ B=3584 · Sign65 **1.710e5** @ B=4096 · Verify65 **5.811e5** @ B=1792 |
 | 耐久摘要 | [**PERF-950PR-2026-11-02.md**](PERF-950PR-2026-11-02.md)（µs/ops/s；**不是** 910 `ΣTD`/`T_pipe`） |
+| vs cuPQC@H100 | [**COMPARE-950PR-vs-cuPQC-H100.md**](COMPARE-950PR-vs-cuPQC-H100.md)（单卡实测 · ×8 估 · NVIDIA Blog/Product 引用） |
 | 探针 STATUS | [KEM](probe-f203-mlkem-batch-950/STATUS.md) · [DSA](probe-f204-mldsa-batch-950/STATUS.md) |
 
 > **禁止**把上表数字填进 [`qa/pqc_operators_perf_by_route.md`](../qa/pqc_operators_perf_by_route.md) 的 910B3 路线表。910 表只认 910B3；950 只认本目录 + 上列 PERF 纪要。

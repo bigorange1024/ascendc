@@ -31,10 +31,11 @@
   - 旧窄扫（encaps768+sign65+verify65）现为 `suite-smoke`/`suite-mid`；曾 **24/24**，**不算**全算子验收。  
   - 机曾由用户关机；**下一刀需用户重新 READY / 开机** 再跑 suite-all，写回 [`PERF-950PR-2026-11-02.md`](ascend950-tests/PERF-950PR-2026-11-02.md)。  
   - **禁止**把 950 数填进 by-route 910 表。  
-- 性能表：[`qa/pqc_operators_perf_by_route.md`](qa/pqc_operators_perf_by_route.md) **§7**（910B3）；950 → [`ascend950-tests/PERF-950PR-2026-11-02.md`](ascend950-tests/PERF-950PR-2026-11-02.md)。
+- 性能表：[`qa/pqc_operators_perf_by_route.md`](qa/pqc_operators_perf_by_route.md) **§7**（910B3）；950 → [`ascend950-tests/PERF-950PR-2026-11-02.md`](ascend950-tests/PERF-950PR-2026-11-02.md)。  
+- **950 vs cuPQC@H100**：[`ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md`](ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md)（单卡实测 + ×8 线性估；引用 NVIDIA Blog/Product；**非** 910 表）。
 
 ## ★ 下一刀
 
-1. **P0**：用户重新 READY HiDevLab 950PR → sync 脚本 → `run-perf-950pr.sh suite-all` → 拉回 → 写 PERF 18 行主表。  
+1. **P0**：用户重新 READY HiDevLab 950PR → sync 脚本 → `run-perf-950pr.sh suite-all` → 拉回 → 写 PERF 18 行主表（并可刷新 COMPARE 附录）。  
 2. 建议补 9 树 **CPU+SIM** 全量验收（本轮 NPU 单例 perf 已齐）。  
 3. 文档债：T-f205-impl-doc / T-f203-204-reuse-f205（非本刀）。
