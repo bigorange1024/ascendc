@@ -199,3 +199,4 @@
 | 2026-11-02 | §2.2 补 Blog/Product 出处与新旧 |
 | 2026-11-02 | **主分母改 Product 官方页**（用户：官网数据更权威）；Blog 退备查；重算 Comp A/B |
 | 2026-11-02 | 主表由窄扫遗留的 3 行扩为 Product 已公布的 **6 算子**（KEM-768 KeyGen/Encaps/Decaps + DSA-65 KeyGen/Sign/Verify） |
+| 2026-11-02 | 澄清：Product 文案虽写支持 512/768/1024·44/65/87，但 **ops/s 只给 768+65**；Blog **同样只给 768+65** |
