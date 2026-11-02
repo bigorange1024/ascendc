@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
 **日期**：2026-11-02  
-**分支**：`main`（已 push：`c53dbb1b` by-route 撤表7·只留 §7s）  
+**分支**：`main`（已 push：`e87725ed` by-route 撤表7·只留 §7s）  
 **机时**：CANNLab **910B3** 本轮已测完（stable `aiv-ntt-shard` 18/18）；HiDevLab **950PR** 已联机复验（**glibc 阻塞**）；两侧均**未**挂 keepalive。
 
 ## ★ 锁定决策（2026-11-02）· ML-DSA stable 多核单用例目录
