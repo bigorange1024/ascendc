@@ -19,6 +19,7 @@
 |------|------|
 | **910B3** | **唯一**可写入本文件与 `_910B3.md` 的真机 SoC |
 | 910B2 等 | 只进 daylog；**不算数、不入表** |
+| **Ascend950PR 批处理** | **不入本文件各路线表**；见 [`ascend950-tests/PERF-950PR-2026-11-02.md`](../ascend950-tests/PERF-950PR-2026-11-02.md) · [`ascend950-tests/INDEX.md`](../ascend950-tests/INDEX.md)（batch `ops/s`，口径异于 ΣTD/`T_pipe`） |
 
 **路线目录（8）**
 

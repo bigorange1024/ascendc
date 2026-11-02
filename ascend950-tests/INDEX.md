@@ -23,6 +23,18 @@
 
 **950PR 实机脚本**（正确性 / 性能扫点）：[`../scripts/ascend950/`](../scripts/ascend950/) 的 `run-correctness-950pr.sh` · `run-perf-950pr.sh`。
 
+### 950PR 矩阵快照（2026-11-02 · 勿混入 910 by-route）
+
+| 项 | 结果 |
+|----|------|
+| 正确性 | **36/36 PASS**（KEM 18 + DSA 18；B=8/56）· stamp `20261102-090013` |
+| 性能 suite | **24/24 PASS**（Encaps768 + Sign65 + Verify65 × 各 8 batch）· stamp `20261102-090700` |
+| 峰值 | Encaps768 **1.605e6** ops/s @ B=3584 · Sign65 **1.710e5** @ B=4096 · Verify65 **5.811e5** @ B=1792 |
+| 耐久摘要 | [**PERF-950PR-2026-11-02.md**](PERF-950PR-2026-11-02.md)（µs/ops/s 主表；**不是** 910 `ΣTD`/`T_pipe`） |
+| 探针 STATUS | [KEM](probe-f203-mlkem-batch-950/STATUS.md) · [DSA](probe-f204-mldsa-batch-950/STATUS.md) |
+
+> **禁止**把上表数字填进 [`qa/pqc_operators_perf_by_route.md`](../qa/pqc_operators_perf_by_route.md) 的 910B3 路线表。910 表只认 910B3；950 只认本目录 + 上列 PERF 纪要。
+
 ---
 
 ## 硬禁（Agent / 协作者）

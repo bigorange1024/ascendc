@@ -5,7 +5,7 @@
 
 | 日期 | 结果 |
 |------|------|
-| 2026-11-02（矩阵） | HiDevLab `100.107.12.124`：`run-correctness-950pr.sh` **KEM 18/18 PASS**（keygen/encaps/decaps ×512/768/1024 ×B=8/56）；`run-perf-950pr.sh suite` encaps768 **8/8 PASS**（B=8…3584；峰值 ≈**1.61e6 ops/s** @ B=3584，B=8≈374 µs）。产物：`/opt/cursor/artifacts/hidevlab-950pr-{correctness,perf}-20261102-*`；本地 `runs/950pr-*`（gitignore）。NPU 测后空闲。 |
+| 2026-11-02（矩阵写回） | HiDevLab `100.107.12.124` · stamp corr=`20261102-090013` / perf=`20261102-090700`：correctness **KEM 18/18**；perf suite Encaps768 **8/8**。**B=8**：373.6 µs / 2.141×10⁴ ops/s；**峰值**：**1.605×10⁶ ops/s** @ B=3584（2233 µs）。耐久表：[`../PERF-950PR-2026-11-02.md`](../PERF-950PR-2026-11-02.md)。产物已在 `/opt/cursor/artifacts/hidevlab-950pr-{correctness,perf}-20261102-*`（SUMMARY/csv/json/md 齐）；本地 `runs/` gitignore。机时：**可关机**（未 keepalive）。 |
 | 2026-11-02（上机复验） | HiDevLab `100.107.12.124` **CONNECT_OK**；Host max GLIBC=**2.34**（无 2.38）；`prepare-one encaps768` **PREPARED**；`pqc.py test … B=8` **PASS**（≈1800 µs / ≈4444 ops/s）。证据：`/opt/cursor/artifacts/hidevlab-950-rebind-*.log`。**下一刀**：`run-correctness-950pr.sh kem` / perf 矩阵。 |
 | 2026-11-02（glibc235） | **可**：不必卡 glibc 2.38。根因仅 Host ELF 的 `__isoc23_strtol@GLIBC_2.38`（设备 `.so` 最高 2.34）。**未**从源码重编 Host（无完整 CMake；`.a` 内 `.o` 已带该符号）。落地：`scripts/ascend950/host_glibc235_rebind.py` + `patch-runtime-glibc235.sh` 将符号重绑到 `strtol@GLIBC_2.2.5`、VERNEED `2.38→2.34`；已写入两探针 `runtime.tar.gz`；`execute.py` 解包后自动再绑。本地 `objdump -T` max=**GLIBC_2.34**，loader 越过 glibc（无卡则 ACL/参数错）。**下一刀**：HiDevLab 22.04 上 `run-correctness` / 小 batch。 |
 | 2026-11-02（分析+脚本） | 完成结构说明、关键源中文注释、`run-correctness-950pr` / `run-perf-950pr`；本地 check/prepare/dry-run 冒烟。**下一刀=950PR 28-core 实机**（仍受 Host **glibc≥2.38** vs 部分镜像 2.35 阻塞）。 |
@@ -23,9 +23,20 @@
 | Host @ 9.1 无卡执行 | FAILED（无 davinci；非缺符） |
 | HiDevLab 小 batch（旧 Host） | FAILED（glibc 2.38 vs 2.35） |
 | HiDevLab 小 batch（rebind 后） | **PASS** encaps768 B=8 |
-| HiDevLab 正确性矩阵 | **KEM 18/18 PASS** |
-| HiDevLab perf suite（encaps768） | **8/8 PASS** |
+| HiDevLab 正确性矩阵 | **KEM 18/18 PASS**（stamp `20261102-090013`） |
+| HiDevLab perf suite（encaps768） | **8/8 PASS**；峰值 **1.605e6 ops/s** @ B=3584；B=8 **373.6 µs** |
 | 本轮：`STRUCTURE.md` + 注释 + correctness/perf 脚本 + dry-run/prepare-only | 绿（无 NPU 性能声称） |
+
+## 关键性能写回（Encaps 768 · W=3/I=10 · 2026-11-02）
+
+| batch | mean_host_api_us | ops/s |
+|------:|-----------------:|------:|
+| 8 | 373.6 | 2.141×10⁴ |
+| 56 | 429.4 | 1.304×10⁵ |
+| 896 | 835.8 | 1.072×10⁶ |
+| **3584**（峰值） | 2232.5 | **1.605×10⁶** |
+
+完整 8 点见 artifacts `perf-suite-all.csv` / [`../PERF-950PR-2026-11-02.md`](../PERF-950PR-2026-11-02.md)。
 
 ## 阻塞
 
@@ -36,7 +47,7 @@
 
 ## 下一步
 
-矩阵本轮已绿。可选：扩 perf 到 keygen/decaps / 其它参数组；把 950 数字写入 by-route 新栏（须用户确认口径）。复跑：
+矩阵本轮已绿；关键数字已写回 STATUS / PERF 纪要 / INDEX。**机时建议：可以关机**。可选再开：扩 perf 到 keygen/decaps / 其它参数组（**勿**把 950 数填进 910 by-route）。复跑：
 
 ```bash
 source /usr/local/Ascend/cann/set_env.sh

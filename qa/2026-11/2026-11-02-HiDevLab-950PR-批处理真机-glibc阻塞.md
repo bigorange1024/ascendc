@@ -73,4 +73,21 @@
 - 摘要：`/opt/cursor/artifacts/hidevlab-950pr-matrix-summary-zh.md`
 - 本地镜像（`runs/` gitignore）：`ascend950-tests/probe-*/runs/950pr-{correctness,perf}-*`
 
-**阻塞**：无（glibc / 连通 / 矩阵均绿）。可选后续：950 数字入 by-route 新栏（须确认口径）、扩扫其它 flow/参数。
+**阻塞**：无（glibc / 连通 / 矩阵均绿）。
+
+## 续：性能写回 + 机时（同日 · 「拉回产物 / 还用不用服务器」）
+
+| 项 | 结论 |
+|----|------|
+| 本地产物 | `/opt/cursor/artifacts/hidevlab-950pr-{correctness,perf}-20261102-*` + `hidevlab-950pr-matrix-summary-zh.md` **齐**（SUMMARY/csv/json/md）；**未**再 SSH 拉包 |
+| 耐久写回 | 两探针 `STATUS.md` 峰值表；[`ascend950-tests/PERF-950PR-2026-11-02.md`](../../ascend950-tests/PERF-950PR-2026-11-02.md)；[`ascend950-tests/INDEX.md`](../../ascend950-tests/INDEX.md) 矩阵快照 |
+| 910 by-route | **未**填入 910 表；仅在 by-route「平台铁律」加 **950 外链指针**（防污染） |
+| **服务器** | **可以关机**。再开仅当：扩扫 keygen/decaps/其它参数、复测、换镜像 |
+
+### 主表（再贴 · 便于检索）
+
+| 算子 | B=8 | 峰值 |
+|------|-----|------|
+| KEM Encaps 768 | 373.6 µs / 2.14e4 ops/s | **1.605e6** @ B=3584 |
+| DSA Sign 65 | 766.4 µs / 1.04e4 ops/s | **1.710e5** @ B=4096 |
+| DSA Verify 65 | 243.6 µs / 3.28e4 ops/s | **5.811e5** @ B=1792 |

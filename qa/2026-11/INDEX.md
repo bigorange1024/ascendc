@@ -5,7 +5,7 @@
 | 02 | [ML-DSA incubating a-shard · 表7 归档](2026-11-02-MLDSA-incubating-a-shard-表7归档.md) | **旧 incubating 表7已归档** · by-route 现行 **§7**=stable · 代码树保留 |
 | 02 | [ML-DSA stable 多核单用例目录决策](2026-11-02-MLDSA-stable多核单用例目录决策.md) | **`aiv-ntt-shard/`** · 非 SLH 双模 · **KEM 不做** · 9 树 · **910B3 NPU 18/18** → by-route **§7** |
 | 02 | [HiDevLab 950PR · 装机+真机冒烟](2026-11-02-HiDevLab-950PR新机-tailscale装机.md) | CONNECT_OK · GLIBC_2.38 FAIL · **迁入 `ascend950-tests/` 隔离** |
-| 02 | [950PR 批处理真机 · rebind+全矩阵](2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md) | Host rebind · **correctness 36/36** · **perf suite 24/24** · Encaps768≈1.61e6 ops/s |
+| 02 | [950PR 批处理真机 · rebind+全矩阵+写回](2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md) | **36/36+24/24** · 峰值 Encaps768/Sign65/Ver65 · PERF 纪要 · **可关机** |
 | 02 | [CANNLab 910B3 重测写回](2026-11-02-CANNLab-910B3重测-F203204作废清单.md) |
 | 02 | [910B2 实测作废 · 910B3 重测准备](2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md) |
 | 01 | [按路线性能表](../pqc_operators_perf_by_route.md)（每路线一张表 · 入口） |
