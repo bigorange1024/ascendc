@@ -18,17 +18,20 @@
 #   或: bash scripts/cannlab/sync_then_run_from_agent.sh dsa-shard
 #
 # 环境：ROOT SOC ASCEND_DEVICE_ID
+#       SHARD_TREE=stable|incubating   # 默认 stable（aiv-ntt-shard）；incubating 回归用
 #       PS_LIST="44 65 87" OPS="keygen sign verify"
 #       NS_SHARD="16"          # 分片核数（可 "4 8 16"）
 #       RUN_BASELINE=1         # 同树 N=1 无分片对照
 #       SKIP_LEAN=0            # 1=只跑正确性+T_io
 #       PRIORITY=keygen-first  # keygen-first|all
+#       FORCE_SOC=1            # 跳过 npu-smi 910B3 门禁（不推荐）
 #
 set -uo pipefail
 ROOT="${ROOT:-/workspace/ascendc}"
 OUT="${OUT:-/workspace/user_data/mldsa_shard_si_$(date -u +%Y%m%dT%H%M%SZ)}"
 SOC="${SOC_VERSION:-Ascend910B3}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
+SHARD_TREE="${SHARD_TREE:-stable}"
 BUDGET_CASE="${BUDGET_CASE:-1800}"
 BUDGET_PROF="${BUDGET_PROF:-900}"
 PS_LIST="${PS_LIST:-44 65 87}"
@@ -44,7 +47,7 @@ SUMMARY="$OUT/SUMMARY.md"
 exec > >(tee -a "$LOG") 2>&1
 
 echo "===== ML-DSA shard single-instance NPU start $(date -Is) ====="
-echo "OUT=${OUT} ROOT=${ROOT}"
+echo "OUT=${OUT} ROOT=${ROOT} SHARD_TREE=${SHARD_TREE}"
 
 export PATH="/usr/local/python3.12.13/bin:/root/.local/bin:${ASCEND_TOOLKIT_HOME:-}/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:/home/developer/Ascend/cann-9.0.0/tools/profiler/bin:${PATH:-}"
 export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
@@ -59,6 +62,35 @@ set -u
 export ASCEND_DEVICE_ID CANNLAB=1 HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
 export CMAKE_BUILD_JOBS="${CMAKE_BUILD_JOBS:-8}"
 
+# 真机 SoC 门禁：性能表只认 910B3（与 remasure_f203204_shard_910b3.sh 同口径）
+if [[ "${FORCE_SOC:-0}" == "1" ]]; then
+  echo "[warn] FORCE_SOC=1 — skip npu-smi gate"
+else
+  if ! command -v npu-smi >/dev/null 2>&1; then
+    echo "[FAIL] npu-smi missing; refuse to run without SoC check" >&2
+    exit 2
+  fi
+  info="$(npu-smi info 2>/dev/null || true)"
+  printf '%s\n' "${info}" | head -60 | tee "${OUT}/npu-smi.head.txt"
+  if ! printf '%s' "${info}" | grep -Eqi '910B3|Ascend910B3'; then
+    echo "[FAIL] npu-smi Name 未含 910B3（拒绝误采）。若确为 910B3 可 FORCE_SOC=1。" >&2
+    exit 2
+  fi
+  if [[ "${SOC}" != "Ascend910B3" ]]; then
+    echo "[FAIL] SOC_VERSION=${SOC} 必须为 Ascend910B3" >&2
+    exit 2
+  fi
+  echo "[ok] SoC gate: 910B3 SHARD_TREE=${SHARD_TREE}"
+fi
+
+case "${SHARD_TREE}" in
+  stable|incubating) ;;
+  *)
+    echo "[FAIL] SHARD_TREE=${SHARD_TREE} 须为 stable|incubating" >&2
+    exit 3
+    ;;
+esac
+
 PARSE_TIO="${ROOT}/scripts/cannlab/parse_tio_from_log.py"
 if [[ ! -f "$PARSE_TIO" ]]; then
   PARSE_TIO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/cannlab/parse_tio_from_log.py"
@@ -69,6 +101,7 @@ echo -e "ps\top\tmode\tN\tstatus\ttio_us\ttpipe_us\tlaunches\ttask_dur_us\teta_t
   echo "# ML-DSA aiv-ntt · 多核单用例分片 · NPU"
   echo "- stamp: $(basename "$OUT")"
   echo "- tip: $(cd "$ROOT" && git rev-parse --short HEAD 2>/dev/null || echo '?')"
+  echo "- SHARD_TREE=${SHARD_TREE}"
   echo "- SOC=${SOC} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID}"
   echo "- PS_LIST=${PS_LIST} OPS=${OPS} NS_SHARD=${NS_SHARD}"
   echo "- RUN_BASELINE=${RUN_BASELINE} SKIP_LEAN=${SKIP_LEAN} PRIORITY=${PRIORITY}"
@@ -116,19 +149,36 @@ find_bin() {
 }
 
 case_path() {
+  # SHARD_TREE=stable → examples/stable/.../aiv-ntt-shard/stable-…
+  # SHARD_TREE=incubating → examples/incubating/.../aiv-ntt/exp-…（回归对照）
   local ps="$1" op="$2"
-  case "$op" in
-    keygen)
-      echo "${ROOT}/examples/incubating/ml-dsa/ml-dsa-${ps}/aiv-ntt/exp-fips204-mldsa-keygen-aiv-ntt-${ps}-row-shard"
-      ;;
-    sign)
-      echo "${ROOT}/examples/incubating/ml-dsa/ml-dsa-${ps}/aiv-ntt/exp-fips204-mldsa-sign-aiv-ntt-${ps}-a-shard"
-      ;;
-    verify)
-      echo "${ROOT}/examples/incubating/ml-dsa/ml-dsa-${ps}/aiv-ntt/exp-fips204-mldsa-verify-aiv-ntt-${ps}-a-shard"
-      ;;
-    *) return 1 ;;
-  esac
+  if [[ "${SHARD_TREE}" == "stable" ]]; then
+    case "$op" in
+      keygen)
+        echo "${ROOT}/examples/stable/ml-dsa/ml-dsa-${ps}/aiv-ntt-shard/stable-fips204-mldsa-keygen-aiv-ntt-${ps}-row-shard"
+        ;;
+      sign)
+        echo "${ROOT}/examples/stable/ml-dsa/ml-dsa-${ps}/aiv-ntt-shard/stable-fips204-mldsa-sign-aiv-ntt-${ps}-a-shard"
+        ;;
+      verify)
+        echo "${ROOT}/examples/stable/ml-dsa/ml-dsa-${ps}/aiv-ntt-shard/stable-fips204-mldsa-verify-aiv-ntt-${ps}-a-shard"
+        ;;
+      *) return 1 ;;
+    esac
+  else
+    case "$op" in
+      keygen)
+        echo "${ROOT}/examples/incubating/ml-dsa/ml-dsa-${ps}/aiv-ntt/exp-fips204-mldsa-keygen-aiv-ntt-${ps}-row-shard"
+        ;;
+      sign)
+        echo "${ROOT}/examples/incubating/ml-dsa/ml-dsa-${ps}/aiv-ntt/exp-fips204-mldsa-sign-aiv-ntt-${ps}-a-shard"
+        ;;
+      verify)
+        echo "${ROOT}/examples/incubating/ml-dsa/ml-dsa-${ps}/aiv-ntt/exp-fips204-mldsa-verify-aiv-ntt-${ps}-a-shard"
+        ;;
+      *) return 1 ;;
+    esac
+  fi
 }
 
 export_flags() {

@@ -6,7 +6,7 @@
 
 ---
 
-## 目录结构（2026-10-07）
+## 目录结构（2026-11-02）
 
 ```text
 examples/stable/
@@ -16,9 +16,9 @@ examples/stable/
 │   ├── ml-kem-512/    # Ops12 ×12（2026-09-18 晋级）
 │   └── INDEX.md
 ├── ml-dsa/
-│   ├── ml-dsa-44/{aiv,cube}-ntt/   # ×3 各路线
-│   ├── ml-dsa-65/{aiv,cube}-ntt/
-│   ├── ml-dsa-87/{aiv,cube}-ntt/
+│   ├── ml-dsa-44/{aiv-ntt,cube-ntt,aiv-ntt-shard}/   # ×3 各路线（shard=多核单用例）
+│   ├── ml-dsa-65/{aiv-ntt,cube-ntt,aiv-ntt-shard}/
+│   ├── ml-dsa-87/{aiv-ntt,cube-ntt,aiv-ntt-shard}/
 │   └── INDEX.md
 ├── slh-dsa/          # FIPS 205 SLH-DSA-SHAKE/SHA2 六参数（2026-10-11）
 │   ├── shake/slh-dsa-shake-{128s,128f,192s,192f,256s,256f}/
@@ -37,10 +37,13 @@ examples/stable/
 | [slh-dsa/](slh-dsa/INDEX.md) | SLH-DSA-SHAKE/SHA2 定型（AIV · 六参数 × KG/Sign/Ver） |
 | [ml-dsa/ml-dsa-44/aiv-ntt/](ml-dsa/ml-dsa-44/aiv-ntt/INDEX.md) | **现行**：ML-DSA-44 aiv-ntt ×3 |
 | [ml-dsa/ml-dsa-44/cube-ntt/](ml-dsa/ml-dsa-44/cube-ntt/INDEX.md) | **现行**：ML-DSA-44 cube-ntt ×3 · CPU+SIM PASS（2026-10-07） |
+| [ml-dsa/ml-dsa-44/aiv-ntt-shard/](ml-dsa/ml-dsa-44/aiv-ntt-shard/INDEX.md) | **现行**：ML-DSA-44 多核单用例 ×3（2026-11-02 `#交付#`） |
 | [ml-dsa/ml-dsa-65/aiv-ntt/](ml-dsa/ml-dsa-65/aiv-ntt/INDEX.md) | **现行**：ML-DSA-65 aiv-ntt ×3 |
 | [ml-dsa/ml-dsa-65/cube-ntt/](ml-dsa/ml-dsa-65/cube-ntt/INDEX.md) | **现行**：ML-DSA-65 cube-ntt ×3 · CPU+SIM PASS（2026-10-07） |
+| [ml-dsa/ml-dsa-65/aiv-ntt-shard/](ml-dsa/ml-dsa-65/aiv-ntt-shard/INDEX.md) | **现行**：ML-DSA-65 多核单用例 ×3（2026-11-02 `#交付#`） |
 | [ml-dsa/ml-dsa-87/aiv-ntt/](ml-dsa/ml-dsa-87/aiv-ntt/INDEX.md) | **现行**：ML-DSA-87 aiv-ntt ×3 |
 | [ml-dsa/ml-dsa-87/cube-ntt/](ml-dsa/ml-dsa-87/cube-ntt/INDEX.md) | **现行**：ML-DSA-87 cube-ntt ×3 · CPU+SIM PASS（2026-10-07） |
+| [ml-dsa/ml-dsa-87/aiv-ntt-shard/](ml-dsa/ml-dsa-87/aiv-ntt-shard/INDEX.md) | **现行**：ML-DSA-87 多核单用例 ×3（2026-11-02 `#交付#`） |
 
 对照预研：[`../incubating/ml-kem/`](../incubating/ml-kem/INDEX.md) · [`../incubating/ml-dsa/`](../incubating/ml-dsa/INDEX.md)。  
 Cube 晋级计划：[docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md](../../docs/notes/F204-ML-DSA-cube-ntt-stable晋级计划.md)。

@@ -11,7 +11,7 @@
 > **脚本目录地图**：[`scripts/README.md`](scripts/README.md)（活跃入口；战役脚本用完即删；禁止再堆平行脚本）  
 > **本文件角色**：Cloud / 任意 coding agent 的**短入口**；不复制长文，只给必读路径与硬门禁。
 
-**最后刷新**：2026-10-22（性能深水区模型分工：设计/检查 GPT 5.6，开发测试 Cursor 模型）
+**最后刷新**：2026-11-02（ML-DSA stable `aiv-ntt-shard/` 布局决策已钉；950 与 910 隔离仍有效）
 
 
 ---
@@ -123,7 +123,9 @@ bash scripts/clone-thirdparty.sh
 | **Git 提交/推送** | **无用户明确指令或授权 → 禁止** `commit` / `push` / 开关 PR；改完先汇报，等用户说「提交/推送」再执行 |
 | `examples/` 写码 | 须有活跃 `*-customspec.*`（非 frozen）；`$…$`→规格，`【】`→预研，`#…#`→交付 |
 | incubating / stable | 研究只写 `exp-*`；stable **只能从活跃 exp 复制晋级**；未压测绿 **禁止** 建/推 stable |
+| **ML-DSA shard 布局** | 多核单用例 → 每参数组 sibling **`aiv-ntt-shard/`**（**禁止** SLH 式同目录双模宏并进既有 `aiv-ntt`）；**ML-KEM Â 不做** stable shard 目录。决策已钉、树未建：见 HANDOFF / [`qa/2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md`](qa/2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md) |
 | frozen | 禁止把 `*/frozen/`、`*/history/`、`graph-tests/` 源码抄进活跃树；`ascendc-tests/` 本层仅 SHA3/SLH（回溯用 tag v1.0） |
+| **Ascend 950 隔离** | 950 批处理**只**在 [`ascend950-tests/`](ascend950-tests/INDEX.md)；CANN **仅** `~/Ascend91`；真机 **仅** 950。**禁止**与 `examples/stable|incubating`、`ascendc-tests/`、`graph-tests/`、`library/` 混源/合并；脚本 [`scripts/ascend950/`](scripts/ascend950/) |
 | golden | 只验 **I/O 等价**（`run.sh` + cmp）；禁止以「与参考源码同构」验收 |
 | AscendC API | 用前查查阅索引；无记录则查 PDF 并**同轮写回索引** |
 | 自研注释 | Python/C/AscendC **与实现同轮**写详细中文注释 |
@@ -218,7 +220,8 @@ Cloud VM（非 WSL）的完整启动/运行坑与 SIM 绕过见 [`Cursor-Cloud�
 - **1024 上机**：走 `examples/stable/` + `${REPO_ROOT}/scripts/env.sh`；npu **按树分卡**（[`npu_device_map.sh`](scripts/npu_device_map.sh)：stable=**1** / examples=**2** / tests=**3**；SIM 强制 0）。办公室闭环：[`stable_kem_liboqs_roundtrip.sh`](scripts/stable_kem_liboqs_roundtrip.sh) / [`roundtrip_kem_keygen_encaps_decaps.sh`](scripts/roundtrip_kem_keygen_encaps_decaps.sh)。详见 [`docs/engineering/NPU真机环境说明.md`](docs/engineering/NPU真机环境说明.md)  
 - **办公室 KEM 回归（1024）**：[`scripts/stable_kem_liboqs_roundtrip.sh`](scripts/stable_kem_liboqs_roundtrip.sh)  
 - **512 / 768 RT**：[`scripts/exp_kem512_liboqs_roundtrip.sh`](scripts/exp_kem512_liboqs_roundtrip.sh) · [`scripts/exp_kem768_liboqs_roundtrip.sh`](scripts/exp_kem768_liboqs_roundtrip.sh)
-- **incubating ML-DSA ↔ liboqs**：[`scripts/incubating_mldsa_liboqs_roundtrip.sh`](scripts/incubating_mldsa_liboqs_roundtrip.sh)（`liboqs_mldsa_ref`；44/65/87；CPU 已绿，SIM 晋级门禁）
+- **incubating ML-DSA ↔ liboqs**：[`scripts/incubating_mldsa_liboqs_roundtrip.sh`](scripts/incubating_mldsa_liboqs_roundtrip.sh)（`liboqs_mldsa_ref`；44/65/87；CPU 已绿，SIM 晋级门禁）  
+- **ML-DSA 多核单用例 stable**：**决策已钉** → 每参数组 `aiv-ntt-shard/`（非 SLH 双模；**KEM 不做**）；**树未建**，等 go / `#交付#`
 
 ---
 

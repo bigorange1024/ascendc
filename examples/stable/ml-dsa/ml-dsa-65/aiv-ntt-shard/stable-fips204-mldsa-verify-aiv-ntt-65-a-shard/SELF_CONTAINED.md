@@ -1,0 +1,4 @@
+# SELF_CONTAINED — Verify 65
+
+- 自包含：`include/` + `vendor/aiv_ntt`；不编译依赖探针路径  
+- `MULTI_INST` / `RUN_ITERS` 仅 Host + entry；业务核不改  

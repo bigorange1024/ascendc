@@ -2,7 +2,7 @@
 
 **定位**：每个实现路线 **一张表**；**各路线代码均保留**（stable + incubating shard 树不删、不并线）。  
 **详细源表**：[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（**只认 Ascend 910B3**）。  
-**刷新**：2026-11-02 — CANNLab **910B3** 重测填满 §7/§8；**禁止填 910B2**（作废对照见 [`2026-11-02-HiDevLab-910B2实测作废…`](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md) · 重测篇 [`2026-11-02-CANNLab-910B3重测-…`](2026-11/2026-11-02-CANNLab-910B3重测-F203204作废清单.md)）。
+**刷新**：2026-11-02 — CANNLab **910B3** 重测填满 §7/§8；同日晚 **stable `aiv-ntt-shard`** §7s 18/18 写入；**禁止填 910B2**（作废对照见 [`2026-11-02-HiDevLab-910B2实测作废…`](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md) · 重测篇 [`2026-11-02-CANNLab-910B3重测-…`](2026-11/2026-11-02-CANNLab-910B3重测-F203204作废清单.md) · stable 篇见目录决策纪要文末）。
 
 **怎么用**
 
@@ -20,7 +20,7 @@
 | **910B3** | **唯一**可写入本文件与 `_910B3.md` 的真机 SoC |
 | 910B2 等 | 只进 daylog；**不算数、不入表** |
 
-**路线目录（8）**
+**路线目录（9）**
 
 | # | 路线 | 状态 | 主口径 |
 |---|------|------|--------|
@@ -30,7 +30,8 @@
 | 4 | [ML-DSA · Cube-NTT](#4-ml-dsa--cube-ntt-stable) | stable | ΣTD |
 | 5 | [SLH-DSA · SHAKE](#5-slh-dsa--shake-stable) | stable | 现行多核=`T_pipe`；单核=ΣTD |
 | 6 | [SLH-DSA · SHA2](#6-slh-dsa--sha2-stable) | stable | 同上 |
-| 7 | [ML-DSA · 多核分片](#7-ml-dsa--多核分片-incubating) | incubating | `T_pipe`（推荐 N=16） |
+| 7 | [ML-DSA · 多核分片](#7-ml-dsa--多核分片-incubating) | incubating | `T_pipe`（推荐 N=16；对照树） |
+| 7s | [ML-DSA · aiv-ntt-shard](#7s-ml-dsa--aiv-ntt-shard-stable) | **stable** | `T_pipe`（推荐 N=16；**交付主栏**） |
 | 8 | [ML-KEM · Â 分片](#8-ml-kem--â-分片-incubating) | incubating | `T_pipe`（**不宜默认开**） |
 
 ---
@@ -234,8 +235,8 @@
 
 ## 7. ML-DSA · 多核分片（incubating）
 
-> **保留** incubating 树。对外主栏 = **`T_pipe`**（多-launch）；推荐档 **N=16**。  
-> **表 7**：CANNLab **910B3** · 2026-11-02 · 18/18 PASS。取证 [`2026-11-02-CANNLab-910B3重测-…`](2026-11/2026-11-02-CANNLab-910B3重测-F203204作废清单.md)。
+> **保留** incubating 树作对照。对外交付主栏见 **§7s stable `aiv-ntt-shard`**。本表主栏 = **`T_pipe`**（多-launch）；推荐档 **N=16**。  
+> **表 7**：CANNLab **910B3** · 2026-11-02 · 18/18 PASS（incubating 路径）。取证 [`2026-11-02-CANNLab-910B3重测-…`](2026-11/2026-11-02-CANNLab-910B3重测-F203204作废清单.md)。
 
 **代码用例**
 
@@ -245,7 +246,7 @@
 | Sign | `…/exp-fips204-mldsa-sign-aiv-ntt-{ps}-a-shard` | `DSA_SIGN_A_SHARD=1 MULTI_INST=16` |
 | Verify | `…/exp-fips204-mldsa-verify-aiv-ntt-{ps}-a-shard` | `DSA_VERIFY_A_SHARD=1 MULTI_INST=16` |
 
-**表 7 · NPU `T_pipe` @ N=16（910B3 · 2026-11-02）**
+**表 7 · NPU `T_pipe` @ N=16（910B3 · incubating · 2026-11-02）**
 
 | 参数 | 算子 | launches | `T_pipe`（µs） | T_io（µs） | lean ΣTD（µs） |
 |-----:|------|---------:|---------------:|-----------:|---------------:|
@@ -268,6 +269,49 @@
 | Verify | 1.10 / 1.23 / 1.38× | 1.35 / 1.45 / 1.63× |
 
 N=4/8 扫点：KeyGen 仍 **N=16 最优**；Sign/Verify 8≈16。
+
+---
+
+## 7s. ML-DSA · aiv-ntt-shard（stable）
+
+> **交付主栏**。路径与 incubating **分树**（不并进既有 `aiv-ntt/`）。主口径 = **`T_pipe`**（多-launch）；推荐 **N=16**。  
+> **表 7s**：CANNLab **910B3** · 2026-11-02 · **18/18 PASS** · `SHARD_TREE=stable` · stamp `mldsa_shard_si_20261102T062402Z` · tip `4c54a3f5`。  
+> 取证：[`/opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/`](file:///opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/) · 纪要 [`2026-11-02-MLDSA-stable多核单用例目录决策.md`](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)。  
+> **勿与表 7 incubating 混写**；两树数字接近属预期（同源晋级），表头必须标明 stable。
+
+**代码用例**
+
+| 算子 | 路径 | 推荐 flag |
+|------|------|-----------|
+| KeyGen | `examples/stable/ml-dsa/ml-dsa-{44,65,87}/aiv-ntt-shard/stable-fips204-mldsa-keygen-aiv-ntt-{ps}-row-shard` | `DSA_KEYGEN_POLY_SHARD=1 DSA_KEYGEN_PREP_SHARD=1 MULTI_INST=16` |
+| Sign | `…/stable-fips204-mldsa-sign-aiv-ntt-{ps}-a-shard` | `DSA_SIGN_A_SHARD=1 MULTI_INST=16` |
+| Verify | `…/stable-fips204-mldsa-verify-aiv-ntt-{ps}-a-shard` | `DSA_VERIFY_A_SHARD=1 MULTI_INST=16` |
+
+跑法：`SHARD_TREE=stable bash scripts/cannlab/sync_then_run_from_agent.sh dsa-shard`（默认即 stable；对照 `SHARD_TREE=incubating`）。
+
+**表 7s · NPU `T_pipe` @ N=16（910B3 · stable · 2026-11-02）**
+
+| 参数 | 算子 | launches | `T_pipe`（µs） | T_io（µs） | lean ΣTD（µs） |
+|-----:|------|---------:|---------------:|-----------:|---------------:|
+| 44 | KeyGen | 5 | **978** | 1027 | 260.8 |
+| 65 | KeyGen | 5 | **994** | 1046 | 350.1 |
+| 87 | KeyGen | 5 | **1094** | 1142 | 450.6 |
+| 44 | Sign | 3 | **2873** | 2903 | 2285.4 |
+| 65 | Sign | 3 | **2151** | 2180 | 1573.8 |
+| 87 | Sign | 3 | **2682** | 2710 | 2113.6 |
+| 44 | Verify | 3 | **1329** | 1366 | 724.4 |
+| 65 | Verify | 3 | **1679** | 1710 | 1109.5 |
+| 87 | Verify | 3 | **2045** | 2074 | 1457.8 |
+
+**相对 base N=1（同树 flags=0）**
+
+| 算子 | η_Tio（44/65/87） | η_ΣTD（设备） |
+|------|------------------:|--------------:|
+| KeyGen | 0.88 / 1.88 / 2.35× | 2.94 / 3.82 / 4.76× |
+| Sign | 1.28 / 1.22 / 1.33× | 1.39 / 1.32 / 1.45× |
+| Verify | 1.11 / 1.25 / 1.42× | 1.35 / 1.45 / 1.64× |
+
+与表 7：KeyGen/Sign/Verify lean ΣTD 与 η 同量级；`T_pipe` 有小幅跑间差（勿横向「stable 更快/更慢」定论）。
 
 ---
 
@@ -304,6 +348,6 @@ N=4/8 扫点：KeyGen 仍 **N=16 最优**；Sign/Verify 8≈16。
 
 1. **stable KEM/DSA**：1-launch → 主栏 **ΣTD**；AIV 与 Cube **分表**，满核勿横比 op/s。  
 2. **SLH**：现行默认多核图 → 主栏 **`T_pipe`**；1-launch 无 shard → **ΣTD**。  
-3. **DSA shard**：910B3 有正收益（尤其 KeyGen）；主栏 **`T_pipe`@16**。  
+3. **DSA shard**：**stable §7s** 为交付主栏；incubating §7 对照。910B3 有正收益（尤其 KeyGen）；主栏 **`T_pipe`@16**。  
 4. **KEM Â**：代码保留；910B3 仍弱 → **不宜默认开**。  
 5. **任何非 910B3 真机数** → 只进 daylog，**禁止**写入本文件或 `_910B3.md`。

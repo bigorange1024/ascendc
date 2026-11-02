@@ -141,21 +141,46 @@ PL
     JOB_NAME="str_dsa_shard_si"
     cat >"${PAYLOAD}" <<'PL'
 #!/usr/bin/env bash
-# ML-DSA 多核单用例分片 · 44/65/87 × KG/Sign/Ver · 主口径 T_io
+# ML-DSA 多核单用例分片 · 44/65/87 × KG/Sign/Ver · 主口径 T_pipe
+# 默认 SHARD_TREE=stable（aiv-ntt-shard）；incubating 对照：SHARD_TREE=incubating
 set -uo pipefail
 cd /mnt/workspace/ascendc
 export ROOT=/mnt/workspace/ascendc ASCEND_DEVICE_ID=0 CANNLAB=1
+export SOC_VERSION="${SOC_VERSION:-Ascend910B3}"
+export SHARD_TREE="${SHARD_TREE:-stable}"
 export PS_LIST="${PS_LIST:-44 65 87}"
 export OPS="${OPS:-keygen sign verify}"
 export NS_SHARD="${NS_SHARD:-16}"
 export RUN_BASELINE="${RUN_BASELINE:-1}"
 export PRIORITY="${PRIORITY:-keygen-first}"
+echo "DSA_SHARD_SI payload SHARD_TREE=${SHARD_TREE} SOC=${SOC_VERSION}"
+# 预检：stable 树须已 rsync；缺目录则立刻失败（避免跑完才发现 MISSING）
+if [[ "${SHARD_TREE}" == "stable" ]]; then
+  miss=0
+  for ps in ${PS_LIST}; do
+    for leaf in \
+      "examples/stable/ml-dsa/ml-dsa-${ps}/aiv-ntt-shard/stable-fips204-mldsa-keygen-aiv-ntt-${ps}-row-shard" \
+      "examples/stable/ml-dsa/ml-dsa-${ps}/aiv-ntt-shard/stable-fips204-mldsa-sign-aiv-ntt-${ps}-a-shard" \
+      "examples/stable/ml-dsa/ml-dsa-${ps}/aiv-ntt-shard/stable-fips204-mldsa-verify-aiv-ntt-${ps}-a-shard"
+    do
+      if [[ ! -d "${ROOT}/${leaf}" ]]; then
+        echo "[FAIL] missing stable shard dir: ${leaf}" >&2
+        miss=1
+      fi
+    done
+  done
+  if [[ "${miss}" -ne 0 ]]; then
+    echo "[FAIL] stable aiv-ntt-shard 树未同步；须在 Cursor 侧 rsync 后再跑" >&2
+    exit 5
+  fi
+  echo "[ok] stable aiv-ntt-shard dirs present for PS_LIST=${PS_LIST}"
+fi
 chmod +x scripts/cannlab/mldsa_shard_single_inst_npu.sh \
   scripts/hidevlab/mldsa_shard_single_inst_npu.sh
 bash scripts/cannlab/mldsa_shard_single_inst_npu.sh
 rc=$?
 pkill -f 'agent_link_keepalive' 2>/dev/null || true
-echo "DSA_SHARD_SI_NPU_DONE rc=${rc} PS_LIST=${PS_LIST} OPS=${OPS} NS_SHARD=${NS_SHARD}"
+echo "DSA_SHARD_SI_NPU_DONE rc=${rc} SHARD_TREE=${SHARD_TREE} PS_LIST=${PS_LIST} OPS=${OPS} NS_SHARD=${NS_SHARD}"
 echo "NO_KEEPALIVE"
 exit "${rc}"
 PL

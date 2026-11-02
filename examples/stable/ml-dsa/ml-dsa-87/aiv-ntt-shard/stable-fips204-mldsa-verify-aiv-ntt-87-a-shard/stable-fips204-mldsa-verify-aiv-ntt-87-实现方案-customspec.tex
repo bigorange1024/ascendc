@@ -1,0 +1,454 @@
+% stable-fips204-mldsa-verify-aiv-ntt-87-a-shard — FIPS 204 Alg.8 ML-DSA-87 Verify_internal (aiv-ntt)
+% 编译：bash ../../../../../scripts/xelatex-clean.sh stable-fips204-mldsa-verify-aiv-ntt-87-a-shard-实现方案-customspec.tex
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{seqsplit}
+\geometry{margin=2.2cm}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\apiname}[1]{\texttt{\seqsplit{#1}}}
+\newcommand{\dirname}[1]{\texttt{\seqsplit{#1}}}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+
+\title{stable-fips204-mldsa-verify-aiv-ntt-87-a-shard\\FIPS 204 Alg.8 ML-DSA-87 Verify\_internal\\实现方案（route=aiv-ntt）}
+\author{ascendc 工程（预研 · incubating stable-operator 原型路径）}
+\date{2026-09-30}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文档描述 \textbf{预研用例}
+\dirname{examples/stable/ml-dsa/ml-dsa-87/aiv-ntt-shard/stable-fips204-mldsa-verify-aiv-ntt-87-a-shard/}：
+在 \textbf{Atlas A2 / Ascend910B3--B4} 上以 AscendC 实现 FIPS 204
+\textbf{Algorithm 8} \texttt{ML-DSA.Verify\_internal}（参数集 \textbf{ML-DSA-87}，
+$(k,\ell)=(8,7)$，$q=8380417$，$n=256$），路线 \textbf{route=aiv-ntt}。
+
+\textbf{目录现状（2026-09-30）}：本目录\textbf{仅保留本 customspec}。
+\textbf{禁止}本阶段写实现代码。
+
+\textbf{实现基线（只读；禁止编译依赖探针）}：
+\dirname{ascendc-tests/probe-f204-aiv-ntt-verify-device/}
+（CPU+SIM PASS；综合最优 \textbf{E2 UseHint fuse}；见 \texttt{STATUS.md}）。
+矩阵文：\dirname{docs/notes/F204-ML-DSA-87-Verify\_internal-单核优化SIM矩阵.md}；
+方案：\dirname{docs/notes/F204-ML-DSA-87-Verify\_internal-aiv-ntt实现方案.md}；
+参数卡：\dirname{docs/specs/fips204-mldsa87-parameter-card.md}。
+
+\textbf{生产 I/O（强制锁定）}：
+\begin{itemize}
+  \item \textbf{输入}：\texttt{pk}（\textbf{2592\,B}）、$\sigma$（\textbf{4627\,B}）、
+        $M'$+\texttt{len}。
+  \item \textbf{输出}：\texttt{ok}（\textbf{u8}；0=accept，非 0=reject）。
+  \item \textbf{workspace}：\textbf{160\,KiB} / instance。
+  \item Host 完成 Alg.3 外壳（若需要）；设备为 Verify\_internal。
+\end{itemize}
+
+\textbf{设备 Launch}：\textbf{1-launch} \texttt{AIV\_ONLY}；
+默认 \texttt{MULTI\_INST=1}（\S\ref{sec:aicore} / \S\ref{sec:multi}）。
+
+\textbf{自包含}：仅允许 \dirname{library/shared/}；
+禁止编译期依赖 probes / frozen / 其它 examples；vendor 后切断。
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{工程约束（自包含）}
+\label{sec:self}
+
+\subsection{允许的外部依赖}
+
+\begin{longtable}{@{}L{4.5cm}L{8.5cm}@{}}
+\toprule
+路径 & 用途 \\
+\midrule
+\dirname{library/shared/shake\_xof\_kernel/} &
+  $\mathrm{tr}\leftarrow H(\mathrm{pk})$；$\mu$；$\tilde{c}'$ \\
+\dirname{library/shared/keccak\_f1600\_kernel/} & Keccak-f[1600] \\
+\dirname{library/shared/f204\_pack\_key/} & unpack\_pk $\to\rho,t_1$ \\
+\dirname{library/shared/f204\_pack\_sig/} & unpack\_sig；w1Encode \\
+\dirname{library/shared/f204\_rounding/} & UseHint \\
+\dirname{library/shared/f204\_expand\_a/} 等 & ExpandA；SampleInBall \\
+CANN / tikicpulib & 工具链 \\
+\bottomrule
+\end{longtable}
+
+\subsection{禁止}
+
+\begin{itemize}
+  \item 编译依赖 \dirname{probe-f204-aiv-ntt-verify-device/} 等
+        \dirname{ascendc-tests/}、\dirname{frozen/}、其它 examples。
+  \item 把 SIM tick 冒充 NPU \textmu s。
+  \item 默认启用矩阵文 E3--E7 任一 REJECT 路径。
+  \item 中途喂 Â / $\mu$ 冒充全链。
+  \item 从 frozen 抄码。
+\end{itemize}
+
+\subsection{相对 device 探针}
+
+\begin{longtable}{@{}L{3.6cm}L{4.6cm}L{4.6cm}@{}}
+\toprule
+项 & device 探针 & \textbf{本 exp} \\
+\midrule
+源码 & 探针内 & 本目录 vendored \\
+\texttt{VERIFY\_NTT} & 默认 \texttt{aiv} & \textbf{同} \\
+\texttt{VERIFY\_EXP} & 默认 \texttt{baseline}（=E2） & \textbf{同} \\
+Launch / I/O & 1-launch；ok u8 & 同 \\
+\texttt{blockDim} & 1 & \texttt{MULTI\_INST}$\to$blockDim \\
+\bottomrule
+\end{longtable}
+
+\subsection{唯一交付路径}
+
+\begin{longtable}{@{}L{4.2cm}L{8.8cm}@{}}
+\toprule
+组件 & 锁定 \\
+\midrule
+NTT & Gather fwd + Gather-INTT \\
+实验档 & \texttt{VERIFY\_EXP=baseline}（E2 UseHint fuse） \\
+Launch & 1$\times$ AIV\_ONLY；\texttt{MULTI\_INST} 默认 1 \\
+负例 & 至少 1 条 reject 向量须绿 \\
+\bottomrule
+\end{longtable}
+
+\subsection{目录布局（计划）}
+
+\begin{verbatim}
+stable-fips204-mldsa-verify-aiv-ntt-87-a-shard/
+  stable-fips204-mldsa-verify-aiv-ntt-87-a-shard-实现方案-customspec.tex/.pdf
+  main_verify.cpp
+  layout.h                        # 2592 / 4627 / mlen / ok / 160KiB
+  verify_entry.cpp                # MULTI_INST + GetBlockIdx
+  verify_internal.hpp/.cpp        # VerifyInternal（不因 N 改写）
+  vendor/aiv_ntt/
+  cmake/ / scripts/ / run.sh
+  SELF_CONTAINED.md / STATUS.md
+\end{verbatim}
+
+\section{数学语义（FIPS 204 Alg.8 Verify\_internal）}
+\label{sec:math}
+
+\subsection{参数集}
+
+ML-DSA-87：$(k,\ell)=(8,7)$，$q=8380417$，$n=256$，$d=13$，
+$\tau=60$，$\beta=120$，$\gamma_1=2^{19}$，$\gamma_2=261888$，$\omega=75$。
+
+\subsection{Algorithm 8（设备）摘要}
+
+\begin{align*}
+  (\rho,t_1) &\leftarrow \mathrm{pkDecode}(\mathrm{pk}) \\
+  (\tilde{c},z,h) &\leftarrow \mathrm{sigDecode}(\sigma)
+    && \text{非法 hint}\Rightarrow\mathrm{reject} \\
+  &\mathrm{ChkNorm}(z)\ \text{失败}\Rightarrow\mathrm{reject} \\
+  \mathrm{tr} &\leftarrow H(\mathrm{pk});\quad
+     \mu\leftarrow H(\mathrm{tr}\Vert M') \\
+  \hat{A} &\leftarrow \mathrm{ExpandA}(\rho) \\
+  w' &\leftarrow \mathrm{INTT}\big(\hat{A}\circ\mathrm{NTT}(z)
+        - \mathrm{NTT}(c)\circ\mathrm{NTT}(t_1\cdot 2^d)\big) \\
+  w_1 &\leftarrow \mathrm{UseHint}_q(h,w',\gamma_2) \\
+  \tilde{c}' &\leftarrow H(\mu\Vert\mathrm{w1Encode}(w_1)) \\
+  \mathrm{ok} &\leftarrow [\tilde{c}'=\tilde{c}]
+\end{align*}
+
+\subsection{I/O 字节锁定}
+\label{sec:io}
+
+\begin{longtable}{@{}L{3.2cm}L{2.4cm}L{7.2cm}@{}}
+\toprule
+对象 & 字节 & 说明 \\
+\midrule
+\texttt{pk} & 2592 & 输入 \\
+$\sigma$ & 4627 & 输入 \\
+$M'$+\texttt{len} & 变长 & Host 定长缓冲+len；探针可 prelen=0 \\
+\texttt{ok} & 1（u8） & 输出；0=accept \\
+\texttt{workspace} & 160\,KiB & 每实例 \\
+\bottomrule
+\end{longtable}
+
+\section{编排与 Launch}
+\label{sec:launch}
+
+\begin{verbatim}
+aclInit / CreateStream
+  ├─ H2D: pk[N×2592], sig[N×4627], M'/len, ws[N×160KiB]
+  ├─ Launch-1: verify_aiv_entry       // AIV_ONLY, blockDim=N
+  │            bid=GetBlockIdx(); if (bid>=nInst) return;
+  │            VerifyInternal(...); // 写 ok[bid]
+  ├─ aclrtSynchronizeStream
+  ├─ D2H: ok[N]
+  └─ aclFinalize
+\end{verbatim}
+
+启动时输入齐；\textbf{禁}中途喂 Â/$\mu$。
+
+\section{AI Core 规模（强制专节）}
+\label{sec:aicore}
+
+\begin{longtable}{@{}L{3.4cm}L{9.4cm}@{}}
+\toprule
+项 & 锁定 \\
+\midrule
+核类型 & \texttt{KERNEL\_TYPE\_AIV\_ONLY} \\
+默认 & \texttt{aiv=MULTI\_INST}；默认 \texttt{MULTI\_INST=1} \\
+N-core & 每 AIV 完整一例 Verify\_internal \\
+满卡 & 910B3 目标 \texttt{MULTI\_INST}$\le$\textbf{40} \\
+命名 & \texttt{--aiv N} / \texttt{LAUNCH\_PROFILE aiv=N} \\
+数据划分 & 1 instance / AIV；v1 禁 poly 跨 AIV 分片 \\
+选型理由 & 矩阵文单核 E2 已最优；满卡复制实例 \\
+\bottomrule
+\end{longtable}
+
+\section{MULTI\_INST 接口（用户硬需求）}
+\label{sec:multi}
+
+\begin{enumerate}
+  \item Host \texttt{MULTI\_INST}$\to$\texttt{blockDim=N}，传 \texttt{nInst}。
+  \item Entry：\texttt{bid=GetBlockIdx(); if(bid>=nInst) return;}
+        步进 \texttt{pk}/\texttt{sig}/\texttt{ok}/\texttt{ws}（及 $M'$ 策略同 Sign）。
+  \item NTT LUT：v1 \textbf{per-instance fill}；共享为备选未锁。
+  \item 业务核 \texttt{VerifyInternal}\textbf{不因 $N$ 改写}。
+  \item 日后 N-core：仅 \texttt{MULTI\_INST=N bash run.sh}；
+        \textbf{禁止再改 AscendC 业务代码}。
+\end{enumerate}
+
+\section{GM 布局与复用边界}
+\label{sec:gm}
+
+\begin{longtable}{@{}L{3.4cm}L{2.2cm}L{7.2cm}@{}}
+\toprule
+缓冲 & /inst & 用途 \\
+\midrule
+\texttt{pk\_gm} & 2592 & pk \\
+\texttt{sig\_gm} & 4627 & $\sigma$ \\
+\texttt{msg\_gm} & 定长+len & $M'$ \\
+\texttt{ok\_gm} & 1 & 结果 u8 \\
+\texttt{ws\_gm} & 160\,KiB & ExpandA / NTT / hint scratch \\
+\bottomrule
+\end{longtable}
+
+\subsection{可复用 vs 不可复用（相对 Sign）}
+
+\begin{longtable}{@{}L{4.0cm}L{8.8cm}@{}}
+\toprule
+积木 & Verify 用法 \\
+\midrule
+pk unpack / ExpandA / SampleInBall & 复用 \\
+NTT/INTT Gather / SHAKE & 复用 \\
+UseHint / w1Encode & 复用 rounding+pack \\
+ExpandMask / rejection / skDecode / MakeHint 主路径 &
+  \textbf{不}复用 Sign 主路径 \\
+\bottomrule
+\end{longtable}
+
+\subsection{核内阶段（建议顺序；与探针同构）}
+
+\begin{enumerate}
+  \item unpack + $\|z\|_\infty$
+  \item $\mathrm{tr}\leftarrow H(\mathrm{pk})$；$\mu\leftarrow H(\mathrm{tr}\Vert M')$
+  \item ExpandA + $\mathrm{NTT}(z)$；点积 $\hat{A}z$
+  \item $\mathrm{NTT}(c)$；$t_1\ll d$；$\mathrm{NTT}(t_1)$；
+        $\hat{c}\circ\hat{t}_1$；$w\leftarrow\mathrm{INTT}(\ldots)$
+  \item UseHint（E2 fuse）；w1Encode；$\tilde{c}'\leftarrow H(\mu\Vert w_1)$；比较
+\end{enumerate}
+
+\section{探针 ADOPT 基线与 SIM 矩阵}
+\label{sec:adopt}
+
+来源：\dirname{probe-f204-aiv-ntt-verify-device/STATUS.md}；
+矩阵：\dirname{docs/notes/F204-ML-DSA-87-Verify\_internal-单核优化SIM矩阵.md}。
+
+\begin{longtable}{@{}L{2.0cm}L{3.2cm}L{2.4cm}L{1.4cm}L{3.8cm}@{}}
+\toprule
+ID & 配置 & tick & $\Delta$ & 判决 \\
+\midrule
+E0 & scalar & 5477495 & +8.21\% & 基线 \\
+E1 & Gather & 5156544 & +1.87\% & ADOPT$\to$被 E2 取代 \\
+E2 & +UseHint fuse & \textbf{5061929} & — & \textbf{默认 baseline} \\
+E3 & pw\_v2b & 5527864 & +9.20\% & \textbf{REJECT} \\
+E4 & pw\_v2a & 5937990 & +17.31\% & \textbf{REJECT} \\
+E5 & pack\_w1 vec & 5183805 & +2.41\% & \textbf{REJECT} \\
+E6 & chknorm vec & 5116388 & +1.08\% & \textbf{REJECT} \\
+E7 & ExpandA pre & 6109336 & +20.69\% & \textbf{REJECT} \\
+E8 & combo & =E2 & — & 无新 ADOPT \\
+\bottomrule
+\end{longtable}
+
+锁定：\texttt{VERIFY\_NTT=aiv}，\texttt{VERIFY\_EXP=baseline}（=E2）。
+SIM accept tick \textbf{5061929}；reject（E2）tick \textbf{4981324} PASS。
+NPU V4 探针待跑——本 exp 写码后须自跑 CPU+SIM，NPU 另议。
+
+\section{踩坑与强制条款}
+\label{sec:landmines}
+
+\subsection{矩阵判决摘要}
+
+E1 Gather 相对 scalar 已降 tick，但 E2 再融 UseHint 后成为\textbf{综合最优}；
+E3--E7 全部\textbf{变慢或无净收益}，写码阶段\textbf{禁止}以「再试一把向量化」
+默认打开。证据链：探针 STATUS + 矩阵笔记 + artifacts 日志。
+
+\subsection{强制条款}
+
+\begin{longtable}{@{}L{3.4cm}L{9.4cm}@{}}
+\toprule
+条款 & 要求 \\
+\midrule
+假绿 & unpack\_sig 失败必须 reject；篡改 $\sigma$ 一字节须 reject \\
+正例 & 与 Sign 同种子产 $\sigma$ 再验 accept \\
+禁只报哈希绿 & 须跑 unpack / 范数 / UseHint 全链 \\
+禁 E3--E7 & 矩阵 REJECT；不得当默认 \\
+禁 SIM 冒充 NPU & 探针 NPU V4 待跑；本 exp 声称须自证 \\
+MULTI\_INST & 仅 entry+Host；业务核无 $N$ 分支 \\
+自包含 & vendor 后切断；禁 frozen \\
+\bottomrule
+\end{longtable}
+
+\subsection{与 Sign/KeyGen 差异}
+
+\begin{longtable}{@{}L{2.8cm}L{3.6cm}L{3.6cm}L{3.6cm}@{}}
+\toprule
+项 & KeyGen & Sign & \textbf{Verify} \\
+\midrule
+默认 fuse & V1；P2R 标量 & V2 Decompose & \textbf{E2 UseHint} \\
+输出 & pk/sk & $\sigma$ 4627 & \textbf{ok u8} \\
+ws & 128\,KiB & 160\,KiB & 160\,KiB \\
+负例 & — & rejection 错误码 & \textbf{须 reject 向量} \\
+\bottomrule
+\end{longtable}
+
+\section{全量 API 清单（CANN 9.0.0）}
+\label{sec:api}
+
+\begin{longtable}{@{}L{2.6cm}L{1.6cm}L{2.2cm}L{0.7cm}L{3.4cm}L{3.4cm}@{}}
+\toprule
+API & 分类 & 在线 ID & A2 & 输入/输出 & 备注 \\
+\midrule
+\endhead
+\apiname{GlobalTensor} & 2.2 & 07\_0007 & $\checkmark$ & GM & pk/sig/msg/ok/ws \\
+\apiname{LocalTensor} & 2.2 & 07\_0006 & $\checkmark$ & UB & \\
+\apiname{GetBlockIdx} & 2.3 系统 & 07\_0185 & $\checkmark$ & 核索引 &
+  \texttt{MULTI\_INST} \\
+\apiname{KERNEL\_TYPE\_AIV\_ONLY} & Utils & 编程指南 & $\checkmark$ & 1-launch & \\
+\apiname{TPipe} & 2.3 资源 & 07\_0108 & $\checkmark$ & 管道 & \\
+\apiname{InitBuffer} & 2.3 资源 & 07\_0110 & $\checkmark$ & UB & \\
+\apiname{TBuf} & 2.3 Pipe & 邻 & $\checkmark$ & 临时 & \\
+\apiname{DataCopy} & 2.3.1 & 07\_0101 & $\checkmark$ &
+  \texttt{uint8}/\texttt{int32} & \\
+\apiname{Gather} & 2.3.3 & 07\_0071 邻 & $\checkmark$ & NTT/INTT & DSA 允许 \\
+\apiname{PipeBarrier} & 同步 & 常用 & $\checkmark$ & 本核 & \\
+\apiname{GetValue}/\apiname{SetValue} & 标量 & 常用 & $\checkmark$ & UB &
+  unpack / SampleInBall / 比较 $\tilde{c}$ \\
+\apiname{Adds}/\apiname{Add}/\apiname{Sub} & 2.3.3 & 07\_0054/35/36 &
+  $\checkmark$ & \texttt{int32} & NTT / UseHint fuse \\
+\apiname{Muls}/\apiname{Mul} & 2.3.3 & 邻 & $\checkmark$ & \texttt{int32} & \\
+\apiname{ShiftLeft}/\apiname{ShiftRight} & 2.3.3 & 邻 & $\checkmark$ &
+  \texttt{int32} & $t_1\ll d$ 等 \\
+\bottomrule
+\end{longtable}
+
+\subsection{设备哈希}
+
+\begin{longtable}{@{}L{4.2cm}L{8.6cm}@{}}
+\toprule
+符号 & 契约 \\
+\midrule
+SHAKE / Keccak &
+  \dirname{library/shared/}；$H(\mathrm{pk})$、$\mu$、$\tilde{c}'$ \\
+\bottomrule
+\end{longtable}
+
+\subsection{评估过但未采用}
+\label{sec:rejected}
+
+\begin{longtable}{@{}L{3.6cm}L{9.2cm}@{}}
+\toprule
+方案 & 结论 \\
+\midrule
+E3 pw\_v2b & +9.20\%；\textbf{REJECT} \\
+E4 pw\_v2a & +17.31\%；\textbf{REJECT} \\
+E5 pack\_w1 vec & +2.41\%；\textbf{REJECT} \\
+E6 chknorm vec & +1.08\%；\textbf{REJECT} \\
+E7 ExpandA pre & +20.69\%；\textbf{REJECT} \\
+仅 E1 无 UseHint fuse & 被 E2 取代 \\
+算子内 poly 跨 AIV & v1 禁止 \\
+Cube / MIX & 否决 \\
+从 frozen 抄码 & 禁止 \\
+\bottomrule
+\end{longtable}
+
+\section{数学步骤 $\to$ API 覆盖率}
+\label{sec:coverage}
+
+\begin{longtable}{@{}L{3.8cm}L{3.6cm}L{1.4cm}L{4.0cm}@{}}
+\toprule
+步骤 & 主路径 & 覆盖 & 缺口 \\
+\midrule
+pk/sig unpack & Set/Get & 标量 & \\
+范数检查 & 标量 & 标量 & E6 vec REJECT \\
+$H$/$\mu$/$\tilde{c}'$ & SHAKE & 标量 & \\
+ExpandA & SHAKE & 部分 & E7 pre REJECT \\
+NTT/INTT & Gather & 高 & \\
+点积 & 标量 & 标量缺口 & \\
+UseHint fuse（E2） & Add/Sub 等 & 高（出口） & \\
+w1Encode / 比较 & 标量 & 标量 & E5 vec REJECT \\
+\texttt{MULTI\_INST} & GetBlockIdx & 100\% & 仅 entry \\
+\bottomrule
+\end{longtable}
+
+\section{验证}
+\label{sec:verify}
+
+\begin{verbatim}
+cd examples/stable/ml-dsa/ml-dsa-87/aiv-ntt-shard/stable-fips204-mldsa-verify-aiv-ntt-87-a-shard
+bash run.sh -r cpu -v Ascend910B4
+SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+# accept + reject 负例均须绿；ok u8
+MULTI_INST=4 bash run.sh -r cpu -v Ascend910B4
+\end{verbatim}
+
+Golden：仅 ACVP SigVer \textbf{I/O 等价}（accept/reject）。
+默认 \texttt{VERIFY\_NTT=aiv} \texttt{VERIFY\_EXP=baseline}；
+\textbf{禁止}标准验收命令手写与 default 相同的长串 env。
+
+\subsection{Gate}
+
+\begin{longtable}{@{}L{1.4cm}L{11.4cm}@{}}
+\toprule
+Gate & 验收 \\
+\midrule
+G1 & accept 向量 ok=0 \\
+G2 & reject 向量 ok$\ne$0（含篡改 $\sigma$ / 非法 hint） \\
+G3 & SIM tick 量级 $\le$ 5061929$+\epsilon$（accept）；dump 仅 OPPROF \\
+G4 & 默认 \texttt{VERIFY\_EXP=baseline}（E2）；禁默认 E3--E7 \\
+G5 & \texttt{MULTI\_INST=N} 每实例独立 ok；$N\le40$ 抽样 \\
+G6 & 业务核无 $N$ 分支；无 poly 跨 AIV 分片 \\
+\bottomrule
+\end{longtable}
+
+\section{性能}
+\label{sec:perf}
+
+\begin{itemize}
+  \item SIM accept tick $\approx$ \textbf{5061929}（E2）；reject $\approx$ \textbf{4981324}。
+  \item 相对 E0 scalar accept：约 $-8.21\%$；E1 Gather  alone 约 $-5.86\%$（被 E2 取代）。
+  \item NPU：探针 V4 待跑；本 exp \textbf{不得}用 SIM tick 冒充 NPU \textmu s。
+  \item 防挂死预算写进 \texttt{run.sh}；勿套 Tag5T 15\,s。
+  \item 本 exp 目标：与 E2 探针同量级；打开 E3--E7 视为规格违规而非「优化尝试」。
+\end{itemize}
+
+\section{写码衔接}
+\label{sec:handoff}
+
+\begin{enumerate}
+  \item 确认本 customspec（\S\ref{sec:multi}、\S\ref{sec:adopt} E2、\S\ref{sec:rejected}）。
+  \item \texttt{【预研】} 后从 \dirname{probe-f204-aiv-ntt-verify-device/}
+        \textbf{一次性 vendor}；\textbf{第一天}注入 \texttt{MULTI\_INST} entry+Host。
+  \item 业务核 \texttt{VerifyInternal} 不因 $N$ 改写；保持 E2 baseline。
+  \item incubating accept+reject CPU+SIM 稳定绿后，用户 \texttt{\#交付\#} 再议晋级；
+        \textbf{禁止}未绿先晋级、禁止升 $\Gamma$ 冒充交付。
+\end{enumerate}
+
+\end{document}

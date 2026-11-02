@@ -9,8 +9,9 @@
 ```bash
 # Cursor 侧，CANNLab 已 bootstrap
 bash scripts/cannlab/sync_then_run_from_agent.sh          # 默认 dsa-then-kem
-bash scripts/cannlab/sync_then_run_from_agent.sh dsa-shard # 多核单用例分片 T_io
-bash scripts/cannlab/sync_repo_via_bundle.sh               # 仅同步
+bash scripts/cannlab/sync_then_run_from_agent.sh dsa-shard # 多核单用例分片（默认 SHARD_TREE=stable）
+SHARD_TREE=incubating bash scripts/cannlab/sync_then_run_from_agent.sh dsa-shard  # 对照 incubating
+bash scripts/cannlab/sync_repo_via_bundle.sh               # 仅同步 tip（未跟踪树须另 rsync）
 ```
 
 | 文件 | 作用 |
@@ -21,9 +22,11 @@ bash scripts/cannlab/sync_repo_via_bundle.sh               # 仅同步
 | `sync_repo_via_bundle.sh` · `sync_then_run_from_agent.sh` | tip 同步 + 交测 |
 | `remote_job.sh` | 远端作业 |
 | `kem_*fullchip*` · `dsa87_stable_incubating_multi_inst_npu.sh` · `stable_ops12_*` | 现行 payload |
-| `mldsa_shard_single_inst_npu.sh` | F204 多核单用例分片 · T_io + lean（包装 hidevlab） |
+| `mldsa_shard_single_inst_npu.sh` | F204 多核单用例分片 · `SHARD_TREE=stable\|incubating` · T_pipe + lean（包装 hidevlab） |
 | `run_mldsa_liboqs_rt_from_agent.sh` | ML-DSA liboqs RT |
 
-`JOB=`：`dsa-then-kem` · `dsa-mi` · `dsa-shard` · `fullchip` · `fullchip-ae-cube`。
+`JOB=`：`dsa-then-kem` · `dsa-mi` · `dsa-shard` · `remeasure-910b3` · `fullchip` · `fullchip-ae-cube`。
+
+**`dsa-shard` 注意**：默认测 **stable `aiv-ntt-shard/`**；若树尚未进 git，bundle 之后须 **rsync** 九树（排除 host x86 bins）。脚本内 **npu-smi 须见 910B3**。
 
 **铁律**：远端禁止 `git pull`；测完禁止挂 keepalive。旧 probe / graph-tests / WireV2 A/B 脚本已删（2026-10-08）。
