@@ -62,6 +62,16 @@
 | **A · Blog**（备查） | https://developer.nvidia.com/blog/introducing-nvidia-cupqc-for-gpu-accelerated-post-quantum-cryptography/ | 文头 / WP JSON：**published 2024-12-03**；绝对吞吐 9.3M / 1.0M / 5.7M（对 i7-13700K） | 技术博文（有发表日，但**不是**现行产品页数字） |
 | **C · Conf. PDF**（备查） | https://na.eventscloud.com/file_uploads/933c1330805e495bea66a4e4b9e1d559_Day2-1620-NVIDIAAcceleratingPQCwithGPUs.pdf | 会议材料（Yarkin Doroz）；页内给 batch，数值更近 Product | 会议 PDF |
 
+**参数组覆盖（功能 vs 吞吐数字）：**
+
+| 来源 | 声称支持的参数组 | **实际公布 ops/s 的参数组** |
+|------|------------------|-----------------------------|
+| **Product** | 文案写支持 ML-KEM-**512/768/1024** 与 ML-DSA-**44/65/87** | **只有** ML-KEM-**768**（KeyGen/Encaps/Decaps）+ ML-DSA-**65**（KeyGen/Sign/Verify） |
+| **Blog** | 性能段只点名 768 / 65（未列 512/1024/44/87） | **同样只有** ML-KEM-**768** + ML-DSA-**65** |
+| **Conf. PDF** | 同左（表为 768 / 65） | **同样只有** 768 + 65（另给 batch） |
+
+→ 官网与 Blog **都没有**给出 512/1024/44/87 的 H100 吞吐；COMPARE 也只能对到 **768 + 65** 共 6 算子。其它参数组见 PERF，**不**与 cuPQC 硬比。
+
 **新旧关系（事实，不改变选用）：** Blog 绝对 ops/s **发表更早**（2024-12-03）；Product 现文绝对吞吐**无日期戳**、与 Blog 不同（尤其 Sign），视为官方站**现行**公开数。主表按**权威性**选 Product，不按「谁发表更早」。
 
 | 标签 | 硬件原文 | ML-KEM-768（KeyGen / Encaps / Decaps） | ML-DSA-65（KeyGen / Sign / Verify） |
