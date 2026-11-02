@@ -33,3 +33,17 @@
 | 提交 | `ca670c3e` → `main` |
 
 **下一刀（用户）**：lean 同步已 patch 的 `runtime.tar.gz` + `scripts/ascend950/*glibc235*` 到盒子，再 `bash run.sh prepare-one encaps 768` → 小 batch `pqc.py test`（期望越过 glibc，进入 ACL/NPU）。
+
+## 续：HiDevLab 复验（同日 · rebind 上机）
+
+| 项 | 结果 |
+|----|------|
+| 连通 | `HIDEVLAB_HOST=100.107.12.124` **CONNECT_OK**（≤2 次）；Ascend950PR Health OK；CANN 9.1；glibc **2.35** |
+| 同步 | KEM `runtime.tar.gz` rsync OK（sha 对齐）；DSA 14M 整包 SOCKS rsync **挂死** → **1MiB SSH 分块**合并成功（sha 对齐）；`scripts/ascend950` + `execute.py` 已齐 |
+| Host glibc | prepare 后 `objdump -T` max=**GLIBC_2.34**；`strtol@GLIBC_2.2.5`；**无** `__isoc23_*` / **无** `GLIBC_2.38`；`ldd` 清 |
+| KEM encaps 768 B=8 | **PASS** · `mean_host_api_us≈1800` · `ops_s≈4444` · 出目录 `/tmp/kem-encaps-950-rebind-20261102T081005Z` |
+| DSA sign 65 B=8 | **PASS** · `mean_host_api_us≈2633` · `ops_s≈3038` · `/tmp/dsa-sign-950-rebind-20261102T082634Z` |
+
+证据：`/opt/cursor/artifacts/hidevlab-950-rebind-*.log` · `hidevlab-950-rebind-summaries.json`
+
+**结论**：Host glibc235 rebind 在 22.04/2.35 **实机越过 loader**，且小 batch 已进 NPU 并 **PASS**。下一刀=`run-correctness-950pr.sh` / `run-perf-950pr.sh` 矩阵（勿默认整树大包 rsync；DSA runtime 优先分块）。

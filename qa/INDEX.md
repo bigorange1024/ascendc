@@ -16,8 +16,8 @@
 ### 2026-11-02 — [ML-DSA stable 多核单用例目录决策](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)
 关键字：**aiv-ntt-shard** · 非 SLH 同目录双模 · **KEM Â 不做 stable** · 9 树 · **CANNLab 910B3 NPU 18/18** · by-route **§7**（唯一分片栏）
 
-### 2026-11-02 — [950PR 批处理 · Host glibc235 rebind](2026-11/2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md)
-关键字：`__isoc23_strtol` · Host ELF rebind ≤2.34 · `patch-runtime-glibc235` · 非源码重编 · 远端 rsync 仍待 lean 冒烟
+### 2026-11-02 — [950PR 批处理 · Host glibc235 rebind + 上机 PASS](2026-11/2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md)
+关键字：`__isoc23_strtol` · Host rebind ≤2.34 · HiDevLab encaps768/sign65 B=8 **PASS** · SOCKS 大包改分块
 
 ### 2026-11-02 — [HiDevLab 950PR · 装机+真机冒烟 · ascend950 隔离](2026-11/2026-11-02-HiDevLab-950PR新机-tailscale装机.md)
 关键字：**ascend950-tests** · Ascend91 · 与 910 **不混** · hidevlab IP CONNECT · prepare 绿 · pqc **GLIBC_2.38** FAIL（后半已 rebind，见上条）

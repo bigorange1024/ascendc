@@ -5,6 +5,7 @@
 
 | 日期 | 结果 |
 |------|------|
+| 2026-11-02（上机复验） | HiDevLab `100.107.12.124` **CONNECT_OK**；Host max GLIBC=**2.34**（无 2.38）；`prepare-one encaps768` **PREPARED**；`pqc.py test … B=8` **PASS**（≈1800 µs / ≈4444 ops/s）。证据：`/opt/cursor/artifacts/hidevlab-950-rebind-*.log`。**下一刀**：`run-correctness-950pr.sh kem` / perf 矩阵。 |
 | 2026-11-02（glibc235） | **可**：不必卡 glibc 2.38。根因仅 Host ELF 的 `__isoc23_strtol@GLIBC_2.38`（设备 `.so` 最高 2.34）。**未**从源码重编 Host（无完整 CMake；`.a` 内 `.o` 已带该符号）。落地：`scripts/ascend950/host_glibc235_rebind.py` + `patch-runtime-glibc235.sh` 将符号重绑到 `strtol@GLIBC_2.2.5`、VERNEED `2.38→2.34`；已写入两探针 `runtime.tar.gz`；`execute.py` 解包后自动再绑。本地 `objdump -T` max=**GLIBC_2.34**，loader 越过 glibc（无卡则 ACL/参数错）。**下一刀**：HiDevLab 22.04 上 `run-correctness` / 小 batch。 |
 | 2026-11-02（分析+脚本） | 完成结构说明、关键源中文注释、`run-correctness-950pr` / `run-perf-950pr`；本地 check/prepare/dry-run 冒烟。**下一刀=950PR 28-core 实机**（仍受 Host **glibc≥2.38** vs 部分镜像 2.35 阻塞）。 |
 | 2026-11-02（950PR 再测） | READY=`100.107.12.124`/`hidevlab-npu` CONNECT_OK；Ascend950PR Health OK；Ubuntu **22.04 glibc 2.35**；`prepare-one encaps768` **PREPARED**；`pqc.py test`/`ldd` **FAILED**：`GLIBC_2.38` / `__isoc23_strtol`。未进 NPU。无 docker。 |
@@ -19,14 +20,16 @@
 | list / check / prepare | 9/9 路径与 PREPARED |
 | build-950 encaps/main @ Ascend91 | 绿 → `libpqc_mlkem_tune_npu.so` |
 | Host @ 9.1 无卡执行 | FAILED（无 davinci；非缺符） |
-| HiDevLab 小 batch | FAILED（glibc 2.38 vs 2.35） |
+| HiDevLab 小 batch（旧 Host） | FAILED（glibc 2.38 vs 2.35） |
+| HiDevLab 小 batch（rebind 后） | **PASS** encaps768 B=8 |
 | 本轮：`STRUCTURE.md` + 注释 + correctness/perf 脚本 + dry-run/prepare-only | 绿（无 NPU 性能声称） |
 
 ## 阻塞
 
-1. ~~**glibc 2.38**~~：已用 Host ELF rebind（见上）；若回滚旧 `runtime.tar.gz`，跑 `bash scripts/ascend950/patch-runtime-glibc235.sh` 或依赖 `execute.py` 自动绑。  
-2. Cloud/WSL 无 950 卡。  
-3. Host 仍无公开 CMake 全量重链（对照源 + `.a` 不足以在 22.04 干净重编）。
+1. ~~**glibc 2.38**~~：已用 Host ELF rebind；**950PR 小 batch 已 PASS**。若回滚旧 `runtime.tar.gz`，跑 `bash scripts/ascend950/patch-runtime-glibc235.sh` 或依赖 `execute.py` 自动绑。  
+2. Cloud/WSL 无 950 卡（本仓日常开发）。  
+3. Host 仍无公开 CMake 全量重链（对照源 + `.a` 不足以在 22.04 干净重编）。  
+4. 大包 rsync 经 SOCKS 不稳（DSA `runtime.tar.gz` 宜分块 SSH）。
 
 ## 下一步（950PR · 28 AI cores）
 
