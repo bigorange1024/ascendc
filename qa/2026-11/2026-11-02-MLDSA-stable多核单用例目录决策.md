@@ -2,7 +2,7 @@
 
 关键字：**ML-DSA** · **aiv-ntt-shard** · **非 SLH 同目录双模** · **KEM Â 不做 stable** · **已实施** 9 树
 
-承接：[CANNLab 910B3 重测](2026-11-02-CANNLab-910B3重测-F203204作废清单.md)（DSA shard 有正收益；KEM Â 不宜默认开）· incubating 分片树仍见 by-route §7。
+承接：[CANNLab 910B3 重测](2026-11-02-CANNLab-910B3重测-F203204作废清单.md)（DSA shard 有正收益；KEM Â 不宜默认开）· incubating 分片**代码树**仍保留；原 by-route 表7 已迁 [表7 归档](2026-11-02-MLDSA-incubating-a-shard-表7归档.md)。
 
 ## 用户意图（锁定）
 
@@ -88,7 +88,7 @@ examples/stable/ml-dsa/
 | 矩阵 | PS 44/65/87 × KG/Sign/Ver × base N=1 + shard N=16 · **18/18 PASS** · `rc=0` · 无 keepalive |
 | stamp | `mldsa_shard_si_20261102T062402Z` · job `str_dsa_shard_si_20261102_062344` |
 | 产物 | `/opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/`（SUMMARY / results.tsv / 关键 logs / npu-smi） |
-| 表 | [`../pqc_operators_perf_by_route.md`](../pqc_operators_perf_by_route.md) **§7s**（stable）；§7 incubating **保留对照、未覆盖** |
+| 表 | [`../pqc_operators_perf_by_route.md`](../pqc_operators_perf_by_route.md) **§7s**（stable · 唯一分片栏）；原 §7 incubating → [表7 归档](2026-11-02-MLDSA-incubating-a-shard-表7归档.md) |
 | 非混 | **未**做 950 / ascend950-tests |
 
 **表 7s 摘要（主栏 `T_pipe`@16 · µs）**
@@ -106,7 +106,7 @@ examples/stable/ml-dsa/
 | 项 | 结论 |
 |----|------|
 | by-route **§7s** | 与产物 SUMMARY/results.tsv **逐格一致**（`T_pipe`/T_io/lean ΣTD/η）；**无需改数** |
-| by-route **§7** incubating | **保留对照、未覆盖** |
+| by-route **§7** incubating | **已撤出 by-route** → [表7 归档](2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；代码树保留 |
 | `_910B3.md` §5/§6 | **不写入**分片 `T_pipe`（仍为 1-launch ΣTD）；仅补入口交叉链 → §7s |
 | `aiv-ntt-shard/INDEX.md` ×3 | 补本参数组 `T_pipe`@16 摘要 + §7s 链 |
 | `AGENT_HANDOFF` / `qa/INDEX` / `TODO` | 去掉过时「未 commit」；标明 §7s 已入 `main` |

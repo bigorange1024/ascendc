@@ -2,6 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
+| 02 | [ML-DSA incubating a-shard · 表7 归档](2026-11-02-MLDSA-incubating-a-shard-表7归档.md) | by-route **撤 §7** · 数迁 daylog · 只留 **§7s** · 代码树保留 |
 | 02 | [ML-DSA stable 多核单用例目录决策](2026-11-02-MLDSA-stable多核单用例目录决策.md) | **`aiv-ntt-shard/`** · 非 SLH 双模 · **KEM 不做** · 9 树 · **910B3 NPU 18/18** → by-route **§7s** |
 | 02 | [HiDevLab 950PR · 装机+真机冒烟](2026-11-02-HiDevLab-950PR新机-tailscale装机.md) | CONNECT_OK · GLIBC_2.38 FAIL · **迁入 `ascend950-tests/` 隔离** |
 | 02 | [950PR 批处理真机 · glibc 阻塞复验](2026-11-02-HiDevLab-950PR-批处理真机-glibc阻塞.md) | `100.107.12.124` · prepare 绿 · Host **GLIBC_2.38** · 无性能数 |
