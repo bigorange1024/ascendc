@@ -109,9 +109,10 @@
 |----|------|
 | 耐久文 | [`ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md`](../../ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md) |
 | 950 列 | HiDevLab 窄扫默认大 batch：Encaps768 **1.605e6**@3584 · Sign65 **1.710e5**@4096 · Verify65 **5.374e5**@4096（峰值 Verify 在 B=1792） |
-| 8 卡 | **线性 ×8** 估算（未测整机；标 caveats） |
-| cuPQC | NVIDIA Blog H100 SXM5：Encaps **9.3M** · Sign **1.0M** · Verify **5.7M**；Product 页旁注（Sign 原文 `0.6 sign/s` 按 0.6M 解读） |
-| 比率（Blog） | 单卡/H100 ≈ **0.17 / 0.17 / 0.094**；8卡估/H100 ≈ **1.38 / 1.37 / 0.75** |
+| Ascend ×8 | **仅 950PR 侧**：一台服务器 **8× NPU** 线性估算（未测整机；标 caveats） |
+| cuPQC@H100 | **1× H100 整卡**（Blog *single* H100 SXM5 full-GPU）：Encaps **9.3M** · Sign **1.0M** · Verify **5.7M**；Product 旁注；**禁止 ×8 H100** / **禁止**说成「也是 8 卡」 |
+| 比率（Blog） | Comp A（×1 NPU / 1×H100）≈ **0.17 / 0.17 / 0.094**；Comp B（×8 NPU 估 / **同一** 1×H100）≈ **1.38 / 1.37 / 0.75** |
 | suite-all | **未**并入（无新全表 artifacts；不打断远端作业） |
 | 索引 | INDEX / PERF / HANDOFF / 本纪要指针已链 |
+| 口径修正 | 用户纠正：H100 公开数 = **单卡整卡算力**，不是 8-GPU 节点；只有 950PR 做 ×8 |
 

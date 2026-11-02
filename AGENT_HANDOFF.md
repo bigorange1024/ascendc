@@ -32,7 +32,7 @@
   - 机曾由用户关机；**下一刀需用户重新 READY / 开机** 再跑 suite-all，写回 [`PERF-950PR-2026-11-02.md`](ascend950-tests/PERF-950PR-2026-11-02.md)。  
   - **禁止**把 950 数填进 by-route 910 表。  
 - 性能表：[`qa/pqc_operators_perf_by_route.md`](qa/pqc_operators_perf_by_route.md) **§7**（910B3）；950 → [`ascend950-tests/PERF-950PR-2026-11-02.md`](ascend950-tests/PERF-950PR-2026-11-02.md)。  
-- **950 vs cuPQC@H100**：[`ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md`](ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md)（单卡实测 + ×8 线性估；引用 NVIDIA Blog/Product；**非** 910 表）。
+- **950 vs cuPQC@H100**：[`ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md`](ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md)（950PR×1 实测 + ×8 NPU 估 vs **1× H100 整卡**；**禁止** ×8 H100 / 禁止「H100 也是 8 卡」；**非** 910 表）。
 
 ## ★ 下一刀
 
