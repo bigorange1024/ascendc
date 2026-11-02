@@ -54,27 +54,31 @@
 
 NVIDIA **自己**在不同公开页上挂了**两套不完全相同**的 H100 吞吐数字。本仓**没有**跑 cuPQC；下表全是原文摘录。
 
-| 标签 | 来源 | 硬件原文 | ML-KEM-768（KeyGen / Encaps / Decaps） | ML-DSA-65（KeyGen / Sign / Verify） |
-|------|------|----------|----------------------------------------|--------------------------------------|
-| **A · Blog**（**主表用**） | [Introducing NVIDIA cuPQC…](https://developer.nvidia.com/blog/introducing-nvidia-cupqc-for-gpu-accelerated-post-quantum-cryptography/)（2024-12-03） | ML-KEM：***a single* NVIDIA **H100 SXM5** GPU**；ML-DSA：*an NVIDIA **H100** GPU* | 13.3M / **9.3M** / 8.0M /s | 6.5M / **1.0M** / **5.7M** /s |
-| **B · Product**（备查） | [cuPQC \| NVIDIA Developer](https://developer.nvidia.com/cupqc) | ***On NVIDIA H100 GPU***（未写 SXM5 / 未写 batch） | 13.5M / **9.0M** / 8.5M /s | 6.5M / **0.6M\*** / **5.0M** /s |
-| **C · Conf. PDF**（备查） | [Accelerating PQC on GPUs](https://na.eventscloud.com/file_uploads/933c1330805e495bea66a4e4b9e1d559_Day2-1620-NVIDIAAcceleratingPQCwithGPUs.pdf)（Yarkin Doroz · Real World PQC Conf.） | 表头 **NVIDIA H100 SXM5**；脚注 batch | 13.88 / **9.69** / 8.25 Mops/s（B=**1 000 000**） | 6.38 / **0.60** / **4.95** Mops/s（B=**100 000**） |
+#### 出处（URL · 日期）
+
+| 标签 | URL | 可核实日期 | 角色 |
+|------|-----|------------|------|
+| **A · Blog** | https://developer.nvidia.com/blog/introducing-nvidia-cupqc-for-gpu-accelerated-post-quantum-cryptography/ | 文头 / WP JSON：**published 2024-12-03**（authors: Yarkin Doroz, Steven Reeves, Mark Wolf）；`modified` 另有 2025-08-28，但文中绝对吞吐仍是上线那套 9.3M / 1.0M / 5.7M | 技术博文，**有明确发表日** |
+| **B · Product** | https://developer.nvidia.com/cupqc | 着陆页**不写**吞吐发表日。Wayback：URL 至少自 **2024-03** 起存在（早期曾写 Kyber768 27/22/20M）；Blog 同期存档多只留 143×/99×/84× 加速比。本仓 **2026-11-02** 抓到的现文是 **cuPQC-PK** 绝对吞吐 13.5M / 9.0M / 8.5M 与 Sign **0.6** / Verify 5.0M（对 EPYC） | 产品着陆页，**现文无日期戳** |
+| **C · Conf. PDF** | https://na.eventscloud.com/file_uploads/933c1330805e495bea66a4e4b9e1d559_Day2-1620-NVIDIAAcceleratingPQCwithGPUs.pdf | 会议材料（Yarkin Doroz · Real World PQC Conf.）；页内给 batch，数值更近 Product | 会议 PDF |
+
+**哪个更老（就「我们引用的那套绝对 ops/s」而言）：**
+
+- **Blog（A）更老、且可钉日期**：**2024-12-03** 发表的绝对吞吐（9.3M Encaps / 1.0M Sign / 5.7M Verify）。  
+- **Product（B）现文绝对吞吐更新、但无发表日**：与 Blog 不是同一套数（Sign 1.0M→0.6M 等），CPU 基线也换成 EPYC；只能标「着陆页现文（抓取 2026-11-02）」，**不能**反过来说 Product 数字比 Blog 更老。  
+- 产品页 **URL** 比 Blog 早出现（2024-03），但那时写的是另一套 Kyber 营销数，**不是**今天表里的 ML-KEM/ML-DSA 行。
+
+| 标签 | 硬件原文 | ML-KEM-768（KeyGen / Encaps / Decaps） | ML-DSA-65（KeyGen / Sign / Verify） |
+|------|----------|----------------------------------------|--------------------------------------|
+| **A · Blog**（**主表用** · 2024-12-03） | ML-KEM：***a single* NVIDIA **H100 SXM5** GPU**；ML-DSA：*an NVIDIA **H100** GPU* | 13.3M / **9.3M** / 8.0M /s | 6.5M / **1.0M** / **5.7M** /s |
+| **B · Product**（备查 · 现文无日期） | ***On NVIDIA H100 GPU***（未写 SXM5 / 未写 batch） | 13.5M / **9.0M** / 8.5M /s | 6.5M / **0.6M\*** / **5.0M** /s |
+| **C · Conf. PDF**（备查） | 表头 **NVIDIA H100 SXM5**；脚注 batch | 13.88 / **9.69** / 8.25 Mops/s（B=**1 000 000**） | 6.38 / **0.60** / **4.95** Mops/s（B=**100 000**） |
 
 \*产品页原文写为 `0.6 sign/s`；同句另有 `6.5M keygen/s`、`5.0M verify/s` 及相对单核 EPYC「65×」加速，故按 **0.6M sign/s** 解读（与 Source C 的 0.60 一致）。
 
-**为何不一致（来源能支撑的部分）：**
+**数值差（摘要）：** Sign65 Blog **1.0M** vs Product **0.6M**；Verify 5.7M vs 5.0M；Encaps 9.3M vs 9.0M。CPU 加速比基线 Blog=i7-13700K、Product/Conf.=单核 EPYC 7313P → **不是同一对照实验**。Blog/Product 均未写 batch；仅 Conf. 写 KEM 10⁶ / DSA 10⁵。
 
-| 差异点 | Blog (A) | Product (B) / Conf. (C) |
-|--------|----------|-------------------------|
-| 发布时间 / 页面角色 | 2024-12 介绍博文 | 产品着陆页；会议 PDF 另给带 batch 的表 |
-| Sign65 | **1.0M** /s | **0.6M** /s（差约 **1.7×**） |
-| Verify65 | **5.7M** /s | **5.0M** /s（C：4.95） |
-| Encaps768 | **9.3M** /s | **9.0M** /s（C：9.69） |
-| CPU 加速比基线 | Intel **i7-13700K** | 单核 **AMD EPYC 7313P**（liboqs）→ **不是同一对照实验** |
-| Batch | **未写** | Product 未写；Conf.：**KEM 10⁶ / DSA 10⁵** |
-| 库 / SDK 版本 | 未写 | 未写；与 Blog **可能不同**（Sign/Verify 差是旁证） |
-
-**选用规则**：主对照表分母 **只取 Source A（Blog）**，避免主栏并排出两套 H100、四列比率。B/C 留在本节备查；若改用 Product 作分母，Sign 的 Comp A 会从 ≈0.17× 变成 ≈0.28×（950 相对更好看），但 batch/计时仍未与本仓对齐。第三方 tech note **未**含 cuPQC 数字。
+**选用规则**：主对照表分母 **只取 Source A（Blog）**——唯一带发表日的绝对吞吐。B/C 留备查；若改用 Product，Sign Comp A 会从 ≈0.17× 变成 ≈0.28×，但 batch/计时仍未与本仓对齐。第三方 tech note **未**含 cuPQC 数字。
 
 ### 2.3 H100 / cuPQC 测量条件（核实；只写来源有的）
 
@@ -182,3 +186,4 @@ NVIDIA **自己**在不同公开页上挂了**两套不完全相同**的 H100 �
 | 2026-11-02 | 测量条件核实：§2.3；Conf. PDF；撤回「整卡吃满」；条件比率 |
 | 2026-11-02 | 与 PERF 对齐：suite-all `20261102-101604` 默认大 batch |
 | 2026-11-02 | 删去反复「不是 8×H100」类措辞；主表 cuPQC **只留 Blog**；§2.2 说明 NVIDIA Blog/Product 两版公开数差异 |
+| 2026-11-02 | §2.2 补出处：Blog **2024-12-03**（WP JSON）；Product URL 自 2024-03 有存档但现文绝对吞吐无日期、相对 Blog **更新**；明确「引用的绝对 ops/s」Blog 更老 |
