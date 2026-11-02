@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # HiDevLab 950PR：同步 ascend950-tests 最小树 + 远端小 batch 骨架。
 # 前置：HIDEVLAB_HOST=hidevlab-950（或 IP）且 agent_connect 已通。
-# 阻塞（2026-11-02）：远端 glibc 2.35 vs Host 需 2.38 → test 可能仍 FAIL。
+# glibc：Host 经 patch-runtime-glibc235 / execute 自动 rebind 后，22.04/2.35 应能过 loader。
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HOST="${HIDEVLAB_HOST:?set HIDEVLAB_HOST=hidevlab-950 or Tailscale IP}"

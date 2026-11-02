@@ -65,6 +65,23 @@ def main(argv=None):
         exe = out / Path(case['binary']).name
         copy(case['binary'], exe, True)
 
+    # HiDevLab Ubuntu 22.04（glibc 2.35）：预编译 Host 若需 GLIBC_2.38（__isoc23_strtol），
+    # 就地重绑到 strtol@GLIBC_2.2.5。已兼容则 no-op。可用 PQC_SKIP_GLIBC235_REBIND=1 跳过。
+    if os.environ.get('PQC_SKIP_GLIBC235_REBIND', '0') != '1':
+        try:
+            repo = Path(__file__).resolve().parents[3]
+            rebind = repo / 'scripts' / 'ascend950' / 'host_glibc235_rebind.py'
+            if rebind.is_file():
+                import importlib.util
+                spec = importlib.util.spec_from_file_location('host_glibc235_rebind', rebind)
+                mod = importlib.util.module_from_spec(spec)
+                assert spec.loader is not None
+                spec.loader.exec_module(mod)
+                if mod.needs_rebind(exe):
+                    mod.rebind_elf(exe)
+        except Exception as exc:  # noqa: BLE001 — 不阻断；真机仍会以 loader 报错呈现
+            print(f'[warn] glibc235 rebind skipped: {exc}', file=__import__('sys').stderr)
+
     # 清掉继承的 PQC_* / LD_PRELOAD，再注入 case 默认开关 + bench 尺寸
     env = {k: v for k, v in os.environ.items() if not k.startswith('PQC_')}
     env.pop('LD_PRELOAD', None)

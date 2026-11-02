@@ -41,7 +41,7 @@ bash run.sh build-950 encaps main    # 设备 .so 重编；SOC 默认 Ascend950P
 ## 950PR（28 AI cores）正确性 / 性能
 
 ```bash
-# 真机：source cann 9.1；ASCEND_DEVICE_ID=0；glibc 须 ≥ Host（现行预编译需 2.38）
+# 真机：source cann 9.1；ASCEND_DEVICE_ID=0；Host 经 glibc235 rebind 后 22.04/2.35 OK
 bash run.sh correctness                          # 或 scripts/ascend950/run-correctness-950pr.sh kem
 bash run.sh perf encaps 768                      # batch 扫点 → runs/950pr-perf-*/perf-*.{csv,json,md}
 # 推荐综合：bash ../../scripts/ascend950/run-perf-950pr.sh suite
@@ -56,7 +56,7 @@ HIDEVLAB_HOST=hidevlab-950 bash scripts/ascend950/sync-and-smoke-hidevlab.sh
 # 解 glibc 后改跑 run-correctness / run-perf，拉回 runs/950pr-*
 ```
 
-**现行阻塞（2026-11-02）**：预编译 Host 需 **glibc≥2.38**，部分 950 镜像为 22.04/2.35 → 进程起不来。见 `STATUS.md` / `AGENT_HANDOFF.md`。
+**glibc（2026-11-02）**：预编译 Host 曾需 **GLIBC_2.38**（`__isoc23_strtol`）。已用 `scripts/ascend950/patch-runtime-glibc235.sh` 重绑进 `runtime.tar.gz`（max≤2.34）；`execute.py` 解包后也会自动绑。见 `STATUS.md`。
 
 ## 硬禁
 

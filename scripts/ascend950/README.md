@@ -8,6 +8,8 @@
 | `run-correctness-950pr.sh` | **950PR 正确性矩阵**（复用 `pqc.py test`；`DRY_RUN`/`PREPARE_ONLY`） |
 | `run-perf-950pr.sh` | **950PR 性能扫描**（batch 扫点 → csv/json/md） |
 | `collect-950pr-results.py` | 汇总 `run.json` 为可拉回产物 |
+| `host_glibc235_rebind.py` | 将 Host ELF 的 `__isoc23_strtol@GLIBC_2.38` 重绑到 `strtol@2.2.5`（22.04） |
+| `patch-runtime-glibc235.sh` | 对两探针 `runtime.tar.gz` 内 Host 批量重绑并写回 |
 
 探针树与架构：[`../../ascend950-tests/INDEX.md`](../../ascend950-tests/INDEX.md) · [`../../ascend950-tests/STRUCTURE.md`](../../ascend950-tests/STRUCTURE.md)。
 
@@ -16,7 +18,8 @@
 ## 950PR（28 AIC）推荐命令
 
 ```bash
-# 远端已 sync 且 CANN 9.1 + glibc≥Host 需求后：
+# 若 runtime 仍是旧包：bash scripts/ascend950/patch-runtime-glibc235.sh
+# 远端已 sync 且 CANN 9.1 后（Host 经 rebind 后 Ubuntu 22.04/glibc 2.35 可用）：
 source /usr/local/Ascend/cann/set_env.sh   # 以实机为准
 export ASCEND_DEVICE_ID=0
 

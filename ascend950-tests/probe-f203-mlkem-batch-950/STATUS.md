@@ -5,6 +5,7 @@
 
 | 日期 | 结果 |
 |------|------|
+| 2026-11-02（glibc235） | **可**：不必卡 glibc 2.38。根因仅 Host ELF 的 `__isoc23_strtol@GLIBC_2.38`（设备 `.so` 最高 2.34）。**未**从源码重编 Host（无完整 CMake；`.a` 内 `.o` 已带该符号）。落地：`scripts/ascend950/host_glibc235_rebind.py` + `patch-runtime-glibc235.sh` 将符号重绑到 `strtol@GLIBC_2.2.5`、VERNEED `2.38→2.34`；已写入两探针 `runtime.tar.gz`；`execute.py` 解包后自动再绑。本地 `objdump -T` max=**GLIBC_2.34**，loader 越过 glibc（无卡则 ACL/参数错）。**下一刀**：HiDevLab 22.04 上 `run-correctness` / 小 batch。 |
 | 2026-11-02（分析+脚本） | 完成结构说明、关键源中文注释、`run-correctness-950pr` / `run-perf-950pr`；本地 check/prepare/dry-run 冒烟。**下一刀=950PR 28-core 实机**（仍受 Host **glibc≥2.38** vs 部分镜像 2.35 阻塞）。 |
 | 2026-11-02（950PR 再测） | READY=`100.107.12.124`/`hidevlab-npu` CONNECT_OK；Ascend950PR Health OK；Ubuntu **22.04 glibc 2.35**；`prepare-one encaps768` **PREPARED**；`pqc.py test`/`ldd` **FAILED**：`GLIBC_2.38` / `__isoc23_strtol`。未进 NPU。无 docker。 |
 | 2026-11-02（HiDevLab 真机） | READY=`hidevlab-npu`/`100.107.12.124`；`HIDEVLAB_HOST=IP` → **CONNECT_OK**。`prepare-one encaps 768` **PREPARED**。小 batch `pqc.py test` **FAILED**：Host 需 **GLIBC_2.38**，盒子 Ubuntu **22.04 / glibc 2.35**。未进 ACL/NPU。 |
@@ -23,9 +24,9 @@
 
 ## 阻塞
 
-1. **glibc**：预编译 Host 需 ≥2.38；部分 950 DevEnv 为 2.35。  
+1. ~~**glibc 2.38**~~：已用 Host ELF rebind（见上）；若回滚旧 `runtime.tar.gz`，跑 `bash scripts/ascend950/patch-runtime-glibc235.sh` 或依赖 `execute.py` 自动绑。  
 2. Cloud/WSL 无 950 卡。  
-3. Host 无公开 CMake 重链（仅 `.a` / 对照源）。
+3. Host 仍无公开 CMake 全量重链（对照源 + `.a` 不足以在 22.04 干净重编）。
 
 ## 下一步（950PR · 28 AI cores）
 

@@ -5,6 +5,7 @@
 
 | 日期 | 结果 |
 |------|------|
+| 2026-11-02（glibc235） | **同 KEM**：Host 仅 `__isoc23_strtol`/`strtoul`@2.38；已用 `host_glibc235_rebind` 写入 `runtime.tar.gz`，max GLIBC=**2.34**。无完整 Host 源码重编路径。下一刀=HiDevLab 小 batch / correctness。 |
 | 2026-11-02（分析+脚本） | 同 KEM：结构说明、关键源中文注释、correctness/perf 脚本就绪。**下一刀=950PR 28-core 实机**；glibc 2.38 vs 2.35 仍阻塞 Host 启动。 |
 | 2026-11-02（950PR 再测） | 同机；探针树远端曾缺 `_common`（已补）与部分 `ML-DSA/*`（大包 rsync 经 SOCKS 不稳）。KEM 已证 Host **GLIBC_2.38** 硬阻塞，DSA Host 同包族，**未再硬撑完整矩阵**。 |
 | 2026-11-02（HiDevLab） | prepare sign65 **PREPARED**；小 batch **FAILED**（GLIBC_2.38）。 |
@@ -13,7 +14,7 @@
 
 ## 阻塞与下一步
 
-与 KEM 相同。实机命令：
+glibc 2.38 已用 Host rebind 解除（同 KEM）。余下：无卡 / 需 950PR 实机跑矩阵。实机命令：
 
 ```bash
 source /usr/local/Ascend/cann/set_env.sh

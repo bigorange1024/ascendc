@@ -145,16 +145,16 @@ DSA 批运行时（`mldsa_batch_runtime.cpp`）launch 常用 `physicalAivs_` 作
 |------|------|
 | check / prepare | 不需 NPU；须能解 tar、写 runs/ |
 | build-950 | `source scripts/ascend950/use-cann91.sh`（`~/Ascend91`）；`SOC=Ascend950PR_*`；`RUN_MODE=npu` |
-| 真机 test | Ascend 950 + CANN 9.1 + **glibc ≥ Host 需求（现行预编译需 2.38）** |
+| 真机 test | Ascend 950 + CANN 9.1 + **glibc ≥2.34**（Host 经 glibc235 rebind 后；22.04/2.35 OK） |
 | 禁止 | 用 910 `run.sh -r cpu\|sim\|npu` 或默认 `~/Ascend/cann` 9.0 标绿 |
 
 ---
 
 ## 9. 已知阻塞（实机）
 
-1. **glibc**：预编译 Host 需 **GLIBC_2.38**（如 `__isoc23_strtol`）；HiDevLab 部分镜像 Ubuntu 22.04 / **2.35** → 进程起不来，未进 ACL。  
+1. **glibc（已解）**：预编译 Host 曾需 **GLIBC_2.38**（`__isoc23_strtol`）；设备 `.so` 仅到 2.34。现用 `scripts/ascend950/host_glibc235_rebind.py` / `patch-runtime-glibc235.sh` 重绑 Host ELF（→ `strtol@GLIBC_2.2.5`，VERNEED `2.38→2.34`），`execute.py` 解包后自动再绑。完整 Host 源码重编仍需上游 CMake。  
 2. Cloud/WSL 无 `/dev/davinci*` → Host 在 ACL 初始化失败（非 ABI）。  
-3. Host 无公开可重链 CMake；解 glibc 优先换 24.04 镜像或上游重发 22.04 Host。
+3. Host 无公开可重链 CMake（仅 `.a` / 对照源；`.a` 内 `.o` 亦含 `__isoc23_*`，不能在 22.04 上直接重链）。
 
 下一刀：环境具备后跑 `scripts/ascend950/run-correctness-950pr.sh` 与 `run-perf-950pr.sh`，拉回 `runs/950pr-*` 产物。
 

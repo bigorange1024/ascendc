@@ -52,7 +52,7 @@ HIDEVLAB_HOST=hidevlab-950 bash scripts/hidevlab/agent_connect.sh
 HIDEVLAB_HOST=hidevlab-950 bash scripts/ascend950/sync-and-smoke-hidevlab.sh
 ```
 
-**现行阻塞**：Host **glibc 2.38** vs 盒子 **2.35**（同 KEM）。见 `STATUS.md`。
+**glibc**：同 KEM — Host 已重绑至 ≤2.34（`scripts/ascend950/patch-runtime-glibc235.sh`）。见 `STATUS.md`。
 
 ## 硬禁
 
