@@ -4,15 +4,16 @@
 > 其它文件（HANDOFF、`scripts/hidevlab/README`、WebIDE 手册、INDEX）**不得**再充当联机入口或复述全套步骤。  
 > **读者**：Cursor Agent + 上机开门的人。正文覆盖：日常联机、**新干净主机装机**、上传 / 测试 / 拉结果。  
 > **最后验证**：2026-10-07 — READY（`hidevlab-npu`=`100.66.15.100`）→ `CONNECT_OK` → `add_custom` NPU `[SUCCESS]`。  
-> **脚本分支**：`cursor/hidevlab-connect-min-9099`（PR #24；合入 `main` 前从该分支取脚本）。  
+> **950PR 装机包**：`/opt/cursor/artifacts/hidevlab-950-bootstrap/`（见 **§10**）。  
 > **Git**：无用户当次指令，禁止擅自开分支 / commit / push。
 
 **Agent 分流（读完本行再往下）**：
 
 | 用户情况 | Agent 动作 |
 |----------|------------|
-| 已有配好的主机，贴了 READY / `ts_ip` | → **§3–§4** 日常联机 |
-| **新申请 / 重建 / 干净云主机**，还不能 READY | → **§9** 指导用户装机，装完再走 §3–§4 |
+| 已有配好的主机，贴了 READY / `ts_ip` | → **§3–§4** 日常联机（910B：`hidevlab-npu`；950：`hidevlab-950`） |
+| **新申请 Ascend 950PR / CANN 9.1** 干净主机 | → **§10**（UX 与 910B 相同；仅 hostname / 冒烟不同） |
+| **新申请 / 重建 / 干净云主机**（910B 等） | → **§9** 装机，装完再走 §3–§4 |
 | 只要短时救急 | → **§8**（约 5 分钟，不可长期） |
 
 ---
@@ -547,3 +548,130 @@ cd /workspace/ascendc/examples/add_custom && bash run.sh -r npu -v Ascend910B3
 
 若旧机还在用 hidevlab-npu，请先关机，或新机用 TS_HOSTNAME=hidevlab-npu2。
 ```
+
+---
+
+## 10. Ascend 950PR（CANN 9.1）— UX 与 910B 完全相同
+
+**协议不变**：人侧 `webide_start` → 贴 READY → Agent `agent_connect`。  
+脚本同一套：`scripts/hidevlab/{webide_start,hidevlab_ts,webide_boot,agent_connect,materialize_ssh_key}.sh`。  
+与 910B 的**仅有差异**见下表；日常步骤与 §3 / §4 **同形**。
+
+| 项 | 910B（旧） | 950PR（新） |
+|----|------------|-------------|
+| Tailscale hostname | `hidevlab-npu`（默认） | **`hidevlab-950`**（推荐，避撞名） |
+| Agent | `HIDEVLAB_HOST=hidevlab-npu` | **`HIDEVLAB_HOST=hidevlab-950`** |
+| 芯片 / 镜像 | Ascend910B* · 常见 CANN 9.0 | **Ascend 950PR · CANN 9.1.0 ubuntu** |
+| 首次冒烟 | `examples/add_custom` · `run.sh -r npu -v Ascend910B3` | **`ascend950-tests/probe-f20*-batch-950`** · `pqc.py`（**不是** 910B `run.sh`；与 `examples/stable` **隔离**） |
+| Cloud Secret | 同：`TAILSCALE_AUTHKEY` + `CANNLAB_SSH_KEY` | **一般不用改** |
+
+### 10.1 人侧 · 新机一次装机（WebIDE）
+
+装机包已在 Agent 本机备好：`/opt/cursor/artifacts/hidevlab-950-bootstrap/`  
+（`hidevlab-bootstrap.tgz` · `tailscale_latest_amd64.tgz` · `tailscale_latest_arm64.tgz` · `人侧立即照做.md`）
+
+**本台 950PR 自检已锁定（2026-11-02）**：`uname -m`=**`x86_64`** → **必须**上传 **`tailscale_latest_amd64.tgz`**。  
+**禁止**对本机用 `tailscale_latest_arm64.tgz`（那是 aarch64 / 旧 A2 路径）。  
+`npu-smi`：`NPU 0 Ascend950PR` · Health OK → 联机 READY 后即可 sync 探针并在真机跑 `pqc.py`。
+
+**步骤（与 §9 同形，hostname 换成 950）**：
+
+1. WebIDE 自检（本台已确认 x86_64 + 无 user_data；若重开实例再贴一次）：
+   ```bash
+   uname -m   # 本台期望：x86_64
+   npu-smi info -l 2>/dev/null | head -20
+   ls -la /workspace/user_data 2>/dev/null || echo 'no user_data yet'
+   ```
+2. 把 **`hidevlab-bootstrap.tgz` + `tailscale_latest_amd64.tgz`** 上传到 `/workspace/user_data/`  
+   （其它 950 若 `uname -m`=`aarch64` 才换 arm64；**本台固定 amd64**）。
+3. 落盘脚本并验收 `SOCK_DIR`：
+   ```bash
+   mkdir -p /workspace/user_data
+   tar xzf /workspace/user_data/hidevlab-bootstrap.tgz -C /workspace/user_data
+   chmod +x /workspace/user_data/*.sh
+   grep -n 'SOCK_DIR\|tmp/hidevlab' /workspace/user_data/hidevlab_ts.sh | head -5
+   ```
+   **必须**看到 `SOCK_DIR=…/tmp/hidevlab-ts`。
+4. 首次开门（**务必**设 hostname；Tailscale 静态包须为 **amd64**）：
+   ```bash
+   HIDEVLAB_TS_LOG=/tmp/hidevlab_ts.log \
+   TS_HOSTNAME=hidevlab-950 \
+   TS_AUTHKEY='（reusable key，勿贴聊天）' \
+     bash /workspace/user_data/webide_start.sh
+   ```
+   可选：加 `BOOT=1` 顺带体检 CANN/NPU。
+5. 见 `===== READY =====` 后，把下面贴回 Cursor（**勿贴 AuthKey**）：
+   ```text
+   READY
+   ts_hostname=hidevlab-950
+   ts_ip=100.x.x.x
+   ```
+
+### 10.2 人侧 · 日常开门（装机完成后每次开机）
+
+与 §3.1 **完全相同**，只换 hostname：
+
+```bash
+HIDEVLAB_TS_LOG=/tmp/hidevlab_ts.log \
+TS_HOSTNAME=hidevlab-950 \
+TS_AUTHKEY='…' \
+  bash /workspace/user_data/webide_start.sh
+```
+
+成功标准同 §3.1：`skip download`（或本地 tgz extract）+ `tailscaled ok (sock=/tmp/...)` + `ts_ip=100.x` + READY。  
+再贴同一 READY 模板。
+
+### 10.3 Agent 侧 · 收到 READY 后
+
+与 §4 **同形**：
+
+```bash
+# 1) 联机
+HIDEVLAB_HOST=hidevlab-950 bash scripts/hidevlab/agent_connect.sh
+# → CONNECT_OK
+
+# 2) 同步 950 探针（最小树；路径在 ascend950-tests/，勿再用 ascendc-tests/）
+HIDEVLAB_HOST=hidevlab-950 bash scripts/hidevlab/sync_paths.sh \
+  ascend950-tests/probe-f203-mlkem-batch-950 \
+  ascend950-tests/probe-f204-mldsa-batch-950 \
+  scripts/ascend950 \
+  scripts/hidevlab
+# 或一键：HIDEVLAB_HOST=hidevlab-950 bash scripts/ascend950/sync-and-smoke-hidevlab.sh
+
+# 3) 远端冒烟（950 · CANN 9.1；勿用 Ascend910B3 run.sh）
+HIDEVLAB_HOST=hidevlab-950 bash scripts/hidevlab/agent_connect.sh --exec '
+set +u
+export PATH="/root/.local/bin:$PATH"
+export PYTHONPATH="/root/.local/lib/python3.10/site-packages:${PYTHONPATH:-}"
+export LD_LIBRARY_PATH=/usr/local/Ascend/driver/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}
+source /usr/local/Ascend/cann/set_env.sh
+export ASCEND_DEVICE_ID=0 CANNLAB=1 ASCENDC_TRACK=ascend950
+cd /workspace/ascendc/ascend950-tests/probe-f203-mlkem-batch-950
+bash run.sh prepare
+python3 pqc.py test ML-KEM encaps --parameter 768 --batch 8 \
+  --output-dir /tmp/kem-encaps-950-smoke
+'
+```
+
+ML-DSA 同理：`ascend950-tests/probe-f204-mldsa-batch-950` · `pqc.py test ML-DSA sign --parameter 65 --batch 8 …`。
+
+### 10.4 硬禁（与 910B 相同 + 950 补充）
+
+- 勿 `apt install tailscale` / 内核 TUN / `tailscale up --ssh`  
+- 勿把 socket 指到 `user_data`（须 `/tmp/hidevlab-ts`）  
+- 勿每次开机从 pkgs.tailscale.com 大下载（须见 `skip download` 或本地 tgz）  
+- 勿把 `TS_AUTHKEY` 贴进聊天 / 提交进 git  
+- **950 冒烟勿套** `run.sh -r npu -v Ascend910B3`；用本仓 `ascend950-tests/probe-f20*-batch-950` + `pqc.py`（**勿**与 `examples/stable` 混源）
+
+### 10.5 验收清单（950 新机）
+
+| # | 谁 | 动作 | 通过 |
+|---|----|------|------|
+| 1 | 人 | 上传 bootstrap + **`tailscale_latest_amd64.tgz`** → `user_data`（本台 x86_64） | 文件在；**不是** arm64 |
+| 2 | 人 | `tar` + `grep SOCK_DIR` | socket 在 `/tmp/hidevlab-ts` |
+| 3 | 人 | `TS_HOSTNAME=hidevlab-950` · `webide_start` | READY + `ts_ip=100.x` |
+| 4 | 人 | 贴 READY 摘要 | Agent 可读 hostname/IP |
+| 5 | Agent | `HIDEVLAB_HOST=hidevlab-950 agent_connect` | `CONNECT_OK` |
+| 6 | Agent | sync 950 探针 + `pqc.py` 小 batch（真机 NPU 0 已 Health OK） | 任务约定关键字 |
+
+全部勾选后，该机与旧 910B 一样走 **§10.2 日常开门 + §10.3 联机干活**。

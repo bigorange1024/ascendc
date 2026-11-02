@@ -1,0 +1,23 @@
+{
+  "algorithm": "ML-DSA",
+  "operation": "Verify",
+  "defaults": {
+    "warmups": 5,
+    "iterations": 30
+  },
+  "parameters": {
+    "44": {
+      "batch": 4096
+    },
+    "65": {
+      "batch": 4096
+    },
+    "87": {
+      "batch": 4096
+    }
+  },
+  "measurement_input": {
+    "message_bytes": 64,
+    "context_bytes": 0
+  }
+}

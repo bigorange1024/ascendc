@@ -109,8 +109,8 @@ if [ -d docs ]; then
     docs/ "$DEST/docs/"
 fi
 
-# --- 用例树：ascendc-tests/ + examples/（含 prep/compute/cmake/scripts/thirdparty vendored）---
-for d in ascendc-tests examples; do
+# --- 用例树：ascendc-tests/ + examples/ + ascend950-tests/（950 与 910 分树）---
+for d in ascendc-tests examples ascend950-tests; do
   if [ -d "$d" ]; then
     sync_tree "$d" "$DEST/$d"
   fi
@@ -150,10 +150,11 @@ cat > "$DEST/BACKUP_README.txt" << EOF
 - scripts/（sim_env.sh、camodel_sim_log.sh、xelatex-clean.sh、inject_probe_code_comments.py 等）
 - AGENTS.md、AGENT_HANDOFF.md、backup-project.sh
 - .cursor/rules/、.cursor/skills/
-- examples/、ascendc-tests/ 完整源码树：
+- examples/、ascendc-tests/、ascend950-tests/ 完整源码树：
   prep/、compute/、cmake/、scripts/prep、scripts/compute
   *-customspec.tex/.pdf、STATUS.md、INTEGRATION_PLAN.md、run.sh、*.hpp、*.cpp
   examples 内 vendored thirdparty/ntt_onnx/（Host LUT 表）
+  ascend950-tests/：950 批处理探针（与 910 隔离；勿并入 stable）
 - library/（含 shared/shake_xof_kernel 等）
 - qa/、docs/notes/、docs/engineering/、docs/specs/
 

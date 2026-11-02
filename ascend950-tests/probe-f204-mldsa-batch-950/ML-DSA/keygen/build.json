@@ -1,0 +1,14 @@
+{
+  "algorithm": "ML-DSA",
+  "operation": "KeyGen",
+  "components": {
+    "secret_sampling": {
+      "project": "ML-DSA/keygen/src/secret_sampling",
+      "target": "pqc_mldsa_noise_cube_npu"
+    },
+    "matrix": {
+      "project": "ML-DSA/common/src/matrix",
+      "target": "pqc_mldsa_matrix_npu"
+    }
+  }
+}

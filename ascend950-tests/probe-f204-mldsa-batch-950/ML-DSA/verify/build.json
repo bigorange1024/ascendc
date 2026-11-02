@@ -1,0 +1,14 @@
+{
+  "algorithm": "ML-DSA",
+  "operation": "Verify",
+  "components": {
+    "matrix": {
+      "project": "ML-DSA/common/src/matrix",
+      "target": "pqc_mldsa_matrix_npu"
+    },
+    "main": {
+      "project": "ML-DSA/verify/src/main",
+      "target": "pqc_mldsa_independent_npu"
+    }
+  }
+}

@@ -16,6 +16,7 @@
 | **CANNLab 开机交测** | `cannlab/sync_then_run_from_agent.sh`（先 `sync_repo_via_bundle.sh`） |
 | **HiDevLab 人侧开机** | `hidevlab/webide_start.sh`（`TS_AUTHKEY=…`） |
 | **HiDevLab Agent 联机** | `hidevlab/agent_connect.sh` → `sync_paths.sh`（增量） |
+| **Ascend 950 批处理** | `ascend950/use-cann91.sh` → `smoke-local.sh` / `sync-and-smoke-hidevlab.sh`（树：`ascend950-tests/`） |
 | RG 可视化 | `rg_viz.py` · `check_rg_dag.py` |
 
 联机长文：根目录 [`AGENTS.md`](../AGENTS.md) → HiDevLab / CANNLab 链接。目录细则：[`hidevlab/README.md`](hidevlab/README.md)、[`docs/engineering/CANNLab接入与远程驱动.md`](../docs/engineering/CANNLab接入与远程驱动.md)。
@@ -27,6 +28,7 @@
 | `scripts/*.sh` / `*.py` | 本机/Cloud 构建、golden、roundtrip、NPU 套件 | 再加「几乎一样」的第 N 个 roundtrip 包装 |
 | `scripts/cannlab/` | Tailscale → CANNLab 同步与远端作业 | `git pull`；空转 `agent_link_keepalive` |
 | `scripts/hidevlab/` | WebIDE 开机 + Agent SOCKS/`tailscale nc` + 增同步 | 用平台 5 分钟 SSH 推整仓 |
+| `scripts/ascend950/` | Ascend **950** / CANN **9.1** 旁路激活与 sync/smoke | 与 910 `examples/stable`、`ascendc-tests` **混源**；用默认 9.0 当验收 |
 | `scripts/local_etc/` | 本地 CANN 安装信息样例 | — |
 
 ## cannlab/ 活跃面
@@ -39,10 +41,11 @@
 | `sync_repo_via_bundle.sh` · `sync_then_run_from_agent.sh` | **主路径**：bundle 同步 + 交测 |
 | `remote_job.sh` | 远端作业提交/轮询 |
 | `kem_*fullchip*` · `dsa87_stable_incubating_multi_inst_npu.sh` | 现行 NPU 矩阵 payload |
+| `mldsa_shard_single_inst_npu.sh` | DSA 多核单用例；`SHARD_TREE=stable`（默认）/ `incubating` |
 | `stable_ops12_*` | Ops12 真机 taskdur / RT |
 | `run_mldsa_liboqs_rt_from_agent.sh` · `incubating_mldsa_liboqs_rt_npu.sh` | ML-DSA liboqs RT 上机 |
 
-`JOB=`：`dsa-then-kem`（默认）· `dsa-mi` · `fullchip` · `fullchip-ae-cube`。
+`JOB=`：`dsa-then-kem`（默认）· `dsa-mi` · `dsa-shard` · `remeasure-910b3` · `fullchip` · `fullchip-ae-cube`。
 
 ## hidevlab/ 活跃面
 

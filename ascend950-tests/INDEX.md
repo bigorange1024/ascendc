@@ -1,0 +1,35 @@
+# ascend950-tests — Ascend **950** / CANN **9.1** 批处理探针（与 910 隔离）
+
+| 规则 | 说明 |
+|------|------|
+| **定位** | 第三方 Ascend **950PR** 批处理 ML-KEM / ML-DSA 提取与真机冒烟；**不是**本仓 910 交付 |
+| **CANN** | **仅**旁路 `~/Ascend91`（9.1.0）；**禁止**用默认 `~/Ascend/cann`→9.0 当验收环境 |
+| **真机** | **仅** Ascend **950**（HiDevLab 950PR 等）；**禁止**用 910B `run.sh -r npu/sim` 冒充验收 |
+| **与 910 隔离** | **禁止**把本树源码/产物抄进或合并到 `examples/stable|incubating`、`graph-tests/`、`ascendc-tests/`（SHA3/SLH）、`library/` |
+| **归档源** | [`../thirdparty/ascend950-pqc-batch/`](../thirdparty/ascend950-pqc-batch/)（gitignore；不进交付） |
+| **脚本** | [`../scripts/ascend950/`](../scripts/ascend950/)（`use-cann91` · 本地编译骨架 · HiDevLab sync/smoke） |
+
+**910 主线**仍在：`examples/` · `graph-tests/` · `ascendc-tests/`（SHA3/SLH）· `library/`。本目录是**平行围栏**，不是 incubating 晋级路径。
+
+---
+
+## 本层探针
+
+| 目录 | 简述 |
+|------|------|
+| [**probe-f203-mlkem-batch-950/**](probe-f203-mlkem-batch-950/) | 批处理 ML-KEM KeyGen/Encaps/Decaps（自包含 `pqc.py`） |
+| [**probe-f204-mldsa-batch-950/**](probe-f204-mldsa-batch-950/) | 批处理 ML-DSA KeyGen/Sign/Verify（自包含 `pqc.py`） |
+| [**STRUCTURE.md**](STRUCTURE.md) | 两探针共用架构说明（编排、runtime、batch/核映射、正确性/性能） |
+
+**950PR 实机脚本**（正确性 / 性能扫点）：[`../scripts/ascend950/`](../scripts/ascend950/) 的 `run-correctness-950pr.sh` · `run-perf-950pr.sh`。
+
+---
+
+## 硬禁（Agent / 协作者）
+
+1. **不要混**：本树与 910 路径**不共享** kernel/host 源、不共用 `run.sh -r cpu|sim|npu` 验收口径。  
+2. **不要晋级**：禁止把 950 批处理「复制晋级」进 `examples/stable-*`。  
+3. **不要默认 CANN**：编译/prepare 前必须 `source ~/Ascend91/cann/set_env.sh` 或 `source scripts/ascend950/use-cann91.sh`。  
+4. **不要 910 SIM 当绿**：对本树跑 `Ascend910B4`/`RUN_MODE=sim` 只作缺口探测，**不得**标通过。
+
+骨架命令见各探针 `README.md` 与 [`scripts/ascend950/`](../scripts/ascend950/)。

@@ -47,11 +47,8 @@
 ├── library/                  # 外部资料 + shared/（探针共用代码与 vendored 设备原语）
 ├── thirdparty/               # 外部依赖（不进 Git；见 docs/engineering/thirdparty-本地依赖.md）
 │                             # 换机：bash scripts/clone-thirdparty.sh（默认 build liboqs）
-├── ascendc-tests/            # 平台功能探针（见 INDEX.md）
-│   └── ml-kem/
-│       ├── ml-kem-512/       # ML-KEM-512 探针（W0–W3；incubating exp 已冻结）
-│       ├── ml-kem-1024/      # ML-KEM-1024 活跃探针（frozen 仍在 frozen/）
-│       └── ml-kem-768/       # ML-KEM-768 探针（W0–W3；incubating exp 已冻结）
+├── ascendc-tests/            # 910 平台探针（SHA3/SLH；见 INDEX.md）
+├── ascend950-tests/          # Ascend 950 / CANN 9.1 批处理探针（与 910 物理隔离；勿并入 stable）
 ├── examples/
 │   ├── incubating/ml-kem/ml-kem-1024/   # 仅 NTT/compress/stage 积木
 │   ├── history/history-*-keygen-k4/     # 1024 PKE/KEM KeyGen 闲置（无卡死）
@@ -82,8 +79,9 @@
 
 | 项目 | 说明 |
 |------|------|
-| CANN 社区版 | **9.0.0**（Toolkit + 910-ops） |
-| 安装路径 | `~/Ascend/cann` → `~/Ascend/cann-9.0.0` |
+| CANN 社区版（910 主线） | **9.0.0**（Toolkit + 910-ops）；默认 `~/Ascend/cann` → `~/Ascend/cann-9.0.0` |
+| CANN 旁路（950 轨） | **9.1.0** → `~/Ascend91`；探针在 [`ascend950-tests/`](ascend950-tests/INDEX.md)；**禁止**与 `examples/stable` 混源 |
+| 安装路径 | 910：`~/Ascend/cann`；950：`~/Ascend91/cann`（`scripts/install-cann-9.1-sidecar.sh`） |
 | 驱动 | 未安装（WSL 无 NPU，正常） |
 | 验证 | `verify-cann.sh` 已通过 |
 | KeyGen（闲置） | [`history-stable-…-pke-keygen-k4`](examples/history/history-stable-fips203-mlkem-pke-keygen-k4/) · [`…-kem-keygen-k4`](examples/history/history-stable-fips203-mlkem-kem-keygen-k4/) — **2026-09-16 进 history**（无已知卡死；非交付） |

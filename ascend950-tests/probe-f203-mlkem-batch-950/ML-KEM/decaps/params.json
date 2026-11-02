@@ -1,0 +1,19 @@
+{
+  "algorithm": "ML-KEM",
+  "operation": "Decaps",
+  "defaults": {
+    "warmups": 5,
+    "iterations": 30
+  },
+  "parameters": {
+    "512": {
+      "batch": 3584
+    },
+    "768": {
+      "batch": 3584
+    },
+    "1024": {
+      "batch": 3584
+    }
+  }
+}

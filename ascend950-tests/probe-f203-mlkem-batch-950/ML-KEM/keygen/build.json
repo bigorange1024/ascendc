@@ -1,0 +1,10 @@
+{
+  "algorithm": "ML-KEM",
+  "operation": "KeyGen",
+  "components": {
+    "core": {
+      "project": "ML-KEM/common/src/core",
+      "target": "pqc_mlkem_encnoise_npu"
+    }
+  }
+}

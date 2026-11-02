@@ -1,0 +1,19 @@
+{
+  "algorithm": "ML-DSA",
+  "operation": "KeyGen",
+  "defaults": {
+    "warmups": 5,
+    "iterations": 30
+  },
+  "parameters": {
+    "44": {
+      "batch": 3584
+    },
+    "65": {
+      "batch": 3584
+    },
+    "87": {
+      "batch": 3584
+    }
+  }
+}

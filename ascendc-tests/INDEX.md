@@ -24,3 +24,5 @@
 
 其余原本层探针（KEM/DSA/toy/MULTI_INST 等）已迁入 **`history/`**（2026-10-08）。  
 **Host liboqs smoke**（原 `probe-f205-slhdsa-shake-host`）已闲置 → [`history/probe-f205-slhdsa-shake-host/`](history/probe-f205-slhdsa-shake-host/)（2026-10-08；不推远程）。回溯亦可用 tag **`v1.0`**。
+
+> **Ascend 950 批处理**已迁出本层 → [`../ascend950-tests/INDEX.md`](../ascend950-tests/INDEX.md)（`probe-f203-mlkem-batch-950` / `probe-f204-mldsa-batch-950`）。与本层 910 SHA3/SLH **物理隔离**；勿在本层再开 950 目录。

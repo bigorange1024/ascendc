@@ -1,0 +1,10 @@
+{
+  "algorithm": "ML-KEM",
+  "operation": "Decaps",
+  "components": {
+    "core": {
+      "project": "ML-KEM/decaps/src/core",
+      "target": "pqc_mlkem_encnoise_npu"
+    }
+  }
+}

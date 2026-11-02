@@ -1,0 +1,14 @@
+{
+  "algorithm": "ML-KEM",
+  "operation": "Encaps",
+  "components": {
+    "core": {
+      "project": "ML-KEM/common/src/core",
+      "target": "pqc_mlkem_encnoise_npu"
+    },
+    "main": {
+      "project": "ML-KEM/encaps/src/main",
+      "target": "pqc_mlkem_tune_npu"
+    }
+  }
+}
