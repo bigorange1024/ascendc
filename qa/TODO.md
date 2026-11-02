@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-11-02（ML-DSA stable `aiv-ntt-shard/` 九树 + by-route **§7** · 交叉链补齐）
+**最近刷新**：2026-11-02（950PR **suite-all** 工具就绪 · 真机待 READY；DSA stable shard 九树 + by-route **§7**）
 
 ---
 
@@ -32,6 +32,7 @@
 
 | 优先级 | ID | 事项 | 状态 |
 |--------|-----|------|------|
+| **P0** | **T-950pr-suite-all-perf** | **950PR 全算子性能**：`run-perf-950pr.sh suite-all`（KEM×9 + DSA×9 × batch）。脚本/文档已扩；旧 mid 窄扫 **不算**验收。机 **offline** → 用户 **READY** 后跑并写回 [`PERF-950PR-2026-11-02.md`](../ascend950-tests/PERF-950PR-2026-11-02.md)。 | **打开 · 待 READY** |
 | **P2** | **T-mldsa-stable-shard-dirs** | **ML-DSA stable 多核单用例目录**：sibling **`aiv-ntt-shard/`**；**KEM Â 不做**。纪要 [`2026-11-02-MLDSA-stable多核单用例目录决策.md`](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)。**已拷齐 9 树**；**CANNLab 910B3 NPU 单例 18/18** → by-route **§7**（与产物核对一致；`_910B3`/叶 INDEX 已交叉链）。余下：建议补 CPU/SIM 全量验收。禁改既有 `aiv-ntt`/`cube-ntt`。 | **有条件关闭 · 树+NPU表齐 / CPU·SIM 未全报** |
 | **P1** | **T-pipeline** | **单核多用例 / 流水**：在同一 AI Core 或 AIV 上重叠多份算子（或系统多流 QPS），相对现行「1 launch × MULTI_INST、每核 1 份完整算子」的满核模型。契约底见 [`ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md)（满核 ΣTD 已采：KEM §4 · DSA §6）。**当前无可行思路**；禁把「单核时间×N」当吞吐，禁空转上机硬抠。 | **打开 · 待研究** |
 | **P1** | **T-colleague-brief** | **方法论文档化 / 同事向讲义**：$\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做**。含原 **T-bootstrap**（底层首用例月级耗时能否压——方法外，勿承诺）。做方案介绍时 **须连带** **T-f205-impl-doc**。 | **待定** |

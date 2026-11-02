@@ -44,8 +44,9 @@ bash run.sh build-950 encaps main    # 设备 .so 重编；SOC 默认 Ascend950P
 # 真机：source cann 9.1；ASCEND_DEVICE_ID=0；Host 经 glibc235 rebind 后 22.04/2.35 OK
 bash run.sh correctness                          # 或 scripts/ascend950/run-correctness-950pr.sh kem
 bash run.sh perf encaps 768                      # batch 扫点 → runs/950pr-perf-*/perf-*.{csv,json,md}
-# 推荐综合：bash ../../scripts/ascend950/run-perf-950pr.sh suite
-DRY_RUN=1 bash ../../scripts/ascend950/run-perf-950pr.sh kem encaps 768   # 无卡预览命令
+# 推荐全算子：bash ../../scripts/ascend950/run-perf-950pr.sh suite-all
+# 窄扫冒烟：bash ../../scripts/ascend950/run-perf-950pr.sh suite-smoke
+DRY_RUN=1 bash ../../scripts/ascend950/run-perf-950pr.sh suite-all   # 无卡预览命令
 ```
 
 ## 950 真机测试（HiDevLab）

@@ -91,3 +91,15 @@
 | KEM Encaps 768 | 373.6 µs / 2.14e4 ops/s | **1.605e6** @ B=3584 |
 | DSA Sign 65 | 766.4 µs / 1.04e4 ops/s | **1.710e5** @ B=4096 |
 | DSA Verify 65 | 243.6 µs / 3.28e4 ops/s | **5.811e5** @ B=1792 |
+
+## 续：全算子 perf 覆盖（同日 · 「全部算子都要测性能」）
+
+| 项 | 结论 |
+|----|------|
+| 用户意图 | **全部** param×op 都要测性能；旧 `suite`（encaps768+sign65+verify65）**不够** |
+| 脚本 | `run-perf-950pr.sh`：默认/`suite`/`suite-all` = KEM×3×3 + DSA×3×3 × 默认 batch（DRY_RUN **144** 点）；旧窄扫 → `suite-smoke`/`suite-mid`（24 点） |
+| 汇总 | suite-all 写 `ascend950-tests/runs/950pr-perf-suite-all-<ts>/perf-suite-all.*` |
+| 文档 | PERF / INDEX / STATUS / HANDOFF / scripts README 标明：窄扫 **不完整**；全算子才算验收 |
+| 连通 | `100.107.12.124` / `hidevlab-npu` Tailscale **offline**（≤2 探活失败）→ **未跑** suite-all |
+| 下一刀 | 用户重新 **READY/开机 950PR** → sync → `bash scripts/ascend950/run-perf-950pr.sh suite-all` → 拉回写 PERF 18 行主表 |
+

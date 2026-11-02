@@ -5,7 +5,8 @@
 
 | 日期 | 结果 |
 |------|------|
-| 2026-11-02（矩阵写回） | 同机 · stamp corr=`20261102-090013` / perf=`20261102-090700`：correctness **DSA 18/18**；perf Sign65 **8/8**、Verify65 **8/8**。Sign65 **B=8** 766.4 µs / 1.044×10⁴ · 峰值 **1.710×10⁵ ops/s** @ B=4096；Verify65 **B=8** 243.6 µs / 3.284×10⁴ · 峰值 **5.811×10⁵ ops/s** @ B=1792。耐久表：[`../PERF-950PR-2026-11-02.md`](../PERF-950PR-2026-11-02.md)。机时：**可关机**。 |
+| 2026-11-02（全算子 perf 工具） | 同 KEM：`suite-all` 含 DSA keygen/sign/verify×44/65/87；旧 mid→`suite-smoke`。窄扫 **不完整**；**suite-all 待 READY**。 |
+| 2026-11-02（矩阵写回） | 同机 · stamp corr=`20261102-090013` / perf=`20261102-090700`：correctness **DSA 18/18**；perf **窄扫** Sign65 **8/8**、Verify65 **8/8**（非全算子）。Sign65 **B=8** 766.4 µs / 1.044×10⁴ · 峰值 **1.710×10⁵ ops/s** @ B=4096；Verify65 **B=8** 243.6 µs / 3.284×10⁴ · 峰值 **5.811×10⁵ ops/s** @ B=1792。 |
 | 2026-11-02（上机复验） | 同机 rebind 后：Host max=**2.34**；`prepare-one sign65` **PREPARED**；`pqc.py test … B=8` **PASS**（≈2633 µs / ≈3038 ops/s）。14M `runtime.tar.gz` 整包 rsync 挂 → **1MiB SSH 分块**成功。**下一刀**：`run-correctness-950pr.sh dsa` / perf。 |
 | 2026-11-02（glibc235） | **同 KEM**：Host 仅 `__isoc23_strtol`/`strtoul`@2.38；已用 `host_glibc235_rebind` 写入 `runtime.tar.gz`，max GLIBC=**2.34**。无完整 Host 源码重编路径。下一刀=HiDevLab 小 batch / correctness。 |
 | 2026-11-02（分析+脚本） | 同 KEM：结构说明、关键源中文注释、correctness/perf 脚本就绪。**下一刀=950PR 28-core 实机**；glibc 2.38 vs 2.35 仍阻塞 Host 启动。 |
@@ -25,11 +26,10 @@
 
 ## 阻塞与下一步
 
-glibc 2.38 已用 Host rebind 解除；**小 batch + 全矩阵已 PASS**（correctness 18/18；suite sign/verify 各 8/8）。关键数字已写回。**机时建议：可以关机**。可选再开：扩扫其它参数组（**勿**填 910 by-route）。复跑：
+glibc 2.38 已用 Host rebind 解除；正确性 **18/18**；perf 窄扫 sign/verify65 各 8/8 **≠** 全算子验收。READY 后跑 `suite-all`（**勿**填 910 by-route）：
 
 ```bash
 source /usr/local/Ascend/cann/set_env.sh
 export ASCEND_DEVICE_ID=0
-bash scripts/ascend950/run-correctness-950pr.sh dsa
-bash scripts/ascend950/run-perf-950pr.sh dsa sign 65
+bash scripts/ascend950/run-perf-950pr.sh suite-all
 ```

@@ -27,15 +27,23 @@ export ASCEND_DEVICE_ID=0
 bash scripts/ascend950/run-correctness-950pr.sh kem
 bash scripts/ascend950/run-correctness-950pr.sh dsa
 
-# 性能（推荐 suite：encaps768 + sign65 + verify65）
-bash scripts/ascend950/run-perf-950pr.sh suite
-# 拉回：ascend950-tests/probe-*/runs/950pr-perf-*/*.csv|json|md
+# 性能（默认/推荐 = 全算子 suite-all；用户要求「全部算子都要测性能」）
+bash scripts/ascend950/run-perf-950pr.sh              # = suite / suite-all
+bash scripts/ascend950/run-perf-950pr.sh suite-all
+#   ML-KEM：keygen/encaps/decaps × 512/768/1024 × 默认 batch 列表
+#   ML-DSA：keygen/sign/verify × 44/65/87 × 默认 batch 列表
+# 窄扫（仅冒烟，不可替代全算子验收；旧 mid 口径）：
+bash scripts/ascend950/run-perf-950pr.sh suite-smoke  # = suite-mid：encaps768+sign65+verify65
+# 拉回：
+#   ascend950-tests/probe-*/runs/950pr-perf-*/*.csv|json|md
+#   ascend950-tests/runs/950pr-perf-suite-all-<ts>/perf-suite-all.*
 ```
 
 本地无卡冒烟：
 
 ```bash
 DRY_RUN=1 bash scripts/ascend950/run-correctness-950pr.sh
-DRY_RUN=1 bash scripts/ascend950/run-perf-950pr.sh suite
+DRY_RUN=1 bash scripts/ascend950/run-perf-950pr.sh suite-all
+DRY_RUN=1 bash scripts/ascend950/run-perf-950pr.sh suite-smoke
 PREPARE_ONLY=1 bash scripts/ascend950/run-correctness-950pr.sh kem
 ```

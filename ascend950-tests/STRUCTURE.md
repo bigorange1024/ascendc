@@ -135,7 +135,9 @@ DSA 批运行时（`mldsa_batch_runtime.cpp`）launch 常用 `physicalAivs_` 作
 
 - 计时：**完整 Host API** 墙钟（微秒），不是单纯 kernel cycle。  
 - 上报：`run.json` 的 `mean_host_api_us` / `ops_s`；上游 `results.json` 仅为参考快照。  
-- 本仓 `run-perf-950pr.sh`：对选定 flow×parameter 扫 batch 列表，产出 **csv / json / md**，便于从 950PR 拉回。
+- 本仓 `run-perf-950pr.sh`：对选定 flow×parameter 扫 batch 列表，产出 **csv / json / md**，便于从 950PR 拉回。  
+- **默认 / `suite` / `suite-all`** = 全算子（KEM 9 + DSA 9 × 默认 batch）；用户要求「全部算子都要测性能」。  
+- **`suite-smoke` / `suite-mid`** = 旧窄扫（encaps768+sign65+verify65），仅快速检查，**不可**替代全算子验收。
 
 ---
 
@@ -156,7 +158,7 @@ DSA 批运行时（`mldsa_batch_runtime.cpp`）launch 常用 `physicalAivs_` 作
 2. Cloud/WSL 无 `/dev/davinci*` → Host 在 ACL 初始化失败（非 ABI）。  
 3. Host 无公开可重链 CMake（仅 `.a` / 对照源；`.a` 内 `.o` 亦含 `__isoc23_*`，不能在 22.04 上直接重链）。
 
-下一刀：环境具备后跑 `scripts/ascend950/run-correctness-950pr.sh` 与 `run-perf-950pr.sh`，拉回 `runs/950pr-*` 产物。
+下一刀：950PR READY 后跑 `bash scripts/ascend950/run-perf-950pr.sh suite-all`，拉回 `runs/950pr-perf-suite-all-*` 与探针 `runs/950pr-perf-*`，写回 PERF 主表。
 
 ---
 

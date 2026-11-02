@@ -42,7 +42,8 @@ bash run.sh build-950 sign main
 ```bash
 bash run.sh correctness
 bash run.sh perf sign 65
-# 或：bash ../../scripts/ascend950/run-perf-950pr.sh suite
+# 推荐全算子：bash ../../scripts/ascend950/run-perf-950pr.sh suite-all
+# 窄扫冒烟：bash ../../scripts/ascend950/run-perf-950pr.sh suite-smoke
 ```
 
 ## 950 真机测试（HiDevLab）
