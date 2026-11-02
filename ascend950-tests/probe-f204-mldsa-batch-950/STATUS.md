@@ -5,7 +5,8 @@
 
 | 日期 | 结果 |
 |------|------|
-| 2026-11-02（全算子 perf 工具） | 同 KEM：`suite-all` 含 DSA keygen/sign/verify×44/65/87；旧 mid→`suite-smoke`。窄扫 **不完整**；**suite-all 待 READY**。 |
+| 2026-11-02（suite-all 写回） | 同机 stamp `20261102-101604`：**DSA 72/72 PASS**（keygen/sign/verify × 44/65/87 × 8 batch）。峰值：KeyGen44 **1.102e6** @3584 · Sign65 **1.715e5** @1792（B4096 **1.708e5**）· Verify65 **5.832e5** @1792。全表 [`../PERF-950PR-2026-11-02.md`](../PERF-950PR-2026-11-02.md)。 |
+| 2026-11-02（全算子 perf 工具） | 同 KEM：`suite-all` 含 DSA keygen/sign/verify×44/65/87；旧 mid→`suite-smoke`。 |
 | 2026-11-02（矩阵写回） | 同机 · stamp corr=`20261102-090013` / perf=`20261102-090700`：correctness **DSA 18/18**；perf **窄扫** Sign65 **8/8**、Verify65 **8/8**（非全算子）。Sign65 **B=8** 766.4 µs / 1.044×10⁴ · 峰值 **1.710×10⁵ ops/s** @ B=4096；Verify65 **B=8** 243.6 µs / 3.284×10⁴ · 峰值 **5.811×10⁵ ops/s** @ B=1792。 |
 | 2026-11-02（上机复验） | 同机 rebind 后：Host max=**2.34**；`prepare-one sign65` **PREPARED**；`pqc.py test … B=8` **PASS**（≈2633 µs / ≈3038 ops/s）。14M `runtime.tar.gz` 整包 rsync 挂 → **1MiB SSH 分块**成功。**下一刀**：`run-correctness-950pr.sh dsa` / perf。 |
 | 2026-11-02（glibc235） | **同 KEM**：Host 仅 `__isoc23_strtol`/`strtoul`@2.38；已用 `host_glibc235_rebind` 写入 `runtime.tar.gz`，max GLIBC=**2.34**。无完整 Host 源码重编路径。下一刀=HiDevLab 小 batch / correctness。 |
@@ -26,7 +27,7 @@
 
 ## 阻塞与下一步
 
-glibc 2.38 已用 Host rebind 解除；正确性 **18/18**；perf 窄扫 sign/verify65 各 8/8 **≠** 全算子验收。READY 后跑 `suite-all`（**勿**填 910 by-route）：
+glibc 已解除；正确性 **18/18**；suite-all **72/72**（DSA 侧）。**勿**填 910 by-route。机时可关机；复测：
 
 ```bash
 source /usr/local/Ascend/cann/set_env.sh

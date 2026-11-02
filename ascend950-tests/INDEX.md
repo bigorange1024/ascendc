@@ -29,10 +29,10 @@
 |----|------|
 | 正确性 | **36/36 PASS**（KEM 18 + DSA 18；B=8/56）· stamp `20261102-090013` |
 | 性能 **要求** | **全算子**（`run-perf-950pr.sh` 默认/`suite-all`：KEM×3×3 + DSA×3×3 × batch）；窄扫 `suite-smoke`/`suite-mid` 仅冒烟 |
-| 性能窄扫（已跑 · **不完整**） | **24/24 PASS**（仅 Encaps768+Sign65+Verify65）· stamp `20261102-090700` |
-| 性能 suite-all | **待 READY 后跑**（脚本已扩；机曾关机） |
-| 窄扫峰值（参考） | Encaps768 **1.605e6** @ B=3584 · Sign65 **1.710e5** @ B=4096 · Verify65 **5.811e5** @ B=1792 |
-| 耐久摘要 | [**PERF-950PR-2026-11-02.md**](PERF-950PR-2026-11-02.md)（µs/ops/s；**不是** 910 `ΣTD`/`T_pipe`） |
+| 性能窄扫（参考） | **24/24 PASS**（仅 Encaps768+Sign65+Verify65）· stamp `20261102-090700` |
+| 性能 **suite-all** | **144/144 PASS** · fail=0 · stamp `20261102-101604`（≈18 min） |
+| suite-all 峰值摘录 | Encaps768 **1.612e6** @3584 · Sign65 **1.715e5** @1792（B4096 **1.708e5**）· Verify65 **5.832e5** @1792 · KeyGen512 **2.023e6** @3584 |
+| 耐久摘要 | [**PERF-950PR-2026-11-02.md**](PERF-950PR-2026-11-02.md)（18 行主表；µs/ops/s；**不是** 910 `ΣTD`/`T_pipe`） |
 | vs cuPQC@H100 | [**COMPARE-950PR-vs-cuPQC-H100.md**](COMPARE-950PR-vs-cuPQC-H100.md)（950PR×1 实测 · ×8 NPU 估 · cuPQC **1× H100 整卡**；禁止 ×8 H100） |
 | 探针 STATUS | [KEM](probe-f203-mlkem-batch-950/STATUS.md) · [DSA](probe-f204-mldsa-batch-950/STATUS.md) |
 

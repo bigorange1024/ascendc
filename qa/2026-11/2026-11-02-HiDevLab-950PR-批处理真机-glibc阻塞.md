@@ -100,8 +100,26 @@
 | 脚本 | `run-perf-950pr.sh`：默认/`suite`/`suite-all` = KEM×3×3 + DSA×3×3 × 默认 batch（DRY_RUN **144** 点）；旧窄扫 → `suite-smoke`/`suite-mid`（24 点） |
 | 汇总 | suite-all 写 `ascend950-tests/runs/950pr-perf-suite-all-<ts>/perf-suite-all.*` |
 | 文档 | PERF / INDEX / STATUS / HANDOFF / scripts README 标明：窄扫 **不完整**；全算子才算验收 |
-| 连通 | `100.107.12.124` / `hidevlab-npu` Tailscale **offline**（≤2 探活失败）→ **未跑** suite-all |
-| 下一刀 | 用户重新 **READY/开机 950PR** → sync → `bash scripts/ascend950/run-perf-950pr.sh suite-all` → 拉回写 PERF 18 行主表 |
+| 连通 | 曾 offline；用户重新 READY 后已跑（见下节） |
+| 下一刀（当时） | READY → suite-all → 写 PERF 18 行主表 → **已完成** |
+
+## 续：suite-all 全算子性能（同日 · READY 再开）
+
+| 项 | 结果 |
+|----|------|
+| READY | `ts_ip=100.107.12.124` · `ts_hostname=hidevlab-npu` · boot `2026-11-02T10:11:12+00:00` |
+| 连通 | ≤2 探活 **CONNECT_OK**；Ascend**950PR** Health OK · CANN **9.1** · glibc 2.35 · Host rebind max **GLIBC_2.34** 仍在 |
+| sync | lean：`scripts/ascend950`（含 suite-all）+ 两探针；**无**远端 `git pull` |
+| 作业 | 远端 nohup + `/workspace/user_data/.agent_heartbeat`（45s）；**未**挂 `agent_link_keepalive` |
+| 命令 | `bash scripts/ascend950/run-perf-950pr.sh suite-all` · W=3 / I=10 |
+| 结果 | **144/144 PASS** · fail=0 · stamp `20261102-101604` · 墙钟 10:16→10:34 UTC（≈18 min） |
+| 写回 | [`PERF-950PR-2026-11-02.md`](../../ascend950-tests/PERF-950PR-2026-11-02.md) 18 行主表；INDEX / 两 STATUS / HANDOFF |
+| artifacts | `/opt/cursor/artifacts/hidevlab-950pr-perf-suite-all-20261102-101604/` · 摘要 `hidevlab-950pr-suite-all-summary-zh.md` |
+| vs 第三方 | 同 batch vs `thirdparty/.../results.csv` 比率约 **0.96–1.07**（中位≈1.00） |
+| vs 窄扫 | encaps768/sign65/verify65 B=8 偏差 **&lt;1%** |
+| **服务器** | 全算子 perf **已齐** → **可以关机** |
+
+峰值摘录：Encaps768 **1.612e6**@3584 · Sign65 **1.715e5**@1792（B4096 **1.708e5**）· Verify65 **5.832e5**@1792 · KeyGen512 **2.023e6**@3584 · DSA KeyGen44 **1.102e6**@3584。
 
 ## 续：950PR vs cuPQC@H100 对照表（同日 · 文档）
 
@@ -112,7 +130,7 @@
 | Ascend ×8 | **仅 950PR 侧**：一台服务器 **8× NPU** 线性估算（未测整机；标 caveats） |
 | cuPQC@H100 | **1× H100 整卡**（Blog *single* H100 SXM5 full-GPU）：Encaps **9.3M** · Sign **1.0M** · Verify **5.7M**；Product 旁注；**禁止 ×8 H100** / **禁止**说成「也是 8 卡」 |
 | 比率（Blog） | Comp A（×1 NPU / 1×H100）≈ **0.17 / 0.17 / 0.094**；Comp B（×8 NPU 估 / **同一** 1×H100）≈ **1.38 / 1.37 / 0.75** |
-| suite-all | **未**并入（无新全表 artifacts；不打断远端作业） |
+| suite-all | **已跑齐**（stamp `20261102-101604`；cuPQC 对照主栏仍用三算子；全表见 PERF） |
 | 索引 | INDEX / PERF / HANDOFF / 本纪要指针已链 |
 | 口径修正 | 用户纠正：H100 公开数 = **单卡整卡算力**，不是 8-GPU 节点；只有 950PR 做 ×8 |
 
