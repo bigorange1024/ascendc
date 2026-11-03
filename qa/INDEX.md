@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 2026-11-03 — [950 批处理注释/format + 整仓 TODO 刷新](2026-11/2026-11-03-950批处理注释format与整仓TODO刷新.md)
-关键字：**封版 v2.0** · **文档改轨**停 T-colleague-brief → **T-algo-opt-docs**（实现/优化/硬件组件）· 关 pipeline/shard-dirs/annotate
+关键字：**封版 v2.0** · 文档**按算法分篇**优化（**T-f203-opt-docs** / **T-f204-opt-docs** · **T-f205-impl-doc 最低**）· 停方法论讲义
 
 ### 2026-11-02 — [ML-DSA incubating a-shard · 表7 归档](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)
 关键字：**旧 incubating 表7已归档** · by-route 现行 **§7**=stable · incubating **代码树保留**
