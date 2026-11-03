@@ -1,7 +1,11 @@
 /**
- * ML-KEM 编解码向量原语（compress/decompress、字节打包）。
+ * ML-KEM 编解码 + 模约化寄存器原语。
  *
- * 密文 / 公钥系数与字节串之间的批量转换。
+ * 本头前半：MlKemRemainderReg / DivideReg / CanonicalReg — 被 basemul、
+ * matrix_dot、compress 等共用的「除以 q=3329」工具。
+ * 后半：字节打包 / compress/decompress / sample 等 VF（见各函数注释）。
+ *
+ * 倒数常量 1290167 ≈ floor(2^32 / q)，用于高 32 位乘法估计商。
  */
 #pragma once
 #include "mlkem_basemul_vf.hpp"
@@ -14,6 +18,10 @@ namespace ascend_pqc {
 // floor(2^32/q) differs from the exact reciprocal by less than 2^-32;
 // signed high multiplication leaves -q < r < 2q. Correct both signs without
 // constructing the corrected quotient used by compression/division.
+/**
+ * r ← n mod q（只产出余数，不保留商）。
+ * 步骤：h = high32(n * 1290167)；r = n - h·q；再用两次符号修正收到 [0,q)。
+ */
 __simd_callee__ inline void MlKemRemainderReg(AscendC::Reg::RegTensor<int32_t>& r,
                                               AscendC::Reg::RegTensor<int32_t>& n,
                                               AscendC::Reg::MaskReg& m) {
@@ -34,6 +42,11 @@ __simd_callee__ inline void MlKemRemainderReg(AscendC::Reg::RegTensor<int32_t>& 
 }
 // Exact unsigned division on [0, 2*q*q+q]. The low reciprocal estimate
 // underestimates floor(n/q) by at most one; the residual fixes that case.
+/**
+ * (quotient, remainder) ← (⌊n/q⌋, n mod q)。
+ * 估计商可能偏低 1：用 remainder≥q 时 +1 商并减 q 修正。
+ * matrix_dot 在 Mode==0 时走本函数，保证宽中间和仍精确。
+ */
 __simd_callee__ inline void MlKemDivideReg(AscendC::Reg::RegTensor<int32_t>& quotient,
                                            AscendC::Reg::RegTensor<int32_t>& remainder,
                                            AscendC::Reg::RegTensor<int32_t>& n,
@@ -56,6 +69,8 @@ __simd_callee__ inline void MlKemDivideReg(AscendC::Reg::RegTensor<int32_t>& quo
     Mul(t, t, c, mask);
     Sub(remainder, remainder, t, mask);
 }
+
+/** a ← 规范代表 ∈ [0,q)：先按符号加 q，再减 q 一次并用符号收回。 */
 __simd_callee__ inline void MlKemCanonicalReg(AscendC::Reg::RegTensor<int32_t>& a,
                                               AscendC::Reg::MaskReg& mask) {
     using namespace AscendC::Reg;

@@ -1,7 +1,14 @@
 /**
- * ML-KEM NTT 向量原语（__simd_vf__）。
+ * ML-KEM 多项式 NTT / INTT 向量原语（7 级蝶形）。
  *
- * 面向 AIV 寄存器/UB 上的蝶形与约化；被 encaps_main / device_core 包含。
+ * MlKemStageNttVF：对 256 点多项式原地变换；tables 按 stage 存放 ζ。
+ *   - inverse=false：CT 蝶形  a' = a+ωb，b' = a-ωb（ω 已 mont）
+ *   - inverse=true ：GS 蝶形，并在 stage0 乘 mont(1441) 等缩放
+ * 末级（stage==6）合并 Barrett + 符号修正，直接吐 canonical 系数，
+ * 避免 Host/外层再跑两遍约化。
+ *
+ * 索引：pair∈[0,128) 映射到蝶形对 (index, index+length)；
+ * length = 2^shift，shift 正/逆变换方向相反。
  */
 #pragma once
 #include "mlkem_basemul_vf.hpp"
@@ -22,6 +29,7 @@ MlKemStageNttVF(__ubuf__ int32_t* values, __ubuf__ int32_t* tables, bool inverse
         for (uint16_t chunk = 0; chunk < 128; chunk += 64) {
             RegTensor<int32_t> a, b, r, t, u, c;
             RegTensor<uint32_t> pair, index, other, low, high;
+            // 由 lane id 还原蝶形左右下标 index / other。
             Arange((RegTensor<int32_t>&) pair, int32_t(0));
             Adds(pair, pair, uint32_t(chunk), mask);
             Duplicate(low, length - 1);
@@ -32,9 +40,11 @@ MlKemStageNttVF(__ubuf__ int32_t* values, __ubuf__ int32_t* tables, bool inverse
             Adds(other, index, length, mask);
             Gather(a, values, index, mask);
             Gather(b, values, other, mask);
+            // tables 布局：每 stage 640 槽，前 512 备用/其它，+512 起为本 chunk 的 ω。
             LoadAlign(r, tables + ((inverse ? 7 : 0) + stage) * 640 + 512 + chunk);
             if (inverse) {
                 if (stage == 0) {
+                    // INTT 入口缩放（Montgomery 域常数 1441）。
                     Duplicate(c, 1441);
                     Mul(a, a, c, mask);
                     MlKemMontgomeryReg(a, mask);
@@ -43,6 +53,7 @@ MlKemStageNttVF(__ubuf__ int32_t* values, __ubuf__ int32_t* tables, bool inverse
                 }
                 Add(t, a, b, mask);
                 Sub(b, b, a, mask);
+                // 对和做 Barrett，差乘 ω 再 mont。
                 Duplicate(c, 20159);
                 Mul(u, t, c, mask);
                 Adds(u, u, int32_t(1 << 25), mask);
@@ -57,6 +68,7 @@ MlKemStageNttVF(__ubuf__ int32_t* values, __ubuf__ int32_t* tables, bool inverse
                     MlKemMontgomeryReg(b, mask);
                 }
             } else {
+                // 正向：t=mont(b·ω)；b=a-t；a=a+t。
                 Mul(t, b, r, mask);
                 MlKemMontgomeryReg(t, mask);
                 Sub(b, a, t, mask);
