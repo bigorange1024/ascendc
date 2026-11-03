@@ -1,7 +1,7 @@
 # AGENT_HANDOFF
 
 **日期**：2026-11-03  
-**分支**：批处理注释/format → `cursor/950pr-align-compare-suite-all`（PR [#33](https://github.com/bigorange1024/ascendc/pull/33)，HEAD `8bfc6ef2`）；交付主线仍认 **`main`**。  
+**分支**：批处理注释/format → `cursor/950pr-align-compare-suite-all`（PR [#33](https://github.com/bigorange1024/ascendc/pull/33)，HEAD `2c4a12ff`）；交付主线仍认 **`main`**。  
 **机时**：HiDevLab **950PR**（READY 名 `hidevlab-npu` · IP `100.107.12.124` · Ascend950PR · CANN 9.1）本轮已用于重编+正确性；**可关机**（无 keepalive）。
 
 ## ★ 锁定决策（仍有效 · 2026-11-02）· ML-DSA stable 多核单用例目录
