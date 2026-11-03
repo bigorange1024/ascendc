@@ -1,3 +1,9 @@
+/**
+ * ML-DSA KeyGen 融合矩阵核：采样 + 矩阵相关步骤合入单设备入口。
+ *
+ * 作用：KeyGen 批路径上减少 launch 次数，把矩阵展开与关联向量作业融合。
+ * 背景：950 DSA KeyGen 批吞吐优化；与通用 mldsa_matrix_batch 可切换/并存。
+ */
 #ifdef PQC_DSA_KEYGEN_PERMUTATION_MODE
 #undef PQC_BATCH_PERMUTATION_MODE
 #define PQC_BATCH_PERMUTATION_MODE PQC_DSA_KEYGEN_PERMUTATION_MODE

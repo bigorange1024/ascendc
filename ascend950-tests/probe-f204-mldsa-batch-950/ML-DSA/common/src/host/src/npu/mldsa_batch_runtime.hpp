@@ -1,3 +1,10 @@
+/**
+ * ML-DSA 批处理 Host 运行时类声明（PqcMldsaBatchRuntime）。
+ *
+ * Run()：为 items[0..count) 分配 HBM/workspace、填 tiling，launch 矩阵核与 independent_batch。
+ * Metrics()：返回最近一次 batch 的 device_us（aclrtEvent）与 AIV 数。
+ * 注意：正式吞吐测的是 Host 墙钟（benchmark 的 host_us），device_us 仅旁路。
+ */
 #pragma once
 #include "pqc/mldsa_npu.h"
 #include "pqc/tiling.hpp"

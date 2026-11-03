@@ -12,6 +12,16 @@
 
 勿与本仓 MULTI_INST / `aiv-ntt-shard`（单用例多核分片）混读：此处是 **一次 API 调用吞 B 个独立请求**。
 
+### 中文注释覆盖（2026-11-03）
+
+| 已补（文件头 / 关键入口） | 仍薄（未逐行中文化） |
+|--------------------------|----------------------|
+| `pqc.py` / `_common/*`、`mlkem_encaps_main`、`mlkem_flow_runtime`、`mlkem_flow_tiling` | 大量 `keccak_*` / `*_vf.hpp` 算术头 |
+| `mlkem_matrix_batch`、`mlkem_encaps_noise_cube`、`mlkem_decaps_{decrypt,select}` | 参数特化小入口的内部循环 |
+| `mldsa_flow`（含 `independent_batch`）、`mldsa_matrix_batch`、keygen noise/matrix、`mldsa_batch_runtime`、`mldsa_npu.h`、`mldsa_backend` 头注 | `mldsa_flow.cpp` 内部 2k+ 行阶段细节 |
+
+阅读建议：先看本文件 + 上表「已补」入口，再下钻 VF/keccak。
+
 ---
 
 ## 2. 顶层布局

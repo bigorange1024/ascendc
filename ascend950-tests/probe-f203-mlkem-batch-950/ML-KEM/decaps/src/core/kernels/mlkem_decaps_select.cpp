@@ -1,3 +1,10 @@
+/**
+ * ML-KEM Decaps CCA 选择核（批处理）：比较原 CT 与重封装 CT，挑选 ss。
+ *
+ * 作用：逐请求 XOR 比较密文差；若一致取「真」共享秘密，否则取伪随机 fallback。
+ * 分核：r = GetBlockIdx()；r < batch；步长 tiling.blocks。
+ * 背景：950 批 Decaps 流水末段；与 decrypt / re-encaps 核分离以保持恒定时间结构。
+ */
 #include "kernel_operator.h"
 #define PQC_MLKEM_TILING_FN __aicore__ inline
 #include "../include/pqc/mlkem_flow_tiling.hpp"
@@ -21,6 +28,7 @@ __simd_vf__ inline void SelectSecret(__ubuf__ uint32_t* out,__ubuf__ uint32_t* g
 }
 }
 #endif
+// 【设备入口】批 Decaps CCA 选择：比较 CT 与重封装 CT，输出 ss。
 extern "C" __global__ __aicore__ void mlkem_decaps_select(GM_ADDR input,GM_ADDR reencrypted,
     GM_ADDR preStatus,GM_ADDR status,GM_ADDR output,GM_ADDR matrix,PqcMlkemFlowTiling t){
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);

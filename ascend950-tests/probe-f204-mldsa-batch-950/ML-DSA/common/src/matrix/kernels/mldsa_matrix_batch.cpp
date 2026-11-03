@@ -1,3 +1,12 @@
+/**
+ * ML-DSA 矩阵批展开设备核（ExpandA / SampleNTT 风格）。
+ *
+ * 作用：按 tiling 为 Sign/Verify/KeyGen 批请求展开公钥矩阵到 workspace。
+ * tiling 字段：profile=SIMD 宽度；coreCount=请求数；startAttempt=物理 AIV 数；
+ *             maxAttempts 低位控制 unpack/transpose。
+ * 分核：group = GetBlockIdx()；groups = ceil(tasks/width)，tasks = 请求数 * k * l。
+ * 背景：950 批吞吐矩阵子任务；Host mldsa_batch_runtime 在主 flow 前可选 launch。
+ */
 #include "mldsa_matrix_sampling_vf.hpp"
 #include "batch_permutation.hpp"
 

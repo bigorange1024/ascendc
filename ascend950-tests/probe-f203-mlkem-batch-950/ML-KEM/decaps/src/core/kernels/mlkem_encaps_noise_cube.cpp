@@ -1,3 +1,10 @@
+/**
+ * ML-KEM Encaps/KeyGen 噪声批处理 Cube 核（CBD + 可选 Cube NTT）。
+ *
+ * 作用：对 batch 内多请求的秘密/噪声多项式做 PRF→CBD（及 Cube 变换），写回 HBM。
+ * 分核：AIV/AIC 协同；PQC_BATCH_PERMUTATION_MODE=8 固定 64-state 噪声置换日程。
+ * 背景：950 批吞吐快速路径；与 common/src/core 同名副本语义一致。
+ */
 #include "kernel_operator.h"
 #include "c_api/asc_simd.h"
 #define PQC_MLKEM_TILING_FN __aicore__ inline
@@ -338,6 +345,7 @@ public:
 #endif
 
 #pragma clang optimize on
+// 【设备入口】批噪声 Cube 核；Host 常以 AIC 组数 ≈ AIV/2 launch。
 extern "C" __global__ __aicore__ void mlkem_encaps_noise_cube(GM_ADDR matrix,
     GM_ADDR scratch,GM_ADDR weights,PqcMlkemFlowTiling flow,PqcCubeSmallTiling cube,PqcMlkemEncapsNoiseTiling enc){
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2);

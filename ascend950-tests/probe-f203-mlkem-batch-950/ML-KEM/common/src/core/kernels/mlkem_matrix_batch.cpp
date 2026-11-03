@@ -1,3 +1,12 @@
+/**
+ * ML-KEM 矩阵批采样设备核（SampleNTT / 展开 A 到 HBM）。
+ *
+ * 作用：按 tiling.batch 个请求并行采样公钥矩阵多项式，供后续 basemul/dot。
+ * 分核：group = GetBlockIdx()；以 width(=profile) 为 SIMD 宽度扫 tasks=B*k*k。
+ * 开关：PQC_MLKEM_MATRIX_* / STRATEGY_OVERRIDE 控制尾处理、分组采样、burst store。
+ * 背景：950 批吞吐路径的矩阵子任务；Host 常以 AIV/2 的 AIC 组另开 Cube 噪声核。
+ * 副本：decaps/src/core 下有同名文件，语义一致。
+ */
 #include "kernel_operator.h"
 #define PQC_MLKEM_TILING_FN __aicore__ inline
 #include "../include/pqc/mlkem_flow_tiling.hpp"
@@ -85,6 +94,7 @@ __simd_vf__ inline void KemMatrixSampleBlock(__ubuf__ uint32_t* state,
 // Keep scalar scheduling out of aggressive VF inlining/unrolling. Vector
 // functions above remain optimized; this avoids CANN branch-range expansion.
 #pragma clang optimize off
+// 【设备入口】按 tiling.batch 展开公钥矩阵 A；blockDim 通常取物理 AIV 数。
 extern "C" __global__ __aicore__ void mlkem_matrix_batch(GM_ADDR input,GM_ADDR matrix,GM_ADDR tables,PqcMlkemFlowTiling t){
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510

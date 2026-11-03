@@ -1,3 +1,11 @@
+/**
+ * ML-DSA 设备侧批处理主实现（Verify 树；Sign 树有平行副本）。
+ *
+ * 作用：实现跨请求 batch 的 Verify/Sign/辅助入口（含 independent_batch）。
+ * 典型入口：mldsa_flow_independent_batch — Host 批 API 主 launch。
+ * 分核：independent_batch 用 GetBlockIdx() 作 request 索引。
+ * 背景：950 批吞吐；与 sign/src/main/kernels/mldsa_flow.cpp 同源演化，勿与 910 shard 混读。
+ */
 // Round 17 experimental independent Verify algebraic rewrite. Compile-time
 // opt-in: 0 retains baseline; 1 uses direct sparse gather; 2 uses signed windows.
 #ifndef PQC_MLDSA_SPARSE_VERIFY
@@ -2557,6 +2565,11 @@ extern "C" __global__ __aicore__ void mldsa_flow_verify_batch44(
 #else
 // Independent-request scheduling needs no cross-AIV barriers. Logical blocks
 // beyond the physical AIV count are scheduled as earlier requests complete.
+//
+// 【批处理主入口】mldsa_flow_independent_batch
+// - 一块 AIV 对应 tiling 中的一个独立请求（SignIndependent / VerifyIndependent）。
+// - Host：PqcMldsaBatchRuntime::Run → aclrtlaunch_*_independent_batch。
+// - 无跨 AIV barrier；逻辑 block 可大于物理 AIV，由运行时轮转调度。
 extern "C" __global__ __aicore__ void mldsa_flow_independent_batch(
     GM_ADDR message,GM_ADDR context,GM_ADDR key,GM_ADDR signature,
     GM_ADDR randomness,GM_ADDR workspace,GM_ADDR roots,GM_ADDR status,

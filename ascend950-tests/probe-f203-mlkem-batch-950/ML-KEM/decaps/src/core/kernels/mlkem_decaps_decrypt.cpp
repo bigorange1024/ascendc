@@ -1,3 +1,11 @@
+/**
+ * ML-KEM Decaps 解密设备核（批处理）：密文 + sk → 候选消息 m'。
+ *
+ * 作用：对 tiling.batch 个独立 Decaps 请求做解密算术（NTT/basemul/codec）。
+ * 分核：requestBlock = GetBlockIdx()，步长 tiling.blocks 扫 batch。
+ * 后续：通常再 launch re-encaps + mlkem_decaps_select 做 CCA 恒定时间选择。
+ * 背景：950 批 Decaps 流水的解密段；勿与 910 单请求 shard 混读。
+ */
 #define PQC_MLKEM_FAST_KERNEL 1
 #include "kernel_operator.h"
 #include <stddef.h>
@@ -136,6 +144,7 @@ struct DeviceOperators : ScalarOperators {
 #endif
 }
 
+// 【设备入口】批 Decaps 解密段；随后通常接 re-encaps + mlkem_decaps_select。
 extern "C" __global__ __aicore__ void mlkem_decaps_decrypt(
     GM_ADDR input,GM_ADDR output,GM_ADDR nttTables,GM_ADDR status,PqcMlkemFlowTiling tiling
 #ifdef PQC_MLKEM_FAST_KERNEL

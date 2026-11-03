@@ -1,3 +1,10 @@
+/**
+ * ML-DSA KeyGen 秘密采样 Cube 批核（η 噪声 / CBD 类路径）。
+ *
+ * 作用：为 batch 内各 KeyGen 请求采样 s1/s2 等秘密多项式并写 HBM。
+ * 分核：与 KEM noise_cube 类似，AIV/AIC 协同；由 KeyGen Host 调度。
+ * 背景：950 DSA KeyGen 批吞吐；非 910 aiv-ntt-shard 路线。
+ */
 #include "kernel_operator.h"
 #include "c_api/asc_simd.h"
 #include "../include/pqc/tiling.hpp"

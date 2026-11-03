@@ -1,3 +1,10 @@
+/**
+ * ML-DSA NPU 批处理 Host C API（预编译 ELF / .a 对外头）。
+ *
+ * 核心：pqc_mldsa_npu_execute_batch — 一次调用处理 count 个独立 Sign 或 Verify。
+ * 性能旁路：pqc_mldsa_npu_batch_metrics → device_us（事件时间）与 physical AIV。
+ * 背景：950 批吞吐 Host 边界；计时 KPI 以 benchmark 的 Host 墙钟为准。
+ */
 #ifndef ASCEND_PQC_MLDSA_NPU_H
 #define ASCEND_PQC_MLDSA_NPU_H
 

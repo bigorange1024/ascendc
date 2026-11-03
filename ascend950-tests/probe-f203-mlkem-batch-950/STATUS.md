@@ -5,6 +5,7 @@
 
 | 日期 | 结果 |
 |------|------|
+| 2026-11-03（批处理注释补缺） | 用户抽查确认：先前「关键源中文注释」**覆盖不足**（编排/`encaps_main`/flow_runtime 有，矩阵/噪声/Decaps/DSA flow 等入口多无）。本轮补文件头+入口注释：`mlkem_matrix_batch` / `mlkem_encaps_noise_cube` / `mlkem_decaps_{decrypt,select}` 等。底层 keccak/VF 辅助头仍以英文/稀疏注释为主，未逐行翻译。 |
 | 2026-11-02（suite-all 写回） | READY=`100.107.12.124` · `suite-all` stamp `20261102-101604`：**KEM 72/72 PASS**（keygen/encaps/decaps × 512/768/1024 × 8 batch）。峰值摘录：KeyGen512 **2.023e6** @3584 · Encaps768 **1.612e6** @3584 · Decaps512 **1.596e6** @3584。全表见 [`../PERF-950PR-2026-11-02.md`](../PERF-950PR-2026-11-02.md)；artifacts `/opt/cursor/artifacts/hidevlab-950pr-perf-suite-all-20261102-101604/`。vs 第三方同 batch 比率 ≈0.96–1.07。 |
 | 2026-11-02（全算子 perf 工具） | 用户：「全部算子都要测性能」。`run-perf-950pr.sh` 默认/`suite-all` 扩为 KEM keygen/encaps/decaps×512/768/1024 + DSA×44/65/87；旧窄扫改名 `suite-smoke`/`suite-mid`。 |
 | 2026-11-02（矩阵写回） | HiDevLab `100.107.12.124` · stamp corr=`20261102-090013` / perf=`20261102-090700`：correctness **KEM 18/18**；perf **窄扫** Encaps768 **8/8**（非全算子）。**B=8**：373.6 µs / 2.141×10⁴ ops/s；**峰值**：**1.605×10⁶ ops/s** @ B=3584（2233 µs）。耐久表：[`../PERF-950PR-2026-11-02.md`](../PERF-950PR-2026-11-02.md)。 |

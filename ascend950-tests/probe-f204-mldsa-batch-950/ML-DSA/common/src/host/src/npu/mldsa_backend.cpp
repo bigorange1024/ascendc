@@ -1,3 +1,10 @@
+/**
+ * ML-DSA Host 后端大文件（对照源）：串起 portable 参考、批 runtime、可选 Cube/SHA3。
+ *
+ * 阅读重点：批吞吐正式路径走 PqcMldsaBatchRuntime + independent_batch 设备核；
+ * 本文件还含单请求/实验路径与大量条件编译，勿把每一段都当成 950 批主路径。
+ * 正式二进制来自 runtime.tar.gz；pqc.py build 不重链本翻译单元。
+ */
 #ifndef PQC_SHA3_R4_MERGE_GATHER
 #define PQC_SHA3_R4_MERGE_GATHER 0
 #endif
