@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 2026-11-03 — [950 批处理注释/format + 整仓 TODO 刷新](2026-11/2026-11-03-950批处理注释format与整仓TODO刷新.md)
-关键字：**T-950pr-batch-annotate 关闭** · **T-pipeline 不再做** · **T-mldsa-stable-shard-dirs 正式关闭**（不补 CPU/SIM）· PR #33 · 打开项余 T-colleague-brief / 文档债
+关键字：**封版 v2.0** · 关 annotate / T-pipeline / T-mldsa-stable-shard-dirs · 编程收口 → **文档主线**（T-colleague-brief / 文档债）
 
 ### 2026-11-02 — [ML-DSA incubating a-shard · 表7 归档](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)
 关键字：**旧 incubating 表7已归档** · by-route 现行 **§7**=stable · incubating **代码树保留**

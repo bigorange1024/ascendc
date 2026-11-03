@@ -1,41 +1,21 @@
 # AGENT_HANDOFF
 
 **日期**：2026-11-03  
-**分支**：批处理注释/format → `cursor/950pr-align-compare-suite-all`（PR [#33](https://github.com/bigorange1024/ascendc/pull/33)）；交付主线仍认 **`main`**。  
-**机时**：HiDevLab **950PR**（READY 名 `hidevlab-npu` · IP `100.107.12.124` · Ascend950PR · CANN 9.1）本轮已用于重编+正确性；**可关机**（无 keepalive）。
+**分支 / 封版**：**`main`** · annotated tag **`v2.0`**（见 [`docs/notes/v2.0-baseline.md`](docs/notes/v2.0-baseline.md)）；`v1.0` 不改写。  
+**机时**：950PR / 910B3 **均可关机**（无 keepalive）。
 
-## ★ 锁定决策（仍有效 · 2026-11-02）· ML-DSA stable 多核单用例目录
+## ★ 编程收口（v2.0）
 
-| 项 | 钉死内容 |
-|----|----------|
-| **范围** | **仅 ML-DSA**（44/65/87）；**ML-KEM 不做** stable 多核单用例目录 |
-| **布局** | 每参数组 sibling **`aiv-ntt-shard/`**（非 SLH 同目录双模） |
-| **叶子** | `stable-…-{keygen-…-row-shard,sign-…-a-shard,verify-…-a-shard}` |
-| **状态** | 9 树 + by-route **§7** 已在 `main`；**T-mldsa-stable-shard-dirs 正式关闭**（不补 CPU/SIM） |
-| **脚本** | `SHARD_TREE=stable`（默认）· `incubating` 对照；`scripts/cannlab/sync_then_run_from_agent.sh dsa-shard` |
-| **纪要** | [`qa/2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md`](qa/2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md) |
+- v1.0：KEM+DSA stable 端到端。  
+- v2.0 增补：F205 stable · DSA `aiv-ntt-shard` → by-route **§7** · Ascend 950 批处理矩阵（正确性 36/36 · suite-all 144/144 · 注释/format · RegTensor VF）。  
+- 已关：**T-pipeline**（不再做）· **T-mldsa-stable-shard-dirs**（不补 CPU/SIM）· **T-950pr-batch-annotate**。  
+- **隔离**：950 ↔ 910 **勿混**；950 数 **禁止**填 by-route。
 
-**表 7 主栏 `T_pipe`@16（µs · 910B3）**：KG 978/994/1094 · Sign 2873/2151/2682 · Ver 1329/1679/2045。  
-产物：`/opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/`  
-
-## ★ 现行真相
-
-- **隔离**：950 ↔ 910 **勿混**。950 在 [`ascend950-tests/`](ascend950-tests/INDEX.md)。  
-- **CANNLab 910B3**：stable `aiv-ntt-shard` **18/18** → by-route **§7**（DSA 分片唯一交付栏）。  
-- **HiDevLab 950PR**（本轮 2026-11-03）：  
-  - 批处理树：**中文注释 + format**；修 `clang-format SortIncludes`（`.clang-format` → `SortIncludes: Never`）。  
-  - 重编设备 `.so` + 正确性 **18/18 PASS**；既有 suite-all **144/144** / 正确性 **36/36**（2026-11-02）仍有效。  
-  - **禁止**把 950 数填进 by-route 910 表。  
-- **T-pipeline**：**不再做**（已有批处理）。**T-mldsa-stable-shard-dirs**：**正式关闭**（NPU 已测，不补 CPU/SIM）。  
-- 仓级打开项真源：[`qa/TODO.md`](qa/TODO.md)。  
-- 本日纪要：[`qa/2026-11/2026-11-03-950批处理注释format与整仓TODO刷新.md`](qa/2026-11/2026-11-03-950批处理注释format与整仓TODO刷新.md)。
-
-## ★ 下一刀（整仓 · 来自 qa/TODO）
+## ★ 下一刀 = 文档主线（`qa/TODO.md`）
 
 | 优先级 | ID | 状态 |
 |--------|-----|------|
 | P1 | **T-colleague-brief** | 待定（做时连带 **T-f205-impl-doc**） |
 | P2 | **T-f205-impl-doc** / **T-f203-204-reuse-f205** | 文档债 |
-| 工程 | PR [#33](https://github.com/bigorange1024/ascendc/pull/33) | merge 后可删会话分支 |
 
-**暂缓 / 空**；无待拍板行。950 机时无强制占用。
+**暂缓 / 空**；无编程待拍板行。

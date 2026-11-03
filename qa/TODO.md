@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-11-03（**T-mldsa-stable-shard-dirs 正式关闭** · 不补 CPU/SIM；同日关 T-pipeline / T-950pr-batch-annotate · PR #33）
+**最近刷新**：2026-11-03（**封版 v2.0** · 编程主线收口 → 文档主线；关 T-mldsa-stable-shard-dirs / T-pipeline / T-950pr-batch-annotate）
 
 ---
 
@@ -26,9 +26,9 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-11-03）**：**v1.0 基线**仍在。**性能表只认 910B3**。**T-pipeline** / **T-mldsa-stable-shard-dirs** 已关。950 注释/format（**T-950pr-batch-annotate**）已关 · PR #33 待 merge。CANNLab 910B3 重测已写回 by-route **§7**/§8。DSA stable shard 9 树 + NPU 表齐（**不补 CPU/SIM**）。KEM Â **仍不宜默认开**。文档债见 **T-f205-impl-doc**。
+**主线现状（2026-11-03）**：**编程主线收口 · 封版 [`v2.0`](../docs/notes/v2.0-baseline.md)**（tag `v2.0`；v1.0 不改写）。**此后主线 = 文档写作**（T-colleague-brief + 文档债）。**性能表只认 910B3**；950 批处理在 `ascend950-tests/`（**禁**填 by-route）。DSA stable shard 9 树 + NPU 表齐；KEM Â **仍不宜默认开**。
 
-**用户钉**：原 2026-10-08「(1) 单核多用例/流水」→ **2026-11-03 废止**。仍有效：(2) **方法论文档化 / 讲义**。2026-10-21 追加：**F205 实现原理/流程**须在文档化与方案介绍时补齐。DSA shard：**NPU 已实测即交付，不补 CPU/SIM**（2026-11-03）。
+**用户钉**：原 2026-10-08「(1) 流水」→ 废止。仍有效：(2) **方法论文档化 / 讲义**。F205 实现原理/流程须在文档化时补齐。DSA shard 不补 CPU/SIM。
 
 | 优先级 | ID | 事项 | 状态 |
 |--------|-----|------|------|
