@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-11-03（**封版 v2.0** · 编程主线收口 → 文档主线；关 T-mldsa-stable-shard-dirs / T-pipeline / T-950pr-batch-annotate）
+**最近刷新**：2026-11-03（**文档改轨**：方法论层讲义停 · 改写**算法实现/优化**文档；封版 v2.0 仍有效）
 
 ---
 
@@ -26,15 +26,15 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-11-03）**：**编程主线收口 · 封版 [`v2.0`](../docs/notes/v2.0-baseline.md)**（tag `v2.0`；v1.0 不改写）。**此后主线 = 文档写作**（T-colleague-brief + 文档债）。**性能表只认 910B3**；950 批处理在 `ascend950-tests/`（**禁**填 by-route）。DSA stable shard 9 树 + NPU 表齐；KEM Â **仍不宜默认开**。
+**主线现状（2026-11-03）**：**编程已封 [`v2.0`](../docs/notes/v2.0-baseline.md)**。**文档主线改轨**：**不再**继续写 AI 方法论层材料（大版草案已有、简化版不出；skills 化后多算法落地，**难以单独衡量方法论价值**）。下一阶段写 **算法实现与优化**：怎么优化、计算流程改了什么、硬件组件怎么用/怎么抠。**性能表只认 910B3**；950 在 `ascend950-tests/`（**禁**填 by-route）。
 
-**用户钉**：原 2026-10-08「(1) 流水」→ 废止。仍有效：(2) **方法论文档化 / 讲义**。F205 实现原理/流程须在文档化时补齐。DSA shard 不补 CPU/SIM。
+**用户钉（文档）**：方法论层讲义 / 简化版 / Dep\*/CT 对外教材 → **停**。改写实现侧文档。原 10-08「流水」仍废止；DSA shard 不补 CPU/SIM。
 
 | 优先级 | ID | 事项 | 状态 |
 |--------|-----|------|------|
-| **P1** | **T-colleague-brief** | **方法论文档化 / 同事向讲义**：$\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做**。含原 **T-bootstrap**（底层首用例月级耗时能否压——方法外，勿承诺）。做方案介绍时 **须连带** **T-f205-impl-doc**。 | **待定** |
-| **P2** | **T-f205-impl-doc** | **FIPS205 实现原理与流程说明（文档债）**：实现侧（stable V1/V2、SHAKE/SHA2、表 7.x/8.x、分片 flag、Host shard 禁 SyncAll、liboqs 对照口径）**先告一段落**；后续做**文档化 / 方案介绍**时，须补一版可读的**实现原理 + 端到端流程**（勿只堆 ΣTD 表）。素材入口：[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §7/§8 · [`2026-10-20-FIPS205-多核单用例-两版实现计划.md`](2026-10/2026-10-20-FIPS205-多核单用例-两版实现计划.md) · [`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · `examples/stable/slh-dsa/`。 | **打开 · 文档化时做** |
-| **P2** | **T-f203-204-reuse-f205** | **FIPS203 / FIPS204 套用 F205**。SIM + **910B3 NPU** 分片口径已写回 by-route；余下**文档化**。 | **打开 · 仅文档化** |
+| **P1** | **T-algo-opt-docs** | **算法实现与优化文档主线**：按算子/参数写清 (1) 端到端计算流程；(2) 相对朴素实现或旧路径的**优化点**；(3) **硬件组件**用法（AIV/AIC/Cube、UB/L1、`RegTensor` VF、SyncAll/分片、批处理 batch 等）。优先可复用已有 `docs/notes/` 技术总结 + 950/910 实测表；**禁**新开方法论/skills 价值论证稿。建议切片：F203 KEM → F204 DSA → F205 SLH → 950 批处理。 | **打开 · 现行文档主线** |
+| **P2** | **T-f205-impl-doc** | **FIPS205 实现/优化说明**（挂 **T-algo-opt-docs**）：stable V1/V2、SHAKE/SHA2、多核单用例、Host shard 禁 SyncAll、与 liboqs 对照——写**流程与优化**，勿写成方法论讲义。素材：[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §7/§8 · [`2026-10-20-FIPS205-多核单用例-两版实现计划.md`](2026-10/2026-10-20-FIPS205-多核单用例-两版实现计划.md) · [`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · `examples/stable/slh-dsa/`。 | **打开 · 实现文档切片** |
+| **P2** | **T-f203-204-reuse-f205** | **F203/F204 对 F205 分片等工程套路的复用说明**（挂 **T-algo-opt-docs**）：写清计算/调度上复用了什么、910B3 表怎么读；SIM+NPU 口径已在 by-route。 | **打开 · 实现文档切片** |
 
 ### 待测缺口（按口径 · 2026-11-02 收束 · 仍有效）
 
@@ -53,9 +53,10 @@
 
 | ID | 摘要 |
 |----|------|
-| **T-mldsa-stable-shard-dirs** | ML-DSA stable **`aiv-ntt-shard/`** 9 树 + CANNLab 910B3 NPU **18/18** → by-route **§7**：**正式关闭**。用户钉（2026-11-03）：已上机实测，**不补 CPU/SIM**。禁改既有 `aiv-ntt`/`cube-ntt`；**KEM Â 不做** stable 多核单用例目录。纪要 [`2026-11-02-MLDSA-stable多核单用例目录决策.md`](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)。 |
-| **T-pipeline** | **单核多用例 / 流水 / 多流 QPS**：**不再做**。用户钉（2026-11-03）：已有 **950 批处理**代码（`ascend950-tests/`），吞吐不以本项为目标。满核多实例（原 T23）仍有效、勿混。原并入的「多流 QPS」一并废止。 |
-| **T-950pr-batch-annotate** | 950 批处理树中文注释 + format（`SortIncludes: Never`）· include 顺序修复 · PR [#33](https://github.com/bigorange1024/ascendc/pull/33) · 重编设备 `.so` 后正确性 **18/18** · COMPARE/Product 同 PR。纪要 [`2026-11-03-950批处理注释format与整仓TODO刷新.md`](2026-11/2026-11-03-950批处理注释format与整仓TODO刷新.md)。**待 merge #33** |
+| **T-colleague-brief** | **方法论文档化 / 同事向讲义**：**停 / 改轨**。大版草案已有（`docs/research/从已验证能力到合法派生-…教材草案` 等）；简化版**不出**。skills 化 + 多算法落地后，**难以单独衡量方法论价值**；文档改写 **算法实现与优化**（见打开项 **T-algo-opt-docs**）。原并入的 T-bootstrap 一并停议。领导轨 CASE-002 v4 仍保留为历史短讲，不扩展成同事讲义。 |
+| **T-mldsa-stable-shard-dirs** | ML-DSA stable **`aiv-ntt-shard/`** 9 树 + CANNLab 910B3 NPU **18/18** → by-route **§7**：**正式关闭**。用户钉：已上机实测，**不补 CPU/SIM**。 |
+| **T-pipeline** | **单核多用例 / 流水 / 多流 QPS**：**不再做**。已有 **950 批处理**。 |
+| **T-950pr-batch-annotate** | 950 批处理中文注释 + format + include 修复 · PR [#33](https://github.com/bigorange1024/ascendc/pull/33) **已合入 main** · 封版 **v2.0**。 |
 
 ### 已关闭（2026-11-02）
 
@@ -78,6 +79,7 @@
 
 | ID | 事项 | 关闭日 |
 |----|------|--------|
+| **T-colleague-brief** | 方法论文档化/同事向讲义（含简化版、T-bootstrap） | 2026-11-03（**停/改轨** → T-algo-opt-docs） |
 | **T-mldsa-stable-shard-dirs** | ML-DSA stable aiv-ntt-shard 9 树 + 910B3 NPU 18/18 | 2026-11-03（**完成**；不补 CPU/SIM） |
 | **T-pipeline** | 单核多用例/流水/多流 QPS | 2026-11-03（**不再做**；已有 950 批处理） |
 | **T-950pr-batch-annotate** | 950 批处理中文注释 + format + include 修复 · PR #33 · 重编正确性 18/18 | 2026-11-03（**完成**；待 merge #33） |
