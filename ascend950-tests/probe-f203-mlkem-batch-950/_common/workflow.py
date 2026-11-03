@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-批处理探针编排层（ML-KEM / ML-DSA 共用逻辑）。
+探针工作流：list / check / test / build 子命令。
 
-职责：
-  - list / check：离线校验 params、runtime.json、runtime.tar.gz、设备 CMake
-  - test：按 params.json 组装参数，调用 execute.main 解包并跑 Host
-  - build：仅重编设备侧 AscendC 组件（Host ELF 仍来自 runtime.tar.gz）
+- list：枚举 runtime.json 中的 case（family/op/parameter）
+- check：校验 params ↔ runtime 成员 ↔（可选）prepare 解包
+- test：按 params/CLI 调 execute.py 跑 Host ELF
+- build：仅重编设备 .so（build.json）；**不**重链 Host 主程序
 
-ROOT 固定为探针根（本文件的 parents[1]），因此 KEM/DSA 两个探针各自拷贝一份 _common。
+FAMILIES 由探针目录实有树（ML-KEM/ 或 ML-DSA/）自动裁剪。
 """
 import argparse
 import json

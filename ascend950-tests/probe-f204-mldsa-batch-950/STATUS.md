@@ -5,6 +5,7 @@
 
 | 日期 | 结果 |
 |------|------|
+| 2026-11-03（批处理注释补缺） | 同 KEM：补 `mldsa_flow.cpp`（sign/verify）文件头与 `independent_batch` 入口注释；`mldsa_matrix_batch` / keygen noise·matrix / `mldsa_npu.h` / `mldsa_batch_runtime.hpp` / `mldsa_backend.cpp` 文件头。底层 VF/keccak 辅助仍未逐行中文注释。 |
 | 2026-11-02（suite-all 写回） | 同机 stamp `20261102-101604`：**DSA 72/72 PASS**（keygen/sign/verify × 44/65/87 × 8 batch）。峰值：KeyGen44 **1.102e6** @3584 · Sign65 **1.715e5** @1792（B4096 **1.708e5**）· Verify65 **5.832e5** @1792。全表 [`../PERF-950PR-2026-11-02.md`](../PERF-950PR-2026-11-02.md)。 |
 | 2026-11-02（全算子 perf 工具） | 同 KEM：`suite-all` 含 DSA keygen/sign/verify×44/65/87；旧 mid→`suite-smoke`。 |
 | 2026-11-02（矩阵写回） | 同机 · stamp corr=`20261102-090013` / perf=`20261102-090700`：correctness **DSA 18/18**；perf **窄扫** Sign65 **8/8**、Verify65 **8/8**（非全算子）。Sign65 **B=8** 766.4 µs / 1.044×10⁴ · 峰值 **1.710×10⁵ ops/s** @ B=4096；Verify65 **B=8** 243.6 µs / 3.284×10⁴ · 峰值 **5.811×10⁵ ops/s** @ B=1792。 |

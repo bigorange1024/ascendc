@@ -1,18 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-Ascend 950 批处理 ML-DSA 探针 CLI 入口。
+Ascend 950 批处理探针 CLI 入口（本树自包含）。
 
-作用：
-  将本探针 `_common` 入 path，转交 workflow.main()。
-  本树仅含 ML-DSA/，暴露 keygen / sign / verify。
+职责：
+  - 把探针目录下 `_common/` 挂到 sys.path，转交 workflow.main()
+  - 不实现业务；list/check/test/build 全在 workflow / execute
 
-典型用法：
-  python3 pqc.py list
-  python3 pqc.py check [--prepare-all]
-  python3 pqc.py test ML-DSA sign --parameter 65 --batch 8
-  python3 pqc.py build ML-DSA sign --component main --cann "$ASCEND_HOME_PATH" --output-dir ./build/xxx
+与 910 的区别：
+  - 这里是「一次 Host API 吞 B 个独立请求」的批吞吐路径
+  - 不是 examples/stable 的 MULTI_INST / aiv-ntt-shard 单用例分片
 
-与姊妹探针 probe-f203 共用同一套 _common 逻辑；仅算法树不同。
+用法：先 source CANN 9.1，再 `python3 pqc.py test <Family> <flow> --parameter … --batch …`
 """
 from pathlib import Path
 import sys

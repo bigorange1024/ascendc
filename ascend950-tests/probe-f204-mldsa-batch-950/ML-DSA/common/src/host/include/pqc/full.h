@@ -1,3 +1,8 @@
+/**
+ * Portable / Host 公共类型与 API 声明（pqc/full.h）。
+ *
+ * 被 mldsa_npu.h / mlkem 对照头依赖；含参数组常量与参考接口原型。
+ */
 #ifndef ASCEND_PQC_FULL_H
 #define ASCEND_PQC_FULL_H
 
@@ -30,27 +35,42 @@ typedef struct {
     size_t shared_secret;
 } pqc_mlkem_sizes_t;
 
-int pqc_mlkem_sizes(pqc_mlkem_parameter_t parameter, pqc_mlkem_sizes_t *sizes);
+int pqc_mlkem_sizes(pqc_mlkem_parameter_t parameter, pqc_mlkem_sizes_t* sizes);
 int pqc_mlkem_keypair(pqc_mlkem_parameter_t parameter,
-                      uint8_t *public_key, size_t public_key_size,
-                      uint8_t *secret_key, size_t secret_key_size);
+                      uint8_t* public_key,
+                      size_t public_key_size,
+                      uint8_t* secret_key,
+                      size_t secret_key_size);
 int pqc_mlkem_keypair_derand(pqc_mlkem_parameter_t parameter,
-                             uint8_t *public_key, size_t public_key_size,
-                             uint8_t *secret_key, size_t secret_key_size,
-                             const uint8_t *coins, size_t coins_size);
+                             uint8_t* public_key,
+                             size_t public_key_size,
+                             uint8_t* secret_key,
+                             size_t secret_key_size,
+                             const uint8_t* coins,
+                             size_t coins_size);
 int pqc_mlkem_encaps(pqc_mlkem_parameter_t parameter,
-                     uint8_t *ciphertext, size_t ciphertext_size,
-                     uint8_t *shared_secret, size_t shared_secret_size,
-                     const uint8_t *public_key, size_t public_key_size);
+                     uint8_t* ciphertext,
+                     size_t ciphertext_size,
+                     uint8_t* shared_secret,
+                     size_t shared_secret_size,
+                     const uint8_t* public_key,
+                     size_t public_key_size);
 int pqc_mlkem_encaps_derand(pqc_mlkem_parameter_t parameter,
-                            uint8_t *ciphertext, size_t ciphertext_size,
-                            uint8_t *shared_secret, size_t shared_secret_size,
-                            const uint8_t *public_key, size_t public_key_size,
-                            const uint8_t *coins, size_t coins_size);
+                            uint8_t* ciphertext,
+                            size_t ciphertext_size,
+                            uint8_t* shared_secret,
+                            size_t shared_secret_size,
+                            const uint8_t* public_key,
+                            size_t public_key_size,
+                            const uint8_t* coins,
+                            size_t coins_size);
 int pqc_mlkem_decaps(pqc_mlkem_parameter_t parameter,
-                     uint8_t *shared_secret, size_t shared_secret_size,
-                     const uint8_t *ciphertext, size_t ciphertext_size,
-                     const uint8_t *secret_key, size_t secret_key_size);
+                     uint8_t* shared_secret,
+                     size_t shared_secret_size,
+                     const uint8_t* ciphertext,
+                     size_t ciphertext_size,
+                     const uint8_t* secret_key,
+                     size_t secret_key_size);
 
 typedef enum {
     PQC_MLDSA_44 = 44,
@@ -66,30 +86,48 @@ typedef struct {
     size_t randomness;
 } pqc_mldsa_sizes_t;
 
-int pqc_mldsa_sizes(pqc_mldsa_parameter_t parameter, pqc_mldsa_sizes_t *sizes);
+int pqc_mldsa_sizes(pqc_mldsa_parameter_t parameter, pqc_mldsa_sizes_t* sizes);
 int pqc_mldsa_keypair(pqc_mldsa_parameter_t parameter,
-                      uint8_t *public_key, size_t public_key_size,
-                      uint8_t *secret_key, size_t secret_key_size);
+                      uint8_t* public_key,
+                      size_t public_key_size,
+                      uint8_t* secret_key,
+                      size_t secret_key_size);
 int pqc_mldsa_keypair_from_seed(pqc_mldsa_parameter_t parameter,
-                                uint8_t *public_key, size_t public_key_size,
-                                uint8_t *secret_key, size_t secret_key_size,
-                                const uint8_t *seed, size_t seed_size);
+                                uint8_t* public_key,
+                                size_t public_key_size,
+                                uint8_t* secret_key,
+                                size_t secret_key_size,
+                                const uint8_t* seed,
+                                size_t seed_size);
 int pqc_mldsa_sign(pqc_mldsa_parameter_t parameter,
-                   uint8_t *signature, size_t signature_size,
-                   const uint8_t *message, size_t message_size,
-                   const uint8_t *context, size_t context_size,
-                   const uint8_t *secret_key, size_t secret_key_size);
+                   uint8_t* signature,
+                   size_t signature_size,
+                   const uint8_t* message,
+                   size_t message_size,
+                   const uint8_t* context,
+                   size_t context_size,
+                   const uint8_t* secret_key,
+                   size_t secret_key_size);
 int pqc_mldsa_sign_with_randomness(pqc_mldsa_parameter_t parameter,
-                                   uint8_t *signature, size_t signature_size,
-                                   const uint8_t *message, size_t message_size,
-                                   const uint8_t *context, size_t context_size,
-                                   const uint8_t *randomness, size_t randomness_size,
-                                   const uint8_t *secret_key, size_t secret_key_size);
+                                   uint8_t* signature,
+                                   size_t signature_size,
+                                   const uint8_t* message,
+                                   size_t message_size,
+                                   const uint8_t* context,
+                                   size_t context_size,
+                                   const uint8_t* randomness,
+                                   size_t randomness_size,
+                                   const uint8_t* secret_key,
+                                   size_t secret_key_size);
 int pqc_mldsa_verify(pqc_mldsa_parameter_t parameter,
-                     const uint8_t *signature, size_t signature_size,
-                     const uint8_t *message, size_t message_size,
-                     const uint8_t *context, size_t context_size,
-                     const uint8_t *public_key, size_t public_key_size);
+                     const uint8_t* signature,
+                     size_t signature_size,
+                     const uint8_t* message,
+                     size_t message_size,
+                     const uint8_t* context,
+                     size_t context_size,
+                     const uint8_t* public_key,
+                     size_t public_key_size);
 
 typedef enum {
     PQC_SLHDSA_SHA2_128S = 0,
@@ -114,30 +152,47 @@ typedef struct {
     size_t keygen_seed;
 } pqc_slhdsa_sizes_t;
 
-const char *pqc_slhdsa_name(pqc_slhdsa_parameter_t parameter);
-int pqc_slhdsa_sizes(pqc_slhdsa_parameter_t parameter, pqc_slhdsa_sizes_t *sizes);
+const char* pqc_slhdsa_name(pqc_slhdsa_parameter_t parameter);
+int pqc_slhdsa_sizes(pqc_slhdsa_parameter_t parameter, pqc_slhdsa_sizes_t* sizes);
 int pqc_slhdsa_keypair(pqc_slhdsa_parameter_t parameter,
-                       uint8_t *public_key, size_t public_key_size,
-                       uint8_t *secret_key, size_t secret_key_size);
+                       uint8_t* public_key,
+                       size_t public_key_size,
+                       uint8_t* secret_key,
+                       size_t secret_key_size);
 int pqc_slhdsa_keypair_from_seed(pqc_slhdsa_parameter_t parameter,
-                                 uint8_t *public_key, size_t public_key_size,
-                                 uint8_t *secret_key, size_t secret_key_size,
-                                 const uint8_t *seed, size_t seed_size);
+                                 uint8_t* public_key,
+                                 size_t public_key_size,
+                                 uint8_t* secret_key,
+                                 size_t secret_key_size,
+                                 const uint8_t* seed,
+                                 size_t seed_size);
 int pqc_slhdsa_sign(pqc_slhdsa_parameter_t parameter,
-                    uint8_t *signature, size_t signature_size,
-                    const uint8_t *message, size_t message_size,
-                    const uint8_t *context, size_t context_size,
-                    const uint8_t *secret_key, size_t secret_key_size);
+                    uint8_t* signature,
+                    size_t signature_size,
+                    const uint8_t* message,
+                    size_t message_size,
+                    const uint8_t* context,
+                    size_t context_size,
+                    const uint8_t* secret_key,
+                    size_t secret_key_size);
 int pqc_slhdsa_sign_deterministic(pqc_slhdsa_parameter_t parameter,
-                                  uint8_t *signature, size_t signature_size,
-                                  const uint8_t *message, size_t message_size,
-                                  const uint8_t *context, size_t context_size,
-                                  const uint8_t *secret_key, size_t secret_key_size);
+                                  uint8_t* signature,
+                                  size_t signature_size,
+                                  const uint8_t* message,
+                                  size_t message_size,
+                                  const uint8_t* context,
+                                  size_t context_size,
+                                  const uint8_t* secret_key,
+                                  size_t secret_key_size);
 int pqc_slhdsa_verify(pqc_slhdsa_parameter_t parameter,
-                      const uint8_t *signature, size_t signature_size,
-                      const uint8_t *message, size_t message_size,
-                      const uint8_t *context, size_t context_size,
-                      const uint8_t *public_key, size_t public_key_size);
+                      const uint8_t* signature,
+                      size_t signature_size,
+                      const uint8_t* message,
+                      size_t message_size,
+                      const uint8_t* context,
+                      size_t context_size,
+                      const uint8_t* public_key,
+                      size_t public_key_size);
 
 #ifdef __cplusplus
 }

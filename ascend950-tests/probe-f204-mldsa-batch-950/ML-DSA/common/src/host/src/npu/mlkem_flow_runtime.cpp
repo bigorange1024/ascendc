@@ -1,3 +1,12 @@
+/**
+ * ML-KEM Host 批处理运行时（对照源；正式 ELF 在 runtime.tar.gz）。
+ *
+ * 职责：ACL context/stream、按 batch 分配 HBM、填 PqcMlkemFlowTiling、
+ *       按 env 选择 noise/matrix/fast_flow/decaps 等 launch 组合并同步。
+ * 核数：VECTOR_CORE_NUM → AIV；launch blocks=min(batch,AIV)；Cube 组≈AIV/2。
+ * 计时：aclrtEvent 可得 device_us；吞吐 KPI 仍以 benchmark Host 墙钟为准。
+ * 构建：pqc.py build **不**编译本文件。
+ */
 #include "mlkem_flow_runtime.h"
 #include "device_erase.hpp"
 #include "host_erase.hpp"
@@ -37,367 +46,785 @@ namespace {
 using namespace pqc_mlkem_flow;
 struct State {
     std::mutex mutex;
-    aclrtContext context=nullptr;
-    aclrtStream stream=nullptr;
-    void *input=nullptr,*output=nullptr,*status=nullptr;
-    PqcMlkemFlowTiling* tiling=nullptr;
+    aclrtContext context = nullptr;
+    aclrtStream stream = nullptr;
+    void *input = nullptr, *output = nullptr, *status = nullptr;
+    PqcMlkemFlowTiling* tiling = nullptr;
     std::string error;
-    std::array<int32_t,8> profile{};
-    void *batchInput=nullptr,*batchOutput=nullptr,*batchStatus=nullptr;
-    void* matrix=nullptr;size_t matrixBytes=0,matrixUsedBytes=0;
+    std::array<int32_t, 8> profile{};
+    void *batchInput = nullptr, *batchOutput = nullptr, *batchStatus = nullptr;
+    void* matrix = nullptr;
+    size_t matrixBytes = 0, matrixUsedBytes = 0;
 #ifdef PQC_CUBE_SMALL_AVAILABLE
     pqc_cube_small::Runtime cube;
 #endif
-    uint8_t *hostInput=nullptr,*hostOutput=nullptr;
-    int32_t *hostStatus=nullptr;
-    size_t capacity=0;
-    int cores=1,lastBlocks=0;
-    double deviceUs=0;
-    aclrtEvent begin=nullptr,end=nullptr;
-    void* coefficientTables=nullptr;
+    uint8_t *hostInput = nullptr, *hostOutput = nullptr;
+    int32_t* hostStatus = nullptr;
+    size_t capacity = 0;
+    int cores = 1, lastBlocks = 0;
+    double deviceUs = 0;
+    aclrtEvent begin = nullptr, end = nullptr;
+    void* coefficientTables = nullptr;
 };
-State& state() {static State s;return s;}
-int check(State& s,aclError code,const char* op) {
-    if(code==ACL_ERROR_NONE)return 0;
-    s.error=std::string(op)+": aclError="+std::to_string(code);return -1;
+State& state() {
+    static State s;
+    return s;
+}
+int check(State& s, aclError code, const char* op) {
+    if (code == ACL_ERROR_NONE)
+        return 0;
+    s.error = std::string(op) + ": aclError=" + std::to_string(code);
+    return -1;
 }
 int fastFlags() {
 #ifdef PQC_MLKEM_FAST_FLOW_AVAILABLE
-    auto enabled=[](const char* key){const char* p=std::getenv(key);return !p||std::strcmp(p,"0")!=0;};
-    return (enabled("PQC_MLKEM_FUSED_HASH")?32768:0)|(enabled("PQC_MLKEM_VECTOR_CODEC")?65536:0)|
-        (enabled("PQC_MLKEM_VECTOR_SAMPLE")?131072:0)|(enabled("PQC_MLKEM_NATURAL_BASE")?262144:0)|
-        (enabled("PQC_MLKEM_CACHED_TABLES")?524288:0);
+    auto enabled = [](const char* key) {
+        const char* p = std::getenv(key);
+        return !p || std::strcmp(p, "0") != 0;
+    };
+    return (enabled("PQC_MLKEM_FUSED_HASH") ? 32768 : 0) |
+           (enabled("PQC_MLKEM_VECTOR_CODEC") ? 65536 : 0) |
+           (enabled("PQC_MLKEM_VECTOR_SAMPLE") ? 131072 : 0) |
+           (enabled("PQC_MLKEM_NATURAL_BASE") ? 262144 : 0) |
+           (enabled("PQC_MLKEM_CACHED_TABLES") ? 524288 : 0);
 #else
     return 0;
 #endif
 }
-aclError launchFlow(State& s,int blocks,void* input,void* output,void* status) {
-    bool postHash=false,cachedSeeds=false;
-    s.tiling->operation&=~(134217728|268435456);
-    if((s.tiling->operation&1024)&&!(s.tiling->operation&255)){
-        for(const auto& option:{std::pair<const char*,bool*>("PQC_MLKEM_KEYGEN_POST_HASH",&postHash),
-                std::pair<const char*,bool*>("PQC_MLKEM_KEYGEN_CACHED_SEEDS",&cachedSeeds)}){
-            if(const char* p=std::getenv(option.first)){
-                if(!std::strcmp(p,"1"))*option.second=true;
-                else if(std::strcmp(p,"0"))return ACL_ERROR_INVALID_PARAM;
+aclError launchFlow(State& s, int blocks, void* input, void* output, void* status) {
+    bool postHash = false, cachedSeeds = false;
+    s.tiling->operation &= ~(134217728 | 268435456);
+    if ((s.tiling->operation & 1024) && !(s.tiling->operation & 255)) {
+        for (const auto& option :
+             {std::pair<const char*, bool*>("PQC_MLKEM_KEYGEN_POST_HASH", &postHash),
+              std::pair<const char*, bool*>("PQC_MLKEM_KEYGEN_CACHED_SEEDS", &cachedSeeds)}) {
+            if (const char* p = std::getenv(option.first)) {
+                if (!std::strcmp(p, "1"))
+                    *option.second = true;
+                else if (std::strcmp(p, "0"))
+                    return ACL_ERROR_INVALID_PARAM;
             }
         }
     }
 #if !defined(PQC_MLKEM_KEYGEN_HASH_PIPELINE_AVAILABLE) || !defined(PQC_MLKEM_BATCH_HASH_AVAILABLE)
-    if(postHash||cachedSeeds)return ACL_ERROR_INVALID_PARAM;
+    if (postHash || cachedSeeds)
+        return ACL_ERROR_INVALID_PARAM;
 #endif
 #ifdef PQC_MLKEM_DYNAMIC_BASE_AVAILABLE
-    int reduction=0; // Formal per-operation tests retain the quotient entry by default.
-    if(const char* p=std::getenv("PQC_MLKEM_BASE_REDUCTION")){
-        if(!std::strcmp(p,"0"))reduction=0;
-        else if(!std::strcmp(p,"1"))reduction=1;
-        else if(!std::strcmp(p,"2"))reduction=2;
-        else return ACL_ERROR_INVALID_PARAM;
+    int reduction = 0; // Formal per-operation tests retain the quotient entry by default.
+    if (const char* p = std::getenv("PQC_MLKEM_BASE_REDUCTION")) {
+        if (!std::strcmp(p, "0"))
+            reduction = 0;
+        else if (!std::strcmp(p, "1"))
+            reduction = 1;
+        else if (!std::strcmp(p, "2"))
+            reduction = 2;
+        else
+            return ACL_ERROR_INVALID_PARAM;
     }
-    s.tiling->operation=(s.tiling->operation&~(3<<23))|(reduction<<23);
+    s.tiling->operation = (s.tiling->operation & ~(3 << 23)) | (reduction << 23);
 #endif
-    const char* cubeRequest=std::getenv("PQC_MLKEM_KEYGEN_CUBE");
-    const char* noiseRequest=std::getenv("PQC_MLKEM_BATCH_NOISE");
-    const bool newKeygen=(s.tiling->operation&1024)&&!(s.tiling->operation&255)&&
-        ((cubeRequest&&std::strcmp(cubeRequest,"1")==0)||(noiseRequest&&std::strcmp(noiseRequest,"1")==0));
+    const char* cubeRequest = std::getenv("PQC_MLKEM_KEYGEN_CUBE");
+    const char* noiseRequest = std::getenv("PQC_MLKEM_BATCH_NOISE");
+    const bool newKeygen = (s.tiling->operation & 1024) && !(s.tiling->operation & 255) &&
+                           ((cubeRequest && std::strcmp(cubeRequest, "1") == 0) ||
+                            (noiseRequest && std::strcmp(noiseRequest, "1") == 0));
 #if !defined(PQC_MLKEM_FAST_FLOW_AVAILABLE) || !defined(PQC_CUBE_SMALL_AVAILABLE)
-    if(newKeygen)return ACL_ERROR_INVALID_PARAM;
+    if (newKeygen)
+        return ACL_ERROR_INVALID_PARAM;
 #else
-    const char* requestedFast=std::getenv("PQC_MLKEM_FAST_FLOW");
-    if(newKeygen&&requestedFast&&std::strcmp(requestedFast,"0")==0)return ACL_ERROR_INVALID_PARAM;
+    const char* requestedFast = std::getenv("PQC_MLKEM_FAST_FLOW");
+    if (newKeygen && requestedFast && std::strcmp(requestedFast, "0") == 0)
+        return ACL_ERROR_INVALID_PARAM;
 #endif
 #ifdef PQC_MLKEM_FAST_FLOW_AVAILABLE
-    const char* fast=std::getenv("PQC_MLKEM_FAST_FLOW");
-    if((postHash||cachedSeeds)&&fast&&!std::strcmp(fast,"0"))return ACL_ERROR_INVALID_PARAM;
-    if(!fast||std::strcmp(fast,"0")!=0){
-        const char* raw=std::getenv("PQC_MLKEM_MATRIX_BATCH");bool matrix=(s.tiling->operation&1024)&&(raw?std::strcmp(raw,"0")!=0:s.tiling->batch>=448);
-        int batchHashes=0;
-        if(const char* h=std::getenv("PQC_MLKEM_BATCH_HASHES")){if(!std::strcmp(h,"1"))batchHashes=1;else if(!std::strcmp(h,"2"))batchHashes=2;else if(std::strcmp(h,"0"))return ACL_ERROR_INVALID_PARAM;}
-        if(!(s.tiling->operation&1024)||!(s.tiling->operation&255))batchHashes=0;
-#ifndef PQC_MLKEM_BATCH_HASH_AVAILABLE
-        if(batchHashes)return ACL_ERROR_INVALID_PARAM;
-#endif
-        if(batchHashes)matrix=true;
-        if(postHash)s.tiling->operation|=134217728;
-        if(cachedSeeds)s.tiling->operation|=268435456;
-        s.tiling->operation&=~(33554432|67108864);
-        bool noise=false,cube=false;const int k=s.tiling->parameterSet==512?2:s.tiling->parameterSet==768?3:4;
-        if((s.tiling->operation&1024)&&!(s.tiling->operation&255)){
-            const char* c=std::getenv("PQC_MLKEM_KEYGEN_CUBE");cube=c&&std::strcmp(c,"1")==0;
-            const char* n=std::getenv("PQC_MLKEM_BATCH_NOISE");noise=cube||(n&&std::strcmp(n,"1")==0);
-            if(noise)matrix=true;
+    const char* fast = std::getenv("PQC_MLKEM_FAST_FLOW");
+    if ((postHash || cachedSeeds) && fast && !std::strcmp(fast, "0"))
+        return ACL_ERROR_INVALID_PARAM;
+    if (!fast || std::strcmp(fast, "0") != 0) {
+        const char* raw = std::getenv("PQC_MLKEM_MATRIX_BATCH");
+        bool matrix = (s.tiling->operation & 1024) &&
+                      (raw ? std::strcmp(raw, "0") != 0 : s.tiling->batch >= 448);
+        int batchHashes = 0;
+        if (const char* h = std::getenv("PQC_MLKEM_BATCH_HASHES")) {
+            if (!std::strcmp(h, "1"))
+                batchHashes = 1;
+            else if (!std::strcmp(h, "2"))
+                batchHashes = 2;
+            else if (std::strcmp(h, "0"))
+                return ACL_ERROR_INVALID_PARAM;
         }
-        if(cachedSeeds&&!noise)return ACL_ERROR_INVALID_PARAM;
+        if (!(s.tiling->operation & 1024) || !(s.tiling->operation & 255))
+            batchHashes = 0;
+#ifndef PQC_MLKEM_BATCH_HASH_AVAILABLE
+        if (batchHashes)
+            return ACL_ERROR_INVALID_PARAM;
+#endif
+        if (batchHashes)
+            matrix = true;
+        if (postHash)
+            s.tiling->operation |= 134217728;
+        if (cachedSeeds)
+            s.tiling->operation |= 268435456;
+        s.tiling->operation &= ~(33554432 | 67108864);
+        bool noise = false, cube = false;
+        const int k = s.tiling->parameterSet == 512 ? 2 : s.tiling->parameterSet == 768 ? 3 : 4;
+        if ((s.tiling->operation & 1024) && !(s.tiling->operation & 255)) {
+            const char* c = std::getenv("PQC_MLKEM_KEYGEN_CUBE");
+            cube = c && std::strcmp(c, "1") == 0;
+            const char* n = std::getenv("PQC_MLKEM_BATCH_NOISE");
+            noise = cube || (n && std::strcmp(n, "1") == 0);
+            if (noise)
+                matrix = true;
+        }
+        if (cachedSeeds && !noise)
+            return ACL_ERROR_INVALID_PARAM;
 #ifndef PQC_CUBE_SMALL_AVAILABLE
-        if(noise)return ACL_ERROR_INVALID_PARAM;
+        if (noise)
+            return ACL_ERROR_INVALID_PARAM;
 #endif
-        if(matrix){const size_t bytes=size_t(s.tiling->batch)*(MatrixStride(s.tiling->parameterSet)+32+(noise?32+k*2048:batchHashes==2?32:0));s.matrixUsedBytes=bytes;
-            if(bytes>s.matrixBytes){if(s.matrix){(void)aclrtMemset(s.matrix,s.matrixBytes,0,s.matrixBytes);(void)aclrtFree(s.matrix);s.matrix=nullptr;s.matrixBytes=0;}
-                const aclError e=aclrtMalloc(&s.matrix,bytes,ACL_MEM_MALLOC_NORMAL_ONLY);if(e!=ACL_ERROR_NONE)return e;s.matrixBytes=bytes;}
-            s.tiling->operation|=1048576;
-            if(noise)s.tiling->operation|=2097152;
+        if (matrix) {
+            const size_t bytes =
+                size_t(s.tiling->batch) * (MatrixStride(s.tiling->parameterSet) + 32 +
+                                           (noise              ? 32 + k * 2048
+                                            : batchHashes == 2 ? 32
+                                                               : 0));
+            s.matrixUsedBytes = bytes;
+            if (bytes > s.matrixBytes) {
+                if (s.matrix) {
+                    (void) aclrtMemset(s.matrix, s.matrixBytes, 0, s.matrixBytes);
+                    (void) aclrtFree(s.matrix);
+                    s.matrix = nullptr;
+                    s.matrixBytes = 0;
+                }
+                const aclError e = aclrtMalloc(&s.matrix, bytes, ACL_MEM_MALLOC_NORMAL_ONLY);
+                if (e != ACL_ERROR_NONE)
+                    return e;
+                s.matrixBytes = bytes;
+            }
+            s.tiling->operation |= 1048576;
+            if (noise)
+                s.tiling->operation |= 2097152;
 #ifdef PQC_MLKEM_BATCH_HASH_AVAILABLE
-            if(batchHashes){s.tiling->operation|=33554432;if(batchHashes==2&&(s.tiling->operation&255)==2)s.tiling->operation|=67108864;
-                const aclError e=ACLRT_LAUNCH_KERNEL(mlkem_hash_batch)(blocks,s.stream,input,s.matrix,s.tiling);if(e!=ACL_ERROR_NONE)return e;}
+            if (batchHashes) {
+                s.tiling->operation |= 33554432;
+                if (batchHashes == 2 && (s.tiling->operation & 255) == 2)
+                    s.tiling->operation |= 67108864;
+                const aclError e = ACLRT_LAUNCH_KERNEL(mlkem_hash_batch)(
+                    blocks, s.stream, input, s.matrix, s.tiling);
+                if (e != ACL_ERROR_NONE)
+                    return e;
+            }
 #endif
-            if((s.tiling->operation&255)==0){const aclError e=ACLRT_LAUNCH_KERNEL(mlkem_matrix_seeds)(blocks,s.stream,input,s.matrix,s.coefficientTables,s.tiling);if(e!=ACL_ERROR_NONE)return e;}
-            const aclError e=ACLRT_LAUNCH_KERNEL(mlkem_matrix_batch)(blocks,s.stream,input,s.matrix,s.coefficientTables,s.tiling);if(e!=ACL_ERROR_NONE)return e;
+            if ((s.tiling->operation & 255) == 0) {
+                const aclError e = ACLRT_LAUNCH_KERNEL(mlkem_matrix_seeds)(
+                    blocks, s.stream, input, s.matrix, s.coefficientTables, s.tiling);
+                if (e != ACL_ERROR_NONE)
+                    return e;
+            }
+            const aclError e = ACLRT_LAUNCH_KERNEL(mlkem_matrix_batch)(
+                blocks, s.stream, input, s.matrix, s.coefficientTables, s.tiling);
+            if (e != ACL_ERROR_NONE)
+                return e;
 #ifdef PQC_CUBE_SMALL_AVAILABLE
-            if(noise){
-                bool fusedNoiseCube=false;
-                if(const char* f=std::getenv("PQC_MLKEM_FUSED_NOISE_CUBE")){
-                    if(!std::strcmp(f,"1"))fusedNoiseCube=true;
-                    else if(std::strcmp(f,"0"))return ACL_ERROR_INVALID_PARAM;
+            if (noise) {
+                bool fusedNoiseCube = false;
+                if (const char* f = std::getenv("PQC_MLKEM_FUSED_NOISE_CUBE")) {
+                    if (!std::strcmp(f, "1"))
+                        fusedNoiseCube = true;
+                    else if (std::strcmp(f, "0"))
+                        return ACL_ERROR_INVALID_PARAM;
                 }
 #ifndef PQC_MLKEM_NOISE_CUBE_AVAILABLE
-                if(fusedNoiseCube)return ACL_ERROR_INVALID_PARAM;
+                if (fusedNoiseCube)
+                    return ACL_ERROR_INVALID_PARAM;
 #endif
-                if(fusedNoiseCube&&!cube)return ACL_ERROR_INVALID_PARAM;
-                aclError e=ACL_ERROR_NONE;
-                if(!fusedNoiseCube){e=ACLRT_LAUNCH_KERNEL(mlkem_noise_batch)(blocks,s.stream,s.matrix,s.tiling);if(e!=ACL_ERROR_NONE)return e;}
-                if(cube){const char* mode=std::getenv("PQC_MLKEM_CUBE_PARITY");const bool parity=!mode||std::strcmp(mode,"0");const int n=parity?128:256;int count=s.tiling->batch*2*k*(parity?2:1);int tile=32;if(const char* p=std::getenv("PQC_MLKEM_CUBE_TILE"))tile=std::atoi(p);if(tile!=32&&tile!=64)return ACL_ERROR_INVALID_PARAM;
-                    if(fusedNoiseCube&&!parity)return ACL_ERROR_INVALID_PARAM;
-                    if(!s.cube.tiling||s.cube.capacity<count||s.cube.tiling->tile!=uint32_t(tile)||s.cube.tiling->n!=uint32_t(n)){s.cube.Free();e=s.cube.Init(count,s.cores/2,tile,3329,n);if(e!=ACL_ERROR_NONE)return e;}
-                    void* cache=(uint8_t*)s.matrix+size_t(s.tiling->batch)*(MatrixStride(s.tiling->parameterSet)+64);
+                if (fusedNoiseCube && !cube)
+                    return ACL_ERROR_INVALID_PARAM;
+                aclError e = ACL_ERROR_NONE;
+                if (!fusedNoiseCube) {
+                    e = ACLRT_LAUNCH_KERNEL(mlkem_noise_batch)(
+                        blocks, s.stream, s.matrix, s.tiling);
+                    if (e != ACL_ERROR_NONE)
+                        return e;
+                }
+                if (cube) {
+                    const char* mode = std::getenv("PQC_MLKEM_CUBE_PARITY");
+                    const bool parity = !mode || std::strcmp(mode, "0");
+                    const int n = parity ? 128 : 256;
+                    int count = s.tiling->batch * 2 * k * (parity ? 2 : 1);
+                    int tile = 32;
+                    if (const char* p = std::getenv("PQC_MLKEM_CUBE_TILE"))
+                        tile = std::atoi(p);
+                    if (tile != 32 && tile != 64)
+                        return ACL_ERROR_INVALID_PARAM;
+                    if (fusedNoiseCube && !parity)
+                        return ACL_ERROR_INVALID_PARAM;
+                    if (!s.cube.tiling || s.cube.capacity < count ||
+                        s.cube.tiling->tile != uint32_t(tile) || s.cube.tiling->n != uint32_t(n)) {
+                        s.cube.Free();
+                        e = s.cube.Init(count, s.cores / 2, tile, 3329, n);
+                        if (e != ACL_ERROR_NONE)
+                            return e;
+                    }
+                    void* cache =
+                        (uint8_t*) s.matrix +
+                        size_t(s.tiling->batch) * (MatrixStride(s.tiling->parameterSet) + 64);
 #ifdef PQC_MLKEM_NOISE_CUBE_AVAILABLE
-                    if(fusedNoiseCube){
-                        s.cube.tiling->count=count;s.cube.tiling->inverse=0;
-                        e=ACLRT_LAUNCH_KERNEL(mlkem_noise_cube)(s.cube.tiling->groups,s.stream,s.matrix,s.cube.scratch,s.cube.weights,s.tiling,s.cube.tiling);
-                    }else
+                    if (fusedNoiseCube) {
+                        s.cube.tiling->count = count;
+                        s.cube.tiling->inverse = 0;
+                        e = ACLRT_LAUNCH_KERNEL(mlkem_noise_cube)(s.cube.tiling->groups,
+                                                                  s.stream,
+                                                                  s.matrix,
+                                                                  s.cube.scratch,
+                                                                  s.cube.weights,
+                                                                  s.tiling,
+                                                                  s.cube.tiling);
+                    } else
 #endif
-                    {e=s.cube.Transform(s.stream,cache,cache,count,parity?3:0);}
-                    if(e!=ACL_ERROR_NONE)return e;
-                    s.tiling->operation|=4194304;
+                    {
+                        e = s.cube.Transform(s.stream, cache, cache, count, parity ? 3 : 0);
+                    }
+                    if (e != ACL_ERROR_NONE)
+                        return e;
+                    s.tiling->operation |= 4194304;
                 }
             }
 #endif
         }
 #ifdef PQC_MLKEM_DISPATCH_BASE_AVAILABLE
-        const int mode=(s.tiling->operation>>23)&3;
-        aclError flowError=ACL_ERROR_NONE;
-        if(mode==0)flowError=ACLRT_LAUNCH_KERNEL(mlkem_fast_flow_quotient)(blocks,s.stream,input,output,s.coefficientTables,status,s.tiling,s.matrix);
-        else if(mode==2)flowError=ACLRT_LAUNCH_KERNEL(mlkem_fast_flow_karatsuba)(blocks,s.stream,input,output,s.coefficientTables,status,s.tiling,s.matrix);
+        const int mode = (s.tiling->operation >> 23) & 3;
+        aclError flowError = ACL_ERROR_NONE;
+        if (mode == 0)
+            flowError = ACLRT_LAUNCH_KERNEL(mlkem_fast_flow_quotient)(
+                blocks, s.stream, input, output, s.coefficientTables, status, s.tiling, s.matrix);
+        else if (mode == 2)
+            flowError = ACLRT_LAUNCH_KERNEL(mlkem_fast_flow_karatsuba)(
+                blocks, s.stream, input, output, s.coefficientTables, status, s.tiling, s.matrix);
         else
 #else
-        aclError flowError=ACL_ERROR_NONE;
+        aclError flowError = ACL_ERROR_NONE;
 #endif
-        flowError=ACLRT_LAUNCH_KERNEL(mlkem_fast_flow)(blocks,s.stream,input,output,s.coefficientTables,status,s.tiling,s.matrix);
-        if(flowError!=ACL_ERROR_NONE)return flowError;
+            flowError = ACLRT_LAUNCH_KERNEL(mlkem_fast_flow)(
+                blocks, s.stream, input, output, s.coefficientTables, status, s.tiling, s.matrix);
+        if (flowError != ACL_ERROR_NONE)
+            return flowError;
 #ifdef PQC_MLKEM_BATCH_HASH_AVAILABLE
-        if(postHash)return ACLRT_LAUNCH_KERNEL(mlkem_hash_batch)(blocks,s.stream,output,output,s.tiling);
+        if (postHash)
+            return ACLRT_LAUNCH_KERNEL(mlkem_hash_batch)(
+                blocks, s.stream, output, output, s.tiling);
 #endif
         return ACL_ERROR_NONE;
     }
 #endif
-    return ACLRT_LAUNCH_KERNEL(mlkem_flow)(blocks,s.stream,input,output,s.coefficientTables,status,s.tiling);
+    return ACLRT_LAUNCH_KERNEL(mlkem_flow)(
+        blocks, s.stream, input, output, s.coefficientTables, status, s.tiling);
 }
 void clear(State& s) {
-    if(s.context)(void)aclrtSetCurrentContext(s.context);
-    if(s.stream)(void)aclrtSynchronizeStream(s.stream);
-    for(void* p:{s.batchInput,s.batchOutput})if(p){(void)aclrtMemset(p,s.capacity*kBufferBytes,0,s.capacity*kBufferBytes);(void)aclrtFree(p);}
-    if(s.batchStatus)(void)aclrtFree(s.batchStatus);
-    if(s.hostInput){std::memset(s.hostInput,0,s.capacity*kBufferBytes);(void)aclrtFreeHost(s.hostInput);}
-    if(s.hostOutput){std::memset(s.hostOutput,0,s.capacity*kBufferBytes);(void)aclrtFreeHost(s.hostOutput);}
-    if(s.hostStatus)(void)aclrtFreeHost(s.hostStatus);
-    if(s.begin)(void)aclrtDestroyEvent(s.begin);
-    if(s.end)(void)aclrtDestroyEvent(s.end);
-    if(s.coefficientTables)(void)aclrtFree(s.coefficientTables);
+    if (s.context)
+        (void) aclrtSetCurrentContext(s.context);
+    if (s.stream)
+        (void) aclrtSynchronizeStream(s.stream);
+    for (void* p : {s.batchInput, s.batchOutput})
+        if (p) {
+            (void) aclrtMemset(p, s.capacity * kBufferBytes, 0, s.capacity * kBufferBytes);
+            (void) aclrtFree(p);
+        }
+    if (s.batchStatus)
+        (void) aclrtFree(s.batchStatus);
+    if (s.hostInput) {
+        std::memset(s.hostInput, 0, s.capacity * kBufferBytes);
+        (void) aclrtFreeHost(s.hostInput);
+    }
+    if (s.hostOutput) {
+        std::memset(s.hostOutput, 0, s.capacity * kBufferBytes);
+        (void) aclrtFreeHost(s.hostOutput);
+    }
+    if (s.hostStatus)
+        (void) aclrtFreeHost(s.hostStatus);
+    if (s.begin)
+        (void) aclrtDestroyEvent(s.begin);
+    if (s.end)
+        (void) aclrtDestroyEvent(s.end);
+    if (s.coefficientTables)
+        (void) aclrtFree(s.coefficientTables);
 #ifdef PQC_CUBE_SMALL_AVAILABLE
     s.cube.Free();
 #endif
-    if(s.matrix){(void)aclrtMemset(s.matrix,s.matrixBytes,0,s.matrixBytes);(void)aclrtFree(s.matrix);}s.matrix=nullptr;s.matrixBytes=0;
-    s.coefficientTables=nullptr;
-    s.batchInput=s.batchOutput=s.batchStatus=nullptr;
-    s.hostInput=s.hostOutput=nullptr;s.hostStatus=nullptr;s.capacity=0;s.begin=s.end=nullptr;
-    for(void* p:{s.input,s.output})if(p){(void)aclrtMemset(p,kBufferBytes,0,kBufferBytes);(void)aclrtFree(p);}
-    if(s.status)(void)aclrtFree(s.status);
-    if(s.tiling)(void)aclrtFreeHost(s.tiling);
-    if(s.stream)(void)aclrtDestroyStream(s.stream);
-    s.input=s.output=s.status=nullptr;s.tiling=nullptr;s.stream=nullptr;s.context=nullptr;
+    if (s.matrix) {
+        (void) aclrtMemset(s.matrix, s.matrixBytes, 0, s.matrixBytes);
+        (void) aclrtFree(s.matrix);
+    }
+    s.matrix = nullptr;
+    s.matrixBytes = 0;
+    s.coefficientTables = nullptr;
+    s.batchInput = s.batchOutput = s.batchStatus = nullptr;
+    s.hostInput = s.hostOutput = nullptr;
+    s.hostStatus = nullptr;
+    s.capacity = 0;
+    s.begin = s.end = nullptr;
+    for (void* p : {s.input, s.output})
+        if (p) {
+            (void) aclrtMemset(p, kBufferBytes, 0, kBufferBytes);
+            (void) aclrtFree(p);
+        }
+    if (s.status)
+        (void) aclrtFree(s.status);
+    if (s.tiling)
+        (void) aclrtFreeHost(s.tiling);
+    if (s.stream)
+        (void) aclrtDestroyStream(s.stream);
+    s.input = s.output = s.status = nullptr;
+    s.tiling = nullptr;
+    s.stream = nullptr;
+    s.context = nullptr;
 }
-template<size_t N> struct Bytes {
-    std::array<uint8_t,N> value{};
-    ~Bytes(){volatile uint8_t* p=value.data();for(size_t i=0;i<N;++i)p[i]=0;}
+template <size_t N>
+struct Bytes {
+    std::array<uint8_t, N> value{};
+    ~Bytes() {
+        volatile uint8_t* p = value.data();
+        for (size_t i = 0; i < N; ++i)
+            p[i] = 0;
+    }
 };
-}
+} // namespace
 extern "C" int pqc_mlkem_device_flow_enabled(void) {
-    const char* value=std::getenv("PQC_MLKEM_DEVICE_FLOW");return value&&std::strcmp(value,"1")==0;
+    const char* value = std::getenv("PQC_MLKEM_DEVICE_FLOW");
+    return value && std::strcmp(value, "1") == 0;
 }
 extern "C" int pqc_mlkem_flow_initialize(void) {
-    auto& s=state();std::lock_guard<std::mutex> lock(s.mutex);
-    if(s.stream)return 0;
+    auto& s = state();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (s.stream)
+        return 0;
     s.error.clear();
     // The existing backend owns aclInit/device/context. Initialize on the
     // calling thread before submitting API calls from worker threads.
-    if(check(s,aclrtGetCurrentContext(&s.context),"ML-KEM get context")||
-       check(s,aclrtCreateStream(&s.stream),"ML-KEM create flow stream")||
-       check(s,aclrtMalloc(&s.input,kBufferBytes,ACL_MEM_MALLOC_NORMAL_ONLY),"ML-KEM allocate input")||
-       check(s,aclrtMalloc(&s.output,kBufferBytes,ACL_MEM_MALLOC_NORMAL_ONLY),"ML-KEM allocate output")||
-       check(s,aclrtMalloc(&s.status,32,ACL_MEM_MALLOC_NORMAL_ONLY),"ML-KEM allocate status")||
-       check(s,aclrtMallocHost(reinterpret_cast<void**>(&s.tiling),sizeof(*s.tiling)),"ML-KEM allocate tiling")) {clear(s);return -1;}
-    int64_t cores=0;
-    if(check(s,aclrtGetDeviceInfo(0,ACL_DEV_ATTR_VECTOR_CORE_NUM,&cores),"ML-KEM query AIV cores")||cores<1||cores>2048){clear(s);return -1;}
-    s.cores=int(cores);
-    const auto tables=pqc_mlkem_coeff::tables();
-    if(check(s,aclrtMalloc(&s.coefficientTables,sizeof(tables),ACL_MEM_MALLOC_NORMAL_ONLY),"allocate coefficient tables")||
-       check(s,aclrtMemcpy(s.coefficientTables,sizeof(tables),tables.data(),sizeof(tables),ACL_MEMCPY_HOST_TO_DEVICE),"upload coefficient tables")){clear(s);return -1;}
+    if (check(s, aclrtGetCurrentContext(&s.context), "ML-KEM get context") ||
+        check(s, aclrtCreateStream(&s.stream), "ML-KEM create flow stream") ||
+        check(s,
+              aclrtMalloc(&s.input, kBufferBytes, ACL_MEM_MALLOC_NORMAL_ONLY),
+              "ML-KEM allocate input") ||
+        check(s,
+              aclrtMalloc(&s.output, kBufferBytes, ACL_MEM_MALLOC_NORMAL_ONLY),
+              "ML-KEM allocate output") ||
+        check(
+            s, aclrtMalloc(&s.status, 32, ACL_MEM_MALLOC_NORMAL_ONLY), "ML-KEM allocate status") ||
+        check(s,
+              aclrtMallocHost(reinterpret_cast<void**>(&s.tiling), sizeof(*s.tiling)),
+              "ML-KEM allocate tiling")) {
+        clear(s);
+        return -1;
+    }
+    int64_t cores = 0;
+    if (check(s,
+              aclrtGetDeviceInfo(0, ACL_DEV_ATTR_VECTOR_CORE_NUM, &cores),
+              "ML-KEM query AIV cores") ||
+        cores < 1 || cores > 2048) {
+        clear(s);
+        return -1;
+    }
+    s.cores = int(cores);
+    const auto tables = pqc_mlkem_coeff::tables();
+    if (check(s,
+              aclrtMalloc(&s.coefficientTables, sizeof(tables), ACL_MEM_MALLOC_NORMAL_ONLY),
+              "allocate coefficient tables") ||
+        check(s,
+              aclrtMemcpy(s.coefficientTables,
+                          sizeof(tables),
+                          tables.data(),
+                          sizeof(tables),
+                          ACL_MEMCPY_HOST_TO_DEVICE),
+              "upload coefficient tables")) {
+        clear(s);
+        return -1;
+    }
     return 0;
 }
-extern "C" void pqc_mlkem_flow_finalize(void) {auto& s=state();std::lock_guard<std::mutex> lock(s.mutex);clear(s);}
-extern "C" const char* pqc_mlkem_flow_last_error(void) {return state().error.c_str();}
+extern "C" void pqc_mlkem_flow_finalize(void) {
+    auto& s = state();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    clear(s);
+}
+extern "C" const char* pqc_mlkem_flow_last_error(void) {
+    return state().error.c_str();
+}
 // Diagnostic counters from the most recent serialized request; not a public API.
 extern "C" void pqc_mlkem_flow_get_profile(int32_t out[8]) {
-    auto& s=state();std::lock_guard<std::mutex> lock(s.mutex);
-    std::memcpy(out,s.profile.data(),sizeof(int32_t)*8);
+    auto& s = state();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    std::memcpy(out, s.profile.data(), sizeof(int32_t) * 8);
 }
-extern "C" int pqc_mlkem_flow_run(int parameter,int operation,uint8_t* pk,uint8_t* sk,
-    uint8_t* ct,uint8_t* ss,const uint8_t* inputKey,const uint8_t* inputCt,const uint8_t* coins)
-{
-    const char* diagnostic=std::getenv("PQC_MLKEM_FLOW_PROFILE");
-    if(!diagnostic||std::strcmp(diagnostic,"1")!=0) {
+extern "C" int pqc_mlkem_flow_run(int parameter,
+                                  int operation,
+                                  uint8_t* pk,
+                                  uint8_t* sk,
+                                  uint8_t* ct,
+                                  uint8_t* ss,
+                                  const uint8_t* inputKey,
+                                  const uint8_t* inputCt,
+                                  const uint8_t* coins) {
+    const char* diagnostic = std::getenv("PQC_MLKEM_FLOW_PROFILE");
+    if (!diagnostic || std::strcmp(diagnostic, "1") != 0) {
         // A one-item launch has no coalescing delay. Reuse the pinned, ordered
         // transport so the latency API needs only one stream synchronization.
         pqc_mlkem_sizes_t sz{};
-        if(pqc_mlkem_npu_sizes(static_cast<pqc_mlkem_parameter_t>(parameter),&sz)!=PQC_SUCCESS||operation<0||operation>2)return -1;
-        pqc_mlkem_npu_batch_item_t item{
-            operation==0?pk:const_cast<uint8_t*>(inputKey),sz.public_key,
-            operation==0?sk:const_cast<uint8_t*>(inputKey),sz.secret_key,
-            operation==1?ct:const_cast<uint8_t*>(inputCt),sz.ciphertext,
-            ss,32,coins,operation==0?size_t(64):size_t(32),PQC_ERROR_CRYPTO};
-        const int code=pqc_mlkem_npu_execute_batch(static_cast<pqc_mlkem_parameter_t>(parameter),static_cast<pqc_mlkem_batch_operation_t>(operation),&item,1);
-        if(code!=PQC_SUCCESS)return -1;
-        if(item.status!=PQC_SUCCESS){auto& s=state();std::lock_guard<std::mutex> lock(s.mutex);s.error="ML-KEM device input validation failed";return -1;}
+        if (pqc_mlkem_npu_sizes(static_cast<pqc_mlkem_parameter_t>(parameter), &sz) !=
+                PQC_SUCCESS ||
+            operation < 0 || operation > 2)
+            return -1;
+        pqc_mlkem_npu_batch_item_t item{operation == 0 ? pk : const_cast<uint8_t*>(inputKey),
+                                        sz.public_key,
+                                        operation == 0 ? sk : const_cast<uint8_t*>(inputKey),
+                                        sz.secret_key,
+                                        operation == 1 ? ct : const_cast<uint8_t*>(inputCt),
+                                        sz.ciphertext,
+                                        ss,
+                                        32,
+                                        coins,
+                                        operation == 0 ? size_t(64) : size_t(32),
+                                        PQC_ERROR_CRYPTO};
+        const int code =
+            pqc_mlkem_npu_execute_batch(static_cast<pqc_mlkem_parameter_t>(parameter),
+                                        static_cast<pqc_mlkem_batch_operation_t>(operation),
+                                        &item,
+                                        1);
+        if (code != PQC_SUCCESS)
+            return -1;
+        if (item.status != PQC_SUCCESS) {
+            auto& s = state();
+            std::lock_guard<std::mutex> lock(s.mutex);
+            s.error = "ML-KEM device input validation failed";
+            return -1;
+        }
         return 0;
     }
-    auto& s=state();std::lock_guard<std::mutex> lock(s.mutex);
-    if(!s.stream){s.error="ML-KEM flow is not initialized";return -1;}
-    if((parameter!=512&&parameter!=768&&parameter!=1024)||operation<0||operation>2){s.error="invalid ML-KEM flow shape";return -1;}
-    s.error.clear();
-    const int k=parameter==512?2:parameter==768?3:4;
-    const size_t pkBytes=384*k+32,skBytes=768*k+96,ctBytes=parameter==1024?1568:parameter==768?1088:768;
-    const bool compact=true;
-    const size_t inputBytes=InputStride(parameter,operation),outputBytes=OutputStride(parameter,operation);
-    Bytes<kBufferBytes> input,output;
-    if(operation==0)std::memcpy(input.value.data()+kInputCoins,coins,64);
-    if(operation==1){std::memcpy(input.value.data()+kInputCoins,coins,32);std::memcpy(input.value.data()+kInputPk,inputKey,pkBytes);}
-    if(operation==2){std::memcpy(input.value.data(),inputKey,skBytes);std::memcpy(input.value.data()+skBytes,inputCt,ctBytes);}
-    if(check(s,aclrtSetCurrentContext(s.context),"ML-KEM set context"))return -1;
-    int code=0;int32_t status[8]={-1};
-    if(check(s,aclrtMemcpy(s.input,kBufferBytes,input.value.data(),inputBytes,ACL_MEMCPY_HOST_TO_DEVICE),"ML-KEM upload input"))code=-1;
-    if(!code) {
-        const char* diagnostic=std::getenv("PQC_MLKEM_FLOW_PROFILE");
-        const bool profile=diagnostic&&std::strcmp(diagnostic,"1")==0;
-        const char* ntt=std::getenv("PQC_MLKEM_COEFFICIENT_NTT");
-        const bool coefficient=!ntt||std::strcmp(ntt,"0")!=0;
-        const char* copyNtt=std::getenv("PQC_MLKEM_NTT_COPY");
-        const bool direct=!copyNtt||std::strcmp(copyNtt,"1")!=0;
-        *s.tiling={parameter,operation|fastFlags()|(profile?256:0)|(coefficient?512:0)|(compact?1024:0)|(direct?2048:0)|((!std::getenv("PQC_MLKEM_VECTOR_BASE")||std::strcmp(std::getenv("PQC_MLKEM_VECTOR_BASE"),"0")!=0)?4096:0)|((!std::getenv("PQC_MLKEM_PACKED_SAMPLING")||std::strcmp(std::getenv("PQC_MLKEM_PACKED_SAMPLING"),"0")!=0)?8192:0)|((!std::getenv("PQC_MLKEM_FUSED_NTT")||std::strcmp(std::getenv("PQC_MLKEM_FUSED_NTT"),"0")!=0)?16384:0),1,1};
-        if(check(s,launchFlow(s,1,s.input,s.output,s.status),"ML-KEM flow launch")||
-           check(s,aclrtSynchronizeStream(s.stream),"ML-KEM flow synchronize")||
-           check(s,aclrtMemcpy(status,sizeof(status),s.status,sizeof(status),ACL_MEMCPY_DEVICE_TO_HOST),"ML-KEM flow status"))code=-1;
+    auto& s = state();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (!s.stream) {
+        s.error = "ML-KEM flow is not initialized";
+        return -1;
     }
-    std::memcpy(s.profile.data(),status,sizeof(status));
-    if(!code&&status[0]){s.error="ML-KEM device input validation failed: "+std::to_string(status[0]);code=-1;}
-    if(!code&&check(s,aclrtMemcpy(output.value.data(),outputBytes,s.output,outputBytes,ACL_MEMCPY_DEVICE_TO_HOST),"ML-KEM download output"))code=-1;
+    if ((parameter != 512 && parameter != 768 && parameter != 1024) || operation < 0 ||
+        operation > 2) {
+        s.error = "invalid ML-KEM flow shape";
+        return -1;
+    }
+    s.error.clear();
+    const int k = parameter == 512 ? 2 : parameter == 768 ? 3 : 4;
+    const size_t pkBytes = 384 * k + 32, skBytes = 768 * k + 96,
+                 ctBytes = parameter == 1024  ? 1568
+                           : parameter == 768 ? 1088
+                                              : 768;
+    const bool compact = true;
+    const size_t inputBytes = InputStride(parameter, operation),
+                 outputBytes = OutputStride(parameter, operation);
+    Bytes<kBufferBytes> input, output;
+    if (operation == 0)
+        std::memcpy(input.value.data() + kInputCoins, coins, 64);
+    if (operation == 1) {
+        std::memcpy(input.value.data() + kInputCoins, coins, 32);
+        std::memcpy(input.value.data() + kInputPk, inputKey, pkBytes);
+    }
+    if (operation == 2) {
+        std::memcpy(input.value.data(), inputKey, skBytes);
+        std::memcpy(input.value.data() + skBytes, inputCt, ctBytes);
+    }
+    if (check(s, aclrtSetCurrentContext(s.context), "ML-KEM set context"))
+        return -1;
+    int code = 0;
+    int32_t status[8] = {-1};
+    if (check(s,
+              aclrtMemcpy(
+                  s.input, kBufferBytes, input.value.data(), inputBytes, ACL_MEMCPY_HOST_TO_DEVICE),
+              "ML-KEM upload input"))
+        code = -1;
+    if (!code) {
+        const char* diagnostic = std::getenv("PQC_MLKEM_FLOW_PROFILE");
+        const bool profile = diagnostic && std::strcmp(diagnostic, "1") == 0;
+        const char* ntt = std::getenv("PQC_MLKEM_COEFFICIENT_NTT");
+        const bool coefficient = !ntt || std::strcmp(ntt, "0") != 0;
+        const char* copyNtt = std::getenv("PQC_MLKEM_NTT_COPY");
+        const bool direct = !copyNtt || std::strcmp(copyNtt, "1") != 0;
+        *s.tiling = {parameter,
+                     operation | fastFlags() | (profile ? 256 : 0) | (coefficient ? 512 : 0) |
+                         (compact ? 1024 : 0) | (direct ? 2048 : 0) |
+                         ((!std::getenv("PQC_MLKEM_VECTOR_BASE") ||
+                           std::strcmp(std::getenv("PQC_MLKEM_VECTOR_BASE"), "0") != 0)
+                              ? 4096
+                              : 0) |
+                         ((!std::getenv("PQC_MLKEM_PACKED_SAMPLING") ||
+                           std::strcmp(std::getenv("PQC_MLKEM_PACKED_SAMPLING"), "0") != 0)
+                              ? 8192
+                              : 0) |
+                         ((!std::getenv("PQC_MLKEM_FUSED_NTT") ||
+                           std::strcmp(std::getenv("PQC_MLKEM_FUSED_NTT"), "0") != 0)
+                              ? 16384
+                              : 0),
+                     1,
+                     1};
+        if (check(s, launchFlow(s, 1, s.input, s.output, s.status), "ML-KEM flow launch") ||
+            check(s, aclrtSynchronizeStream(s.stream), "ML-KEM flow synchronize") ||
+            check(s,
+                  aclrtMemcpy(
+                      status, sizeof(status), s.status, sizeof(status), ACL_MEMCPY_DEVICE_TO_HOST),
+                  "ML-KEM flow status"))
+            code = -1;
+    }
+    std::memcpy(s.profile.data(), status, sizeof(status));
+    if (!code && status[0]) {
+        s.error = "ML-KEM device input validation failed: " + std::to_string(status[0]);
+        code = -1;
+    }
+    if (!code &&
+        check(
+            s,
+            aclrtMemcpy(
+                output.value.data(), outputBytes, s.output, outputBytes, ACL_MEMCPY_DEVICE_TO_HOST),
+            "ML-KEM download output"))
+        code = -1;
     // Erasure belongs to API timing and completes before a new request reuses buffers.
-    if(check(s,aclrtMemset(s.input,kBufferBytes,0,kBufferBytes),"ML-KEM erase input"))code=-1;
-    if(check(s,aclrtMemset(s.output,kBufferBytes,0,kBufferBytes),"ML-KEM erase output"))code=-1;
-    if(code)return -1;
-    if(operation==0){std::memcpy(pk,output.value.data()+kOutputPk,pkBytes);std::memcpy(sk,output.value.data()+pkBytes,skBytes);}
-    if(operation==1){std::memcpy(ct,output.value.data(),ctBytes);std::memcpy(ss,output.value.data()+(operation==1?ctBytes:0),32);}
-    if(operation==2)std::memcpy(ss,output.value.data()+(operation==1?ctBytes:0),32);
+    if (check(s, aclrtMemset(s.input, kBufferBytes, 0, kBufferBytes), "ML-KEM erase input"))
+        code = -1;
+    if (check(s, aclrtMemset(s.output, kBufferBytes, 0, kBufferBytes), "ML-KEM erase output"))
+        code = -1;
+    if (code)
+        return -1;
+    if (operation == 0) {
+        std::memcpy(pk, output.value.data() + kOutputPk, pkBytes);
+        std::memcpy(sk, output.value.data() + pkBytes, skBytes);
+    }
+    if (operation == 1) {
+        std::memcpy(ct, output.value.data(), ctBytes);
+        std::memcpy(ss, output.value.data() + (operation == 1 ? ctBytes : 0), 32);
+    }
+    if (operation == 2)
+        std::memcpy(ss, output.value.data() + (operation == 1 ? ctBytes : 0), 32);
     return 0;
 }
 
-extern "C" int pqc_mlkem_npu_batch_metrics(double* device_us,int* blocks) {
-    if(!device_us||!blocks)return PQC_ERROR_INVALID_ARGUMENT;
-    auto& s=state();std::lock_guard<std::mutex> lock(s.mutex);
-    *device_us=s.deviceUs;*blocks=s.lastBlocks;return PQC_SUCCESS;
+extern "C" int pqc_mlkem_npu_batch_metrics(double* device_us, int* blocks) {
+    if (!device_us || !blocks)
+        return PQC_ERROR_INVALID_ARGUMENT;
+    auto& s = state();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    *device_us = s.deviceUs;
+    *blocks = s.lastBlocks;
+    return PQC_SUCCESS;
 }
 
 extern "C" int pqc_mlkem_npu_execute_batch(pqc_mlkem_parameter_t parameter,
-    pqc_mlkem_batch_operation_t operation,pqc_mlkem_npu_batch_item_t* items,size_t count)
-{
-    if(!items||count<1||count>65536||operation<0||operation>2)return PQC_ERROR_INVALID_ARGUMENT;
+                                           pqc_mlkem_batch_operation_t operation,
+                                           pqc_mlkem_npu_batch_item_t* items,
+                                           size_t count) {
+    if (!items || count < 1 || count > 65536 || operation < 0 || operation > 2)
+        return PQC_ERROR_INVALID_ARGUMENT;
     pqc_mlkem_sizes_t sz{};
-    if(pqc_mlkem_npu_sizes(parameter,&sz)!=PQC_SUCCESS)return PQC_ERROR_INVALID_ARGUMENT;
-    auto& s=state();std::lock_guard<std::mutex> lock(s.mutex);
-    s.error.clear();s.deviceUs=0;s.lastBlocks=0;
-    for(size_t i=0;i<count;++i)items[i].status=PQC_ERROR_CRYPTO;
-    if(!s.stream){s.error="complete-device flow must be initialized";return PQC_ERROR_CRYPTO;}
-    for(size_t i=0;i<count;++i) {
-        auto& q=items[i];
-        if((operation==0&&(!q.public_key||q.public_key_size<sz.public_key||!q.secret_key||q.secret_key_size<sz.secret_key||!q.coins||q.coins_size<64))||
-           (operation==1&&(!q.public_key||q.public_key_size<sz.public_key||!q.ciphertext||q.ciphertext_size<sz.ciphertext||!q.shared_secret||q.shared_secret_size<32||!q.coins||q.coins_size<32))||
-           (operation==2&&(!q.secret_key||q.secret_key_size<sz.secret_key||!q.ciphertext||q.ciphertext_size<sz.ciphertext||!q.shared_secret||q.shared_secret_size<32))) {
-            s.error="invalid batch item buffer";return PQC_ERROR_BUFFER_SIZE;
+    if (pqc_mlkem_npu_sizes(parameter, &sz) != PQC_SUCCESS)
+        return PQC_ERROR_INVALID_ARGUMENT;
+    auto& s = state();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    s.error.clear();
+    s.deviceUs = 0;
+    s.lastBlocks = 0;
+    for (size_t i = 0; i < count; ++i)
+        items[i].status = PQC_ERROR_CRYPTO;
+    if (!s.stream) {
+        s.error = "complete-device flow must be initialized";
+        return PQC_ERROR_CRYPTO;
+    }
+    for (size_t i = 0; i < count; ++i) {
+        auto& q = items[i];
+        if ((operation == 0 &&
+             (!q.public_key || q.public_key_size < sz.public_key || !q.secret_key ||
+              q.secret_key_size < sz.secret_key || !q.coins || q.coins_size < 64)) ||
+            (operation == 1 &&
+             (!q.public_key || q.public_key_size < sz.public_key || !q.ciphertext ||
+              q.ciphertext_size < sz.ciphertext || !q.shared_secret || q.shared_secret_size < 32 ||
+              !q.coins || q.coins_size < 32)) ||
+            (operation == 2 && (!q.secret_key || q.secret_key_size < sz.secret_key ||
+                                !q.ciphertext || q.ciphertext_size < sz.ciphertext ||
+                                !q.shared_secret || q.shared_secret_size < 32))) {
+            s.error = "invalid batch item buffer";
+            return PQC_ERROR_BUFFER_SIZE;
         }
     }
-    int blocks=std::min(int(count),s.cores);
-    if(const char* raw=std::getenv("PQC_MLKEM_BATCH_CORES")) {
-        char* end=nullptr;long value=std::strtol(raw,&end,10);
-        if(!*raw||*end||value<1||value>s.cores){s.error="PQC_MLKEM_BATCH_CORES exceeds available AIV cores";return PQC_ERROR_INVALID_ARGUMENT;}
-        blocks=std::min(int(count),int(value));
+    int blocks = std::min(int(count), s.cores);
+    if (const char* raw = std::getenv("PQC_MLKEM_BATCH_CORES")) {
+        char* end = nullptr;
+        long value = std::strtol(raw, &end, 10);
+        if (!*raw || *end || value < 1 || value > s.cores) {
+            s.error = "PQC_MLKEM_BATCH_CORES exceeds available AIV cores";
+            return PQC_ERROR_INVALID_ARGUMENT;
+        }
+        blocks = std::min(int(count), int(value));
     }
-    if(check(s,aclrtSetCurrentContext(s.context),"batch set context"))return PQC_ERROR_CRYPTO;
-    const size_t inputStride=InputStride(int(parameter),int(operation)),outputStride=OutputStride(int(parameter),int(operation));
-    const size_t bytes=count*kBufferBytes,inputBytes=count*inputStride,outputBytes=count*outputStride,statusBytes=count*32;
-    if(count>s.capacity) {
+    if (check(s, aclrtSetCurrentContext(s.context), "batch set context"))
+        return PQC_ERROR_CRYPTO;
+    const size_t inputStride = InputStride(int(parameter), int(operation)),
+                 outputStride = OutputStride(int(parameter), int(operation));
+    const size_t bytes = count * kBufferBytes, inputBytes = count * inputStride,
+                 outputBytes = count * outputStride, statusBytes = count * 32;
+    if (count > s.capacity) {
         // Grow only the throughput workspace; single-request buffers stay small.
-        for(void* p:{s.batchInput,s.batchOutput})if(p){(void)aclrtMemset(p,s.capacity*kBufferBytes,0,s.capacity*kBufferBytes);(void)aclrtFree(p);}
-        if(s.batchStatus)(void)aclrtFree(s.batchStatus);
-        if(s.hostInput){std::memset(s.hostInput,0,s.capacity*kBufferBytes);(void)aclrtFreeHost(s.hostInput);}
-        if(s.hostOutput){std::memset(s.hostOutput,0,s.capacity*kBufferBytes);(void)aclrtFreeHost(s.hostOutput);}
-        if(s.hostStatus)(void)aclrtFreeHost(s.hostStatus);
-        s.batchInput=s.batchOutput=s.batchStatus=nullptr;s.hostInput=s.hostOutput=nullptr;s.hostStatus=nullptr;s.capacity=count;
-        if(check(s,aclrtMalloc(&s.batchInput,bytes,ACL_MEM_MALLOC_NORMAL_ONLY),"allocate batch input")||
-           check(s,aclrtMalloc(&s.batchOutput,bytes,ACL_MEM_MALLOC_NORMAL_ONLY),"allocate batch output")||
-           check(s,aclrtMalloc(&s.batchStatus,statusBytes,ACL_MEM_MALLOC_NORMAL_ONLY),"allocate batch statuses")||
-           check(s,aclrtMallocHost(reinterpret_cast<void**>(&s.hostInput),bytes),"allocate batch staging input")||
-           check(s,aclrtMallocHost(reinterpret_cast<void**>(&s.hostOutput),bytes),"allocate batch staging output")||
-           check(s,aclrtMallocHost(reinterpret_cast<void**>(&s.hostStatus),statusBytes),"allocate batch staging statuses")) {clear(s);return PQC_ERROR_CRYPTO;}
-    }
-    if(!s.begin&&(check(s,aclrtCreateEvent(&s.begin),"create begin event")||check(s,aclrtCreateEvent(&s.end),"create end event"))) {clear(s);return PQC_ERROR_CRYPTO;}
-    std::memset(s.hostInput,0,inputBytes);
-    for(size_t i=0;i<count;++i) {
-        auto& q=items[i];auto* in=s.hostInput+i*inputStride;
-        if(operation==0)std::memcpy(in+kInputCoins,q.coins,64);
-        if(operation==1){std::memcpy(in+kInputCoins,q.coins,32);std::memcpy(in+kInputPk,q.public_key,sz.public_key);}
-        if(operation==2){std::memcpy(in,q.secret_key,sz.secret_key);std::memcpy(in+sz.secret_key,q.ciphertext,sz.ciphertext);}
-    }
-    const char* ntt=std::getenv("PQC_MLKEM_COEFFICIENT_NTT");
-    const bool coefficient=!ntt||std::strcmp(ntt,"0")!=0;
-    const char* copyNtt=std::getenv("PQC_MLKEM_NTT_COPY");
-    const bool direct=!copyNtt||std::strcmp(copyNtt,"1")!=0;
-    *s.tiling={int(parameter),int(operation)|fastFlags()|(coefficient?512:0)|1024|(direct?2048:0)|((!std::getenv("PQC_MLKEM_VECTOR_BASE")||std::strcmp(std::getenv("PQC_MLKEM_VECTOR_BASE"),"0")!=0)?4096:0)|((!std::getenv("PQC_MLKEM_PACKED_SAMPLING")||std::strcmp(std::getenv("PQC_MLKEM_PACKED_SAMPLING"),"0")!=0)?8192:0)|((!std::getenv("PQC_MLKEM_FUSED_NTT")||std::strcmp(std::getenv("PQC_MLKEM_FUSED_NTT"),"0")!=0)?16384:0),int(count),blocks};
-    int failed=check(s,aclrtMemcpyAsync(s.batchInput,inputBytes,s.hostInput,inputBytes,ACL_MEMCPY_HOST_TO_DEVICE,s.stream),"upload batch")||
-        check(s,aclrtRecordEvent(s.begin,s.stream),"record begin")||
-        check(s,launchFlow(s,blocks,s.batchInput,s.batchOutput,s.batchStatus),"launch batch")||
-        check(s,aclrtRecordEvent(s.end,s.stream),"record end")||
-        check(s,aclrtMemcpyAsync(s.hostStatus,statusBytes,s.batchStatus,statusBytes,ACL_MEMCPY_DEVICE_TO_HOST,s.stream),"download statuses")||
-        check(s,aclrtMemcpyAsync(s.hostOutput,outputBytes,s.batchOutput,outputBytes,ACL_MEMCPY_DEVICE_TO_HOST,s.stream),"download batch");
-    // Queue erasure in the same stream, then synchronize once for the whole batch.
-    if(check(s,PqcEraseDevice(s.batchInput,inputBytes,s.stream,s.cores),"erase batch input"))failed=1;
-    if(check(s,PqcEraseDevice(s.batchOutput,outputBytes,s.stream,s.cores),"erase batch output"))failed=1;
-    if((s.tiling->operation&1048576)&&check(s,PqcEraseDevice(s.matrix,s.matrixUsedBytes,s.stream,s.cores),"erase batch matrix"))failed=1;
-#ifdef PQC_CUBE_SMALL_AVAILABLE
-    if((s.tiling->operation&4194304)&&check(s,s.cube.Erase(s.stream),"erase Cube scratch"))failed=1;
-#endif
-    if(check(s,aclrtSynchronizeStream(s.stream),"synchronize batch"))failed=1;
-    float elapsed=0;
-    if(!failed&&check(s,aclrtEventElapsedTime(&elapsed,s.begin,s.end),"batch device elapsed time"))failed=1;
-    if(!failed) {
-        s.deviceUs=elapsed*1000.;s.lastBlocks=blocks;
-        for(size_t i=0;i<count;++i) {
-            auto& q=items[i];const auto* out=s.hostOutput+i*outputStride;
-            if(s.hostStatus[i*8])continue;
-            q.status=PQC_SUCCESS;
-            if(operation==0){std::memcpy(q.public_key,out+kOutputPk,sz.public_key);std::memcpy(q.secret_key,out+sz.public_key,sz.secret_key);}
-            if(operation==1){std::memcpy(q.ciphertext,out,sz.ciphertext);std::memcpy(q.shared_secret,out+(operation==1?sz.ciphertext:0),32);}
-            if(operation==2)std::memcpy(q.shared_secret,out+(operation==1?sz.ciphertext:0),32);
+        for (void* p : {s.batchInput, s.batchOutput})
+            if (p) {
+                (void) aclrtMemset(p, s.capacity * kBufferBytes, 0, s.capacity * kBufferBytes);
+                (void) aclrtFree(p);
+            }
+        if (s.batchStatus)
+            (void) aclrtFree(s.batchStatus);
+        if (s.hostInput) {
+            std::memset(s.hostInput, 0, s.capacity * kBufferBytes);
+            (void) aclrtFreeHost(s.hostInput);
+        }
+        if (s.hostOutput) {
+            std::memset(s.hostOutput, 0, s.capacity * kBufferBytes);
+            (void) aclrtFreeHost(s.hostOutput);
+        }
+        if (s.hostStatus)
+            (void) aclrtFreeHost(s.hostStatus);
+        s.batchInput = s.batchOutput = s.batchStatus = nullptr;
+        s.hostInput = s.hostOutput = nullptr;
+        s.hostStatus = nullptr;
+        s.capacity = count;
+        if (check(s,
+                  aclrtMalloc(&s.batchInput, bytes, ACL_MEM_MALLOC_NORMAL_ONLY),
+                  "allocate batch input") ||
+            check(s,
+                  aclrtMalloc(&s.batchOutput, bytes, ACL_MEM_MALLOC_NORMAL_ONLY),
+                  "allocate batch output") ||
+            check(s,
+                  aclrtMalloc(&s.batchStatus, statusBytes, ACL_MEM_MALLOC_NORMAL_ONLY),
+                  "allocate batch statuses") ||
+            check(s,
+                  aclrtMallocHost(reinterpret_cast<void**>(&s.hostInput), bytes),
+                  "allocate batch staging input") ||
+            check(s,
+                  aclrtMallocHost(reinterpret_cast<void**>(&s.hostOutput), bytes),
+                  "allocate batch staging output") ||
+            check(s,
+                  aclrtMallocHost(reinterpret_cast<void**>(&s.hostStatus), statusBytes),
+                  "allocate batch staging statuses")) {
+            clear(s);
+            return PQC_ERROR_CRYPTO;
         }
     }
-    PqcEraseHost(s.hostInput,inputBytes);
-    PqcEraseHost(s.hostOutput,outputBytes);
-    return failed?PQC_ERROR_CRYPTO:PQC_SUCCESS;
+    if (!s.begin && (check(s, aclrtCreateEvent(&s.begin), "create begin event") ||
+                     check(s, aclrtCreateEvent(&s.end), "create end event"))) {
+        clear(s);
+        return PQC_ERROR_CRYPTO;
+    }
+    std::memset(s.hostInput, 0, inputBytes);
+    for (size_t i = 0; i < count; ++i) {
+        auto& q = items[i];
+        auto* in = s.hostInput + i * inputStride;
+        if (operation == 0)
+            std::memcpy(in + kInputCoins, q.coins, 64);
+        if (operation == 1) {
+            std::memcpy(in + kInputCoins, q.coins, 32);
+            std::memcpy(in + kInputPk, q.public_key, sz.public_key);
+        }
+        if (operation == 2) {
+            std::memcpy(in, q.secret_key, sz.secret_key);
+            std::memcpy(in + sz.secret_key, q.ciphertext, sz.ciphertext);
+        }
+    }
+    const char* ntt = std::getenv("PQC_MLKEM_COEFFICIENT_NTT");
+    const bool coefficient = !ntt || std::strcmp(ntt, "0") != 0;
+    const char* copyNtt = std::getenv("PQC_MLKEM_NTT_COPY");
+    const bool direct = !copyNtt || std::strcmp(copyNtt, "1") != 0;
+    *s.tiling = {int(parameter),
+                 int(operation) | fastFlags() | (coefficient ? 512 : 0) | 1024 |
+                     (direct ? 2048 : 0) |
+                     ((!std::getenv("PQC_MLKEM_VECTOR_BASE") ||
+                       std::strcmp(std::getenv("PQC_MLKEM_VECTOR_BASE"), "0") != 0)
+                          ? 4096
+                          : 0) |
+                     ((!std::getenv("PQC_MLKEM_PACKED_SAMPLING") ||
+                       std::strcmp(std::getenv("PQC_MLKEM_PACKED_SAMPLING"), "0") != 0)
+                          ? 8192
+                          : 0) |
+                     ((!std::getenv("PQC_MLKEM_FUSED_NTT") ||
+                       std::strcmp(std::getenv("PQC_MLKEM_FUSED_NTT"), "0") != 0)
+                          ? 16384
+                          : 0),
+                 int(count),
+                 blocks};
+    int failed = check(s,
+                       aclrtMemcpyAsync(s.batchInput,
+                                        inputBytes,
+                                        s.hostInput,
+                                        inputBytes,
+                                        ACL_MEMCPY_HOST_TO_DEVICE,
+                                        s.stream),
+                       "upload batch") ||
+                 check(s, aclrtRecordEvent(s.begin, s.stream), "record begin") ||
+                 check(s,
+                       launchFlow(s, blocks, s.batchInput, s.batchOutput, s.batchStatus),
+                       "launch batch") ||
+                 check(s, aclrtRecordEvent(s.end, s.stream), "record end") ||
+                 check(s,
+                       aclrtMemcpyAsync(s.hostStatus,
+                                        statusBytes,
+                                        s.batchStatus,
+                                        statusBytes,
+                                        ACL_MEMCPY_DEVICE_TO_HOST,
+                                        s.stream),
+                       "download statuses") ||
+                 check(s,
+                       aclrtMemcpyAsync(s.hostOutput,
+                                        outputBytes,
+                                        s.batchOutput,
+                                        outputBytes,
+                                        ACL_MEMCPY_DEVICE_TO_HOST,
+                                        s.stream),
+                       "download batch");
+    // Queue erasure in the same stream, then synchronize once for the whole batch.
+    if (check(s, PqcEraseDevice(s.batchInput, inputBytes, s.stream, s.cores), "erase batch input"))
+        failed = 1;
+    if (check(
+            s, PqcEraseDevice(s.batchOutput, outputBytes, s.stream, s.cores), "erase batch output"))
+        failed = 1;
+    if ((s.tiling->operation & 1048576) &&
+        check(s,
+              PqcEraseDevice(s.matrix, s.matrixUsedBytes, s.stream, s.cores),
+              "erase batch matrix"))
+        failed = 1;
+#ifdef PQC_CUBE_SMALL_AVAILABLE
+    if ((s.tiling->operation & 4194304) && check(s, s.cube.Erase(s.stream), "erase Cube scratch"))
+        failed = 1;
+#endif
+    if (check(s, aclrtSynchronizeStream(s.stream), "synchronize batch"))
+        failed = 1;
+    float elapsed = 0;
+    if (!failed &&
+        check(s, aclrtEventElapsedTime(&elapsed, s.begin, s.end), "batch device elapsed time"))
+        failed = 1;
+    if (!failed) {
+        s.deviceUs = elapsed * 1000.;
+        s.lastBlocks = blocks;
+        for (size_t i = 0; i < count; ++i) {
+            auto& q = items[i];
+            const auto* out = s.hostOutput + i * outputStride;
+            if (s.hostStatus[i * 8])
+                continue;
+            q.status = PQC_SUCCESS;
+            if (operation == 0) {
+                std::memcpy(q.public_key, out + kOutputPk, sz.public_key);
+                std::memcpy(q.secret_key, out + sz.public_key, sz.secret_key);
+            }
+            if (operation == 1) {
+                std::memcpy(q.ciphertext, out, sz.ciphertext);
+                std::memcpy(q.shared_secret, out + (operation == 1 ? sz.ciphertext : 0), 32);
+            }
+            if (operation == 2)
+                std::memcpy(q.shared_secret, out + (operation == 1 ? sz.ciphertext : 0), 32);
+        }
+    }
+    PqcEraseHost(s.hostInput, inputBytes);
+    PqcEraseHost(s.hostOutput, outputBytes);
+    return failed ? PQC_ERROR_CRYPTO : PQC_SUCCESS;
 }

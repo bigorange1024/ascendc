@@ -12,6 +12,24 @@
 
 勿与本仓 MULTI_INST / `aiv-ntt-shard`（单用例多核分片）混读：此处是 **一次 API 调用吞 B 个独立请求**。
 
+### 中文注释与格式（2026-11-03）
+
+| 已补 | 说明 |
+|------|------|
+| 编排层 | `pqc.py` / `_common/{workflow,execute}.py` / `run.sh` / `scripts/ascend950/*` |
+| Host 对照 | `mlkem_flow_runtime`、`mldsa_batch_runtime`、`mldsa_backend`（RunBatch/Keygen/execute_batch）、`mldsa_api.c`、benchmarks |
+| 设备主路径 | `mldsa_flow`（Init/ProcessIndependent/Sign/Verify/… 分段注释）、`mlkem_encaps_main`、decaps decrypt/select、matrix/noise |
+| 积木头文件 | `tiling` / `keccak_*` / `*_vf.hpp` / `dsa_*` / `mlkem_ntt*` 等角色说明文件头 |
+| 构建脚本 | 各流程 `CMakeLists.txt` 折行 + 中文职责注释；`.clang-format`（LLVM，ColumnLimit 100） |
+
+| 仍不逐行中文化 | 原因 |
+|----------------|------|
+| VF/keccak 内部循环体 | 算术指令密集；文件头 + 主入口分段已足够导航 |
+| `mldsa_flow` 内每个辅助函数 | 已标关键阶段；其余保持英文原注释 |
+
+阅读建议：本文件 → `_common` → Host runtime / `independent_batch` → 再下钻 VF。  
+格式：C/C++ 以 `ascend950-tests/.clang-format` 为准；源码统一 LF。
+
 ---
 
 ## 2. 顶层布局

@@ -7,6 +7,13 @@
 
 **讨论过程** → `qa/`；**实现方案** → 用例目录 `INTEGRATION_PLAN.md`；**未定稿调研** → [`docs/research/`](../research/INDEX.md)。
 
+## 版本基线
+
+| 文件 | 说明 |
+|------|------|
+| [v2.0-baseline.md](v2.0-baseline.md) | **现行封版**（2026-11-03）：编程收口 · tag `v2.0` · 此后主线=文档 |
+| [v1.0-baseline.md](v1.0-baseline.md) | 2026-10-08：KEM+DSA stable 端到端 · tag `v1.0`（不改写） |
+
 ---
 
 ## Encrypt 实机无卡死（主线知识库）

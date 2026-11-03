@@ -33,7 +33,7 @@
 | 性能 **suite-all** | **144/144 PASS** · fail=0 · stamp `20261102-101604`（≈18 min） |
 | suite-all 峰值摘录 | Encaps768 **1.612e6** @3584 · Sign65 **1.715e5** @1792（B4096 **1.708e5**）· Verify65 **5.832e5** @1792 · KeyGen512 **2.023e6** @3584 |
 | 耐久摘要 | [**PERF-950PR-2026-11-02.md**](PERF-950PR-2026-11-02.md)（18 行主表；µs/ops/s；**不是** 910 `ΣTD`/`T_pipe`） |
-| vs cuPQC@H100 | [**COMPARE-950PR-vs-cuPQC-H100.md**](COMPARE-950PR-vs-cuPQC-H100.md)（950PR×1 实测 · ×8 NPU 估 · cuPQC **1× H100** vendor 条件见 COMPARE §2.3；**禁止 ×8 H100**；「整卡吃满」来源未写已撤回） |
+| vs cuPQC@H100 | [**COMPARE-950PR-vs-cuPQC-H100.md**](COMPARE-950PR-vs-cuPQC-H100.md)（Product 已公布的 **6 算子**：KEM-768×3 + DSA-65×3 · suite-all 默认大 batch · ×8 NPU 估 · 分母 Product 官方页；「整卡吃满」已撤回） |
 | 探针 STATUS | [KEM](probe-f203-mlkem-batch-950/STATUS.md) · [DSA](probe-f204-mldsa-batch-950/STATUS.md) |
 
 > **禁止**把上表数字填进 [`qa/pqc_operators_perf_by_route.md`](../qa/pqc_operators_perf_by_route.md) 的 910B3 路线表。910 表只认 910B3；950 只认本目录 + 上列 PERF 纪要。

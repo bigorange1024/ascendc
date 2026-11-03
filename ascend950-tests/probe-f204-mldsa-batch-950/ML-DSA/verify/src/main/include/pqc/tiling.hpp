@@ -1,3 +1,12 @@
+/**
+ * AscendC tiling / ABI 聚合类型（批处理 Host↔Device 契约）。
+ *
+ * 说明：
+ *   - 结构体必须放在全局命名空间，供 CANN launcher 生成指针式 Host API。
+ *   - GM 布局约定：按 tile / AIV / 系数 / lane，避免双 AIV 争用同一 cache line。
+ *   - 950 批路径：一次 Host API 携带 batch 个独立请求的 tiling 字段。
+ * 详见 STRUCTURE.md。
+ */
 #ifndef ASCEND_PQC_TILING_HPP
 #define ASCEND_PQC_TILING_HPP
 
@@ -100,14 +109,10 @@ struct PqcMldsaFlowTiling {
 };
 
 static_assert(sizeof(PqcPolyTiling) == 20, "PqcPolyTiling ABI changed");
-static_assert(sizeof(PqcPolyvecTiling) == 24,
-              "PqcPolyvecTiling ABI changed");
-static_assert(sizeof(PqcMldsaRejectTiling) == 40,
-              "PqcMldsaRejectTiling ABI changed");
-static_assert(sizeof(PqcMldsaKeygenTiling) == 44,
-              "PqcMldsaKeygenTiling ABI changed");
-static_assert(sizeof(PqcMldsaFlowTiling) == 92,
-              "PqcMldsaFlowTiling ABI changed");
+static_assert(sizeof(PqcPolyvecTiling) == 24, "PqcPolyvecTiling ABI changed");
+static_assert(sizeof(PqcMldsaRejectTiling) == 40, "PqcMldsaRejectTiling ABI changed");
+static_assert(sizeof(PqcMldsaKeygenTiling) == 44, "PqcMldsaKeygenTiling ABI changed");
+static_assert(sizeof(PqcMldsaFlowTiling) == 92, "PqcMldsaFlowTiling ABI changed");
 
 namespace ascend_pqc {
 
@@ -127,35 +132,26 @@ constexpr int32_t kMldsaSmallStageElements = 128;
 constexpr int32_t kMldsaStagePackedElements = kPolynomialDegree;
 constexpr int32_t kMldsaForwardSmallRootOffset = kMldsaBaseRootCount;
 constexpr int32_t kMldsaInverseSmallRootOffset =
-    kMldsaForwardSmallRootOffset +
-    kMldsaSmallStageCount * kMldsaSmallStageElements;
+    kMldsaForwardSmallRootOffset + kMldsaSmallStageCount * kMldsaSmallStageElements;
 constexpr int32_t kMldsaForwardWideRootOffset =
-    kMldsaInverseSmallRootOffset +
-    kMldsaSmallStageCount * kMldsaSmallStageElements;
+    kMldsaInverseSmallRootOffset + kMldsaSmallStageCount * kMldsaSmallStageElements;
 constexpr int32_t kMldsaInverseWideRootOffset =
-    kMldsaForwardWideRootOffset +
-    kMldsaSmallStageCount * kMldsaSmallStageElements;
+    kMldsaForwardWideRootOffset + kMldsaSmallStageCount * kMldsaSmallStageElements;
 constexpr int32_t kMldsaRootValueCount =
-    kMldsaInverseWideRootOffset +
-    kMldsaSmallStageCount * kMldsaSmallStageElements;
+    kMldsaInverseWideRootOffset + kMldsaSmallStageCount * kMldsaSmallStageElements;
 constexpr int32_t kMldsaBalancedDigitCount = 4;
 constexpr int32_t kMldsaBalancedRootOffset = kMldsaRootValueCount;
 constexpr int32_t kMldsaGatherLutOffset =
-    kMldsaBalancedRootOffset +
-    kMldsaBalancedDigitCount * kMldsaRootValueCount;
-constexpr int32_t kMldsaGatherLutElements =
-    kMldsaSmallStageCount * kMldsaStagePackedElements;
+    kMldsaBalancedRootOffset + kMldsaBalancedDigitCount * kMldsaRootValueCount;
+constexpr int32_t kMldsaGatherLutElements = kMldsaSmallStageCount * kMldsaStagePackedElements;
 constexpr int32_t kMldsaRestoreLutLocalOffset = kMldsaGatherLutElements;
 constexpr int32_t kMldsaStageLutElements = 2 * kMldsaGatherLutElements;
-constexpr int32_t kMldsaRejectRotationLutOffset =
-    kMldsaGatherLutOffset + kMldsaStageLutElements;
-constexpr int32_t kMldsaRejectRotationLutElements =
-    kPolynomialDegree * kPolynomialDegree;
+constexpr int32_t kMldsaRejectRotationLutOffset = kMldsaGatherLutOffset + kMldsaStageLutElements;
+constexpr int32_t kMldsaRejectRotationLutElements = kPolynomialDegree * kPolynomialDegree;
 constexpr int32_t kMldsaKeccakTableOffset =
     kMldsaRejectRotationLutOffset + kMldsaRejectRotationLutElements;
-constexpr int32_t kMldsaKeccakTableElements = 38*64;
-constexpr int32_t kMldsaRootPayloadElements =
-    kMldsaKeccakTableOffset + kMldsaKeccakTableElements;
+constexpr int32_t kMldsaKeccakTableElements = 38 * 64;
+constexpr int32_t kMldsaRootPayloadElements = kMldsaKeccakTableOffset + kMldsaKeccakTableElements;
 
 enum class PolyOp : int32_t {
     ForwardNtt = 0,
@@ -180,25 +176,19 @@ enum class MldsaKeygenStage : int32_t {
 constexpr int32_t kMldsaKeygenSeedBytes = 128;
 constexpr int32_t kMldsaMaximumK = 8;
 constexpr int32_t kMldsaMaximumL = 7;
-constexpr int32_t kMldsaMaximumMatrixPolys =
-    kMldsaMaximumK * kMldsaMaximumL;
+constexpr int32_t kMldsaMaximumMatrixPolys = kMldsaMaximumK * kMldsaMaximumL;
 constexpr int32_t kMldsaKeygenSeedOffset = 0;
 constexpr int32_t kMldsaKeygenMatrixOffset = kMldsaKeygenSeedBytes;
 constexpr int32_t kMldsaKeygenS1Offset =
-    kMldsaKeygenMatrixOffset +
-    kMldsaMaximumMatrixPolys * kPolynomialDegree * sizeof(int32_t);
+    kMldsaKeygenMatrixOffset + kMldsaMaximumMatrixPolys * kPolynomialDegree * sizeof(int32_t);
 constexpr int32_t kMldsaKeygenS2Offset =
-    kMldsaKeygenS1Offset +
-    kMldsaMaximumL * kPolynomialDegree * sizeof(int32_t);
+    kMldsaKeygenS1Offset + kMldsaMaximumL * kPolynomialDegree * sizeof(int32_t);
 constexpr int32_t kMldsaKeygenT0Offset =
-    kMldsaKeygenS2Offset +
-    kMldsaMaximumK * kPolynomialDegree * sizeof(int32_t);
+    kMldsaKeygenS2Offset + kMldsaMaximumK * kPolynomialDegree * sizeof(int32_t);
 constexpr int32_t kMldsaKeygenT1Offset =
-    kMldsaKeygenT0Offset +
-    kMldsaMaximumK * kPolynomialDegree * sizeof(int32_t);
+    kMldsaKeygenT0Offset + kMldsaMaximumK * kPolynomialDegree * sizeof(int32_t);
 constexpr int32_t kMldsaKeygenWorkspaceBytes =
-    kMldsaKeygenT1Offset +
-    kMldsaMaximumK * kPolynomialDegree * sizeof(int32_t);
+    kMldsaKeygenT1Offset + kMldsaMaximumK * kPolynomialDegree * sizeof(int32_t);
 
 enum class MldsaFlowOperation : int32_t {
     Sign = 0,
@@ -215,31 +205,27 @@ enum class MldsaFlowOperation : int32_t {
 // a fixed 128 KiB workspace so no secret-dependent allocation occurs.
 // Fixed maximum-shape layout. Smaller parameter sets use prefixes within each
 // region, so every parameter set shares one host allocation and kernel ABI.
-constexpr int32_t kMldsaFlowMatrixPoly = 0;   // 8 * 7 polynomials
-constexpr int32_t kMldsaFlowS1Poly = 56;      // 7 polynomials
-constexpr int32_t kMldsaFlowS2Poly = 63;      // 8 polynomials
-constexpr int32_t kMldsaFlowT0Poly = 71;      // 8 polynomials
-constexpr int32_t kMldsaFlowYPoly = 79;       // 7 polynomials
-constexpr int32_t kMldsaFlowW0Poly = 86;      // 8 polynomials
-constexpr int32_t kMldsaFlowW1Poly = 94;      // 8 polynomials
-constexpr int32_t kMldsaFlowCpPoly = 102;     // 1 polynomial
-constexpr int32_t kMldsaFlowYHatPoly = 103;   // 7 polynomials
-constexpr int32_t kMldsaFlowCt0Poly = 110;    // 8 response/hint polynomials
+constexpr int32_t kMldsaFlowMatrixPoly = 0; // 8 * 7 polynomials
+constexpr int32_t kMldsaFlowS1Poly = 56;    // 7 polynomials
+constexpr int32_t kMldsaFlowS2Poly = 63;    // 8 polynomials
+constexpr int32_t kMldsaFlowT0Poly = 71;    // 8 polynomials
+constexpr int32_t kMldsaFlowYPoly = 79;     // 7 polynomials
+constexpr int32_t kMldsaFlowW0Poly = 86;    // 8 polynomials
+constexpr int32_t kMldsaFlowW1Poly = 94;    // 8 polynomials
+constexpr int32_t kMldsaFlowCpPoly = 102;   // 1 polynomial
+constexpr int32_t kMldsaFlowYHatPoly = 103; // 7 polynomials
+constexpr int32_t kMldsaFlowCt0Poly = 110;  // 8 response/hint polynomials
 constexpr int32_t kMldsaFlowPolynomialCount = 118;
 constexpr int32_t kMldsaFlowSharedSeedOffset =
     kMldsaFlowPolynomialCount * kPolynomialDegree * sizeof(int32_t);
 constexpr int32_t kMldsaFlowSharedSeedBytes = 288;
-constexpr int32_t kMldsaFlowPackedW1Offset =
-    kMldsaFlowSharedSeedOffset + kMldsaFlowSharedSeedBytes;
+constexpr int32_t kMldsaFlowPackedW1Offset = kMldsaFlowSharedSeedOffset + kMldsaFlowSharedSeedBytes;
 constexpr int32_t kMldsaFlowPackedW1Bytes = kMldsaMaximumK * 192;
-constexpr int32_t kMldsaFlowControlOffset =
-    kMldsaFlowPackedW1Offset + kMldsaFlowPackedW1Bytes;
+constexpr int32_t kMldsaFlowControlOffset = kMldsaFlowPackedW1Offset + kMldsaFlowPackedW1Bytes;
 constexpr int32_t kMldsaFlowFlagOffset = kMldsaFlowControlOffset + 32;
 constexpr int32_t kMldsaFlowMaximumSignWorkers = 12;
-constexpr int32_t kMldsaFlowMaximumResponseTasks =
-    kMldsaMaximumL + 2 * kMldsaMaximumK;
-constexpr int32_t kMldsaFlowSyncOffset =
-    kMldsaFlowFlagOffset + kMldsaFlowMaximumResponseTasks * 32;
+constexpr int32_t kMldsaFlowMaximumResponseTasks = kMldsaMaximumL + 2 * kMldsaMaximumK;
+constexpr int32_t kMldsaFlowSyncOffset = kMldsaFlowFlagOffset + kMldsaFlowMaximumResponseTasks * 32;
 constexpr int32_t kMldsaFlowMaximumPrepareWorkers = 16;
 constexpr int32_t kMldsaFlowWorkspaceBytes = 128 * 1024;
 static_assert(kMldsaFlowSyncOffset + kMldsaFlowMaximumPrepareWorkers * 32 <=
@@ -248,17 +234,14 @@ static_assert(kMldsaFlowSyncOffset + kMldsaFlowMaximumPrepareWorkers * 32 <=
 
 using PolyTiling = ::PqcPolyTiling;
 
-inline bool IsValid(const PolyTiling &t)
-{
+inline bool IsValid(const PolyTiling& t) {
     return t.batch > 0 && t.lanesPerAiv > 0 &&
-           t.batch == t.tileCount * kAivPerAic * t.lanesPerAiv &&
-           t.coreCount > 0 && t.coreCount <= t.tileCount &&
-           t.op >= static_cast<int32_t>(PolyOp::ForwardNtt) &&
+           t.batch == t.tileCount * kAivPerAic * t.lanesPerAiv && t.coreCount > 0 &&
+           t.coreCount <= t.tileCount && t.op >= static_cast<int32_t>(PolyOp::ForwardNtt) &&
            t.op <= static_cast<int32_t>(PolyOp::PointwiseInverseNtt);
 }
 
-inline int64_t ElementCount(const PolyTiling &t)
-{
+inline int64_t ElementCount(const PolyTiling& t) {
     return static_cast<int64_t>(t.batch) * kPolynomialDegree;
 }
 

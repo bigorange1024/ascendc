@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-11-02（950PR **suite-all 144/144** 已写回 · 可关机；DSA stable shard 九树 + by-route **§7**）
+**最近刷新**：2026-11-03（**封版 v2.0** · 编程主线收口 → 文档主线；关 T-mldsa-stable-shard-dirs / T-pipeline / T-950pr-batch-annotate）
 
 ---
 
@@ -26,20 +26,17 @@
 
 ## 打开项（按优先级）
 
-**主线现状（2026-11-02）**：**v1.0 基线**仍在。**性能表只认 910B3**。CANNLab 910B3 重测已写回 by-route **§7**/§8 与 `_910B3` §4 Cube KeyGen（**旧 incubating 表7已归档** daylog）。DSA shard 有正收益；KEM Â **仍不宜默认开**。文档债见 **T-f205-impl-doc**。
+**主线现状（2026-11-03）**：**编程主线收口 · 封版 [`v2.0`](../docs/notes/v2.0-baseline.md)**（tag `v2.0`；v1.0 不改写）。**此后主线 = 文档写作**（T-colleague-brief + 文档债）。**性能表只认 910B3**；950 批处理在 `ascend950-tests/`（**禁**填 by-route）。DSA stable shard 9 树 + NPU 表齐；KEM Â **仍不宜默认开**。
 
-**用户钉（2026-10-08，仍有效）**：打开项主线仍是 (1) **单核多用例/流水**；(2) **方法论文档化 / 讲义**。2026-10-21 追加：**F205 实现原理/流程**须在文档化与方案介绍时补齐。
+**用户钉**：原 2026-10-08「(1) 流水」→ 废止。仍有效：(2) **方法论文档化 / 讲义**。F205 实现原理/流程须在文档化时补齐。DSA shard 不补 CPU/SIM。
 
 | 优先级 | ID | 事项 | 状态 |
 |--------|-----|------|------|
-| **P2** | **T-950pr-suite-all-perf** | **950PR 全算子性能**：`suite-all` stamp `20261102-101604` → **144/144 PASS**；[`PERF-950PR-2026-11-02.md`](../ascend950-tests/PERF-950PR-2026-11-02.md) 18 行主表已写。artifacts `hidevlab-950pr-perf-suite-all-20261102-101604/`。 | **关闭 · 2026-11-02** |
-| **P2** | **T-mldsa-stable-shard-dirs** | **ML-DSA stable 多核单用例目录**：sibling **`aiv-ntt-shard/`**；**KEM Â 不做**。纪要 [`2026-11-02-MLDSA-stable多核单用例目录决策.md`](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)。**已拷齐 9 树**；**CANNLab 910B3 NPU 单例 18/18** → by-route **§7**（与产物核对一致；`_910B3`/叶 INDEX 已交叉链）。余下：建议补 CPU/SIM 全量验收。禁改既有 `aiv-ntt`/`cube-ntt`。 | **有条件关闭 · 树+NPU表齐 / CPU·SIM 未全报** |
-| **P1** | **T-pipeline** | **单核多用例 / 流水**：在同一 AI Core 或 AIV 上重叠多份算子（或系统多流 QPS），相对现行「1 launch × MULTI_INST、每核 1 份完整算子」的满核模型。契约底见 [`ML-KEM-满卡多实例吞吐模型.md`](../docs/notes/ML-KEM-满卡多实例吞吐模型.md)（满核 ΣTD 已采：KEM §4 · DSA §6）。**当前无可行思路**；禁把「单核时间×N」当吞吐，禁空转上机硬抠。 | **打开 · 待研究** |
 | **P1** | **T-colleague-brief** | **方法论文档化 / 同事向讲义**：$\mathrm{Dep}^*$ / 缺项 / $\mathrm{CT}$ / 写码许可；与领导 v4 短讲分轨。先定中文 title/abstract（2026-08-18）；**材料未做**。含原 **T-bootstrap**（底层首用例月级耗时能否压——方法外，勿承诺）。做方案介绍时 **须连带** **T-f205-impl-doc**。 | **待定** |
 | **P2** | **T-f205-impl-doc** | **FIPS205 实现原理与流程说明（文档债）**：实现侧（stable V1/V2、SHAKE/SHA2、表 7.x/8.x、分片 flag、Host shard 禁 SyncAll、liboqs 对照口径）**先告一段落**；后续做**文档化 / 方案介绍**时，须补一版可读的**实现原理 + 端到端流程**（勿只堆 ΣTD 表）。素材入口：[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md) §7/§8 · [`2026-10-20-FIPS205-多核单用例-两版实现计划.md`](2026-10/2026-10-20-FIPS205-多核单用例-两版实现计划.md) · [`2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md`](2026-10/2026-10-20-liboqs单线程ref-vs-NPU-V2.md) · `examples/stable/slh-dsa/`。 | **打开 · 文档化时做** |
 | **P2** | **T-f203-204-reuse-f205** | **FIPS203 / FIPS204 套用 F205**。SIM + **910B3 NPU** 分片口径已写回 by-route；余下**文档化**。 | **打开 · 仅文档化** |
 
-### 待测缺口（按口径 · 2026-11-02 收束）
+### 待测缺口（按口径 · 2026-11-02 收束 · 仍有效）
 
 规则：**1-launch → ΣTD**；**多-launch → `T_pipe`**。**发布表 SoC = 仅 910B3**。
 
@@ -50,20 +47,22 @@
 | F203 KEM Â `T_pipe` + lean ×9 | **已采 910B3** · **不宜默认开** |
 | KEM Â T_io 对照 | **已采 910B3** |
 | KEM §4 Cube KeyGen lean | **已采 910B3** · 已盖 `_910B3` §4 |
-| KEM Â cube / CBD·matvec；T-pipeline 上机 | **不做**（未立项 / 无设计） |
+| KEM Â cube / CBD·matvec；T-pipeline 上机 | **不做**（**T-pipeline 已关 · 2026-11-03**） |
+
+### 已关闭（2026-11-03）
+
+| ID | 摘要 |
+|----|------|
+| **T-mldsa-stable-shard-dirs** | ML-DSA stable **`aiv-ntt-shard/`** 9 树 + CANNLab 910B3 NPU **18/18** → by-route **§7**：**正式关闭**。用户钉（2026-11-03）：已上机实测，**不补 CPU/SIM**。禁改既有 `aiv-ntt`/`cube-ntt`；**KEM Â 不做** stable 多核单用例目录。纪要 [`2026-11-02-MLDSA-stable多核单用例目录决策.md`](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)。 |
+| **T-pipeline** | **单核多用例 / 流水 / 多流 QPS**：**不再做**。用户钉（2026-11-03）：已有 **950 批处理**代码（`ascend950-tests/`），吞吐不以本项为目标。满核多实例（原 T23）仍有效、勿混。原并入的「多流 QPS」一并废止。 |
+| **T-950pr-batch-annotate** | 950 批处理树中文注释 + format（`SortIncludes: Never`）· include 顺序修复 · PR [#33](https://github.com/bigorange1024/ascendc/pull/33) · 重编设备 `.so` 后正确性 **18/18** · COMPARE/Product 同 PR。纪要 [`2026-11-03-950批处理注释format与整仓TODO刷新.md`](2026-11/2026-11-03-950批处理注释format与整仓TODO刷新.md)。**待 merge #33** |
 
 ### 已关闭（2026-11-02）
 
 | ID | 摘要 |
 |----|------|
+| **T-950pr-suite-all-perf** | 950PR `suite-all` **144/144** · [`PERF-950PR-2026-11-02.md`](../ascend950-tests/PERF-950PR-2026-11-02.md) · artifacts `hidevlab-950pr-perf-suite-all-20261102-101604/` |
 | **T-remeasure-910b3** | CANNLab 910B3 全量重测 A–E · 当时 by-route §7/§8 + §4 Cube KeyGen 写回（旧 incubating 表7 迁 [归档](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；现行 by-route **§7**/§8 = stable shard + KEM Â） |
-
-### T-pipeline — 备注（非执行清单）
-
-- **已完成、勿混进本项**：满核多实例 ΣTD（每核 1 路完整算子）——见 perf §4/§6 / 原 T23。  
-- **本项才是缺口**：单核内多用例重叠、流水线、或 Host 多流系统级 QPS——**尚无设计**。  
-- 原 **T-npu-throughput**「多流 QPS」并入本项；有思路前不拆刀、不上机。  
-- **非本项、短期也不做**：Cube Sign 满核 η（约 0.83–0.89）——拒采环 + SyncAll 锁步 + N>1 串行 BAT，**短期无可抠办法**（2026-10-08 用户钉）。
 
 ---
 
@@ -79,6 +78,11 @@
 
 | ID | 事项 | 关闭日 |
 |----|------|--------|
+| **T-mldsa-stable-shard-dirs** | ML-DSA stable aiv-ntt-shard 9 树 + 910B3 NPU 18/18 | 2026-11-03（**完成**；不补 CPU/SIM） |
+| **T-pipeline** | 单核多用例/流水/多流 QPS | 2026-11-03（**不再做**；已有 950 批处理） |
+| **T-950pr-batch-annotate** | 950 批处理中文注释 + format + include 修复 · PR #33 · 重编正确性 18/18 | 2026-11-03（**完成**；待 merge #33） |
+| **T-950pr-suite-all-perf** | 950PR suite-all 144/144 · PERF 18 行主表 | 2026-11-02（**完成**） |
+| **T-remeasure-910b3** | CANNLab 910B3 全量重测写回 by-route | 2026-11-02（**完成**） |
 | **T-f205-orch-metric** | SHAKE+SHA2 六参数 × KeyGen/Sign/Verify 全部接入预构造 Model-RI 图；ON/图 V2 correctness+ΣTD **72/72 PASS**；非 profiler `T_io` 3 轮中位全矩阵入 [`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（当时 C.0；**现行表 9**），最大波动 4.84% | 2026-10-21（**完成**） |
 | **T-decrypt-hang** | PKE Decrypt fused 实机卡死线 | 2026-10-08（**不再做**） |
 | **T-decrypt-fused-hang** | stable decrypt prod input-only 卡死线 | 2026-10-08（**不再做**） |

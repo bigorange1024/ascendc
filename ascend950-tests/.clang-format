@@ -1,0 +1,48 @@
+# Ascend 950 批处理探针 C/C++ 格式（ascend950-tests 专用）
+# 目标：把第三方压缩风格（无空格、超长行、CRLF 混用）收成可读的 LLVM 变体。
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: Empty
+AllowShortLoopsOnASingleLine: false
+AlwaysBreakTemplateDeclarations: Yes
+BinPackArguments: false
+BinPackParameters: false
+BreakBeforeBraces: Attach
+BreakBeforeTernaryOperators: true
+BreakConstructorInitializers: BeforeColon
+CompactNamespaces: false
+DerivePointerAlignment: false
+PointerAlignment: Left
+ReferenceAlignment: Left
+SpaceAfterCStyleCast: true
+SpaceAfterLogicalNot: false
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeCpp11BracedList: false
+SpaceBeforeParens: ControlStatements
+SpaceInEmptyParentheses: false
+SpacesInAngles: Never
+SpacesInContainerLiterals: false
+SpacesInParentheses: false
+SpacesInSquareBrackets: false
+# 禁止重排 #include：本树有「后定义基类再 include 派生头」的依赖顺序
+#（例如 mlkem_fast_operators.hpp 必须在 mlkem_encaps_vdot_operators.hpp 之前）。
+SortIncludes: Never
+IncludeBlocks: Preserve
+ReflowComments: true
+# Keep macros used by AscendC / simd somewhat stable
+WhitespaceSensitiveMacros:
+  - __aicore__
+  - __simd_vf__
+  - __simd_callee__
+  - KERNEL_TASK_TYPE_DEFAULT

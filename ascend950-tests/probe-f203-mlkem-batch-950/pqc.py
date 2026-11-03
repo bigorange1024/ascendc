@@ -1,18 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-Ascend 950 批处理 ML-KEM 探针 CLI 入口。
+Ascend 950 批处理探针 CLI 入口（本树自包含）。
 
-作用：
-  将仓库根下本探针目录挂到 `_common`，再转交 workflow.main()。
-  本探针树仅含 ML-KEM/，FAMILIES 自动只暴露 KEM 三流程。
+职责：
+  - 把探针目录下 `_common/` 挂到 sys.path，转交 workflow.main()
+  - 不实现业务；list/check/test/build 全在 workflow / execute
 
-典型用法（须先 source scripts/ascend950/use-cann91.sh 或真机 9.1 set_env）：
-  python3 pqc.py list
-  python3 pqc.py check [--prepare-all]
-  python3 pqc.py test ML-KEM encaps --parameter 768 --batch 8
-  python3 pqc.py build ML-KEM encaps --component main --cann "$ASCEND_HOME_PATH" --output-dir ./build/xxx
+与 910 的区别：
+  - 这里是「一次 Host API 吞 B 个独立请求」的批吞吐路径
+  - 不是 examples/stable 的 MULTI_INST / aiv-ntt-shard 单用例分片
 
-勿与 910 examples/stable 晋级路径混用；Host 执行需要 Ascend 950 NPU。
+用法：先 source CANN 9.1，再 `python3 pqc.py test <Family> <flow> --parameter … --batch …`
 """
 from pathlib import Path
 import sys
