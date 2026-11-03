@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-03 — [950 批处理注释/format + 整仓 TODO 刷新](2026-11/2026-11-03-950批处理注释format与整仓TODO刷新.md)
+关键字：**T-950pr-batch-annotate 关闭** · PR #33 · `.clang-format SortIncludes:Never` · 重编正确性 **18/18** · 打开项真源仍 `TODO.md`（T-pipeline / T-colleague-brief / 文档债 / DSA shard CPU·SIM）
+
 ### 2026-11-02 — [ML-DSA incubating a-shard · 表7 归档](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)
 关键字：**旧 incubating 表7已归档** · by-route 现行 **§7**=stable · incubating **代码树保留**
 
