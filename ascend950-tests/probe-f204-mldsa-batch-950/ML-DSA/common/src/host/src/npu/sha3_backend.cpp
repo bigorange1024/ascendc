@@ -6,34 +6,34 @@
  * 阅读 950 Sign/Verify 主路径时：优先 PqcMldsaBatchRuntime + independent_batch，
  * 勿把本文件每一段都当成现行批 KPI 路径。
  */
-#include "aclrtlaunch_keccak_cube.h"
-#include "keccak_cube_tables.hpp"
 #include "pqc/sha3_batch.h"
 #include "pqc/sha3_tiling.hpp"
+#include "keccak_cube_tables.hpp"
+#include "aclrtlaunch_keccak_cube.h"
 #ifdef PQC_SHA3_TR4_KERNELS
 #include "aclrtlaunch_keccak_cube_merged.h"
 #include "aclrtlaunch_keccak_cube_tr4.h"
 #endif
 #ifdef PQC_SHA3_SHARED_KERNELS
-#include "aclrtlaunch_keccak_shared32.h"
-#include "aclrtlaunch_keccak_shared32_fused.h"
 #include "aclrtlaunch_keccak_shared48.h"
+#include "aclrtlaunch_keccak_shared32.h"
 #include "aclrtlaunch_keccak_shared48_fused.h"
+#include "aclrtlaunch_keccak_shared32_fused.h"
 #endif
 #include "aclrtlaunch_keccak_sha3_baseline.h"
 #include "tiling/platform/platform_ascendc.h"
 #include <acl/acl.h>
 #include <algorithm>
-#include <array>
 #include <chrono>
-#include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <stdexcept>
 #include <string>
-#include <utility>
 #include <vector>
+#include <utility>
+#include <array>
+#include <cstdio>
+#include <cstdlib>
 
 struct PqcSha3Context {
     PqcSha3Options options{};

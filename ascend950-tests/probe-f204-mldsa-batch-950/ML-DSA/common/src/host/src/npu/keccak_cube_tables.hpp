@@ -5,10 +5,10 @@
  * 本文件是算子积木，不单独 launch；由 matrix_batch / noise / flow 等核调用。
  */
 #pragma once
-#include "pqc/sha3_tiling.hpp"
 #include <array>
 #include <cstdint>
 #include <cstring>
+#include "pqc/sha3_tiling.hpp"
 namespace ascend_pqc {
 namespace sha3 {
 // Shared column sums retain dynamic A and the existing continuous publisher.

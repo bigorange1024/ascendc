@@ -7,8 +7,8 @@
 #define PQC_BATCH_REGISTER_PAIR 0
 #endif
 #if PQC_BATCH_REGISTER_PAIR
-#include "keccak_plane_early.hpp"
 #include "keccak_register_pair.hpp"
+#include "keccak_plane_early.hpp"
 #endif
 
 // 0: round-wise baseline. 1/2: whole-round and four-round VF schedules.

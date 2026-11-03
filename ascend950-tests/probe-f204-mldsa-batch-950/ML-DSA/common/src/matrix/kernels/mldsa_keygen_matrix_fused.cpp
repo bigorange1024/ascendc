@@ -5,10 +5,10 @@
 #undef PQC_BATCH_PERMUTATION_MODE
 #define PQC_BATCH_PERMUTATION_MODE PQC_DSA_KEYGEN_PERMUTATION_MODE
 #endif
+#include "mldsa_matrix_sampling_vf.hpp"
 #include "batch_permutation.hpp"
 #include "mldsa_arithmetic_vf.hpp"
 #include "mldsa_matrix_row_dot_vf.hpp"
-#include "mldsa_matrix_sampling_vf.hpp"
 
 #ifndef PQC_DSA_MATRIX_DIRECT_ROWS
 #define PQC_DSA_MATRIX_DIRECT_ROWS 0

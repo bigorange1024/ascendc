@@ -8,9 +8,9 @@
 
 #define PQC_ENCAPS_FN __aicore__ inline
 
-#include "../include/pqc/mlkem_encaps_noise_tiling.hpp"
-
 #include "../include/pqc/mlkem_flow_tiling.hpp"
+
+#include "../include/pqc/mlkem_encaps_noise_tiling.hpp"
 
 #include "../include/pqc/sha3_tiling.hpp"
 

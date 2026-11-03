@@ -3,14 +3,14 @@
  * 隶属跨请求 batch 吞吐路线；勿与 910 aiv-ntt-shard 混读。
  */
 #pragma once
-#include "../include/pqc/sha3_tiling.hpp"
+#include "kernel_operator.h"
 #include "../include/pqc/tiling.hpp"
+#include "../include/pqc/sha3_tiling.hpp"
 #include "keccak_vector.hpp"
 #include "keccak_vector_pipeline.hpp"
-#include "kernel_operator.h"
+#include "matrix_seed_init.hpp"
 #include "matrix_poly_layout.hpp"
 #include "matrix_sample_grouped.hpp"
-#include "matrix_seed_init.hpp"
 
 #ifndef PQC_DSA_MATRIX_SAMPLE_GROUPED
 #define PQC_DSA_MATRIX_SAMPLE_GROUPED 0

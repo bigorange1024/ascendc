@@ -8,15 +8,15 @@
  */
 #include "kernel_operator.h"
 #define PQC_MLKEM_TILING_FN __aicore__ inline
-#include "../include/pqc/mlkem_coefficient_tables.hpp"
 #include "../include/pqc/mlkem_flow_tiling.hpp"
+#include "../include/pqc/mlkem_coefficient_tables.hpp"
 #include "../include/pqc/sha3_tiling.hpp"
-#include "batch_permutation.hpp"
-#include "keccak_single_stream.hpp"
 #include "keccak_vector_pipeline.hpp"
+#include "batch_permutation.hpp"
+#include "matrix_seed_init.hpp"
+#include "keccak_single_stream.hpp"
 #include "matrix_poly_layout.hpp"
 #include "matrix_sample_grouped.hpp"
-#include "matrix_seed_init.hpp"
 #ifndef PQC_MLKEM_MATRIX_SINGLE_TAIL
 #define PQC_MLKEM_MATRIX_SINGLE_TAIL 0
 #endif

@@ -11,37 +11,37 @@
 #include "device_erase.hpp"
 #include "host_erase.hpp"
 #ifdef PQC_CUBE_SMALL_AVAILABLE
-#include "aclrtlaunch_mlkem_noise_batch.h"
 #include "cube_small_runtime.hpp"
+#include "aclrtlaunch_mlkem_noise_batch.h"
 #endif
 #ifdef PQC_MLKEM_NOISE_CUBE_AVAILABLE
 #include "aclrtlaunch_mlkem_noise_cube.h"
 #endif
-#include "aclrtlaunch_mlkem_flow.h"
-#include "pqc/mlkem_coefficient_tables.hpp"
-#include "pqc/mlkem_flow_tiling.hpp"
 #include "pqc/mlkem_npu.h"
+#include "pqc/mlkem_flow_tiling.hpp"
+#include "pqc/mlkem_coefficient_tables.hpp"
+#include "aclrtlaunch_mlkem_flow.h"
 #ifdef PQC_MLKEM_FAST_FLOW_AVAILABLE
 #include "aclrtlaunch_mlkem_fast_flow.h"
 #ifdef PQC_MLKEM_BATCH_HASH_AVAILABLE
 #include "aclrtlaunch_mlkem_hash_batch.h"
 #endif
 #ifdef PQC_MLKEM_DISPATCH_BASE_AVAILABLE
-#include "aclrtlaunch_mlkem_fast_flow_karatsuba.h"
 #include "aclrtlaunch_mlkem_fast_flow_quotient.h"
+#include "aclrtlaunch_mlkem_fast_flow_karatsuba.h"
 #endif
 #include "aclrtlaunch_mlkem_matrix_batch.h"
 #include "aclrtlaunch_mlkem_matrix_seeds.h"
 #endif
 #include <acl/acl.h>
-#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <string>
-#include <utility>
+#include <algorithm>
 #include <vector>
+#include <utility>
 namespace {
 using namespace pqc_mlkem_flow;
 struct State {

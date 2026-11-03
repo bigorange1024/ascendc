@@ -5,16 +5,16 @@
  * Metrics：返回 device_us（Event）与 AIV 数；对外吞吐 KPI 用 benchmark 的 Host 墙钟。
  */
 #include "mldsa_batch_runtime.hpp"
-#include "aclrtlaunch_mldsa_flow_independent_batch.h"
-#include "aclrtlaunch_mldsa_matrix_batch.h"
 #include "device_erase.hpp"
 #include "host_erase.hpp"
+#include "aclrtlaunch_mldsa_flow_independent_batch.h"
+#include "aclrtlaunch_mldsa_matrix_batch.h"
 #ifdef PQC_MLDSA_VERIFY_CUBE_AVAILABLE
 #include "aclrtlaunch_mldsa_verify_cube_bridge.h"
 #endif
 #include <algorithm>
-#include <cstdlib>
 #include <cstring>
+#include <cstdlib>
 #include <utility>
 
 namespace {

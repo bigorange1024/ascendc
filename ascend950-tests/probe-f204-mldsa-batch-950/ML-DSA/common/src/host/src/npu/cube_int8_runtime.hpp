@@ -4,9 +4,9 @@
  * 非 950 批吞吐 KPI 主路径；保留供条件编译实验。
  */
 #pragma once
-#include "aclrtlaunch_cube_int8_ntt.h"
-#include "mldsa_cube_tables.hpp"
 #include "pqc/cube_small_tiling.hpp"
+#include "mldsa_cube_tables.hpp"
+#include "aclrtlaunch_cube_int8_ntt.h"
 #include <acl/acl.h>
 #include <algorithm>
 #include <array>

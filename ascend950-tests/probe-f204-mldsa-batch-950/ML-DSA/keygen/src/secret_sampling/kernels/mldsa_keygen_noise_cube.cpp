@@ -2,19 +2,19 @@
  * ML-DSA KeyGen 秘密采样 Cube 批核（η 噪声 / CBD 类）。
  * 为 batch 内各请求采样 s1/s2 等并写 HBM；与 KEM noise_cube 同属 950 批吞吐路线。
  */
+#include "kernel_operator.h"
+#include "c_api/asc_simd.h"
+#include "../include/pqc/tiling.hpp"
 #include "../include/pqc/cube_small_tiling.hpp"
 #include "../include/pqc/sha3_tiling.hpp"
-#include "../include/pqc/tiling.hpp"
-#include "c_api/asc_simd.h"
-#include "kernel_operator.h"
 // This entry preserves the selected 64-state noise permutation schedule.
 #ifdef PQC_BATCH_PERMUTATION_MODE
 #undef PQC_BATCH_PERMUTATION_MODE
 #endif
 #define PQC_BATCH_PERMUTATION_MODE 8
 #include "batch_permutation.hpp"
-#include "cube_small_vf.hpp"
 #include "matrix_seed_init.hpp"
+#include "cube_small_vf.hpp"
 #include "mldsa_noise_eta17.hpp"
 
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510

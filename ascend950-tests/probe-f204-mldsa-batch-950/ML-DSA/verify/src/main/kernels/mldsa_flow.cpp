@@ -20,10 +20,10 @@
 #ifdef PQC_MLDSA_INDEPENDENT_ONLY
 #include "mldsa_sparse_vf.hpp"
 #endif
-#include "../include/pqc/tiling.hpp"
-#include "keccak_single.hpp"
 #include "kernel_operator.h"
+#include "../include/pqc/tiling.hpp"
 #include "vector_math.hpp"
+#include "keccak_single.hpp"
 #if PQC_MLDSA_DUAL_Y
 #include "keccak_dual_mask.hpp"
 #endif

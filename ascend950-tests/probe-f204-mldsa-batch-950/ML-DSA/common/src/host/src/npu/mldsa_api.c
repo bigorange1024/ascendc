@@ -6,9 +6,9 @@
  * KeyGen 批：转入 backend RunKeygenBatch。
  * 正式 ELF 在 runtime.tar.gz；pqc.py build 不重链本文件。
  */
+#include "pqc/mldsa_npu.h"
 #include "../portable/adapters.h"
 #include "mldsa_backend_runtime.h"
-#include "pqc/mldsa_npu.h"
 
 typedef int (*keypair_fn)(uint8_t*, uint8_t*);
 typedef int (*keypair_seed_fn)(uint8_t*, uint8_t*, const uint8_t*);

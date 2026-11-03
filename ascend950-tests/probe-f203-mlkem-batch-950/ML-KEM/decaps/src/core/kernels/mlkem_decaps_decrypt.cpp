@@ -9,11 +9,11 @@
 #include "kernel_operator.h"
 #include <stddef.h>
 #define PQC_MLKEM_TILING_FN __aicore__ inline
-#include "../include/pqc/mlkem_coefficient_tables.hpp"
 #include "../include/pqc/mlkem_flow_tiling.hpp"
+#include "../include/pqc/mlkem_coefficient_tables.hpp"
+#include "mlkem_ntt.hpp"
 #include "keccak_single.hpp"
 #include "mlkem_basemul_vf.hpp"
-#include "mlkem_ntt.hpp"
 #include "mlkem_ntt_vf.hpp"
 #ifndef PQC_MLKEM_KEYGEN_HASH_PIPELINE
 #define PQC_MLKEM_KEYGEN_HASH_PIPELINE 0

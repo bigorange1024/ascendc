@@ -11,10 +11,10 @@
 #include "aclrtlaunch_mldsa_cube_expand_a.h"
 #endif
 #ifdef PQC_SHA3_SHARED_KERNELS
-#include "aclrtlaunch_mldsa_shared32_expand_a.h"
-#include "aclrtlaunch_mldsa_shared32_fused_expand_a.h"
 #include "aclrtlaunch_mldsa_shared48_expand_a.h"
+#include "aclrtlaunch_mldsa_shared32_expand_a.h"
 #include "aclrtlaunch_mldsa_shared48_fused_expand_a.h"
+#include "aclrtlaunch_mldsa_shared32_fused_expand_a.h"
 #endif
 #include <acl/acl.h>
 #include <algorithm>

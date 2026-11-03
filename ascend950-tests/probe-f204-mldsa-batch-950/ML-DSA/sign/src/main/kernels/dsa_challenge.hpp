@@ -5,8 +5,8 @@
  * 与 910 aiv-ntt-shard 无关：此处服务「一块 AIV 一个独立请求」批路径。
  */
 #pragma once
-#include "keccak_single.hpp"
 #include "kernel_operator.h"
+#include "keccak_single.hpp"
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510
 namespace ascend_pqc {
 __simd_vf__ inline void DsaChallengeInitVF(__ubuf__ uint32_t* state,

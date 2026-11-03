@@ -8,8 +8,8 @@
  */
 #include "dsa_ball_vector.hpp"
 #include "dsa_challenge.hpp"
-#include "dsa_expand_ntt.hpp"
 #include "dsa_sparse_fused.hpp"
+#include "dsa_expand_ntt.hpp"
 #ifndef PQC_MLDSA_MANY_Y
 #define PQC_MLDSA_MANY_Y 0
 #endif
@@ -27,8 +27,8 @@
 #include "keccak_many_mask.hpp"
 #endif
 #include "../include/pqc/tiling.hpp"
-#include "keccak_single.hpp"
 #include "vector_math.hpp"
+#include "keccak_single.hpp"
 #if PQC_MLDSA_DUAL_Y
 #include "keccak_dual_mask.hpp"
 #endif

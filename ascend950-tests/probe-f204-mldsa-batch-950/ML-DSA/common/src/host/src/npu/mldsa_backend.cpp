@@ -8,11 +8,11 @@
 #ifndef PQC_SHA3_R4_MERGE_GATHER
 #define PQC_SHA3_R4_MERGE_GATHER 0
 #endif
-#include "device_erase.hpp"
 #include "mldsa_backend_runtime.h"
 #include "mldsa_batch_runtime.hpp"
-#include "pqc/tiling.hpp"
+#include "device_erase.hpp"
 #include "stage_events.hpp"
+#include "pqc/tiling.hpp"
 #if defined(PQC_CUBE_SMALL_AVAILABLE)
 #include "cube_small_runtime.hpp"
 #endif
@@ -32,10 +32,10 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
-#include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
+#include <cstdint>
+#include <cstdlib>
 #include <deque>
 #include <exception>
 #include <mutex>
@@ -43,36 +43,36 @@
 #include <thread>
 #include <vector>
 
+#include "aclrtlaunch_mldsa_poly.h"
+#include "aclrtlaunch_mldsa_polyvec.h"
 #include "aclrtlaunch_mldsa_keygen.h"
 #include "aclrtlaunch_mldsa_keygen_matrix_pointwise.h"
 #include "aclrtlaunch_mldsa_keygen_matrix_product.h"
 #include "aclrtlaunch_mldsa_keygen_pack_t.h"
-#include "aclrtlaunch_mldsa_poly.h"
-#include "aclrtlaunch_mldsa_polyvec.h"
 #ifdef PQC_MLDSA_FAST_KEYGEN_AVAILABLE
 #ifdef PQC_MLDSA_FAST_AUX_AVAILABLE
-#include "aclrtlaunch_mldsa_keygen_hash_batch.h"
 #include "aclrtlaunch_mldsa_keygen_noise_batch.h"
+#include "aclrtlaunch_mldsa_keygen_hash_batch.h"
 #endif
 #include "aclrtlaunch_mldsa_keygen_pack_t_fast.h"
 #endif
-#include "aclrtlaunch_mldsa_keygen_matrix_batch.h"
 #include "aclrtlaunch_mldsa_keygen_public_key_hash.h"
 #include "aclrtlaunch_mldsa_keygen_s1_ntt.h"
 #include "aclrtlaunch_mldsa_keygen_sample.h"
+#include "aclrtlaunch_mldsa_keygen_matrix_batch.h"
 #ifdef PQC_MLDSA_FUSED_MATRIX_AVAILABLE
 #include "aclrtlaunch_mldsa_keygen_matrix_batch_fused.h"
 #endif
 #ifdef PQC_MLDSA_ROW_MATRIX_AVAILABLE
 #include "aclrtlaunch_mldsa_keygen_matrix_batch_rows.h"
 #endif
-#include "aclrtlaunch_mldsa_flow_expand_matrix44.h"
-#include "aclrtlaunch_mldsa_flow_prepare_sign44.h"
+#include "aclrtlaunch_mldsa_keygen_expand_s.h"
+#include "aclrtlaunch_mldsa_keygen_seed_expand.h"
 #include "aclrtlaunch_mldsa_flow_sign44.h"
 #include "aclrtlaunch_mldsa_flow_verify44.h"
 #include "aclrtlaunch_mldsa_flow_verify_batch44.h"
-#include "aclrtlaunch_mldsa_keygen_expand_s.h"
-#include "aclrtlaunch_mldsa_keygen_seed_expand.h"
+#include "aclrtlaunch_mldsa_flow_expand_matrix44.h"
+#include "aclrtlaunch_mldsa_flow_prepare_sign44.h"
 #include "aclrtlaunch_mldsa_reject.h"
 
 #if defined(PQC_ASCEND_SIM)

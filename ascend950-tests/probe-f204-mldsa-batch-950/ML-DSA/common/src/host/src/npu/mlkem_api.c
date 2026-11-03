@@ -2,10 +2,10 @@
  * ML-KEM 批处理设备侧组件（950 AIV/AIC）。
  * 被 encaps/decaps/keygen 主核或 Host runtime 间接使用；详见文件内入口与宏开关。
  */
+#include "pqc/mlkem_npu.h"
 #include "../portable/adapters.h"
 #include "mlkem_backend_runtime.h"
 #include "mlkem_flow_runtime.h"
-#include "pqc/mlkem_npu.h"
 
 typedef int (*keypair_fn)(uint8_t*, uint8_t*, const uint8_t*);
 typedef int (*encaps_fn)(uint8_t*, uint8_t*, const uint8_t*, const uint8_t*);

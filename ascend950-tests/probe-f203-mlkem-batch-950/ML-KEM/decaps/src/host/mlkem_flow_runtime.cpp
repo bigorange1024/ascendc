@@ -9,40 +9,40 @@
  */
 #include "mlkem_flow_runtime.h"
 #ifdef PQC_MLKEM_ENCAPS_NOISE_AVAILABLE
-#include "aclrtlaunch_mlkem_encaps_noise.h"
-#include "aclrtlaunch_mlkem_encaps_noise_cube.h"
-#include "aclrtlaunch_mlkem_encaps_noise_main.h"
-#include "aclrtlaunch_mlkem_encaps_prepare.h"
-#include "pqc/cube_small_tiling.hpp"
 #include "pqc/mlkem_encaps_noise_tiling.hpp"
 #include "pqc/mlkem_flow_tiling.hpp"
+#include "pqc/cube_small_tiling.hpp"
+#include "aclrtlaunch_mlkem_encaps_noise_cube.h"
+#include "aclrtlaunch_mlkem_encaps_prepare.h"
+#include "aclrtlaunch_mlkem_encaps_noise.h"
+#include "aclrtlaunch_mlkem_encaps_noise_main.h"
 #endif
+#include "mlkem_encaps_route_guard.hpp"
 #include "aclrtlaunch_mlkem_decaps_decrypt.h"
 #include "aclrtlaunch_mlkem_decaps_select.h"
 #include "device_erase.hpp"
 #include "host_erase.hpp"
-#include "mlkem_encaps_route_guard.hpp"
 #ifdef PQC_CUBE_SMALL_AVAILABLE
-#include "aclrtlaunch_mlkem_noise_batch.h"
 #include "cube_small_runtime.hpp"
+#include "aclrtlaunch_mlkem_noise_batch.h"
 #endif
 #ifdef PQC_MLKEM_NOISE_CUBE_AVAILABLE
 #include "aclrtlaunch_mlkem_noise_cube.h"
 #endif
-#include "aclrtlaunch_mlkem_flow.h"
-#include "pqc/mlkem_coefficient_tables.hpp"
-#include "pqc/mlkem_flow_tiling.hpp"
 #include "pqc/mlkem_npu.h"
+#include "pqc/mlkem_flow_tiling.hpp"
+#include "pqc/mlkem_coefficient_tables.hpp"
+#include "aclrtlaunch_mlkem_flow.h"
 #ifdef PQC_MLKEM_FAST_FLOW_AVAILABLE
 #include "aclrtlaunch_mlkem_fast_flow.h"
 #ifdef PQC_MLKEM_BATCH_HASH_AVAILABLE
 #include "aclrtlaunch_mlkem_hash_batch.h"
 #if defined(PQC_MLKEM_SPECIALIZED_SCHEDULE_AVAILABLE) ||                                           \
     defined(PQC_MLKEM_SEPARATE_SCHEDULE_AVAILABLE)
-#include "aclrtlaunch_mlkem_hash_batch_baseline.h"
 #include "aclrtlaunch_mlkem_hash_batch_burst.h"
-#include "aclrtlaunch_mlkem_matrix_batch_baseline.h"
 #include "aclrtlaunch_mlkem_matrix_batch_reduced.h"
+#include "aclrtlaunch_mlkem_hash_batch_baseline.h"
+#include "aclrtlaunch_mlkem_matrix_batch_baseline.h"
 // Latency uses the frozen small-flow DSO, which has no bulk-only entries.
 // Weak references keep eager binding valid. Strategy zero falls back to the
 // original entry; nonzero strategies require the versioned bulk entries.
@@ -59,21 +59,21 @@
 #endif
 #endif
 #ifdef PQC_MLKEM_DISPATCH_BASE_AVAILABLE
-#include "aclrtlaunch_mlkem_fast_flow_karatsuba.h"
 #include "aclrtlaunch_mlkem_fast_flow_quotient.h"
+#include "aclrtlaunch_mlkem_fast_flow_karatsuba.h"
 #endif
 #include "aclrtlaunch_mlkem_matrix_batch.h"
 #include "aclrtlaunch_mlkem_matrix_seeds.h"
 #endif
 #include <acl/acl.h>
-#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <string>
-#include <utility>
+#include <algorithm>
 #include <vector>
+#include <utility>
 namespace {
 using namespace pqc_mlkem_flow;
 /** State：单 ACL context 下的流、事件、HBM、tiling 与路由开关。 */

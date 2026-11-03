@@ -4,8 +4,8 @@
  * Sign 响应 / Verify 重构路径用于 cp·s / cp·t 一类稀疏运算。
  */
 #pragma once
-#include "mldsa_norm_vf.hpp"
 #include "mldsa_sparse_window_vf.hpp"
+#include "mldsa_norm_vf.hpp"
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510
 namespace ascend_pqc {
 // Complete one polynomial before checking its public acceptance bound.

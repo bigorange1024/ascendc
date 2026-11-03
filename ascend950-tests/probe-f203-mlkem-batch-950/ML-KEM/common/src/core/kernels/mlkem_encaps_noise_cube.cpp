@@ -5,11 +5,11 @@
  * 置换：PQC_BATCH_PERMUTATION_MODE=8，固定 64-state SoA 噪声日程。
  * 输出：秘密/噪声多项式写回 HBM，供后续 AIV 主 flow 消费。
  */
-#include "c_api/asc_simd.h"
 #include "kernel_operator.h"
+#include "c_api/asc_simd.h"
 #define PQC_MLKEM_TILING_FN __aicore__ inline
-#include "../include/pqc/cube_small_tiling.hpp"
 #include "../include/pqc/mlkem_flow_tiling.hpp"
+#include "../include/pqc/cube_small_tiling.hpp"
 #define PQC_ENCAPS_FN __aicore__ inline
 #include "../include/pqc/mlkem_encaps_noise_tiling.hpp"
 #include "../include/pqc/sha3_tiling.hpp"
@@ -19,8 +19,8 @@
 #endif
 #define PQC_BATCH_PERMUTATION_MODE 8
 #include "batch_permutation.hpp"
-#include "cube_small_vf.hpp"
 #include "matrix_seed_init.hpp"
+#include "cube_small_vf.hpp"
 #ifndef PQC_NOISE_CUBE_PIPELINE
 #define PQC_NOISE_CUBE_PIPELINE 0
 #endif

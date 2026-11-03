@@ -19,8 +19,8 @@
 #include <vector>
 
 #ifndef ASCENDC_CPU_DEBUG
-#include "aclrtlaunch_mldsa_poly.h"
 #include "aclrtlaunch_mlkem_poly.h"
+#include "aclrtlaunch_mldsa_poly.h"
 #else
 #include "tikicpulib.h"
 #ifndef GM_ADDR

@@ -16,11 +16,11 @@
 #define PQC_ENCAPS_FN __aicore__ inline
 #include "../include/pqc/mlkem_encaps_noise_tiling.hpp"
 #define PQC_MLKEM_TILING_FN __aicore__ inline
-#include "../include/pqc/mlkem_coefficient_tables.hpp"
 #include "../include/pqc/mlkem_flow_tiling.hpp"
+#include "../include/pqc/mlkem_coefficient_tables.hpp"
+#include "mlkem_ntt.hpp"
 #include "keccak_single.hpp"
 #include "mlkem_basemul_vf.hpp"
-#include "mlkem_ntt.hpp"
 #include "mlkem_ntt_vf.hpp"
 #ifndef PQC_MLKEM_KEYGEN_HASH_PIPELINE
 #define PQC_MLKEM_KEYGEN_HASH_PIPELINE 0
@@ -179,8 +179,9 @@ struct DeviceOperators : ScalarOperators {
     }
 };
 #ifdef PQC_MLKEM_USE_FAST_VF
-#include "mlkem_encaps_vdot_operators.hpp"
+// 顺序固定：先 DeviceFastOperators，再 DeviceEncapsOperators（勿 clang-format 重排）。
 #include "mlkem_fast_operators.hpp"
+#include "mlkem_encaps_vdot_operators.hpp"
 #endif
 } // namespace
 

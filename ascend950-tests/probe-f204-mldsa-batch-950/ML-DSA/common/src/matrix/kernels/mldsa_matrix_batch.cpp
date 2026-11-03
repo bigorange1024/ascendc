@@ -5,8 +5,8 @@
  *         maxAttempts 低位控制 unpack/transpose；operation 区分 KeyGen/Sign/Verify。
  * Host 可在 independent_batch 之前 launch，把矩阵落到 workspace。
  */
-#include "batch_permutation.hpp"
 #include "mldsa_matrix_sampling_vf.hpp"
+#include "batch_permutation.hpp"
 
 // profile = independent SHAKE states per tile (8..64); coreCount = requests;
 // startAttempt = physical AIVs; maxAttempts = vector rejection/transpose.

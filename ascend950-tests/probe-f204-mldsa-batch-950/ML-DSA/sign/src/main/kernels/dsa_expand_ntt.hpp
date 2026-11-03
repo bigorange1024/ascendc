@@ -4,8 +4,8 @@
  * 被 mldsa_flow 在 ExpandMatrix / 独立批预处理阶段包含。
  */
 #pragma once
-#include "../include/pqc/tiling.hpp"
 #include "kernel_operator.h"
+#include "../include/pqc/tiling.hpp"
 #include "mldsa_mont_ntt.hpp"
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510
 namespace ascend_pqc {

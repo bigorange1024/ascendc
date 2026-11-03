@@ -2,9 +2,9 @@
  * ML-KEM 系数表 / 常量（NTT 根、编解码表等）。
  */
 #pragma once
-#include "keccak_single_tables.hpp"
 #include <array>
 #include <cstdint>
+#include "keccak_single_tables.hpp"
 namespace pqc_mlkem_coeff {
 constexpr int kStageWords = 640; // 256 gather-in, 256 restore, 128 twiddles
 constexpr int kNttWords = 14 * kStageWords;

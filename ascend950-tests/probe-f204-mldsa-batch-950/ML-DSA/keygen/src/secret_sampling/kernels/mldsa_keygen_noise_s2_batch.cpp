@@ -2,10 +2,10 @@
  * ML-DSA 批处理设备/Host 组件（950）。
  * 隶属跨请求 batch 吞吐路线；勿与 910 aiv-ntt-shard 混读。
  */
-#include "../include/pqc/sha3_tiling.hpp"
-#include "../include/pqc/tiling.hpp"
-#include "batch_permutation.hpp"
 #include "kernel_operator.h"
+#include "../include/pqc/tiling.hpp"
+#include "../include/pqc/sha3_tiling.hpp"
+#include "batch_permutation.hpp"
 #include "matrix_seed_init.hpp"
 #include "mldsa_noise_eta17.hpp"
 #pragma clang optimize off

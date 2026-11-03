@@ -5,8 +5,8 @@
 #ifndef ASCEND_PQC_MLDSA_BACKEND_RUNTIME_H
 #define ASCEND_PQC_MLDSA_BACKEND_RUNTIME_H
 
-#include <stddef.h>
 #include <stdint.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {

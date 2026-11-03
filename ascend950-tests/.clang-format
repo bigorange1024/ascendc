@@ -35,7 +35,9 @@ SpacesInAngles: Never
 SpacesInContainerLiterals: false
 SpacesInParentheses: false
 SpacesInSquareBrackets: false
-SortIncludes: CaseSensitive
+# 禁止重排 #include：本树有「后定义基类再 include 派生头」的依赖顺序
+#（例如 mlkem_fast_operators.hpp 必须在 mlkem_encaps_vdot_operators.hpp 之前）。
+SortIncludes: Never
 IncludeBlocks: Preserve
 ReflowComments: true
 # Keep macros used by AscendC / simd somewhat stable

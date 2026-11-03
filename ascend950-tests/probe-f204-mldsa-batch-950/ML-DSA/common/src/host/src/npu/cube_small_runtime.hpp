@@ -4,16 +4,16 @@
  * 可选路径：噪声或 Verify Cube bridge；由 PQC_CUBE_SMALL_AVAILABLE 等宏裁剪。
  */
 #pragma once
-#include "../../kernels/mlkem_device_core.hpp"
-#include "aclrtlaunch_cube_small_ntt.h"
-#include "mldsa_cube_tables.hpp"
 #include "pqc/cube_small_tiling.hpp"
 #include "pqc/mlkem_flow_tiling.hpp"
+#include "mldsa_cube_tables.hpp"
+#include "../../kernels/mlkem_device_core.hpp"
+#include "aclrtlaunch_cube_small_ntt.h"
 #include <acl/acl.h>
-#include <algorithm>
-#include <cstdlib>
 #include <cstring>
 #include <vector>
+#include <algorithm>
+#include <cstdlib>
 namespace pqc_cube_small {
 inline uint16_t HalfInteger(int x) {
     float value = float(x);

@@ -5,13 +5,13 @@
 #ifndef ASCEND_PQC_MLDSA_CUBE_RUNTIME_HPP
 #define ASCEND_PQC_MLDSA_CUBE_RUNTIME_HPP
 
-#include "../../examples/tiling.h"
-#include "aclrtlaunch_mldsa_cube_bridge.h"
-#include "aclrtlaunch_ntt.h"
 #include "mldsa_cube_tables.hpp"
+#include "../../examples/tiling.h"
 #include "pqc/tiling.hpp"
-#include "tiling/platform/platform_ascendc.h"
+#include "aclrtlaunch_ntt.h"
+#include "aclrtlaunch_mldsa_cube_bridge.h"
 #include "tiling/tiling_api.h"
+#include "tiling/platform/platform_ascendc.h"
 #include <acl/acl.h>
 #include <algorithm>
 #include <string>

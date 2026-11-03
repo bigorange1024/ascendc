@@ -5,8 +5,8 @@
 #pragma once
 #include "../include/pqc/sha3_tiling.hpp"
 #include "batch_permutation.hpp"
-#include "matrix_sample_grouped.hpp"
 #include "matrix_seed_init.hpp"
+#include "matrix_sample_grouped.hpp"
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510
 namespace ascend_pqc {
 __simd_vf__ inline void

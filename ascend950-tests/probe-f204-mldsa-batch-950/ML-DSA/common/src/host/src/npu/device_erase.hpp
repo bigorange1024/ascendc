@@ -2,8 +2,8 @@
  * 敏感缓冲擦除辅助（Device 或 Host），批处理路径在释放前清零密钥材料。
  */
 #pragma once
-#include "aclrtlaunch_pqc_secure_zero.h"
 #include <acl/acl.h>
+#include "aclrtlaunch_pqc_secure_zero.h"
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>

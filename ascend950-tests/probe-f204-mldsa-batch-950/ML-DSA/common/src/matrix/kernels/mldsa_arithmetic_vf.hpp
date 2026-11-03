@@ -2,8 +2,8 @@
  * ML-DSA 算术向量原语（加减、Montgomery、小约化等）。
  */
 #pragma once
-#include "../include/pqc/tiling.hpp"
 #include "kernel_operator.h"
+#include "../include/pqc/tiling.hpp"
 
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510
 namespace ascend_pqc {

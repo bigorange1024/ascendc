@@ -5,8 +5,8 @@
 #ifndef ASCEND_PQC_MLDSA_NATIVE_BACKEND_H
 #define ASCEND_PQC_MLDSA_NATIVE_BACKEND_H
 
-#include "mldsa_backend_runtime.h"
 #include <stdlib.h>
+#include "mldsa_backend_runtime.h"
 
 #define MLD_NATIVE_FUNC_SUCCESS 0
 #define MLD_NATIVE_FUNC_FALLBACK -1
