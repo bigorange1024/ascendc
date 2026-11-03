@@ -1,3 +1,6 @@
+/**
+ * 设备侧通用向量数学辅助（加减乘、约化等 inline）。
+ */
 #ifndef ASCEND_PQC_VECTOR_MATH_HPP
 #define ASCEND_PQC_VECTOR_MATH_HPP
 
@@ -16,9 +19,7 @@ constexpr int32_t kMlDsaInverseDegree = 8347681;
 // Cross-pipe dependencies (DataCopy/Gather versus vector arithmetic) retain
 // explicit barriers at their call sites; inserting PIPE_ALL after every
 // arithmetic instruction serializes the vector pipeline and is unnecessary.
-__aicore__ inline void MlDsaVectorFence()
-{
-}
+__aicore__ inline void MlDsaVectorFence() {}
 
 // Map x from (-q,q) to [0,q).  Arithmetic right shift produces either zero
 // or -1, so the correction is branch-free for every SIMD element.
@@ -26,8 +27,7 @@ __aicore__ inline void AddModulusIfNegative(LocalTensor<int32_t> x,
                                             LocalTensor<int32_t> scratch,
                                             LocalTensor<int32_t> auxiliary,
                                             int32_t q,
-                                            uint32_t count)
-{
+                                            uint32_t count) {
     AscendC::ShiftRight(scratch, x, 31, count);
     if (q == kMlDsaModulus) {
         AscendC::ShiftLeft(auxiliary, scratch, 23, count);
@@ -41,10 +41,11 @@ __aicore__ inline void AddModulusIfNegative(LocalTensor<int32_t> x,
 
 // Map x from [0,2q) to [0,q) with one conditional subtraction expressed as
 // an arithmetic mask, without a data-dependent branch.
-__aicore__ inline void SubtractModulusIfNeeded(
-    LocalTensor<int32_t> x, LocalTensor<int32_t> scratch, int32_t q,
-    LocalTensor<int32_t> auxiliary, uint32_t count)
-{
+__aicore__ inline void SubtractModulusIfNeeded(LocalTensor<int32_t> x,
+                                               LocalTensor<int32_t> scratch,
+                                               int32_t q,
+                                               LocalTensor<int32_t> auxiliary,
+                                               uint32_t count) {
     if (q == kMlDsaModulus) {
         // For x in [0,2q), (x+8191)>>23 is exactly the predicate x>=q.
         // Materialize predicate*q using q=2^23-8191, avoiding a q tensor,
@@ -77,8 +78,7 @@ __aicore__ inline void CanonicalizeSigned(LocalTensor<int32_t> x,
                                           LocalTensor<int32_t> scratch,
                                           LocalTensor<int32_t> auxiliary,
                                           int32_t q,
-                                          uint32_t count)
-{
+                                          uint32_t count) {
     AddModulusIfNegative(x, scratch, auxiliary, q, count);
     SubtractModulusIfNeeded(x, scratch, q, auxiliary, count);
 }
@@ -87,10 +87,9 @@ __aicore__ inline void CanonicalizeSigned(LocalTensor<int32_t> x,
 // and within signed int32; the rounded 2^23 quotient leaves a value in
 // (-q,q), after which one masked addition returns the canonical representative.
 __aicore__ inline void MlDsaReduce32(LocalTensor<int32_t> x,
-                                    LocalTensor<int32_t> scratch,
-                                    LocalTensor<int32_t> auxiliary,
-                                    uint32_t count)
-{
+                                     LocalTensor<int32_t> scratch,
+                                     LocalTensor<int32_t> auxiliary,
+                                     uint32_t count) {
     AscendC::Adds(scratch, x, 1 << 22, count);
     MlDsaVectorFence();
     AscendC::ShiftRight(scratch, scratch, 23, count);
@@ -109,12 +108,11 @@ __aicore__ inline void MlDsaReduce32(LocalTensor<int32_t> x,
 // Exact base-128 Horner multiplication with a lane-dependent multiplier.
 // Every digit product and accumulator stays below INT32_MAX.
 __aicore__ inline void MlDsaMulModVec(LocalTensor<int32_t> dst,
-                                     LocalTensor<int32_t> src,
-                                     LocalTensor<int32_t> rhs,
-                                     LocalTensor<int32_t> term,
-                                     LocalTensor<int32_t> scratch,
-                                     uint32_t count)
-{
+                                      LocalTensor<int32_t> src,
+                                      LocalTensor<int32_t> rhs,
+                                      LocalTensor<int32_t> term,
+                                      LocalTensor<int32_t> scratch,
+                                      uint32_t count) {
     AscendC::Duplicate(dst, 0, count);
     for (int32_t shift = 21; shift >= 0; shift -= 7) {
         if (shift != 21) {
@@ -136,26 +134,24 @@ __aicore__ inline void MlDsaMulModVec(LocalTensor<int32_t> dst,
 }
 
 __aicore__ inline void AddMod(LocalTensor<int32_t> dst,
-                             LocalTensor<int32_t> a,
-                             LocalTensor<int32_t> b,
-                             LocalTensor<int32_t> scratch,
-                             LocalTensor<int32_t> auxiliary,
-                             int32_t q,
-                             uint32_t count)
-{
+                              LocalTensor<int32_t> a,
+                              LocalTensor<int32_t> b,
+                              LocalTensor<int32_t> scratch,
+                              LocalTensor<int32_t> auxiliary,
+                              int32_t q,
+                              uint32_t count) {
     AscendC::Add(dst, a, b, count);
     MlDsaVectorFence();
     SubtractModulusIfNeeded(dst, scratch, q, auxiliary, count);
 }
 
 __aicore__ inline void SubMod(LocalTensor<int32_t> dst,
-                             LocalTensor<int32_t> a,
-                             LocalTensor<int32_t> b,
-                             LocalTensor<int32_t> scratch,
-                             LocalTensor<int32_t> auxiliary,
-                             int32_t q,
-                             uint32_t count)
-{
+                              LocalTensor<int32_t> a,
+                              LocalTensor<int32_t> b,
+                              LocalTensor<int32_t> scratch,
+                              LocalTensor<int32_t> auxiliary,
+                              int32_t q,
+                              uint32_t count) {
     AscendC::Sub(dst, a, b, count);
     MlDsaVectorFence();
     AddModulusIfNegative(dst, scratch, auxiliary, q, count);
@@ -163,10 +159,8 @@ __aicore__ inline void SubMod(LocalTensor<int32_t> dst,
 
 // FIPS 203 MontgomeryReduce with R=2^16 and q^-1 mod R = 62209.
 // All operations are int32; ShiftLeft+ShiftRight sign-extends the low 16 bits.
-__aicore__ inline void MlKemMontgomeryReduce(LocalTensor<int32_t> x,
-                                             LocalTensor<int32_t> scratch,
-                                             uint32_t count)
-{
+__aicore__ inline void
+MlKemMontgomeryReduce(LocalTensor<int32_t> x, LocalTensor<int32_t> scratch, uint32_t count) {
     constexpr int32_t kQInvSigned = -3327; // 62209 interpreted as int16
     AscendC::Muls(scratch, x, kQInvSigned, count);
     AscendC::ShiftLeft(scratch, scratch, 16, count);
@@ -177,21 +171,19 @@ __aicore__ inline void MlKemMontgomeryReduce(LocalTensor<int32_t> x,
 }
 
 __aicore__ inline void MlKemFqMul(LocalTensor<int32_t> dst,
-                                 LocalTensor<int32_t> src,
-                                 int32_t zeta,
-                                 LocalTensor<int32_t> scratch,
-                                 uint32_t count)
-{
+                                  LocalTensor<int32_t> src,
+                                  int32_t zeta,
+                                  LocalTensor<int32_t> scratch,
+                                  uint32_t count) {
     AscendC::Muls(dst, src, zeta, count);
     MlKemMontgomeryReduce(dst, scratch, count);
 }
 
 __aicore__ inline void MlKemFqMulVec(LocalTensor<int32_t> dst,
-                                    LocalTensor<int32_t> lhs,
-                                    LocalTensor<int32_t> rhs,
-                                    LocalTensor<int32_t> scratch,
-                                    uint32_t count)
-{
+                                     LocalTensor<int32_t> lhs,
+                                     LocalTensor<int32_t> rhs,
+                                     LocalTensor<int32_t> scratch,
+                                     uint32_t count) {
     AscendC::Mul(dst, lhs, rhs, count);
     MlKemMontgomeryReduce(dst, scratch, count);
 }
@@ -200,10 +192,9 @@ __aicore__ inline void MlKemFqMulVec(LocalTensor<int32_t> dst,
 // fused K<=4 polyvec accumulator.  The largest input is bounded by 8q, so the
 // 20159*x product remains within int32.
 __aicore__ inline void MlKemBarrett(LocalTensor<int32_t> dst,
-                                   LocalTensor<int32_t> src,
-                                   LocalTensor<int32_t> scratch,
-                                   uint32_t count)
-{
+                                    LocalTensor<int32_t> src,
+                                    LocalTensor<int32_t> scratch,
+                                    uint32_t count) {
     AscendC::Muls(scratch, src, 20159, count);
     AscendC::Adds(scratch, scratch, 1 << 25, count);
     AscendC::ShiftRight(scratch, scratch, 26, count);
@@ -213,12 +204,11 @@ __aicore__ inline void MlKemBarrett(LocalTensor<int32_t> dst,
 
 // Scalar counterpart of the exact base-128 vector multiplication above.
 __aicore__ inline void MlDsaMulMod(LocalTensor<int32_t> dst,
-                                  LocalTensor<int32_t> src,
-                                  int32_t rhs,
-                                  LocalTensor<int32_t> term,
-                                  LocalTensor<int32_t> scratch,
-                                  uint32_t count)
-{
+                                   LocalTensor<int32_t> src,
+                                   int32_t rhs,
+                                   LocalTensor<int32_t> term,
+                                   LocalTensor<int32_t> scratch,
+                                   uint32_t count) {
     AscendC::Duplicate(dst, 0, count);
     for (int32_t shift = 21; shift >= 0; shift -= 7) {
         if (shift != 21) {
@@ -234,27 +224,39 @@ __aicore__ inline void MlDsaMulMod(LocalTensor<int32_t> dst,
 
 // Optimized entry points preserve the legacy helpers for matched ablations.
 __aicore__ inline void MlDsaMulModVecFast(LocalTensor<int32_t> dst,
-    LocalTensor<int32_t> src,LocalTensor<int32_t> rhs,LocalTensor<int32_t> term,
-    LocalTensor<int32_t> scratch,uint32_t count)
-{
+                                          LocalTensor<int32_t> src,
+                                          LocalTensor<int32_t> rhs,
+                                          LocalTensor<int32_t> term,
+                                          LocalTensor<int32_t> scratch,
+                                          uint32_t count) {
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510
-    MlDsaArithmeticVF((__ubuf__ int32_t*)dst.GetPhyAddr(),
-        (__ubuf__ int32_t*)src.GetPhyAddr(),(__ubuf__ int32_t*)rhs.GetPhyAddr(),
-        (__ubuf__ int32_t*)rhs.GetPhyAddr(),count,0,0);
+    MlDsaArithmeticVF((__ubuf__ int32_t*) dst.GetPhyAddr(),
+                      (__ubuf__ int32_t*) src.GetPhyAddr(),
+                      (__ubuf__ int32_t*) rhs.GetPhyAddr(),
+                      (__ubuf__ int32_t*) rhs.GetPhyAddr(),
+                      count,
+                      0,
+                      0);
 #else
-    MlDsaMulModVec(dst,src,rhs,term,scratch,count);
+    MlDsaMulModVec(dst, src, rhs, term, scratch, count);
 #endif
 }
 __aicore__ inline void MlDsaMulModFast(LocalTensor<int32_t> dst,
-    LocalTensor<int32_t> src,int32_t rhs,LocalTensor<int32_t> term,
-    LocalTensor<int32_t> scratch,uint32_t count)
-{
+                                       LocalTensor<int32_t> src,
+                                       int32_t rhs,
+                                       LocalTensor<int32_t> term,
+                                       LocalTensor<int32_t> scratch,
+                                       uint32_t count) {
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510
-    MlDsaArithmeticVF((__ubuf__ int32_t*)dst.GetPhyAddr(),
-        (__ubuf__ int32_t*)src.GetPhyAddr(),(__ubuf__ int32_t*)src.GetPhyAddr(),
-        (__ubuf__ int32_t*)src.GetPhyAddr(),count,3,rhs);
+    MlDsaArithmeticVF((__ubuf__ int32_t*) dst.GetPhyAddr(),
+                      (__ubuf__ int32_t*) src.GetPhyAddr(),
+                      (__ubuf__ int32_t*) src.GetPhyAddr(),
+                      (__ubuf__ int32_t*) src.GetPhyAddr(),
+                      count,
+                      3,
+                      rhs);
 #else
-    MlDsaMulMod(dst,src,rhs,term,scratch,count);
+    MlDsaMulMod(dst, src, rhs, term, scratch, count);
 #endif
 }
 } // namespace ascend_pqc

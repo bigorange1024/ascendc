@@ -1,11 +1,14 @@
+/**
+ * 批处理置换 / 重排辅助（跨请求或跨 lane 数据摆放）。
+ */
 #pragma once
 #include "keccak_vector_pipeline.hpp"
 #ifndef PQC_BATCH_REGISTER_PAIR
 #define PQC_BATCH_REGISTER_PAIR 0
 #endif
 #if PQC_BATCH_REGISTER_PAIR
-#include "keccak_register_pair.hpp"
 #include "keccak_plane_early.hpp"
+#include "keccak_register_pair.hpp"
 #endif
 
 // 0: round-wise baseline. 1/2: whole-round and four-round VF schedules.
@@ -32,83 +35,87 @@
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510
 // VF back edges have a shorter branch range than scalar code. Spell out the
 // fixed round count instead of depending on a long vector-loop branch.
-__simd_vf__ inline void PqcFourRounds(__ubuf__ uint32_t* a,
-    __ubuf__ uint32_t* b,__ubuf__ uint32_t* c){
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,0);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,1);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,2);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,3);
+__simd_vf__ inline void
+PqcFourRounds(__ubuf__ uint32_t* a, __ubuf__ uint32_t* b, __ubuf__ uint32_t* c) {
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 0);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 1);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 2);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 3);
 }
-__simd_vf__ inline void PqcAllRounds(__ubuf__ uint32_t* a,
-    __ubuf__ uint32_t* b,__ubuf__ uint32_t* c){
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,0);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,1);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,2);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,3);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,4);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,5);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,6);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,7);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,8);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,9);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,10);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,11);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,12);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,13);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,14);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,15);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,16);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,17);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,18);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,19);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,20);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,21);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,22);
-    ascend_pqc::KeccakVectorRoundPipelineBody(a,b,c,23);
+__simd_vf__ inline void
+PqcAllRounds(__ubuf__ uint32_t* a, __ubuf__ uint32_t* b, __ubuf__ uint32_t* c) {
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 0);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 1);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 2);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 3);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 4);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 5);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 6);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 7);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 8);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 9);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 10);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 11);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 12);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 13);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 14);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 15);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 16);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 17);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 18);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 19);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 20);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 21);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 22);
+    ascend_pqc::KeccakVectorRoundPipelineBody(a, b, c, 23);
 }
 #endif
 __aicore__ inline void PqcBatchPermutation(__ubuf__ uint32_t* state,
-    __ubuf__ uint32_t* temp,__ubuf__ uint32_t* constants){
+                                           __ubuf__ uint32_t* temp,
+                                           __ubuf__ uint32_t* constants) {
 #if PQC_BATCH_REGISTER_PAIR
-    auto* parity=temp+3200;
+    auto* parity = temp + 3200;
 #if PQC_BATCH_REGISTER_PAIR == 2
-    asc_vf_call<ascend_pqc::PqcPlaneInit>(state,parity);
+    asc_vf_call<ascend_pqc::PqcPlaneInit>(state, parity);
     AscendC::PipeBarrier<PIPE_V>();
 #endif
 #if PQC_BATCH_REGISTER_PAIR >= 3
-    constexpr uint16_t rounds=PQC_BATCH_REGISTER_PAIR==3?2:4;
-    for(uint16_t r=0;r<24;r+=rounds){
-        asc_vf_call<ascend_pqc::RegisterPairBurst<rounds>>(state,temp,constants+2*r,parity);
+    constexpr uint16_t rounds = PQC_BATCH_REGISTER_PAIR == 3 ? 2 : 4;
+    for (uint16_t r = 0; r < 24; r += rounds) {
+        asc_vf_call<ascend_pqc::RegisterPairBurst<rounds>>(state, temp, constants + 2 * r, parity);
         AscendC::PipeBarrier<PIPE_V>();
     }
 #else
-    for(uint16_t r=0;r<24;++r){
-        asc_vf_call<ascend_pqc::RegisterPairRound<PQC_BATCH_REGISTER_PAIR == 2>>(state,temp,constants+2*r,parity);
+    for (uint16_t r = 0; r < 24; ++r) {
+        asc_vf_call<ascend_pqc::RegisterPairRound<PQC_BATCH_REGISTER_PAIR == 2>>(
+            state, temp, constants + 2 * r, parity);
         AscendC::PipeBarrier<PIPE_V>();
-        auto* previous=state;state=temp;temp=previous;
+        auto* previous = state;
+        state = temp;
+        temp = previous;
     }
 #endif
 #else
 
 #if defined(__NPU_ARCH__) && __NPU_ARCH__ == 3510
 #if PQC_BATCH_PERMUTATION_MODE == 8
-    ascend_pqc::PqcPlanePermutation<true>(state,temp,constants);
+    ascend_pqc::PqcPlanePermutation<true>(state, temp, constants);
 #elif PQC_BATCH_PERMUTATION_MODE == 9
-    ascend_pqc::PqcPlanePairPermutation(state,temp,constants);
+    ascend_pqc::PqcPlanePairPermutation(state, temp, constants);
 #elif PQC_BATCH_PERMUTATION_MODE == 1
-    asc_vf_call<PqcAllRounds>(state,temp,constants);
+    asc_vf_call<PqcAllRounds>(state, temp, constants);
     AscendC::PipeBarrier<PIPE_V>();
 #elif PQC_BATCH_PERMUTATION_MODE == 2
 #pragma nounroll
-    for(uint32_t group=0;group<6;++group){
-        asc_vf_call<PqcFourRounds>(state,temp,constants+group*8);
+    for (uint32_t group = 0; group < 6; ++group) {
+        asc_vf_call<PqcFourRounds>(state, temp, constants + group * 8);
         AscendC::PipeBarrier<PIPE_V>();
     }
 
 #else
 #pragma nounroll
-    for(uint32_t round=0;round<24;++round){
-        asc_vf_call<ascend_pqc::KeccakVectorRoundPipeline>(state,temp,constants+2*round);
+    for (uint32_t round = 0; round < 24; ++round) {
+        asc_vf_call<ascend_pqc::KeccakVectorRoundPipeline>(state, temp, constants + 2 * round);
         AscendC::PipeBarrier<PIPE_V>();
     }
 #endif

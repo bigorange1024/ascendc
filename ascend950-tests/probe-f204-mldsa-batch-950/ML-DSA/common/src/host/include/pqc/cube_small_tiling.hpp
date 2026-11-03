@@ -1,3 +1,8 @@
+/**
+ * Cube（AIC）小核 tiling：列数 / batch / 工作区尺寸。
+ *
+ * 用于噪声 NTT、Verify Cube bridge 等 AIC 侧小批量原语。
+ */
 #pragma once
 #include <stdint.h>
 // Exact FP16 products and FP32 accumulators. One digit is for bounded small

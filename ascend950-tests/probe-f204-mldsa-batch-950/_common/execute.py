@@ -1,14 +1,18 @@
 # -*- coding: utf-8 -*-
 """
-单 case 执行器：解 runtime.tar.gz → 配置 env → 跑 Host 吞吐 ELF → 解析计时。
+单 case 执行器：解 runtime.tar.gz → 配环境 → 跑 Host 吞吐 ELF → 解析计时。
 
-正确性：
-  Host 内部已与 portable 参考做字节级交叉（Sign 全等、Verify 正负例）。
-  本层只判定：进程 exit=0，且解析到的样本数 == iterations。
+正确性口径：
+  Host ELF 内部已与 portable 参考交叉（Sign 字节全等、Verify 正负例）。
+  本层只检查：进程 returncode==0，且解析到的计时样本数 == iterations。
 
-性能：
-  从 stdout 的 sample 行（或 DSA KeyGen 的 stderr）取 Host API 微秒，
-  汇总 mean_host_api_us 与 ops_s = batch * 1e6 / mean。
+性能口径（与技术说明 §12 / Ascend-PQC README 一致）：
+  - 读取 stdout `sample,…,host_us,device_us` 的 **host_us**（或 DSA KeyGen stderr）
+  - mean_host_api_us = 样本均值；ops_s = batch * 1e6 / mean_host_api_us
+  - Host API 含打包/H2D/计算/同步/输出/擦除；输入准备与 golden 在计时外
+  - device_us 仅旁路，不作为 PERF/COMPARE KPI
+
+产出：output-dir/run.json + stdout.log + stderr.log
 """
 import argparse
 import json

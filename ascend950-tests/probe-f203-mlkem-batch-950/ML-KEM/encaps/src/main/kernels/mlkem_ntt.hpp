@@ -1,3 +1,8 @@
+/**
+ * ML-KEM NTT / INTT 设备侧实现（标量或调度入口）。
+ *
+ * Encaps/KeyGen/Decaps 算术路径在 basemul 前调用；可与 mlkem_ntt_vf.hpp 搭配。
+ */
 #pragma once
 #include "vector_math.hpp"
 namespace ascend_pqc {
@@ -5,60 +10,69 @@ namespace ascend_pqc {
 // 128-element planes. Seven long vector stages replace 127 short calls.
 // LUT entries are byte offsets, as required by AscendC Gather.
 __aicore__ inline void MlKemCoefficientNtt(AscendC::LocalTensor<int32_t> r,
-    AscendC::LocalTensor<int32_t> packed,AscendC::LocalTensor<int32_t> temp,
-    AscendC::LocalTensor<int32_t> scratch,AscendC::LocalTensor<int32_t> tables,
-    bool inverse)
-{
-    if(inverse)MlKemFqMul(r,r,1441,scratch,256);
-    for(int stage=0;stage<7;++stage) {
-        auto lut=tables[((inverse?7:0)+stage)*640];
-        AscendC::Gather(packed,r,lut.ReinterpretCast<uint32_t>(),0U,256);
+                                           AscendC::LocalTensor<int32_t> packed,
+                                           AscendC::LocalTensor<int32_t> temp,
+                                           AscendC::LocalTensor<int32_t> scratch,
+                                           AscendC::LocalTensor<int32_t> tables,
+                                           bool inverse) {
+    if (inverse)
+        MlKemFqMul(r, r, 1441, scratch, 256);
+    for (int stage = 0; stage < 7; ++stage) {
+        auto lut = tables[((inverse ? 7 : 0) + stage) * 640];
+        AscendC::Gather(packed, r, lut.ReinterpretCast<uint32_t>(), 0U, 256);
         AscendC::PipeBarrier<PIPE_V>();
-        auto a=packed,b=packed[128];
-        if(inverse) {
-            AscendC::Muls(temp,a,1,128);
-            AscendC::Add(a,temp,b,128);
-            MlKemBarrett(a,a,scratch,128);
-            AscendC::Sub(b,b,temp,128);
-            MlKemFqMulVec(b,b,lut[512],scratch,128);
+        auto a = packed, b = packed[128];
+        if (inverse) {
+            AscendC::Muls(temp, a, 1, 128);
+            AscendC::Add(a, temp, b, 128);
+            MlKemBarrett(a, a, scratch, 128);
+            AscendC::Sub(b, b, temp, 128);
+            MlKemFqMulVec(b, b, lut[512], scratch, 128);
         } else {
-            MlKemFqMulVec(temp,b,lut[512],scratch,128);
-            AscendC::Sub(b,a,temp,128);AscendC::Add(a,a,temp,128);
+            MlKemFqMulVec(temp, b, lut[512], scratch, 128);
+            AscendC::Sub(b, a, temp, 128);
+            AscendC::Add(a, a, temp, 128);
         }
         AscendC::PipeBarrier<PIPE_V>();
-        AscendC::Gather(r,packed,lut[256].ReinterpretCast<uint32_t>(),0U,256);
+        AscendC::Gather(r, packed, lut[256].ReinterpretCast<uint32_t>(), 0U, 256);
         AscendC::PipeBarrier<PIPE_V>();
     }
-    if(inverse)MlKemFqMul(r,r,1,scratch,256);
+    if (inverse)
+        MlKemFqMul(r, r, 1, scratch, 256);
 }
 // Shared implementation for the arithmetic kernel and complete device flow.
 // roots are Montgomery-scaled; inverse returns the mlkem-native to-Mont form.
 __aicore__ inline void MlKemForwardNtt(AscendC::LocalTensor<int32_t> r,
-    AscendC::LocalTensor<int32_t> roots, uint32_t lanes,
-    AscendC::LocalTensor<int32_t> temp, AscendC::LocalTensor<int32_t> scratch)
-{
-    int32_t k=1;
-    for(int32_t len=128;len>=2;len>>=1) {
-        for(int32_t start=0;start<256;start+=2*len) {
-            auto a=r[start*lanes], b=r[(start+len)*lanes];
-            MlKemFqMul(temp,b,roots.GetValue(k++),scratch,len*lanes);
-            AscendC::Sub(b,a,temp,len*lanes);AscendC::Add(a,a,temp,len*lanes);
+                                       AscendC::LocalTensor<int32_t> roots,
+                                       uint32_t lanes,
+                                       AscendC::LocalTensor<int32_t> temp,
+                                       AscendC::LocalTensor<int32_t> scratch) {
+    int32_t k = 1;
+    for (int32_t len = 128; len >= 2; len >>= 1) {
+        for (int32_t start = 0; start < 256; start += 2 * len) {
+            auto a = r[start * lanes], b = r[(start + len) * lanes];
+            MlKemFqMul(temp, b, roots.GetValue(k++), scratch, len * lanes);
+            AscendC::Sub(b, a, temp, len * lanes);
+            AscendC::Add(a, a, temp, len * lanes);
         }
     }
 }
 __aicore__ inline void MlKemInverseNtt(AscendC::LocalTensor<int32_t> r,
-    AscendC::LocalTensor<int32_t> roots, uint32_t lanes,
-    AscendC::LocalTensor<int32_t> temp, AscendC::LocalTensor<int32_t> scratch)
-{
-    MlKemFqMul(r,r,1441,scratch,256*lanes);
-    int32_t k=127;
-    for(int32_t len=2;len<=128;len<<=1) {
-        for(int32_t start=0;start<256;start+=2*len) {
-            auto a=r[start*lanes], b=r[(start+len)*lanes];
-            AscendC::Muls(temp,a,1,len*lanes);AscendC::Add(a,temp,b,len*lanes);
-            MlKemBarrett(a,a,scratch,len*lanes);AscendC::Sub(b,b,temp,len*lanes);
-            MlKemFqMul(b,b,roots.GetValue(k--),scratch,len*lanes);
+                                       AscendC::LocalTensor<int32_t> roots,
+                                       uint32_t lanes,
+                                       AscendC::LocalTensor<int32_t> temp,
+                                       AscendC::LocalTensor<int32_t> scratch) {
+    MlKemFqMul(r, r, 1441, scratch, 256 * lanes);
+    int32_t k = 127;
+    for (int32_t len = 2; len <= 128; len <<= 1) {
+        for (int32_t start = 0; start < 256; start += 2 * len) {
+            auto a = r[start * lanes], b = r[(start + len) * lanes];
+            AscendC::Muls(temp, a, 1, len * lanes);
+            AscendC::Add(a, temp, b, len * lanes);
+            MlKemBarrett(a, a, scratch, len * lanes);
+            AscendC::Sub(b, b, temp, len * lanes);
+            MlKemFqMul(b, b, roots.GetValue(k--), scratch, len * lanes);
         }
     }
 }
-}
+} // namespace ascend_pqc
