@@ -2,7 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
-| 03 | [950 批处理注释/format + 整仓 TODO 刷新](2026-11-03-950批处理注释format与整仓TODO刷新.md) | **T-950pr-batch-annotate 关闭** · PR #33 · 重编正确性 **18/18** · 打开项仍认 `qa/TODO.md` |
+| 03 | [950 批处理注释/format + 整仓 TODO 刷新](2026-11-03-950批处理注释format与整仓TODO刷新.md) | **T-950pr-batch-annotate 关闭** · **T-pipeline 不再做**（已有批处理）· PR #33 · 18/18 |
 | 02 | [ML-DSA incubating a-shard · 表7 归档](2026-11-02-MLDSA-incubating-a-shard-表7归档.md) | **旧 incubating 表7已归档** · by-route 现行 **§7**=stable · 代码树保留 |
 | 02 | [ML-DSA stable 多核单用例目录决策](2026-11-02-MLDSA-stable多核单用例目录决策.md) | **`aiv-ntt-shard/`** · 非 SLH 双模 · **KEM 不做** · 9 树 · **910B3 NPU 18/18** → by-route **§7** |
 | 02 | [HiDevLab 950PR · 装机+真机冒烟](2026-11-02-HiDevLab-950PR新机-tailscale装机.md) | CONNECT_OK · GLIBC_2.38 FAIL · **迁入 `ascend950-tests/` 隔离** |
