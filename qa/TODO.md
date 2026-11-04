@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-11-04（**T-f203-opt-docs** 正文首稿：[`docs/notes/F203-ML-KEM-优化方法.md`](../docs/notes/F203-ML-KEM-优化方法.md)）
+**最近刷新**：2026-11-04（**T-f203-opt-docs** TeX/PDF 一文稿：[`docs/notes/F203-ML-KEM-优化方法.pdf`](../docs/notes/F203-ML-KEM-优化方法.pdf)）
 
 ---
 
@@ -32,7 +32,7 @@
 
 | 优先级 | ID | 事项 | 状态 |
 |--------|-----|------|------|
-| **P1** | **T-f203-opt-docs** | **FIPS203 / ML-KEM 优化方法（独立成篇）**：正文 [`docs/notes/F203-ML-KEM-优化方法.md`](../docs/notes/F203-ML-KEM-优化方法.md)（2026-11-04 首稿：流程 · 分层优化 · 硬件组件 · 910/950 口径）。可续：按审阅补案例附录 / 与最新 `_910B3` 行对齐。**勿与 F204/F205 混成一篇**。 | **打开 · 首稿已落** |
+| **P1** | **T-f203-opt-docs** | **FIPS203 / ML-KEM 优化方法（独立成篇 · 一文读完）**：正文 [`F203-ML-KEM-优化方法.pdf`](../docs/notes/F203-ML-KEM-优化方法.pdf)（源 `.tex`；非索引式 Markdown）。含流程、Tag5T/融合/prep/微内核/满核/950·RegTensor、硬件映射、$\Sigma\mathrm{TD}$/$\mathrm{ops/s}$ 口径与摘录表。可续审阅加厚。**勿与 F204/F205 混篇**。 | **打开 · TeX/PDF 已落** |
 | **P1** | **T-f204-opt-docs** | **FIPS204 / ML-DSA 优化方法（独立成篇）**：同上结构；含 aiv/cube、stable `aiv-ntt-shard`、Sign 拒采等与 KEM **分篇**。素材：`docs/notes/` F204\* + by-route **§7** + 950 DSA 批处理。 | **打开 · 与 F203 分篇并行/随后** |
 | **P2** | **T-f203-204-reuse-f205** | **F203/F204 对 F205 工程套路的复用说明**（短文即可）：分片等从 F205 搬了什么；挂在 F203/F204 篇交叉引用，**不**抬 F205 正文优先级。 | **打开** |
 | **P3** | **T-f205-impl-doc** | **FIPS205 / SLH-DSA 实现与优化说明**：**优先级最低**——F203/F204 优化篇完成后再动。stable V1/V2、SHAKE/SHA2、多核单用例、Host shard 禁 SyncAll、liboqs 对照。素材：perf §7/§8 · `2026-10-20-FIPS205-…` · `examples/stable/slh-dsa/`。 | **打开 · 最后做** |

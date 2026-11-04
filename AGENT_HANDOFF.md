@@ -14,7 +14,7 @@
 
 | 优先级 | ID | 状态 |
 |--------|-----|------|
-| P1 | **T-f203-opt-docs** | **首稿已落** [`docs/notes/F203-ML-KEM-优化方法.md`](docs/notes/F203-ML-KEM-优化方法.md) |
+| P1 | **T-f203-opt-docs** | **TeX/PDF 已落** [`docs/notes/F203-ML-KEM-优化方法.pdf`](docs/notes/F203-ML-KEM-优化方法.pdf) |
 | P1 | **T-f204-opt-docs** | 打开 · 独立成篇（未写） |
 | P2 | **T-f203-204-reuse-f205** | 短文未写 |
 | P3 | **T-f205-impl-doc** | 最后做 |

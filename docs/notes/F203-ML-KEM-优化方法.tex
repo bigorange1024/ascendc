@@ -1,0 +1,429 @@
+% FIPS 203 / ML-KEM 优化方法（独立成篇）
+% 编译：bash scripts/xelatex-clean.sh docs/notes/F203-ML-KEM-优化方法.tex
+% 跟踪：qa/TODO.md · T-f203-opt-docs
+% 文风：一文读完；禁「昇腾」（Fandol 缺字）→ 写 Ascend
+\documentclass[UTF8,a4paper,11pt]{ctexart}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\geometry{margin=2.2cm}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\setlist[itemize]{leftmargin=1.6em}
+\setlist[enumerate]{leftmargin=1.8em}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\captionsetup{font=small, labelfont=bf, skip=6pt}
+\theoremstyle{definition}
+\newtheorem{definition}{定义}[section]
+\theoremstyle{remark}
+\newtheorem{remark}{注}[section]
+\newcommand{\repo}[1]{{\footnotesize\ttfamily\path{#1}}}
+
+\title{FIPS\,203 / ML-KEM 在 Ascend AI Core 上的优化实现\\
+{\large 计算流程 · 优化方法 · 硬件组件映射}}
+\author{Ye Yuan\\
+\small\url{yuanye44@huawei.com}}
+\date{2026-11-04（对齐仓内 v2.0 封版）}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文给出 Ascend AI Core（AscendC）上 ML-KEM（FIPS\,203）的优化实现说明，目标是\textbf{一篇读完}：
+不必跳转到其它笔记才能理解「算子在算什么、相对朴素路径优化了什么、用了哪些硬件能力」。
+交付形态为参数组 $512/768/1024$ 上的 Ops12（PKE 三段 + KEM 三段）$\times$ 双 NTT 路线（cube-ntt 与 aiv-ntt）。
+正文按计算流程展开，再分层说明数据契约、融合驻留、微内核向量化、哈希共享库、路线选型与满核多实例；
+硬件侧对应 AIC Cube MMAD、AIV（含双 AIV）、UB/L1、MTE、跨核同步，以及 Ascend950 批处理路径上的寄存器张量（\texttt{RegTensor}）编程。
+性能数字给出阅读口径：910B3 上以设备 Task Duration（$\Sigma\mathrm{TD}$）为主；950 批处理以 Host API 窗下的 $\mathrm{ops/s}$ 为主，\textbf{二者禁止混表}。
+本文只覆盖 FIPS\,203；FIPS\,204 / FIPS\,205 另篇。
+\end{abstract}
+
+\noindent\textbf{Key words：}ML-KEM；FIPS\,203；AscendC；NTT；优化；批处理
+
+\tableofcontents
+\newpage
+
+%==============================================================================
+\section{引言与范围}
+%==============================================================================
+
+后量子密钥封装 ML-KEM（FIPS\,203）在 AI Core 上落地时，朴素做法是：
+把参考实现逐步搬到设备，每段单独 launch，中间结果反复经全局内存（GM）往返。
+正确性可以做绿，但时延与吞吐通常达不到产品可用水平。
+本仓在 Ascend 上把 ML-KEM 收成可交付的 Ops12：同一参数组、同一正确性门禁下，
+同时保留两条 NTT 实现路线，并在单算子时延与满核/批处理吞吐两侧给出可复测数字。
+
+\paragraph{本文回答三件事}
+\begin{enumerate}
+  \item \textbf{计算流程}：六个顶层算子各自经过哪些阶段，哪些阶段被融合进同一次设备驻留。
+  \item \textbf{优化方法}：相对「多 launch、多 GM 往返、标量为主」的路径，改了哪些契约与实现，以及\textbf{为什么}这些改动能降时延或提吞吐。
+  \item \textbf{硬件映射}：上述优化分别落到 AIC/Cube、AIV、UB、搬运与同步、以及 950 批处理 VF 上的哪些能力。
+\end{enumerate}
+
+\paragraph{明确不写什么}
+不写 AI 方法论或 Agent 门禁；不把 FIPS\,204（ML-DSA）或 FIPS\,205（SLH-DSA）的优化细节并入本文；
+不把 950 批处理数字填进 910 性能表。仓库路径仅作可追溯附录，正文论证不依赖读者去打开其它 Markdown。
+
+\paragraph{符号}
+$N=256$，$q=3329$；参数组由秩 $k\in\{2,3,4\}$ 区分（512/768/1024）。
+多项式在 NTT 域记 $\hat{\cdot}$。NTT 域乘法指成对 Cooley--Tukey 块上的 basemul，不是朴素逐系数乘。
+
+%==============================================================================
+\section{交付形态与双路线}
+%==============================================================================
+
+\subsection{Ops12 交付}
+
+对每个参数组，交付六算子：
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+PKE & KeyGen（Alg.13）、Encrypt（Alg.14）、Decrypt（Alg.15）\\
+KEM & KeyGen（Alg.19）、Encaps（Alg.20）、Decaps（Alg.21，交付默认非 CT 专题树）\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+正确性门禁包括 CPU、仿真（\texttt{SIM\_DIRECT=1}）与真机，并与参考实现（含 liboqs）交叉。
+生产目标多为\textbf{少 Host launch}（常为 1）；历史多 launch 树只作考古，不代表现行默认。
+
+\subsection{两条 NTT 路线}
+
+\begin{definition}[cube-ntt 与 aiv-ntt]
+\textbf{cube-ntt}：MIX 形态——在 AIC 上用 Cube 矩阵乘（MMAD）完成 Tag5T / 2s1e 系 NTT·INTT 的重段，AIV 承担向量段与控制。\\
+\textbf{aiv-ntt}：纯 AIV 路线，NTT/INTT 在向量核上完成，不依赖 Cube MMAD。
+\end{definition}
+
+同正确性下，性能画像不同（见第~\ref{sec:perf}~节）：cube 路线在 KeyGen/Encrypt/Encaps/Decaps 上通常更短；
+aiv 路线的 Decrypt 往往明显更短，但 Encrypt/Encaps 更贵。
+业务可按算子选型，不必强行「全 cube」或「全 aiv」。
+
+\subsection{两类平台叙事}
+
+\begin{itemize}
+  \item \textbf{Ascend 910B3 Ops12}：单算子（及满核多实例）设备时延，主口径 $\Sigma\mathrm{TD}$。
+  \item \textbf{Ascend950 批处理}：大 batch 下 Host API 窗吞吐 $\mathrm{ops/s}$；设备热路径大量使用寄存器张量编程。与 $\Sigma\mathrm{TD}$ \textbf{不可横比、不可混表}。
+\end{itemize}
+
+%==============================================================================
+\section{端到端计算流程}
+\label{sec:flow}
+%==============================================================================
+
+本节给出六个算子的工程折叠流程。步骤编号是实现阶段，不是对标准条文的逐行抄写。
+
+\subsection{PKE KeyGen}
+
+\begin{enumerate}
+  \item \textbf{Prep（采样）}：由种子派生 $\rho,\sigma$；对矩阵 $\hat{A}$ 做 SampleNTT（可双 AIV 按 poly 分片）；对秘密与噪声做 PRF+CBD。
+  \item \textbf{Compute}：秘密 NTT；与 $\hat{A}$ 做 NTT 域矩阵--向量积；加噪声；编码公钥；打包私钥。
+  \item 若走 KEM KeyGen：在设备侧继续 $H(\mathrm{ek})$ 与 \texttt{dk} 拼接，避免再开一轮 Host 编排。
+\end{enumerate}
+
+Prep 与 Compute 在工程上可切开，但仍应力争少 launch；$\hat{A}$ 的 16 个（$k=4$）poly 可按互不重叠的 GM 区间分给两个 AIV。
+
+\subsection{PKE Encrypt}
+
+\begin{enumerate}
+  \item 解析公钥；采样加密噪声；按需 SampleNTT。
+  \item 消息与噪声进入 NTT 域；与 $\hat{A}^{\mathsf T}$、公钥做 NTT 域乘加。
+  \item \textbf{关键点}：NTT 与内积尽量在同一 UB 驻留流水线内完成，中间多项式不落 GM。
+  \item INTT $\to$ Compress / ByteEncode $\to$ 密文 $c=c_1\|c_2$。
+\end{enumerate}
+
+\subsection{PKE Decrypt}
+
+\begin{enumerate}
+  \item 解包密文与私钥；NTT 域乘私钥；INTT；解压缩得到消息。
+  \item 生产路径为 1-launch 融合核。剖面常见「标量等待 / 跨核握手占比高」：这首先是正确性同步成本，不能直接当成「Cube 算力不够」。
+\end{enumerate}
+
+\subsection{KEM 三段相对 PKE 的增量}
+
+\begin{table}[H]
+\centering
+\caption{KEM 相对 PKE 的工程增量}
+\begin{tabular}{@{}lp{0.62\textwidth}@{}}
+\toprule
+算子 & 增量 \\
+\midrule
+KEM KeyGen & $\approx$ PKE KeyGen $+\,H(\mathrm{ek})$ / 拼 \texttt{dk} \\
+Encaps & $\approx$ Encrypt $+$ FO 尾（$G/H$ 等） \\
+Decaps & $\approx$ Decrypt $+$ \textbf{重加密} $+$ FO 选择 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+因此各参数组上 \textbf{Decaps 通常最重}。cube 路线上 Encaps 常接近 Encrypt；aiv 路线上 Encrypt/Encaps 往往显著贵于 KeyGen。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=0.9cm, font=\small},
+  arr/.style={-{Latex}, thick}
+]
+\node[box, fill=gray!8] (prep) {Prep\\采样 Â / CBD};
+\node[box, fill=blue!6, right=0.6cm of prep] (ntt) {NTT / INTT\\Cube 或 AIV};
+\node[box, fill=blue!6, right=0.6cm of ntt] (ip) {NTT 域内积\\UB 驻留};
+\node[box, fill=green!8, right=0.6cm of ip] (codec) {Compress\\Encode};
+\node[box, fill=orange!10, right=0.6cm of codec] (fo) {KEM FO 尾\\（若需要）};
+\draw[arr] (prep) -- (ntt);
+\draw[arr] (ntt) -- (ip);
+\draw[arr] (ip) -- (codec);
+\draw[arr] (codec) -- (fo);
+\end{tikzpicture}
+\caption{ML-KEM 设备侧主链（逻辑）。虚线框意指可与前段融合进同一次驻留；FO 尾仅 KEM 路径需要。}
+\end{figure}
+
+%==============================================================================
+\section{优化方法}
+\label{sec:opts}
+%==============================================================================
+
+下面按层次写清「改了什么 / 解决什么 / 落到什么硬件」。每层给出可独立理解的原理，不要求读者再打开积木笔记。
+
+\subsection{数据契约：Tag5T / 2s1e NTT}
+
+对模 $q$ 长度 $N$ 的多项式，cube 路线采用编码--矩阵乘--重组取模：
+\[
+\hat f=\mathrm{RouteA\_mod}\bigl(\mathrm{MMAD}(\mathrm{Encode}(f),M_0),\,
+\mathrm{MMAD}(\mathrm{Encode}(f),M_1)\bigr).
+\]
+
+\begin{itemize}
+  \item \textbf{Stage1}：系数 $\to$ limb 编码 $\to$ int8 行。
+  \item \textbf{Stage2}：与 LUT 做 int8 MMAD（Cube）。
+  \item \textbf{Stage3}：RouteA 重组 + $\bmod q$。
+\end{itemize}
+
+相对「在 AIV 上纯标量蝶形、或错误地用宽表 Matmul+Gather 拼半多项式」，该契约把重算术交给 Cube，并把并行单位固定为\textbf{完整多项式}。
+
+\paragraph{poly-batch 核心约束}
+\begin{enumerate}
+  \item Stage2 之后，每个 AIV 在 UB 中握有若干\textbf{完整} poly 的高低 limb；禁止把同一 poly 的 hi/lo 分到两个 AIV（「limb 面对半」）。
+  \item Stage3 必须在单 AIV 内完成 merge+mod；活跃 2s1e 路径在 NTT S1--S3 \textbf{禁止 Gather 拼半 poly}。
+  \item Stage1 按 poly 批切分整行 256 系数，禁止按系数半维切分导致同一 poly 被拆核。
+\end{enumerate}
+
+这些约束是并行语义，不是某一文件名的实现细节。换 $k$ 时行数按比例缩放，结构不变。
+
+\subsection{NTT 域内积与 lazy 约简}
+
+NTT 域「内积」（如 KeyGen/Encrypt 行 18 类）是多次 basemul 再沿列累加：
+\[
+\hat t[p]=\mathrm{mod}_q\Bigl(\sum_{j=0}^{k-1}\widehat{A[p,j]}\circ\hat s[j]\Bigr),
+\]
+其中 $\circ$ 为 NTT 域多项式乘。
+
+\begin{itemize}
+  \item 单次 basemul \textbf{内部}必须约简（积的动态范围翻倍）。
+  \item 对 $j$ 的求和可用 int64 \textbf{lazy 累加}，最后一次性 $\bmod q$，减少约简次数。
+  \item 加噪声之后再做最终约简，以便与参考实现对齐。
+\end{itemize}
+
+\subsection{融合与 UB 驻留}
+
+朴素路径：NTT 写出 GM $\to$ 再读入做内积 $\to$ 再写回。优化路径把「生产者--消费者」收成\textbf{单次设备驻留}：
+
+\begin{definition}[融合驻留不变量]
+若阶段 $B$ 的输入完全由同一次 kernel 内阶段 $A$ 的 UB 驻留输出提供，则禁止仅为衔接 $A$/$B$ 而插入 GM 往返；除非 UB 容量不足以同时握住契约要求的完整对象。
+\end{definition}
+
+工程后果：Encrypt/KeyGen 的 NTT 与内积、Decrypt 的乘加与 INTT 等，优先同核融合；Host launch 次数从历史 2/3 压到 1 量级。少 launch 同时降低 Host 编排与 ACL 固定开销（后者会体现在 $T_{\mathrm{io}}$ 相对 $\Sigma\mathrm{TD}$ 的差值里，但 $\Sigma\mathrm{TD}$ 本身不包含完整 Host wall）。
+
+\subsection{KeyGen prep：双 AIV 与内嵌 SHAKE}
+
+$k=4$ 时 $\hat A$ 共 16 个 poly。双 AIV 按 $0..7$ / $8..15$ 划分互不重叠 GM 区间，可并行 SampleNTT。
+
+关键故障模式：外层 \texttt{blockDim=2}，内嵌 SHAKE 子例程若仍用 \texttt{GetBlockIdx()} 做「本 kernel 的 batch 分片」，则 block1 在 batch$=1$ 时会\textbf{跳过全部消息}，表现为「只写一半 GM」。
+
+修复原则：内嵌子例程应处理\textbf{当前 AIV 上 UB 中的全部 batch}，等价于局部 \texttt{blockIdx}=0、\texttt{blockNum}=1（ProcessInline 语义）。修对之后，prep 相关仿真 tick 在案例中约下降 $41\%$（相对分片故障前）；该数字是积木级收益，不能直接当成 Ops12 端到端比例。
+
+CBD $\eta=2$ 路径经历 SWAR/LUT $\to$ 双 AIV + MTE2 向量 IO：探针案例从约 $3.3\times10^4$ tick 降到约 $1.8\times10^4$（约 $-46\%$）。无 \texttt{PipeBarrier} 的仿真 tick 可能虚低但正确性失败——优化必须先对拍再采数。
+
+\subsection{编码、压缩与采样微内核}
+
+\begin{itemize}
+  \item \textbf{ByteEncode$_{12}$}：向量 pack + prefetch，减少标量打包与糟糕的访存节奏；案例全链路约 $-9\%$ tick。
+  \item \textbf{Compress/Decompress}：统一整数舍入（如 $2^{37}/q$ 系），走 CT 友好向量路径，并与参考常数对齐。
+  \item \textbf{SampleNTT}：672\,B XOF + 拒绝采样；局部瓶颈排序通常是 SHAKE $\gg$ 解交织 $\gg$ rej。此处再抠标量 Keccak，对整算子端到端往往不够；要动的是 XOF 次数/rate 策略或更大比例的非哈希段。
+\end{itemize}
+
+\subsection{哈希共享库}
+
+设备侧 SHAKE/SHA3 使用共享 Keccak 实现（含 \texttt{PermuteFast} 等标量峰路径）。
+经验事实：对整表 Ops12 做一轮哈希标量微优化后，端到端 $\Sigma\mathrm{TD}$ 可以\textbf{基本持平}（中位变化远小于积木探针上的相对降幅）。
+解读：内核绿了 $\neq$ 吞吐已拉开；若哈希不是主导段，应把下一刀放在融合核等待、Decaps 重加密链、或批处理/满核，而不是继续挤标量 permute。
+
+设备侧 SHA3-256/512「换向量后端」曾调研，\textbf{未}成为生产默认，本文不把它写成已交付优化。
+
+\subsection{反卡死同步与性能的关系}
+
+MIX 上 AIC$\leftrightarrow$AIV 需要 SoftSync/GATE 等握手。曾经出现的「粘性挂死」说明：在机制未沉之前，\textbf{禁止为性能乱删同步}。
+优化顺序应是：先保证握手相位正确，再剖面区分「真向量忙」与「scalar\_wait / 等 peer」，最后才谈收窄 barrier 范围（Pipe 细同步）。
+
+\subsection{满核多实例（每核一份算子）}
+
+单算子内的双 AIV / poly-batch \textbf{不等于}卡级吞吐。卡级模型是：一次 launch，\texttt{blockDim}$=N$，每个 AIC（cube，$\le20$）或每个 AIV（aiv，$\le40$）跑\textbf{完整一份}算子实例，I/O 按 block 下标步进。
+
+禁止：Host 循环 launch $N$ 次冒充满卡；把单核时间 $\times N$ 当成已测吞吐。效率
+\[
+\eta=\frac{T_{\mathrm{single}}}{T_{\mathrm{multi}}(N)}\le 1,\qquad
+\mathrm{op/s}_{\mathrm{chip}}\approx\frac{N}{T_{\mathrm{multi}}(N)}.
+\]
+该模型已落地并采数；「单核内再叠多份流水 / Host 多流 QPS」不再作为本仓 F203 主线（吞吐侧由 950 批处理承担）。
+
+\subsection{Ascend950 批处理与 \texttt{RegTensor}}
+
+950 路径把大量实例打成 batch，主指标是 Host API 窗下的 $\mathrm{ops/s}$。
+设备热路径（NTT、basemul、矩阵点积、Keccak、编解码等）使用 AscendC 寄存器张量 \texttt{AscendC::Reg::RegTensor}：中间量尽量留在寄存器文件上做向量运算，减少对 LocalTensor/UB 的往返。
+这提升的是\textbf{核内执行效率}与批处理吞吐，不是 910 Ops12 的 $\Sigma\mathrm{TD}$ 口径，也不是 Host 图调度框架的「新调度器产品」。
+
+%==============================================================================
+\section{硬件组件映射}
+\label{sec:hw}
+%==============================================================================
+
+\begin{table}[H]
+\centering
+\caption{F203 优化与硬件组件对照}
+\begin{tabular}{@{}p{0.28\textwidth}p{0.64\textwidth}@{}}
+\toprule
+组件 & 在 ML-KEM 优化中的角色 \\
+\midrule
+AIC / Cube MMAD & cube-ntt 的 NTT·INTT 重段；Tag5T Stage2 的 int8 矩阵乘 \\
+AIV（含双 AIV） & 向量段、CBD/Sample、aiv-ntt 全路径、prep 按 poly 分片 \\
+UB / L1 & 融合驻留与 poly-batch；容量决定能否免 GM 衔接 \\
+MTE & CBD 等搬运与双缓冲，支撑双 AIV 向量 IO \\
+SyncAll / SoftSync / GATE & MIX 跨核握手；与正确性耦合，不可盲目删除 \\
+\texttt{RegTensor} & 950 批处理 VF 热路径的寄存器级向量编程 \\
+\texttt{MULTI\_INST}/\texttt{blockDim} & 满核：每核一份完整实例 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+「用了 Cube」不等于「Cube 利用率已经很高」。Decrypt 融合核的历史剖面中，向量核标量等待可占极高比例，Cube 利用率反而很低。优化叙事必须区分：算术强度问题 vs 同步等待问题。
+\end{remark}
+
+%==============================================================================
+\section{性能结果与读数口径}
+\label{sec:perf}
+%==============================================================================
+
+\subsection{口径铁律}
+
+\begin{center}
+\begin{tabular}{@{}llp{0.42\textwidth}@{}}
+\toprule
+口径 & 平台 & 用途 \\
+\midrule
+$\Sigma\mathrm{TD}$ & 910B3 & 1-launch 算子本体快慢（主口径） \\
+$T_{\mathrm{io}}$ & 910B3 & Host 看见输出的窗；含固定 ACL，不作算力主栏 \\
+$T_{\mathrm{pipe}}$ & 910B3 & 多-launch；Â 分片等；\textbf{不宜默认生产主栏} \\
+$\mathrm{ops/s}$ & 950PR & 大 batch Host API 吞吐；\textbf{禁止写入 910 表} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+禁止用 host wall / 压力环墙钟冒充算子算力。
+
+\subsection{910B3 单实例量级（摘录）}
+
+表~\ref{tab:kem1024} 摘录 ML-KEM-1024 真机单实例 $\Sigma\mathrm{TD}$（µs）与约合 $\mathrm{op/s}$（$10^6/\Sigma\mathrm{TD}$）。完整矩阵与更新以仓内 910B3 性能表为准；此处写入正文是为了一文可读。
+
+\begin{table}[H]
+\centering
+\caption{ML-KEM-1024 单实例 $\Sigma\mathrm{TD}$（µs）量级摘录（910B3）}
+\label{tab:kem1024}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+算子 & aiv $\Sigma$ & cube $\Sigma$ & cube $\mathrm{op/s}\approx$ \\
+\midrule
+PKE KeyGen & 778 & 585 & $\sim$1710 \\
+PKE Encrypt & 1205 & 569 & $\sim$1756 \\
+PKE Decrypt & 320 & 456 & $\sim$2193 \\
+KEM KeyGen & 842 & 685 & $\sim$1460 \\
+KEM Encaps & 1241 & 607 & $\sim$1647 \\
+KEM Decaps & 1612 & 1085 & $\sim$922 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+读图要点：Decaps 最重；cube 上 KeyGen$\approx$Encrypt，KEM KeyGen 略贵于 Encaps；aiv 上 Encrypt/Encaps 很贵，Encaps$\gg$KEM KeyGen；Decrypt 明显偏爱 aiv。
+
+参数组缩放（cube Decaps）大致：512 $\sim$0.50$\times$、768 $\sim$0.72$\times$（相对 1024），与 $k$ 增长同向。
+
+\subsection{满核多实例}
+
+满核下效率 $\eta$ 通常 $<1$（同步、带宽、调度）。Cube KeyGen 等行已在 910B3 重测盖章；具体 $N$ 与 $\Sigma\mathrm{TD}$ 以满核表为准。解释时始终带上 $N$ 与路线，禁止只报「满卡 op/s」却不说明实例模型。
+
+\subsection{Â 分片}
+
+把 SampleNTT 等切到多核单用例的 Â 分片路线已采 $T_{\mathrm{pipe}}$，但结论是\textbf{不宜作为默认生产开关}：相对稳定 Ops12 的收益与复杂度不匹配默认交付。本文将其列为对照项，不列入「已采纳默认优化」。
+
+\subsection{Ascend950 批处理量级（摘录）}
+
+suite-all 下 ML-KEM 峰值 $\mathrm{ops/s}$ 量级（大 batch）：例如 Encaps-768 约 $1.6\times10^6$，KeyGen-768 约 $1.4\times10^6$，Decaps-768 约 $1.1\times10^6$（具体 batch 与均值时延以 950 性能册为准）。
+与第三方同 batch 对比可落到约 $0.96$--$1.07$；与公开 GPU 方案对照须使用同一对外口径（Product/Blog 公布项），并写清卡型与 batch，\textbf{不得}把该表粘贴进 910 by-route。
+
+\subsection{积木收益 vs 端到端}
+
+\begin{remark}
+CBD $-46\%$、prep $-41\%$、Encode $-9\%$ 等是\textbf{积木探针}上的相对降幅，用来证明「优化过什么」。
+端到端 Ops12 的主导段变化后，同一积木的边际会变小。哈希 R4 对全表 $\Sigma\mathrm{TD}$ 基本持平，就是典型例子。
+\end{remark}
+
+%==============================================================================
+\section{明确不做与常见误读}
+\label{sec:dont}
+%==============================================================================
+
+\begin{itemize}
+  \item NTT 内宽表 \texttt{Matmul<>} + Gather 拼半 poly：已废弃。
+  \item 用零填充把 $k$ 凑成 4/8：禁止；必须真几何。
+  \item Host 端冒充设备 FO / 生产 SHA3：禁止。
+  \item 单核时间 $\times N$ 或 Host 串行 launch $N$ 次：不算满核。
+  \item 为追 tick 删除 MIX 握手：禁止。
+  \item 将 950 $\mathrm{ops/s}$ 与 910 $\Sigma\mathrm{TD}$ 混排对比：禁止。
+  \item 默认打开 KEM Â 分片：不推荐。
+  \item 把「又做了一轮 Keccak 标量微优化」宣传成 Decaps 已显著变快：证据不足时禁止。
+\end{itemize}
+
+%==============================================================================
+\section{小结}
+%==============================================================================
+
+FIPS\,203 / ML-KEM 在 Ascend 上的优化，不是单一技巧，而是一条连贯链条：
+用 Tag5T/2s1e 与 poly-batch 契约把 NTT 重段交给 Cube（或在 aiv 路线上保持整 poly 向量语义）；
+用 UB 驻留融合砍掉 GM 与多余 launch；
+用双 AIV、MTE、正确的内嵌哈希语义加速 prep；
+用编码/压缩/采样微内核降低局部标量开销；
+用满核多实例与 950 批处理（含 \texttt{RegTensor}）分别回答卡级与大 batch 吞吐。
+读性能时先固定口径，再谈数字；把同步等待误当成算力不足，会推出错误的下一刀。
+
+本文可独立阅读。实现落点在仓内 \texttt{examples/stable/ml-kem/} 与 \texttt{ascend950-tests/} 的 ML-KEM 批处理树；数字更新时以 910B3 性能表与 950 性能册为准修订第~\ref{sec:perf}~节表格。
+
+\appendix
+\section{仓库锚点（可选追溯）}
+若需对照代码与表册，可从下列入口进入（阅读正文不依赖本节）：
+\begin{itemize}
+  \item stable Ops12：\repo{examples/stable/ml-kem/}
+  \item 910B3 性能表：\repo{qa/pqc_operators_perf_910B3.md}；按路线：\repo{qa/pqc_operators_perf_by_route.md}
+  \item 950 批处理：\repo{ascend950-tests/probe-f203-mlkem-batch-950/}；性能册 \repo{ascend950-tests/PERF-950PR-2026-11-02.md}
+  \item 封版说明：\repo{docs/notes/v2.0-baseline.md}
+\end{itemize}
+
+\end{document}
