@@ -69,7 +69,8 @@
 
 | 文件 | 说明 |
 |------|------|
-| [ML-KEM-优化技术与性能瓶颈概况.md](ML-KEM-优化技术与性能瓶颈概况.md) | **概况**：现行 Ops12 用了哪些优化、NPU/SIM 量级、瓶颈分层（对齐 `qa/active_metrics_summary`） |
+| [F203-ML-KEM-优化方法.md](F203-ML-KEM-优化方法.md) | **T-f203-opt-docs 正文**：流程 · 优化菜单 · 硬件组件 · 910/950 口径（2026-11-04） |
+| [ML-KEM-优化技术与性能瓶颈概况.md](ML-KEM-优化技术与性能瓶颈概况.md) | **历史概况**（2026-09）；对外叙事改读上一行 |
 | [ML-KEM-满卡多实例吞吐模型.md](ML-KEM-满卡多实例吞吐模型.md) | **T23 契约** + **2026-09-29 实机满核表**（KeyGen/Encaps/Decaps ×aiv+cube）；禁单核×N；个位 op/s |
 | [MLKEM-NTT-实现总结.md](MLKEM-NTT-实现总结.md) | Tag5T **数学契约**、poly-batch 约束 |
 | [MLKEM-NTT-向量与标量实现指南.md](MLKEM-NTT-向量与标量实现指南.md) | 2s1e **设备实现**、Gather 禁令范围 |

@@ -1,8 +1,10 @@
 # ML-KEM 工程实现：优化技术 · 性能效果 · 当前瓶颈
 
+> **2026-11-04**：优化叙事请改读 **[`F203-ML-KEM-优化方法.md`](F203-ML-KEM-优化方法.md)**（T-f203-opt-docs）。本文保留为 2026-09 概况快照，数字与打开项表述可能过期。
+
 | 项 | 内容 |
 |----|------|
-| **性质** | 概况短文（给人读）；**不是**交付验收依据 |
+| **性质** | 概况短文（给人读）；**不是**交付验收依据；**已被优化方法总文取代对外叙事** |
 | **范围** | 现行交付：`examples/stable/ml-kem/{1024,768,512}/` 的 **Ops12**（cube-ntt + aiv-ntt 双路线 × 六算子） |
 | **性能权威表** | [`qa/pqc_operators_perf_910B3.md`](../../qa/pqc_operators_perf_910B3.md)（现行）；旧全量台账 [`docs/history/notes/qa-active-metrics-summary-2026-10.md`](../history/notes/qa-active-metrics-summary-2026-10.md) |
 | **刷新** | 2026-09-23（对齐 2026-09-21 SHA3 R4 全量 NPU 重测） |
