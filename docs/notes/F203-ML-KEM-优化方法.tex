@@ -1,7 +1,7 @@
 % FIPS 203 / ML-KEM 在 Ascend 上的优化实现（论文体）
 % 编译：bash scripts/xelatex-clean.sh docs/notes/F203-ML-KEM-优化方法.tex
 % 跟踪：qa/TODO.md · T-f203-opt-docs
-% 结构要点：910B3 与 950 的优化方法、实验思路分章；正文重心=优化设计+流程图
+% 结构要点：910B3 与 950 分章；重心=优化设计+流程图+伪代码算法
 % 字体：禁写「昇腾」（Fandol 缺字）→ Ascend
 \documentclass[UTF8,a4paper,11pt]{ctexart}
 \usepackage{amsmath,amssymb,amsthm}
@@ -32,6 +32,34 @@
 \newtheorem{remark}{注}[section]
 \newcommand{\repo}[1]{{\footnotesize\ttfamily\path{#1}}}
 
+% 伪代码算法框（无 algorithm2e 时自建；行号用 enumerate）
+\newcounter{algocounter}
+\renewcommand{\thealgocounter}{\arabic{algocounter}}
+\newcommand{\KwIn}[1]{\textbf{输入：}#1\par}
+\newcommand{\KwOut}[1]{\textbf{输出：}#1\par}
+\newcommand{\KwReq}[1]{\textbf{前提：}#1\par}
+\newcommand{\Comment}[1]{\textcolor{black!55}{$\triangleright$ #1}}
+\newtcolorbox{pcalgo}[1]{%
+  colback=black!3, colframe=black!55, boxrule=0.6pt, arc=1.5pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=8pt, after skip=10pt,
+  fonttitle=\bfseries\sffamily\small,
+  title={算法~\thealgocounter\quad #1},
+  breakable
+}
+\newenvironment{algo}[1]{%
+  \refstepcounter{algocounter}%
+  \begin{pcalgo}{#1}%
+  \footnotesize
+}{%
+  \end{pcalgo}%
+}
+\newenvironment{algosteps}{%
+  \begin{enumerate}[leftmargin=1.8em, itemsep=1pt, parsep=0pt, topsep=2pt, label=\arabic*:]%
+}{%
+  \end{enumerate}%
+}
+
 % 流程图样式
 \tikzset{
   box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
@@ -59,8 +87,8 @@ ML-KEM（FIPS\,203）在 Ascend 上存在两套\textbf{目标不同、代码隔�
 Ascend910B3 上的 Ops12 稳定算子（cube-ntt / aiv-ntt），追求单实例设备时延与满核多实例卡级吞吐；
 Ascend950PR 上的批处理树，追求跨请求大 batch 的 Host API 吞吐，设备热路径以 \texttt{RegTensor} 向量核为主。
 本文先给出共享的算法预备，再用对比表划清双平台分野；随后\textbf{分章}展开两套优化实现的设计方案
-（含流程图与阶段交接），再\textbf{分章}给出各自的实验思路与结果。
-文档重心在优化设计章节：写清瓶颈假设、数据契约、硬件映射、同步与存储纪律，以及为何拒绝某些路径。
+（含流程图、阶段交接与\textbf{伪代码算法}），再\textbf{分章}给出各自的实验思路与结果。
+文档重心在优化设计章节：写清瓶颈假设、数据契约、硬件映射、同步与存储纪律、伪代码过程，以及为何拒绝某些路径。
 FIPS\,204/205 另文。
 \end{abstract}
 
@@ -88,15 +116,15 @@ FIPS\,204/205 另文。
 \begin{enumerate}
   \item 第~\ref{sec:algo}~节：算法共享预备（短）。
   \item 第~\ref{sec:split}~节：双平台分野总览（为何必须分章）。
-  \item 第~\ref{sec:opt910}~节：\textbf{910B3 优化实现设计}（正文重心之一，含流程图）。
+  \item 第~\ref{sec:opt910}~节：\textbf{910B3 优化实现设计}（正文重心之一：流程 + 伪代码）。
   \item 第~\ref{sec:eval910}~节：910B3 实验思路与结果。
-  \item 第~\ref{sec:opt950}~节：\textbf{950 优化实现设计}（正文重心之二，含流程图）。
+  \item 第~\ref{sec:opt950}~节：\textbf{950 优化实现设计}（正文重心之二：流程 + 伪代码）。
   \item 第~\ref{sec:eval950}~节：950 实验思路与结果。
 \end{enumerate}
 
 \paragraph{贡献}
-（1）给出 910 Ops12 双路线下的 NTT 契约、UB 驻留融合、prep 双 AIV、满核多实例等可交付设计；
-（2）给出 950 批处理树的 Host--Device 编排、independent\_batch 分核、\texttt{RegTensor} VF 热路径设计；
+（1）给出 910 Ops12 双路线下的 NTT 契约、UB 驻留融合、prep 双 AIV、满核多实例等可交付设计（含伪代码）；
+（2）给出 950 批处理树的 Host--Device 编排、independent\_batch 分核、\texttt{RegTensor} VF 热路径设计（含伪代码）；
 （3）两套实验口径分离落表，禁止混读。
 
 %==============================================================================
@@ -206,6 +234,15 @@ $T_{\mathrm{io}}$（含 Host launch/同步/D2H）同测但不当主栏。
 设计理由：cube 在矩阵化 NTT + 内积繁重的 Encaps/Decaps 上更短；Decrypt 剖面常呈等待墙，
 纯 AIV 去掉跨核握手后 $\Sigma\mathrm{TD}$ 更优。保留双路线是实验驱动的产品策略。
 
+\begin{algo}{910 算子路线选择（产品默认）\label{alg:910-route}}
+\KwIn{算子 $\mathrm{op}\in\{\mathrm{KeyGen},\mathrm{Encrypt},\mathrm{Decrypt},\mathrm{Encaps},\mathrm{Decaps}\}$}
+\KwOut{路线 $r\in\{\mathrm{cube\text{-}ntt},\mathrm{aiv\text{-}ntt}\}$}
+\begin{algosteps}
+  \item \textbf{if} $\mathrm{op}=\mathrm{Decrypt}$ \textbf{then} \textbf{return} $\mathrm{aiv\text{-}ntt}$
+  \item \textbf{else} \textbf{return} $\mathrm{cube\text{-}ntt}$ \Comment{KeyGen/Encrypt/Encaps/Decaps}
+\end{algosteps}
+\end{algo}
+
 \subsection{NTT：Tag5T / 2s1e 三段式数据契约}
 
 \paragraph{瓶颈假设}
@@ -239,10 +276,24 @@ $T_{\mathrm{io}}$（含 Host launch/同步/D2H）同测但不当主栏。
 \label{fig:910-ntt}
 \end{figure}
 
+\begin{algo}{Tag5T / 2s1e 多项式向量 NTT（cube 路线，单 launch）\label{alg:910-ntt}}
+\KwIn{系数域 polyvec $F\in\mathbb{Z}_q^{P\times N}$；LUT $M_0,M_1$；模式 $\in\{\mathrm{NTT},\mathrm{INTT}\}$}
+\KwOut{变换后 polyvec $\hat F$（同形状）}
+\KwReq{MIX：$1\times\mathrm{AIC}+2\times\mathrm{AIV}$；poly-batch：整 poly 为并行单位}
+\begin{algosteps}
+  \item \textbf{AIV$\times$2 / Stage1：} 按整 poly 切行，将各系数编码为 limb（hi/lo）；\textbf{禁止}按系数半维拆核
+  \item SoftSync：等待全部 AIV 完成 Stage1
+  \item \textbf{AIC / Stage2：} 对编码矩阵分别执行 $\mathrm{MMAD}(\cdot,M_0)$、$\mathrm{MMAD}(\cdot,M_1)$（int8）
+  \item SoftSync：等待 AIC 完成；AIV pack 平面结果
+  \item \textbf{AIV / Stage3：} 在\textbf{单 AIV 内} merge 高低 limb 并 $\mathrm{RouteA\_mod}$；\textbf{禁止} Gather 拼半 poly
+  \item \textbf{return} $\hat F$
+\end{algosteps}
+\end{algo}
+
 \paragraph{poly-batch 不变量}
 （1）Stage2 后每 AIV 握完整 poly 的高低 limb；（2）Stage3 单 AIV 内完成；
 （3）活跃路径禁止 Gather 拼半 poly；（4）Stage1 禁止按系数半维拆核。
-这些约束是为后续 UB 融合准备「可驻留的生产者输出」。
+这些约束是为后续 UB 融合准备「可驻留的生产者输出」。算法~\ref{alg:910-ntt} 即该契约的过程表述。
 
 \paragraph{同步}
 S1 完成 $\to$ AIC 才 MMAD；S2 完成 $\to$ AIV 才 pack。资源配置常为 $1\times\mathrm{AIC}+2\times\mathrm{AIV}$、单 launch。
@@ -273,9 +324,27 @@ S1 完成 $\to$ AIC 才 MMAD；S2 完成 $\to$ AIV 才 pack。资源配置常为
 \label{fig:910-fuse}
 \end{figure}
 
+\begin{algo}{NTT 域内积与 UB 驻留融合（Encrypt 行 18--19 示意）\label{alg:910-fuse}}
+\KwIn{NTT 域 $\hat y$；矩阵 $\hat A$；噪声 $e_1$（及消息相关项视算子而定）}
+\KwOut{时域 $u$（经 INTT）；可选 GM dump 仅供对拍}
+\KwReq{单 TPipe UB 地图；权威中间态不得以同 kernel 标量写 GM$\to$MTE 读为主路径}
+\begin{algosteps}
+  \item 在 UB 上运行算法~\ref{alg:910-ntt} 得 $\hat y$（或复用已驻留的 $\hat y$）
+  \item \textbf{for} 行 $p\leftarrow 0$ \textbf{to} $k-1$ \textbf{do} \Comment{行可分 AIV，每核握完整 $\hat y$}
+  \item \quad $acc\leftarrow 0$
+  \item \quad \textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
+  \item \quad\quad $acc\leftarrow acc+\mathrm{BasemulReduce}(\hat A[p,j],\hat y[j])$ \Comment{块内约简}
+  \item \quad $\hat u[p]\leftarrow (acc \bmod q)$ \Comment{lazy 累加后一次取模}
+  \item 将 $\hat u$ \textbf{写在生产者 UB 缓冲} $B$；\texttt{PipeBarrier}
+  \item 以 $B$ 为唯一输入跑 INTT Stage1（limb split）$\to$ 完成 INTT $\to$ 加 $e_1$
+  \item \textbf{optional} 整段结束后 $\mathrm{Dump}(B\to\mathrm{GM})$ 供 golden；\textbf{禁止} Stage1 从该 GM 回读
+  \item \textbf{return} $u$
+\end{algosteps}
+\end{algo}
+
 \paragraph{约简纪律}
 basemul 块内约简；行维 lazy 累加后一次 $\bmod q$。Encrypt 行 18--19：内积写出的 $\hat u$ 直接喂 INTT Stage1
-（消费者是 limb 编码，不是 basemul）——融合不变量相同，缓冲布局按消费者阶段设计。
+（消费者是 limb 编码，不是 basemul）——见算法~\ref{alg:910-fuse}。
 
 \paragraph{TPipe}
 一次 kernel 一个 TPipe 规划整张 UB 地图；同 kernel 再 Init 第二张 TPipe 易与布局重叠导致静默污染。
@@ -306,16 +375,53 @@ $k=4$ 时 $\hat A$ 含 16 个 SampleNTT poly；单 AIV 顺序 prep 过长。并�
 \label{fig:910-prep}
 \end{figure}
 
+\begin{algo}{KeyGen prep：双 AIV 填充 $\hat A$ 与 Inline SHAKE\label{alg:910-prep}}
+\KwIn{种子 $d$；秩 $k$（例 $k=4\Rightarrow P=k^2=16$）}
+\KwOut{GM 上 $\hat A[0..P)$；以及 CBD 所需噪声向量（实现可接续）}
+\begin{algosteps}
+  \item $(\rho,\sigma)\leftarrow G(d\|k)$
+  \item $\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$；\textbf{assert} $\mathrm{blockDim}=2$
+  \item 划分不交叠区间：AIV0 负责 poly 下标 $[0,\lfloor P/2\rfloor)$，AIV1 负责 $[\lfloor P/2\rfloor,P)$
+  \item \textbf{for} 本 AIV 负责的每个 $(i,j)$ \textbf{do}
+  \item \quad 在本地 UB 准备 XOF 输入 $(\rho,j,i)$
+  \item \quad $\mathrm{xof}\leftarrow\textsc{ShakeProcessInline}(\ldots)$ \Comment{强制本地 $\mathrm{blockIdx}=0,\mathrm{blockNum}=1$}
+  \item \quad $\hat A[i,j]\leftarrow\mathrm{SampleNTT}(\mathrm{xof})$；写入对应 GM 区间
+  \item \Comment{若后续 CBD 仅 AIV0：AIV1 必须 \texttt{PipeBarrier} 等待，不得提前 return}
+  \item \textbf{return}
+\end{algosteps}
+\end{algo}
+
+\begin{algo}{ShakeProcessInline（内嵌语义）\label{alg:910-inline}}
+\KwIn{当前 AIV UB 上的全部本地消息 / batch}
+\KwOut{挤出的 XOF 字节}
+\begin{algosteps}
+  \item 设 $\mathrm{blockIdx}_{\mathrm{local}}\leftarrow 0$，$\mathrm{blockNum}_{\mathrm{local}}\leftarrow 1$
+  \item \textbf{for} $g\leftarrow 0$ \textbf{to} $\mathrm{groupCount}-1$ \textbf{do} \Comment{\textbf{不要}用外层 \texttt{GetBlockIdx} 跨步}
+  \item \quad 吸收 / 置换 / 挤出到输出缓冲
+  \item \textbf{return} 输出缓冲
+\end{algosteps}
+\end{algo}
+
 \paragraph{故障模式}
 独立 launch 的 SHAKE 用 \texttt{GetBlockIdx} 分 batch 是对的；内嵌时同一 API 会让 block1 在 $\mathrm{batch}=1$ 时空转。
-修复：\texttt{ProcessInline} 强制本地 $\mathrm{blockIdx}=0,\mathrm{blockNum}=1$。
-积木结果：prep tick 约 $-41\%$；CBD 双 AIV+MTE 约 $-46\%$（均非 e2e 宣称）。
+修复即算法~\ref{alg:910-inline}。积木结果：prep tick 约 $-41\%$；CBD 双 AIV+MTE 约 $-46\%$（均非 e2e 宣称）。
 
 \subsection{编解码与 SampleNTT 微内核}
 
 ByteEncode$_{12}$ 向量 pack + prefetch；Compress/Decompress 统一整数舍入、常数时间友好向量路径；
 SampleNTT 固定 672\,B XOF 并向量化 rej。微内核降低非 NTT 主循环占比；若端到端已被 Decaps/等待主导，边际变小。
 共享哈希标量峰优化后 Ops12 全表 $\Sigma\mathrm{TD}$ 可接近持平——说明\textbf{910 端到端杠杆在融合与结构，不在哈希微内核单独炫技}。
+
+\begin{algo}{SampleNTT（单 poly，固定挤出策略）\label{alg:910-samplentt}}
+\KwIn{XOF 上下文（已吸收 $\rho\|j\|i$）}
+\KwOut{多项式 $a\in\mathbb{Z}_q^{N}$}
+\begin{algosteps}
+  \item 挤出固定长度字节流 $Z$（本实现取 $672$\,B 策略）
+  \item 向量化拒绝采样：从 $Z$ 解析候选系数，保留 $<q$ 者写入 $a$
+  \item 若尚未凑满 $N$ 个系数，继续挤出并重复 rej
+  \item \textbf{return} $a$
+\end{algosteps}
+\end{algo}
 
 \subsection{满核多实例}
 
@@ -340,6 +446,20 @@ SampleNTT 固定 672\,B XOF 并向量化 rej。微内核降低非 NTT 主循环�
 \caption{910 满核：每 block 一份完整算子（与 prep 的「算子内分片」语义严格区分）}
 \label{fig:910-fullchip}
 \end{figure}
+
+\begin{algo}{满核多实例 Host / Device 契约\label{alg:910-fullchip}}
+\KwIn{实例数 $N$；每实例输入；共享只读 LUT}
+\KwOut{每实例输出；测得 $T_N$ 与 $\eta=T_1/T_N$}
+\begin{algosteps}
+  \item Host：为每实例分配独立 I/O 与 workspace；LUT 可一份共享
+  \item Host：\textbf{一次} $\texttt{ACLRT\_LAUNCH\_KERNEL}$（$\mathrm{blockDim}=N$） \Comment{禁止 Host for 循环 launch $N$ 次}
+  \item Device：$\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$
+  \item \textbf{if} $\mathrm{bid}\ge N$ \textbf{then} \textbf{return}
+  \item 指针加上 $\mathrm{bid}\times$每实例步长；调用与单实例\textbf{同构}的 $\textsc{RunOneInstance}$
+  \item \Comment{勿与算法~\ref{alg:910-prep} 的算子内分片抢同一套 \texttt{blockIdx} 语义}
+  \item Host：测 $T_N$；卡级 $\mathrm{op/s}\leftarrow N/T_N$；报告 $\eta$
+\end{algosteps}
+\end{algo}
 
 效率 $\eta=T_1/T_N$，卡级 $\mathrm{op/s}\approx N/T_N$。禁止 Host 串行 launch $N$ 次、单核 for-loop 冒充并行、
 未测 $\eta$ 却用 $T_1/N$ 宣称满卡。\texttt{SyncAll} 使 $\eta<1$ 为常态。生产默认常 $\mathrm{blockDim}=1$。
@@ -488,6 +608,21 @@ $\mathrm{ops/s}=\mathrm{batch}/(\mathrm{mean\_host\_api\_us}\times10^{-6})$。
 \label{fig:950-arch}
 \end{figure}
 
+\begin{algo}{950 Host 批处理吞吐测量编排\label{alg:950-host}}
+\KwIn{算子 $\mathrm{op}$；参数组；batch $B$；warmups $W$；iters $I$}
+\KwOut{$\mathrm{mean\_host\_api\_us}$；$\mathrm{ops/s}=B/(\mathrm{mean\_host\_api\_us}\cdot10^{-6})$}
+\begin{algosteps}
+  \item 自 \texttt{runtime.tar.gz} 解出 Host ELF 与依赖 \texttt{.so}；注入 $B,W,I$ 等环境
+  \item 按需 $\mathrm{LD\_PRELOAD}$ 本地重编的 matrix/noise 等组件 \texttt{.so}
+  \item 准备 $B$ 组独立请求的 Host 侧缓冲（计时外）
+  \item \textbf{for} $w\leftarrow 1$ \textbf{to} $W$ \textbf{do} 调用一次完整 API（丢弃计时）
+  \item \textbf{for} $i\leftarrow 1$ \textbf{to} $I$ \textbf{do}
+  \item \quad $t_i\leftarrow$ 完整 Host API 墙钟 \Comment{打包/H2D/计算/同步/D2H·擦除}
+  \item $\mathrm{mean}\leftarrow\mathrm{mean}(\{t_i\})$；$\mathrm{ops/s}\leftarrow B/(\mathrm{mean}\cdot10^{-6})$
+  \item 与 portable 参考交叉验证（正确性路径）；\textbf{return} 统计量
+\end{algosteps}
+\end{algo}
+
 与 910 满核的本质区别：910 满核是「$N$ 份完整算子同时跑、测 $\Sigma\mathrm{TD}$」；
 950 是「$B$ 个请求的数据排布进同一次（或少数）批处理 launch、测 Host API 窗」。
 勿把 MULTI\_INST 与 \texttt{PQC\_BENCH\_BATCH} 混读。
@@ -521,6 +656,20 @@ tiling ABI 含 parameterSet、operation、$B$、blocks。Cube 混合任务再按
 \label{fig:950-batch}
 \end{figure}
 
+\begin{algo}{independent\_batch 设备主核（请求分片）\label{alg:950-batch}}
+\KwIn{tiling $=(\mathrm{param},\mathrm{op},B,\mathrm{blocks})$；GM 上 $B$ 条请求的 I/O 条带}
+\KwOut{每条请求的输出条带}
+\begin{algosteps}
+  \item $\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$；$\mathrm{b}\leftarrow\mathrm{blocks}$
+  \item \textbf{if} $\mathrm{bid}\ge B$ \textbf{then} \textbf{return}
+  \item \textbf{for} $\mathrm{tile}\leftarrow\mathrm{bid}\cdot\mathrm{tileRequests}$ \textbf{to} $B-1$ \textbf{step} $\mathrm{b}\cdot\mathrm{tileRequests}$ \textbf{do}
+  \item \quad \textbf{for} 本 tile 内每个请求下标 $r$ \textbf{do}
+  \item \quad\quad 用 $\mathrm{InputStride}/\mathrm{OutputStride}$ 定位 GM 条带
+  \item \quad\quad 调用 $\textsc{ProcessOneRequest}(r)$ \Comment{见算法~\ref{alg:950-req}，RegTensor 热路径}
+  \item \textbf{return}
+\end{algosteps}
+\end{algo}
+
 \subsection{RegTensor 热路径设计}
 
 \paragraph{瓶颈假设}
@@ -550,9 +699,24 @@ Host 多流只能藏部分启动开销，\textbf{不能}替代算子内寄存器
 \label{fig:950-reg}
 \end{figure}
 
+\begin{algo}{ProcessOneRequest：RegTensor 热路径（Encaps 示意）\label{alg:950-req}}
+\KwIn{单请求输入条带（公钥/种子等，视算子）}
+\KwOut{单请求输出条带（密文/共享密钥等）}
+\begin{algosteps}
+  \item 从 GM 载入本请求必要字段到寄存器 / 短缓冲
+  \item 采样与矩阵段：在 \texttt{RegTensor} 通道上跑 XOF / Sample / CBD 积木
+  \item $\hat y\leftarrow\textsc{NttVf}(y)$ \Comment{\texttt{mlkem\_ntt\_vf} 等寄存器核}
+  \item 对需要的行/列执行 $\textsc{BasemulVf}$ / 矩阵--向量积木（块内 Montgomery/Barrett）
+  \item $\textsc{InttVf}$；Compress / ByteEncode 向量核写回
+  \item FO 哈希尾（Encaps/Decaps）仍走寄存器 Keccak 管道
+  \item 写回 GM 输出条带；\textbf{return}
+\end{algosteps}
+\end{algo}
+
 \paragraph{与 910 融合叙事的差别}
-910 强调「单实例内跨阶段 UB 权威缓冲 + MIX 握手」；
-950 强调「跨请求吞吐 + 每请求内寄存器 SIMD」。二者都减少无效存储往返，但层次不同，\textbf{实现不可合并}。
+910 强调「单实例内跨阶段 UB 权威缓冲 + MIX 握手」（算法~\ref{alg:910-fuse}）；
+950 强调「跨请求吞吐 + 每请求内寄存器 SIMD」（算法~\ref{alg:950-batch}--\ref{alg:950-req}）。
+二者都减少无效存储往返，但层次不同，\textbf{实现不可合并}。
 
 \subsection{算子流分解（Encaps / KeyGen / Decaps）}
 
@@ -564,6 +728,20 @@ Host runtime 按 env 选择 launch 组合。设计动机：
   \item Decaps 的 decrypt 与 select 分核，便于正确性与常数时间路径隔离；
   \item 吞吐路径可走 fast\_flow 变体（如 quotient/karatsuba 配置），与调试用小 flow 分离。
 \end{itemize}
+
+\begin{algo}{950 Host 选择设备 launch 组合（示意）\label{alg:950-flow}}
+\KwIn{算子 $\mathrm{op}$；环境开关（fast\_flow / 组件 preload 等）}
+\KwOut{一次批处理 API 内的有序 kernel launch 序列}
+\begin{algosteps}
+  \item \textbf{if} $\mathrm{op}=\mathrm{KeyGen}$ \textbf{then} launch(matrix/noise 相关) $\to$ launch(keygen flow)
+  \item \textbf{else if} $\mathrm{op}=\mathrm{Encaps}$ \textbf{then}
+  \item \quad \textbf{if} 启用 fast\_flow \textbf{then} launch(\texttt{mlkem\_fast\_flow\_*})
+  \item \quad \textbf{else} launch(\texttt{mlkem\_flow}) / encaps\_main 路径
+  \item \textbf{else if} $\mathrm{op}=\mathrm{Decaps}$ \textbf{then} launch(decrypt) $\to$ launch(select/FO)
+  \item 设备侧各 launch 内部仍按算法~\ref{alg:950-batch} 分请求
+  \item Host 同步后返回；外层计时见算法~\ref{alg:950-host}
+\end{algosteps}
+\end{algo}
 
 \subsection{工程隔离纪律}
 

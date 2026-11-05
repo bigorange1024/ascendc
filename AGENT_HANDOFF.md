@@ -11,7 +11,7 @@ F203 文按论文架构重写（算法/硬件/编程模型/优化/实验）。
 
 | 优先级 | ID | 状态 |
 |--------|-----|------|
-| P1 | **T-f203-opt-docs** | **910/950 分章稿** [`docs/notes/F203-ML-KEM-优化方法.pdf`](docs/notes/F203-ML-KEM-优化方法.pdf) |
+| P1 | **T-f203-opt-docs** | **分章+伪代码** [`docs/notes/F203-ML-KEM-优化方法.pdf`](docs/notes/F203-ML-KEM-优化方法.pdf) |
 | P1 | **T-f204-opt-docs** | 打开 · 宜同架构（未写） |
 | P2 | **T-f203-204-reuse-f205** | 短文未写 |
 | P3 | **T-f205-impl-doc** | 最后做 |
