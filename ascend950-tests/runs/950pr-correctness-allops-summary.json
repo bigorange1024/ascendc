@@ -1,0 +1,139 @@
+{
+  "host": "100.107.12.124",
+  "chip": "Ascend950PR",
+  "batch": 8,
+  "warmups": 0,
+  "iterations": 1,
+  "rebuilt_libs": true,
+  "fail": 0,
+  "passed": 18,
+  "total": 18,
+  "results": [
+    {
+      "tag": "ML-KEM-keygen-512-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 2403.647,
+      "ops_s": 3328.2757409885894
+    },
+    {
+      "tag": "ML-KEM-keygen-768-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 2575.164,
+      "ops_s": 3106.598259372995
+    },
+    {
+      "tag": "ML-KEM-keygen-1024-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 2530.998,
+      "ops_s": 3160.8085032070353
+    },
+    {
+      "tag": "ML-KEM-encaps-512-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 1788.313,
+      "ops_s": 4473.489819735136
+    },
+    {
+      "tag": "ML-KEM-encaps-768-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 1655.084,
+      "ops_s": 4833.59152768077
+    },
+    {
+      "tag": "ML-KEM-encaps-1024-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 1636.676,
+      "ops_s": 4887.955832431098
+    },
+    {
+      "tag": "ML-KEM-decaps-512-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 462.644,
+      "ops_s": 17291.913436681334
+    },
+    {
+      "tag": "ML-KEM-decaps-768-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 563.325,
+      "ops_s": 14201.393511738339
+    },
+    {
+      "tag": "ML-KEM-decaps-1024-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 628.683,
+      "ops_s": 12725.01403728111
+    },
+    {
+      "tag": "ML-DSA-keygen-44-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 2068.123,
+      "ops_s": 3868.241879230587
+    },
+    {
+      "tag": "ML-DSA-keygen-65-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 2257.0860000000002,
+      "ops_s": 3544.393080281389
+    },
+    {
+      "tag": "ML-DSA-keygen-87-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 2238.038,
+      "ops_s": 3574.5595025642997
+    },
+    {
+      "tag": "ML-DSA-sign-44-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 2030.637,
+      "ops_s": 3939.650464361676
+    },
+    {
+      "tag": "ML-DSA-sign-65-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 2557.828,
+      "ops_s": 3127.6536186170456
+    },
+    {
+      "tag": "ML-DSA-sign-87-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 2545.348,
+      "ops_s": 3142.9886993841315
+    },
+    {
+      "tag": "ML-DSA-verify-44-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 209.485,
+      "ops_s": 38188.8918060959
+    },
+    {
+      "tag": "ML-DSA-verify-65-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 252.98,
+      "ops_s": 31623.05320578702
+    },
+    {
+      "tag": "ML-DSA-verify-87-B8",
+      "status": "PASS",
+      "returncode": 0,
+      "mean_host_api_us": 313.781,
+      "ops_s": 25495.488891934183
+    }
+  ]
+}
