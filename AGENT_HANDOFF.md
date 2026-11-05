@@ -8,7 +8,7 @@
 
 | 优先级 | ID | 状态 |
 |--------|-----|------|
-| **P1** | **T-stable-on-950** | **打开**：自有 `examples/stable`（Ops12 等）要在 **Ascend950PR + CANN 9.1** 上编跑。已绿的 `ascend950-tests` 是**第三方批处理提取树**，**≠** 自研 stable。勿混源；勿填 910 by-route。 |
+| **P1** | **T-stable-on-950** | **评估已落** [`docs/notes/T-stable-on-950-适配与RegTensor评估.md`](docs/notes/T-stable-on-950-适配与RegTensor评估.md)：先 **R0 适配上机**；**RegTensor 非快改**（另 R1）。批处理树 ≠ stable。 |
 
 ## ★ 文档主线
 
