@@ -2,7 +2,8 @@
 
 | 日 | 纪要 |
 |----|------|
-| 04 | [F203 ML-KEM 优化方法 TeX/PDF](2026-11-04-F203-ML-KEM-优化方法首稿.md) | **T-f203-opt-docs** → `F203-ML-KEM-优化方法.pdf`（一文读完） |
+| 05 | [F203 优化文改论文架构](2026-11-05-F203优化文改论文架构.md) | 算法/硬件/编程模型/优化/实验 · PDF 重写 |
+| 04 | [F203 ML-KEM 优化方法 TeX/PDF](2026-11-04-F203-ML-KEM-优化方法首稿.md) | 首版 TeX/PDF（后被 11-05 架构稿取代叙事） |
 | 03 | [950 批处理注释/format + 整仓 TODO 刷新](2026-11-03-950批处理注释format与整仓TODO刷新.md) | 封版 **v2.0** · 文档按算法分篇（F203/F204 先 · **F205 最低**） |
 | 02 | [ML-DSA incubating a-shard · 表7 归档](2026-11-02-MLDSA-incubating-a-shard-表7归档.md) | **旧 incubating 表7已归档** · by-route 现行 **§7**=stable · 代码树保留 |
 | 02 | [ML-DSA stable 多核单用例目录决策](2026-11-02-MLDSA-stable多核单用例目录决策.md) | **`aiv-ntt-shard/`** · 非 SLH 双模 · **KEM 不做** · 9 树 · **910B3 NPU 18/18** → by-route **§7** |
