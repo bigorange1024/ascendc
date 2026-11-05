@@ -2,7 +2,7 @@
 
 跨会话跟踪未关闭事项。刷新时须同步：**当日** `qa/YYYY-MM/YYYY-MM-DD-….md`（同日仅一篇，追加章节）+ **`qa/YYYY-MM/INDEX.md`** + **本文件**。
 
-**最近刷新**：2026-11-05（**T-f203-opt-docs** 优化章补伪代码算法 · [`F203-ML-KEM-优化方法.pdf`](../docs/notes/F203-ML-KEM-优化方法.pdf)）
+**最近刷新**：2026-11-05（登记 **T-stable-on-950**：自有 `examples/stable` Ops12 **尚未**在 Ascend950 真机跑；950 批处理树 ≠ 自研实现）
 
 ---
 
@@ -32,7 +32,8 @@
 
 | 优先级 | ID | 事项 | 状态 |
 |--------|-----|------|------|
-| **P1** | **T-f203-opt-docs** | **FIPS203 / ML-KEM**：[`F203-ML-KEM-优化方法.pdf`](../docs/notes/F203-ML-KEM-优化方法.pdf)。910/950 **分章**；优化设计含 **TikZ + 伪代码算法**（NTT/融合/prep/满核；batch/RegTensor/Host）。可续：剖面图、cuPQC 数值表、组件级伪代码加厚。**勿与 F204/F205 混篇**。 | **打开 · 伪代码已补** |
+| **P1** | **T-stable-on-950** | **自有实现上 Ascend950**：把本仓 `examples/stable`（ML-KEM Ops12 / 视需要 DSA）在 **950PR + CANN 9.1** 上编过、跑通正确性（至少冒烟→Ops12 矩阵），并采一版 950 口径性能（**勿**与 `ascend950-tests` 第三方批处理混源；**勿**把结果填 910 by-route）。现状：stable 默认 `SOC=Ascend910B*`；950 上已绿的是批处理提取树，**不是**自研 stable。 | **打开 · 工程遗留** |
+| **P1** | **T-f203-opt-docs** | **FIPS203 / ML-KEM**：[`F203-ML-KEM-优化方法.pdf`](../docs/notes/F203-ML-KEM-优化方法.pdf)。910/950 **分章**；优化设计含 **TikZ + 伪代码**。细节可续改；**已推 main**。**勿与 F204/F205 混篇**。 | **打开 · 文档可续改** |
 | **P1** | **T-f204-opt-docs** | **FIPS204 / ML-DSA 优化方法（独立成篇）**：同上结构；含 aiv/cube、stable `aiv-ntt-shard`、Sign 拒采等与 KEM **分篇**。素材：`docs/notes/` F204\* + by-route **§7** + 950 DSA 批处理。 | **打开 · 与 F203 分篇并行/随后** |
 | **P2** | **T-f203-204-reuse-f205** | **F203/F204 对 F205 工程套路的复用说明**（短文即可）：分片等从 F205 搬了什么；挂在 F203/F204 篇交叉引用，**不**抬 F205 正文优先级。 | **打开** |
 | **P3** | **T-f205-impl-doc** | **FIPS205 / SLH-DSA 实现与优化说明**：**优先级最低**——F203/F204 优化篇完成后再动。stable V1/V2、SHAKE/SHA2、多核单用例、Host shard 禁 SyncAll、liboqs 对照。素材：perf §7/§8 · `2026-10-20-FIPS205-…` · `examples/stable/slh-dsa/`。 | **打开 · 最后做** |
