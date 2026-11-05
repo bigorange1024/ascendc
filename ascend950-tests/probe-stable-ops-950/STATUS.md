@@ -2,21 +2,33 @@
 
 | 日期 | 状态 |
 |------|------|
-| 2026-11-05 | **kem-ops12 = 36/36 PASS** on HiDevLab Ascend950PR_9599 + CANN 9.1（fail-fast 矩阵 `failfast-20261105T104527Z`）。 |
-| 2026-11-05 | 冒烟：`smoke-ep-cube-768` / `smoke-ep-aiv-768` PASS。 |
-| 2026-11-05 | **950 适配修复（probe 树）**：Fix-D1 Basemul/InvNtt/Duplicate 首用预热（aiv encaps/encrypt/keygen/decrypt/decaps）；cube MIX `TraceMark`/`GmStoreU32` 改 DataCopy（裸 `__gm__` 店对 Host 不可见）；host：`gen_data` repo-root 不依赖 AGENTS.md；补齐 numpy/libssl/liboqs refs/`kernel-run-timeout`/`liboqs_pke_vs_ascendc_verify.py`。 |
-| | 默认 SOC=`Ascend950PR_9599`；`run.sh` 强制 CANN 9.1；矩阵 **FAIL_FAST=1**。**未 push**（按用户要求）。 |
+| 2026-11-05 | **全量 PASS（99）**：kem-ops12 36 + dsa18 18 + dsa-shard9 9 + slh36 36。HiDevLab Ascend950PR_9599 + CANN 9.1。**未 push**。 |
 
-## 与批处理树对照
+## 矩阵结果
 
-| | 本探针 | `probe-f203/f204-*-batch-950` |
-|--|--------|-------------------------------|
-| 代码血统 | 自研 stable AscendC | 第三方批处理提取 |
-| 目标 | 单实例（及原 stable 语义）上 950 跑通 | 大 batch Host API 吞吐 |
-| 真机 | **kem-ops12 36/36 绿** | 已 36/36 · suite-all 144/144 |
+| mode | 用例 | stamp | 结果 |
+|------|------|-------|------|
+| `kem-ops12` | 36 | `failfast-20261105T104527Z` | **36/36 PASS** |
+| `dsa18` | 18 | `failfast-20261105T145141Z` | **18/18 PASS** |
+| `dsa-shard9` | 9 | `failfast-20261105T173109Z` | **9/9 PASS** |
+| `slh36` | 36 | `failfast-20261105T191626Z` | **36/36 PASS** |
+
+## 950 适配要点（相对 stable/910）
+
+| 族 | 问题 | 修复 |
+|----|------|------|
+| ML-KEM AIV | Fix-D1：Basemul/InvNtt/Duplicate 首用冷路径 | 正式 matvec 前丢弃预热 |
+| ML-KEM cube MIX | 裸 `__gm__` TraceMark/标量写 Host 不可见 | UB DataCopy RMW |
+| ML-DSA AIV | 向量 `MlDsaDecompose` 系统性错（非 Fix-D1） | Gather-INTT + 标量 Caddq/Decompose；verify UseHint 同理 |
+| SLH-DSA AIV | 错 arch（c220→c310）；裸 GM I/O；栈/FORS 缓冲与 ForsNode 同活溢出 | dav-c310-vec；DataCopy Gm；`kMax*` 钉死；FORS OneTree 流式 |
+
+## Host 依赖
+
+`sync_paths` 排除 `thirdparty/` → 单独同步 ACVP：
+
+- `thirdparty/liboqs/tests/ACVP_Vectors/ML-DSA-*`
+- `thirdparty/liboqs/tests/ACVP_Vectors/SLH-DSA-*`
 
 ## 下一步
 
-1. （可选）`dsa18` fail-fast  
-2. 性能另表（禁止写入 910 by-route；禁止与批处理 ops/s 混表）  
-3. RegTensor 改造仍单独立项，非本探针范围  
+性能另表；RegTensor 单独立项；**push 待用户允许**。

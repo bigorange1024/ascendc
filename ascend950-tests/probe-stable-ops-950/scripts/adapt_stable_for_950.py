@@ -59,7 +59,7 @@ fi
 export ASCENDC_TRACK=ascend950
 export ASCENDC_CASE_SUPPORTS_NPU=1
 # Reject accidental 910 SoC on this probe (override with ALLOW_910_SOC=1)
-if [[ "${{ALLOW_910_SOC:-0}}" != "1" && "${{SOC_VERSION}}" == Ascend910* ]]; then
+if [[ "${{ALLOW_910_SOC:-0}}" != "1" && "${{SOC_VERSION:-}}" == Ascend910* ]]; then
   echo "[ERROR] SOC_VERSION=${{SOC_VERSION}} looks like 910; this probe defaults to {DEFAULT_SOC}." >&2
   echo "        Pass -v {DEFAULT_SOC} or set ALLOW_910_SOC=1 only for local experiments." >&2
   exit 2

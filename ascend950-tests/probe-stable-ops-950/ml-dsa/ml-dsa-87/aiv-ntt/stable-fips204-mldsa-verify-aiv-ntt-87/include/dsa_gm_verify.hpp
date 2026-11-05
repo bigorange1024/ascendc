@@ -554,7 +554,13 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         {
             int32_t hLocal[kN];
             CopyGmToLocal(hLocal, hGm + i * kN);
-            ops.fwd->InttPreReduce32CaddqUseHint(wLocal, wLocal, hLocal);
+            // 950PR：与 Sign 同因，禁向量 Decompose fused（UseHint 内嵌 MlDsaDecompose）。
+            // Gather-INTT 后标量 Caddq+UseHint（对齐 verify-44）。
+            Reduce32ThenInvNtt(ops, wLocal);
+            for (int c = 0; c < kN; ++c) {
+                const int32_t a = Caddq(wLocal[c]);
+                wLocal[c] = UseHint(a, static_cast<unsigned>(hLocal[c]));
+            }
         }
 #else
         // scalar：Reduce32 ⊕ InvNTT 后栈上 Caddq+UseHint

@@ -145,34 +145,32 @@ public:
 
     /**
      * Wire V2（Sign 同构）：PreReduce32 ⊕ INTT ⊕ Caddq ⊕ Decompose。
-     * a1/a0 ← Decompose(Caddq(InvNTT(Reduce32(wHat))))；UB 驻留禁 RoundTrip。
+     * a1/a0 ← Decompose(Caddq(InvNTT(Reduce32(wHat))))。 950PR：向量 MlDsaDecompose 禁（系统性错）；本函数改为 INTT+Caddq 后标量 Decompose。
      */
     __aicore__ inline void InttPreReduce32CaddqDecompose(int32_t a1[kN], int32_t a0[kN], int32_t wHat[kN])
     {
         using namespace single_ntt;
         using AscendC::LocalTensor;
-
+        // 950PR：向量 MlDsaDecompose 系统性错（非 Fix-D1；warm-up 无效）。保留 Gather-INTT+Caddq，Decompose 标量（γ₂=/32）。
         LocalTensor<int32_t> data;
         LocalTensor<int32_t> spare;
         InttRunFromStack(wHat, true, data, spare);
-
-        auto s = sBuf.Get<int32_t>();
-        auto term = termBuf.Get<int32_t>();
         auto ttmp = tBuf.Get<int32_t>();
         auto dtmp = diffBuf.Get<int32_t>();
         MlDsaCaddq(data, ttmp, dtmp, 128);
         MlDsaCaddq(data[128], ttmp, dtmp, 128);
         AscendC::PipeBarrier<PIPE_ALL>();
-        AscendC::DataCopy(spare, data, 256);
-        AscendC::PipeBarrier<PIPE_ALL>();
-        MlDsaDecompose(data, s, spare, ttmp, dtmp, 128);
-        MlDsaDecompose(data[128], term, spare[128], ttmp, dtmp, 128);
-        AscendC::PipeBarrier<PIPE_ALL>();
-        for (int i = 0; i < 128; ++i) {
-            a1[i] = data.GetValue(i);
-            a0[i] = s.GetValue(i);
-            a1[i + 128] = data.GetValue(i + 128);
-            a0[i + 128] = term.GetValue(i);
+        constexpr int32_t kQ = 8380417;
+        constexpr int32_t kAlpha = 2 * ((kQ - 1) / 32);
+        for (int i = 0; i < kN; ++i) {
+            int32_t a = data.GetValue(i);
+            int32_t a1v = (a + 127) >> 7;
+            a1v = (a1v * 1025 + (1 << 21)) >> 22;
+            a1v &= 15;
+            int32_t a0v = a - a1v * kAlpha;
+            a0v -= (((kQ - 1) / 2 - a0v) >> 31) & kQ;
+            a1[i] = a1v;
+            a0[i] = a0v;
         }
     }
 
@@ -186,37 +184,28 @@ public:
     {
         using namespace single_ntt;
         using AscendC::LocalTensor;
-
+        // 950PR：禁向量 Decompose；INTT+Caddq 后标量 Decompose+/32 UseHint。
         LocalTensor<int32_t> data;
         LocalTensor<int32_t> spare;
         InttRunFromStack(wHat, true, data, spare);
-
-        auto s = sBuf.Get<int32_t>();
-        auto term = termBuf.Get<int32_t>();
         auto ttmp = tBuf.Get<int32_t>();
         auto dtmp = diffBuf.Get<int32_t>();
         MlDsaCaddq(data, ttmp, dtmp, 128);
         MlDsaCaddq(data[128], ttmp, dtmp, 128);
         AscendC::PipeBarrier<PIPE_ALL>();
-        AscendC::DataCopy(spare, data, 256);
-        AscendC::PipeBarrier<PIPE_ALL>();
-        MlDsaDecompose(data, s, spare, ttmp, dtmp, 128);
-        MlDsaDecompose(data[128], term, spare[128], ttmp, dtmp, 128);
-        AscendC::PipeBarrier<PIPE_ALL>();
-        for (int i = 0; i < 128; ++i) {
-            int32_t a1Lo = data.GetValue(i);
-            const int32_t a0Lo = s.GetValue(i);
+        constexpr int32_t kQ = 8380417;
+        constexpr int32_t kAlpha = 2 * ((kQ - 1) / 32);
+        for (int i = 0; i < kN; ++i) {
+            int32_t a = data.GetValue(i);
+            int32_t a1v = (a + 127) >> 7;
+            a1v = (a1v * 1025 + (1 << 21)) >> 22;
+            a1v &= 15;
+            int32_t a0v = a - a1v * kAlpha;
+            a0v -= (((kQ - 1) / 2 - a0v) >> 31) & kQ;
             if (hint[i] != 0) {
-                a1Lo = (a0Lo > 0) ? ((a1Lo + 1) & 15) : ((a1Lo - 1) & 15);
+                a1v = (a0v > 0) ? ((a1v + 1) & 15) : ((a1v - 1) & 15);
             }
-            w1[i] = a1Lo;
-
-            int32_t a1Hi = data.GetValue(i + 128);
-            const int32_t a0Hi = term.GetValue(i);
-            if (hint[i + 128] != 0) {
-                a1Hi = (a0Hi > 0) ? ((a1Hi + 1) & 15) : ((a1Hi - 1) & 15);
-            }
-            w1[i + 128] = a1Hi;
+            w1[i] = a1v;
         }
     }
 

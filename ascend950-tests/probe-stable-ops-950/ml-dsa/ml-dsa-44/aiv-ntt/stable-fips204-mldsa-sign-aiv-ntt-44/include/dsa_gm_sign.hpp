@@ -12,7 +12,7 @@
  *
  * 相对 87/65 硬差：γ₁=2¹⁷（9B×64 polyz）、γ₂=/88（192B w1 + Decompose）、ĉ=32 · τ=39。
  * 本里程碑：prelen=0（ACVP internal · H(tr‖msg)）；deterministic rnd=0。
- * PERF（T-MLDSA-44-SIGN-PERF）：默认 aiv 路径启用 InttPreReduce32CaddqDecompose。
+ * PERF：Gather-INTT + Wire V2 InttAdd/Sub/Post 仍启用；950PR 禁向量 Decompose fused 出口。
  */
 #pragma once
 
@@ -592,12 +592,10 @@ rej:
         }
         {
             int32_t w0Local[kN];
-#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
-            // Wire V2（T-MLDSA-44-SIGN-PERF）：INTT 出口融 Caddq+Decompose（γ₂=/88）。
-            // vendor MlDsaDecompose 已钉 /88（≡ f204_rounding_44）；禁硬套 65/87 的 /32 实现。
-            // 标量 Decompose 仅保留给 SIGN_NTT=scalar 对照。
-            ops.fwd->InttPreReduce32CaddqDecompose(acc, w0Local, acc);
-#else
+            // 950PR：向量 MlDsaDecompose（Wire V2 InttPreReduce32CaddqDecompose）系统性错；
+            // 非 KEM Fix-D1 冷路径（warm-up / RUN_ITERS=2 仍 FAIL；仅换本出口→标量即 PASS）。
+            // Gather-INTT（Reduce32ThenInvNtt）保留；Caddq+Decompose 走标量。
+            // InttAddReduce32 / InttSubFromReduce32 / InttPostReduce32 已证实可保留。
             Reduce32ThenInvNtt(ops, acc);
             for (int c = 0; c < kN; ++c) {
                 int32_t a0;
@@ -605,7 +603,6 @@ rej:
                 acc[c] = a1;
                 w0Local[c] = a0;
             }
-#endif
             CopyLocalToGm(w1Gm + row * kN, acc);
             CopyLocalToGm(w0Gm + row * kN, w0Local);
         }

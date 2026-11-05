@@ -2,9 +2,9 @@
 
 | 项 | 说明 |
 |----|------|
-| **定位** | 把本仓 **stable** ML-KEM Ops12 + ML-DSA aiv/cube 迁到 `ascend950-tests/`，按 **CANN 9.1 / Ascend950PR** 改默认 SOC 与环境 |
+| **定位** | 把本仓 **stable** 能上 950 的算子迁到 `ascend950-tests/`：ML-KEM Ops12 + ML-DSA（aiv/cube/shard）+ SLH-DSA（SHAKE/SHA2），按 **CANN 9.1 / Ascend950PR** 改默认 SOC |
 | **不是** | 第三方批处理树（`probe-f203-mlkem-batch-950` / `probe-f204-mldsa-batch-950`） |
-| **源** | 自 `examples/stable/{ml-kem,ml-dsa}` 复制（已剔 build/sim_log/npuchk）；**不回写**改 910 的 `examples/stable` |
+| **源** | 自 `examples/stable/{ml-kem,ml-dsa,slh-dsa}` 复制（已剔 build/sim_log/npuchk）；**不回写** `examples/stable` |
 | **默认 SOC** | `Ascend950PR_9599`（可用 `-v` / `SOC_VERSION` 覆盖） |
 | **CANN** | 必须 `source scripts/ascend950/use-cann91.sh`（各 `run.sh` 已自动注入） |
 
@@ -17,26 +17,23 @@ probe-stable-ops-950/
 │   ├── adapt_stable_for_950.py      # 幂等适配（已跑过）
 │   └── run-matrix-failfast.sh       # 矩阵；默认一错即停
 ├── ml-kem/   # 36 × run.sh（Ops12）
-└── ml-dsa/   # 18 × run.sh（44/65/87 × aiv/cube；不含 shard）
+├── ml-dsa/   # 27 × run.sh（18 aiv/cube + 9 aiv-ntt-shard）
+└── slh-dsa/  # 36 × run.sh（SHAKE+SHA2 × 6 params × 3 ops）
 ```
 
 ## 真机（950PR）— **FAIL-FAST**
-
-用户开服务器后：
 
 ```bash
 cd /path/to/ascendc
 source scripts/ascend950/use-cann91.sh
 export ASCEND_DEVICE_ID=0
 
-# 1) 先冒烟（2 个 Encaps）；任一失败立刻停
 bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh smoke
-
-# 2) 冒烟绿后再 Ops12；仍是一错即停，不要关 FAIL_FAST
-bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh kem-ops12
-
-# 单测
-ONLY=smoke-ep-cube-768 bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh smoke
+bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh kem-ops12   # 36
+bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh dsa18       # 18
+bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh dsa-shard9  # 9
+bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh slh36       # 36
+# 或： bash .../run-matrix-failfast.sh all
 ```
 
 日志：`probe-stable-ops-950/runs/failfast-<stamp>/`（`SUMMARY.md` + 每用例 `.log`）。

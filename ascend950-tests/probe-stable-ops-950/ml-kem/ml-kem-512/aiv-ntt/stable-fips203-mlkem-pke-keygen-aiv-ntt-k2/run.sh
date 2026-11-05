@@ -54,7 +54,7 @@ done
 # shellcheck source=/dev/null
 
 # Reject accidental 910 SoC after CLI parse (override with ALLOW_910_SOC=1)
-if [[ "${ALLOW_910_SOC:-0}" != "1" && "${SOC_VERSION}" == Ascend910* ]]; then
+if [[ "${ALLOW_910_SOC:-0}" != "1" && "${SOC_VERSION:-}" == Ascend910* ]]; then
   echo "[ERROR] SOC_VERSION=${SOC_VERSION} looks like 910; this probe defaults to Ascend950PR_9599." >&2
   echo "        Pass -v Ascend950PR_9599 or set ALLOW_910_SOC=1 only for local experiments." >&2
   exit 2

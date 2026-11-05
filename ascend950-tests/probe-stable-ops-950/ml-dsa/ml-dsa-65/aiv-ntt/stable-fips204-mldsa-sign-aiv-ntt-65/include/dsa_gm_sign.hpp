@@ -552,10 +552,10 @@ rej:
         }
         {
             int32_t w0Local[kN];
-#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
-            // Wire V2：INTT 出口融 Caddq+Decompose；省 GM 往返后再 RoundTrip
-            ops.fwd->InttPreReduce32CaddqDecompose(acc, w0Local, acc);
-#else
+            // 950PR：向量 MlDsaDecompose（Wire V2 InttPreReduce32CaddqDecompose）系统性错；
+            // 非 KEM Fix-D1 冷路径（warm-up / RUN_ITERS=2 仍 FAIL；仅换本出口→标量即 PASS）。
+            // Gather-INTT（Reduce32ThenInvNtt）保留；Caddq+Decompose 走标量。
+            // InttAddReduce32 / InttSubFromReduce32 / InttPostReduce32 已证实可保留。
             Reduce32ThenInvNtt(ops, acc);
             for (int c = 0; c < kN; ++c) {
                 int32_t a0;
@@ -563,7 +563,6 @@ rej:
                 acc[c] = a1;
                 w0Local[c] = a0;
             }
-#endif
             CopyLocalToGm(w1Gm + row * kN, acc);
             CopyLocalToGm(w0Gm + row * kN, w0Local);
         }

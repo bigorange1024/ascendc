@@ -9,8 +9,12 @@
 #   bash scripts/run-matrix-failfast.sh            # 默认 smoke 再 ops12
 #   bash scripts/run-matrix-failfast.sh smoke
 #   bash scripts/run-matrix-failfast.sh kem-ops12
-#   bash scripts/run-matrix-failfast.sh dsa18
-#   ONLY=ep-cube-768 bash scripts/run-matrix-failfast.sh
+#   bash scripts/run-matrix-failfast.sh dsa18          # ML-DSA aiv+cube × 44/65/87 = 18
+#   bash scripts/run-matrix-failfast.sh dsa-shard9     # ML-DSA aiv-ntt-shard = 9
+#   bash scripts/run-matrix-failfast.sh dsa27          # dsa18 + shard9
+#   bash scripts/run-matrix-failfast.sh slh36          # SLH-DSA SHAKE+SHA2 × 6 params × 3 ops
+#   bash scripts/run-matrix-failfast.sh all            # kem + dsa27 + slh36
+#   ONLY=dsa-keygen-aiv-44 bash scripts/run-matrix-failfast.sh dsa18
 #   FAIL_FAST=0 bash ...   # 显式关闭（不推荐）
 set -euo pipefail
 
@@ -81,10 +85,35 @@ for _req in \
   scripts/liboqs_kem_vs_ascendc_verify.py \
   scripts/liboqs_pke_fixture.py \
   scripts/liboqs_pke_vs_ascendc_verify.py \
+  scripts/liboqs_mldsa_fixture.py \
+  scripts/liboqs_mldsa_vs_ascendc_verify.py \
   AGENTS.md
 do
   [[ -e "${REPO_ROOT}/${_req}" ]] || _missing+=("${_req}")
 done
+# DSA/SLH gen_data 依赖 ACVP JSON（rsync 默认排除 thirdparty/，需单独 sync_paths）
+case "${MODE}" in
+dsa18 | dsa-shard9 | shard9 | dsa27 | dsa | all)
+  for _req in \
+    thirdparty/liboqs/tests/ACVP_Vectors/ML-DSA-keyGen-FIPS204/internalProjection.json \
+    thirdparty/liboqs/tests/ACVP_Vectors/ML-DSA-sigGen-FIPS204/internalProjection.json \
+    thirdparty/liboqs/tests/ACVP_Vectors/ML-DSA-sigVer-FIPS204/internalProjection.json
+  do
+    [[ -e "${REPO_ROOT}/${_req}" ]] || _missing+=("${_req}")
+  done
+  ;;
+esac
+case "${MODE}" in
+slh36 | slh | all)
+  for _req in \
+    thirdparty/liboqs/tests/ACVP_Vectors/SLH-DSA-keyGen-FIPS205/internalProjection.json \
+    thirdparty/liboqs/tests/ACVP_Vectors/SLH-DSA-sigGen-FIPS205/internalProjection.json \
+    thirdparty/liboqs/tests/ACVP_Vectors/SLH-DSA-sigVer-FIPS205/internalProjection.json
+  do
+    [[ -e "${REPO_ROOT}/${_req}" ]] || _missing+=("${_req}")
+  done
+  ;;
+esac
 if ((${#_missing[@]})); then
   echo "[FATAL] missing host files (sync from agent workspace): ${_missing[*]}" >&2
   exit 3
@@ -141,11 +170,44 @@ for param in 44 65 87; do
   done
 done
 
+# aiv-ntt-shard：keygen=row-shard，sign/verify=a-shard
+DSA_SHARD9=()
+for param in 44 65 87; do
+  for op in keygen sign verify; do
+    if [[ "${op}" == "keygen" ]]; then
+      suffix="row-shard"
+    else
+      suffix="a-shard"
+    fi
+    id="dsa-${op}-aiv-shard-${param}"
+    dir="ml-dsa/ml-dsa-${param}/aiv-ntt-shard/stable-fips204-mldsa-${op}-aiv-ntt-${param}-${suffix}"
+    DSA_SHARD9+=("${id}|${dir}")
+  done
+done
+
+# SLH-DSA：SHAKE+SHA2 × {128s,128f,192s,192f,256s,256f} × keygen/sign/verify = 36
+SLH36=()
+for hash in shake sha2; do
+  for param in 128s 128f 192s 192f 256s 256f; do
+    for op in keygen sign verify; do
+      id="slh-${hash}-${op}-${param}"
+      dir="slh-dsa/${hash}/slh-dsa-${hash}-${param}/aiv/stable-fips205-slhdsa-${op}-aiv-${param}"
+      SLH36+=("${id}|${dir}")
+    done
+  done
+done
+
 select_cases() {
   case "${MODE}" in
   smoke) printf '%s\n' "${SMOKE[@]}" ;;
   kem-ops12 | ops12) printf '%s\n' "${KEM_OPS12[@]}" ;;
   dsa18) printf '%s\n' "${DSA18[@]}" ;;
+  dsa-shard9 | shard9) printf '%s\n' "${DSA_SHARD9[@]}" ;;
+  dsa27 | dsa)
+    printf '%s\n' "${DSA18[@]}"
+    printf '%s\n' "${DSA_SHARD9[@]}"
+    ;;
+  slh36 | slh) printf '%s\n' "${SLH36[@]}" ;;
   default)
     printf '%s\n' "${SMOKE[@]}"
     printf '%s\n' "${KEM_OPS12[@]}"
@@ -154,6 +216,8 @@ select_cases() {
     printf '%s\n' "${SMOKE[@]}"
     printf '%s\n' "${KEM_OPS12[@]}"
     printf '%s\n' "${DSA18[@]}"
+    printf '%s\n' "${DSA_SHARD9[@]}"
+    printf '%s\n' "${SLH36[@]}"
     ;;
   *)
     echo "unknown mode: ${MODE}" >&2
