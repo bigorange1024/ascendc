@@ -1,0 +1,5 @@
+Migrated from examples/stable on 2026-11-05 (local working tree; no push by policy).
+- ml-kem: full Ops12 trees (aiv-ntt + cube-ntt), build/sim artifacts excluded
+- ml-dsa: aiv-ntt + cube-ntt for 44/65/87 (shard trees not copied)
+Adapter: scripts/adapt_stable_for_950.py
+Default SOC: Ascend950PR_9599

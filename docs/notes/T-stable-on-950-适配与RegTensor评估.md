@@ -92,6 +92,11 @@ stable 内 **零处** `RegTensor` / `AscendC::Reg`（已全树检索）。ML-KEM
 2. **RegTensor**：单独立项（例如 T-stable-950-regtensor-pilot），绑定具体积木与前后对比口径。  
 3. **文档**：F203 文可续写一小节「自研上 950 的适配层 vs 批处理 RegTensor 层」——等 R0 有数据再写，避免空谈。
 
+### 3.1 落地树（2026-11-05 · 未推送）
+
+工作区已建 [`ascend950-tests/probe-stable-ops-950/`](../../ascend950-tests/probe-stable-ops-950/)：stable KEM Ops12 + DSA aiv/cube 迁入；默认 `Ascend950PR_9599`；矩阵 **FAIL-FAST**。  
+本地 CANN 9.1 已能 **configure+build** Encaps-768 aiv（及尝试 cube）；**真机正确性待用户开 950PR**。策略：一错即停，禁止整表傻等。
+
 ---
 
 ## 4. 证据锚点

@@ -1,0 +1,192 @@
+#!/bin/bash
+# [ASCEND950_STABLE_OPS_ADAPT] Ascend950 probe copy — defaults: SOC=Ascend950PR_9599, CANN 9.1 via use-cann91.
+# 禁止用 Ascend910* 的 npu/sim 冒充本树验收。FAIL_FAST 由上层矩阵脚本保证。
+# AD-P-decaps：单 AIV Decaps×liboqs（Alg.18）
+#
+# Usage（默认 = 全量验收路径）：
+#   bash run.sh -r npu -v Ascend950PR_9599   # 950PR; cpu/sim not acceptance
+#   SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
+#
+# 调试（非默认）：SIM_DIRECT=0 bash run.sh -r sim -v Ascend910B4  # msprof
+#
+# SKIP_BUILD=1 复用已有二进制；RUN_ROUNDS=N 同二进制连跑 N 轮；GEN_DATA_EACH_ROUND=1 每轮重刷输入。
+# 防挂死：KERNEL_COMPUTE_BUDGET_SEC 默认 cpu=60 / sim=600（仅 kernel 计算段）
+CURRENT_DIR=$(
+    cd $(dirname ${BASH_SOURCE:-$0})
+    pwd
+)
+_ORIG_ARGS=("$@")
+# stable → REPO_ROOT（六层上）；仅 library/shared + CANN 壳
+REPO_ROOT="$(cd "${CURRENT_DIR}/../../../../../.." && pwd)"
+
+# --- ASCEND950_STABLE_OPS_ADAPT: force CANN 9.1 sidecar for 950 track ---
+if [[ "${ASCENDC_TRACK:-}" != "ascend950" ]]; then
+  # shellcheck source=/dev/null
+  source "${REPO_ROOT}/scripts/ascend950/use-cann91.sh"
+fi
+export ASCENDC_TRACK=ascend950
+export ASCENDC_CASE_SUPPORTS_NPU=1
+# --- end ASCEND950_STABLE_OPS_ADAPT ---
+export KEM_DECAPS_VERIFY="${KEM_DECAPS_VERIFY:-1}"
+export KEM_DECAPS_REJECT="${KEM_DECAPS_REJECT:-0}"
+CUSTOM_SPEC="${CURRENT_DIR}/stable-fips203-mlkem-kem-decaps-aiv-ntt-k3-实现方案-customspec.pdf"
+
+BUILD_TYPE="Debug"
+INSTALL_PREFIX="${CURRENT_DIR}/out"
+SOC_VERSION="Ascend950PR_9599"
+RUN_MODE="cpu"
+
+SHORT=r:,v:,i:,b:,p:
+LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
+OPTS=$(getopt -a --options $SHORT --longoptions $LONG -- "$@")
+eval set -- "$OPTS"
+
+while :; do
+    case "$1" in
+    -r | --run-mode) RUN_MODE="$2"; shift 2 ;;
+    -v | --soc-version) SOC_VERSION="$2"; shift 2 ;;
+    -i | --install-path) ASCEND_INSTALL_PATH="$2"; shift 2 ;;
+    -b | --build-type) BUILD_TYPE="$2"; shift 2 ;;
+    -p | --install-prefix) INSTALL_PREFIX="$2"; shift 2 ;;
+    --) shift; break ;;
+    *) echo "[ERROR] Unexpected option: $1"; exit 1 ;;
+    esac
+done
+
+# shellcheck source=/dev/null
+
+# Reject accidental 910 SoC after CLI parse (override with ALLOW_910_SOC=1)
+if [[ "${ALLOW_910_SOC:-0}" != "1" && "${SOC_VERSION}" == Ascend910* ]]; then
+  echo "[ERROR] SOC_VERSION=${SOC_VERSION} looks like 910; this probe defaults to Ascend950PR_9599." >&2
+  echo "        Pass -v Ascend950PR_9599 or set ALLOW_910_SOC=1 only for local experiments." >&2
+  exit 2
+fi
+
+source "${REPO_ROOT}/scripts/runtime_env.sh"
+# 2026-09-17：incubating Ops12 NPU 授权 → 默认开启（可 ASCENDC_CASE_SUPPORTS_NPU=0 关闭）
+export ASCENDC_CASE_SUPPORTS_NPU="${ASCENDC_CASE_SUPPORTS_NPU:-1}"
+runtime_env_dispatch "${BASH_SOURCE[0]}" "${_ORIG_ARGS[@]}"
+
+set +e
+# shellcheck source=/dev/null
+source "${REPO_ROOT}/scripts/env.sh"
+_env_rc=$?
+set -e
+if [ "${_env_rc}" -ne 0 ]; then
+    echo "[ERROR] source ${REPO_ROOT}/scripts/env.sh failed (rc=${_env_rc})" >&2
+    exit 1
+fi
+if [ -n "${ASCEND_INSTALL_PATH:-}" ]; then
+    _ASCEND_INSTALL_PATH="${ASCEND_INSTALL_PATH}"
+elif [ -n "${CANN_HOME:-}" ] && [ -d "${CANN_HOME}" ]; then
+    _ASCEND_INSTALL_PATH="${CANN_HOME}"
+elif [ -n "${ASCEND_HOME_PATH:-}" ] && [ -d "${ASCEND_HOME_PATH}" ]; then
+    _ASCEND_INSTALL_PATH="${ASCEND_HOME_PATH}"
+else
+    echo "[ERROR] CANN_HOME / ASCEND_HOME_PATH 未设置；请检查 scripts/env.sh" >&2
+    exit 1
+fi
+if ! command -v ccec >/dev/null 2>&1; then
+    echo "[ERROR] 未找到 ccec。CANN_HOME=${CANN_HOME:-} install=${_ASCEND_INSTALL_PATH}" >&2
+    exit 1
+fi
+
+export ASCEND_TOOLKIT_HOME="${_ASCEND_INSTALL_PATH}"
+export ASCEND_HOME_PATH="${_ASCEND_INSTALL_PATH}"
+export ASCEND_CANN_PACKAGE_PATH="${_ASCEND_INSTALL_PATH}"
+
+if [ "${RUN_MODE}" = "npu" ]; then
+    # shellcheck source=/dev/null
+    source "${REPO_ROOT}/scripts/npu_device_map.sh"
+    npu_device_map_apply "${CURRENT_DIR}"
+elif [ "${RUN_MODE}" = "sim" ]; then
+    export ASCEND_DEVICE_ID=0
+fi
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID:-n/a}"
+
+if [ "${RUN_MODE}" = "sim" ]; then
+    export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
+elif [ "${RUN_MODE}" = "cpu" ]; then
+    export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
+elif [ "${RUN_MODE}" = "npu" ]; then
+    export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
+fi
+
+set -e
+# SKIP_BUILD=1：复用已有二进制（编一次连跑 N 次）
+# RUN_ROUNDS=N：同二进制连跑 N 轮（每轮可 GEN_DATA_EACH_ROUND=1 重刷输入）
+SKIP_BUILD="${SKIP_BUILD:-0}"
+RUN_ROUNDS="${RUN_ROUNDS:-1}"
+GEN_DATA_EACH_ROUND="${GEN_DATA_EACH_ROUND:-0}"
+BIN_NAME="ascendc_kernels_bbit"
+
+if [ "${SKIP_BUILD}" = "1" ] && [ -x "./${BIN_NAME}" ] && [ -x "./out/bin/${BIN_NAME}" ]; then
+    echo "[build] SKIP_BUILD=1 reuse ./${BIN_NAME}"
+else
+    rm -rf build out
+    mkdir -p build
+    cmake -B build \
+        -DRUN_MODE=${RUN_MODE} \
+        -DSOC_VERSION=${SOC_VERSION} \
+        -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+        -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
+        -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
+    cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
+    cmake --install build
+    rm -f "${BIN_NAME}"
+    cp "./out/bin/${BIN_NAME}" ./
+fi
+
+export LD_LIBRARY_PATH=$(pwd)/out/lib:$(pwd)/out/lib64:${_ASCEND_INSTALL_PATH}/lib64:$LD_LIBRARY_PATH
+
+if [ "${RUN_MODE}" = "sim" ]; then
+    export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-600}"
+    # shellcheck source=/dev/null
+    source "${REPO_ROOT}/scripts/sim_env.sh"
+    sim_env_export "${CURRENT_DIR}" "${REPO_ROOT}"
+    # shellcheck source=/dev/null
+    source "${REPO_ROOT}/scripts/camodel_sim_log.sh" "${CURRENT_DIR}"
+else
+    export KERNEL_COMPUTE_BUDGET_SEC="${KERNEL_COMPUTE_BUDGET_SEC:-60}"
+fi
+
+_pass=0
+for ((_r=1; _r<=RUN_ROUNDS; _r++)); do
+    echo "[round] ${_r}/${RUN_ROUNDS} SKIP_BUILD=${SKIP_BUILD}"
+    if [ "${_r}" -eq 1 ] || [ "${GEN_DATA_EACH_ROUND}" = "1" ]; then
+        rm -rf input output
+        mkdir -p input output
+        python3 "${CURRENT_DIR}/scripts/gen_data.py"
+    else
+        # 保留 gen_data 写入的 golden_* / cross_backend（禁整目录抹掉导致第2轮 verify missing）
+        mkdir -p output
+        find output -mindepth 1 -maxdepth 1 ! -name 'golden_*' ! -name 'cross_backend.txt' -exec rm -rf {} +
+    fi
+    bash "${REPO_ROOT}/scripts/kernel-run-timeout.sh" "./${BIN_NAME}"
+    _rc=$?
+    if [ "${RUN_MODE}" = "sim" ]; then
+        camodel_sim_collect_stray "${CURRENT_DIR}"
+    fi
+    if [ "${_rc}" -ne 0 ]; then
+        echo "[FAIL] kernel exit=${_rc} (${RUN_MODE}) round=${_r}/${RUN_ROUNDS}" >&2
+        exit "${_rc}"
+    fi
+    if [ "${KEM_DECAPS_VERIFY}" = "0" ]; then
+        echo "[INFO] KEM_DECAPS_VERIFY=0 skip local verify (roundtrip 外层对拍)"
+        _vr=0
+    else
+    set +e
+    python3 "${CURRENT_DIR}/scripts/verify_result.py"
+    _vr=$?
+    set -e
+    fi
+    if [ "${_vr}" -ne 0 ]; then
+        echo "[FAIL] AD-P-decaps verify 未过（${RUN_MODE}）round=${_r}/${RUN_ROUNDS}" >&2
+        exit "${_vr}"
+    fi
+    _pass=$((_pass + 1))
+    echo "[round] ${_r}/${RUN_ROUNDS} PASS"
+done
+
+echo "[SUCCESS] AD-P-decaps (${RUN_MODE}) rounds=${_pass}/${RUN_ROUNDS}"
+exit 0

@@ -5,7 +5,10 @@
 SET_ENV="${ASCEND91_SET_ENV:-${HOME}/Ascend91/cann/set_env.sh}"
 if [[ ! -f "${SET_ENV}" ]]; then
   for c in "${HOME}/Ascend91/cann-9.1.0/set_env.sh" \
-           "${HOME}/Ascend91/ascend-toolkit/set_env.sh"; do
+           "${HOME}/Ascend91/ascend-toolkit/set_env.sh" \
+           "/usr/local/Ascend/cann/set_env.sh" \
+           "/usr/local/Ascend/cann-9.1.0/set_env.sh" \
+           "/usr/local/Ascend/ascend-toolkit/latest/set_env.sh"; do
     [[ -f "$c" ]] && SET_ENV="$c" && break
   done
 fi

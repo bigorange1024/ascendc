@@ -1,0 +1,9 @@
+build/
+out/
+input/
+output/
+sim_log/
+ascendc_kernels_bbit
+*.log
+cceprint/
+npuchk/
