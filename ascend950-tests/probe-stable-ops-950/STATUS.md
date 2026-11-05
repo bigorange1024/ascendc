@@ -32,3 +32,10 @@
 ## 下一步
 
 性能另表；RegTensor 单独立项；**push 待用户允许**。
+
+## 已拉取（2026-11-06）
+
+- 绿跑 failfast 日志 → `runs/failfast-20261105T{145141,173109,191140,191626}Z/` + artifacts `hidevlab-950pr-pull-20261106/`
+- T_io 抽出 → `runs/stable-ops-950-tio-extract.csv`（81 条）
+- 批处理 suite-all 性能本机已有：`/opt/cursor/artifacts/hidevlab-950pr-perf-suite-all-20261102-101604/`
+- **服务器：矩阵已停，可关机**（再开仅当 stable 正式性能扫 / 复测）
