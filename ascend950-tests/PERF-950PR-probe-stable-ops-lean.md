@@ -44,12 +44,12 @@
 | 旁注 T_io | Host 测得端到端（µs） |
 | 旁注 ΣTD | shard 表旁注；无 PROF 为 — |
 | 吞吐 ops/s | `N / (主口径µs × 1e-6)` |
-| 加速比 η | `ΣTD(N=1) / ΣTD(N)`；满核档本表填 — |
+| 加速比 η | `ΣTD(N=1) / ΣTD(N)`；满核档相对同算子 §1/§3/§6 MI=1 |
 
 
 **行排序（对齐 910B3 / by-route）**
 
-- **ML-KEM**：实现路径 aiv→cube · 参数集 512→768→1024 · 算子 pke-keygen→pke-encrypt→pke-decrypt→kem-keygen→kem-encaps→kem-decaps
+- **ML-KEM**：实现路径 aiv→cube · 参数集 512→768→1024 · 算子 pke-*（仅 §1 MI=1）/ kem-keygen→kem-encaps→kem-decaps（§2 真满核无 PKE）
 - **ML-DSA / DSA-shard**：实现路径 aiv→cube（shard 仅 aiv）· 参数集 44→65→87 · 算子 keygen→sign→verify
 - **SLH-DSA**：哈希 shake→sha2 · 参数集 128f→192f→256f→128s→192s→256s · 算子 keygen→sign→verify
 
@@ -112,24 +112,24 @@
 
 | 算法族 | 实现路径 | 参数集 | 算子 | 并行实例数 N（MULTI_INST） | 主口径 ΣTD（µs，msprof Task Duration 求和） | 旁注 T_io（µs，Host 端到端） | 吞吐 ops/s（= N / 主口径秒） | 相对 N=1 的加速比 η |
 |---|---|---|---|---:|---:|---:|---:|---:|
-| kem | aiv | 512 | kem-keygen | 56 | 293.095 | 772.0 | 191064 | — |
-| kem | aiv | 512 | kem-encaps | 56 | 537.68 | 930.0 | 104151 | — |
-| kem | aiv | 512 | kem-decaps | 56 | 726.863 | 1146.0 | 77043 | — |
-| kem | aiv | 768 | kem-keygen | 56 | 512.533 | 999.0 | 109261 | — |
-| kem | aiv | 768 | kem-encaps | 56 | 839.579 | 1328.0 | 66700 | — |
-| kem | aiv | 768 | kem-decaps | 56 | 1081.218 | 1426.0 | 51793 | — |
-| kem | aiv | 1024 | kem-keygen | 56 | 813.379 | 1269.0 | 68849 | — |
-| kem | aiv | 1024 | kem-encaps | 56 | 1216.228 | 1644.0 | 46044 | — |
-| kem | aiv | 1024 | kem-decaps | 56 | 1545.735 | 1925.0 | 36229 | — |
-| kem | cube | 512 | kem-keygen | 28 | 264.058 | 841.0 | 106037 | — |
-| kem | cube | 512 | kem-encaps | 28 | 275.734 | 742.0 | 101547 | — |
-| kem | cube | 512 | kem-decaps | 28 | 496.713 | 1976.0 | 56371 | — |
-| kem | cube | 768 | kem-keygen | 28 | 441.647 | 846.0 | 63399 | — |
-| kem | cube | 768 | kem-encaps | 28 | 423.579 | 849.0 | 66103 | — |
-| kem | cube | 768 | kem-decaps | 28 | 720.109 | 1289.0 | 38883 | — |
-| kem | cube | 1024 | kem-keygen | 28 | 695.993 | 1145.0 | 40230 | — |
-| kem | cube | 1024 | kem-encaps | 28 | 627.538 | 1038.0 | 44619 | — |
-| kem | cube | 1024 | kem-decaps | 28 | 1000.59 | 1432.0 | 27983 | — |
+| kem | aiv | 512 | kem-keygen | 56 | 293.10 | 772.00 | 191064 | 0.980 |
+| kem | aiv | 512 | kem-encaps | 56 | 537.68 | 930.00 | 104151 | 0.993 |
+| kem | aiv | 512 | kem-decaps | 56 | 726.86 | 1146.0 | 77043 | 0.994 |
+| kem | aiv | 768 | kem-keygen | 56 | 512.53 | 999.00 | 109261 | 0.987 |
+| kem | aiv | 768 | kem-encaps | 56 | 839.58 | 1328.0 | 66700 | 0.995 |
+| kem | aiv | 768 | kem-decaps | 56 | 1081.2 | 1426.0 | 51793 | 0.995 |
+| kem | aiv | 1024 | kem-keygen | 56 | 813.38 | 1269.0 | 68849 | 0.992 |
+| kem | aiv | 1024 | kem-encaps | 56 | 1216.2 | 1644.0 | 46044 | 0.996 |
+| kem | aiv | 1024 | kem-decaps | 56 | 1545.7 | 1925.0 | 36229 | 0.998 |
+| kem | cube | 512 | kem-keygen | 28 | 264.06 | 841.00 | 106037 | 0.978 |
+| kem | cube | 512 | kem-encaps | 28 | 275.73 | 742.00 | 101547 | 0.988 |
+| kem | cube | 512 | kem-decaps | 28 | 496.71 | 1976.0 | 56371 | 0.985 |
+| kem | cube | 768 | kem-keygen | 28 | 441.65 | 846.00 | 63399 | 0.986 |
+| kem | cube | 768 | kem-encaps | 28 | 423.58 | 849.00 | 66103 | 0.992 |
+| kem | cube | 768 | kem-decaps | 28 | 720.11 | 1289.0 | 38883 | 0.991 |
+| kem | cube | 1024 | kem-keygen | 28 | 695.99 | 1145.0 | 40230 | 0.993 |
+| kem | cube | 1024 | kem-encaps | 28 | 627.54 | 1038.0 | 44619 | 0.998 |
+| kem | cube | 1024 | kem-decaps | 28 | 1000.6 | 1432.0 | 27983 | 0.995 |
 
 ## 3. ML-DSA · MI=1（ΣTD）
 
@@ -158,24 +158,24 @@
 
 | 算法族 | 实现路径 | 参数集 | 算子 | 并行实例数 N（MULTI_INST） | 主口径 ΣTD（µs，msprof Task Duration 求和） | 旁注 T_io（µs，Host 端到端） | 吞吐 ops/s（= N / 主口径秒） | 相对 N=1 的加速比 η |
 |---|---|---|---|---:|---:|---:|---:|---:|
-| dsa | aiv | 44 | keygen | 56 | 850.93 | 1256.0 | 65810 | — |
-| dsa | aiv | 44 | sign | 56 | 3281.998 | 3672.0 | 17063 | — |
-| dsa | aiv | 44 | verify | 56 | 1045.78 | 1439.0 | 53549 | — |
-| dsa | aiv | 65 | keygen | 56 | 1431.868 | 1840.0 | 39110 | — |
-| dsa | aiv | 65 | sign | 56 | 2134.818 | 2565.0 | 26232 | — |
-| dsa | aiv | 65 | verify | 56 | 1731.192 | 2302.0 | 32348 | — |
-| dsa | aiv | 87 | keygen | 56 | 2458.569 | 2887.0 | 22777 | — |
-| dsa | aiv | 87 | sign | 56 | 3201.102 | 3639.0 | 17494 | — |
-| dsa | aiv | 87 | verify | 56 | 2614.028 | 3058.0 | 21423 | — |
-| dsa | cube | 44 | keygen | 28 | 1062.267 | 2364.0 | 26359 | — |
-| dsa | cube | 44 | sign | 28 | 2953.038 | 3413.0 | 9482 | — |
-| dsa | cube | 44 | verify | 28 | 948.772 | 1818.0 | 29512 | — |
-| dsa | cube | 65 | keygen | 28 | 1662.722 | 2182.0 | 16840 | — |
-| dsa | cube | 65 | sign | 28 | 1764.604 | 2281.0 | 15868 | — |
-| dsa | cube | 65 | verify | 28 | 1321.475 | 1764.0 | 21188 | — |
-| dsa | cube | 87 | keygen | 28 | 2634.14 | 3837.0 | 10630 | — |
-| dsa | cube | 87 | sign | 28 | 2376.588 | 3283.0 | 11782 | — |
-| dsa | cube | 87 | verify | 28 | 1642.498 | 2133.0 | 17047 | — |
+| dsa | aiv | 44 | keygen | 56 | 850.93 | 1256.0 | 65810 | 0.998 |
+| dsa | aiv | 44 | sign | 56 | 3282.0 | 3672.0 | 17063 | 0.999 |
+| dsa | aiv | 44 | verify | 56 | 1045.8 | 1439.0 | 53549 | 1.001 |
+| dsa | aiv | 65 | keygen | 56 | 1431.9 | 1840.0 | 39110 | 0.997 |
+| dsa | aiv | 65 | sign | 56 | 2134.8 | 2565.0 | 26232 | 1.000 |
+| dsa | aiv | 65 | verify | 56 | 1731.2 | 2302.0 | 32348 | 1.002 |
+| dsa | aiv | 87 | keygen | 56 | 2458.6 | 2887.0 | 22777 | 0.999 |
+| dsa | aiv | 87 | sign | 56 | 3201.1 | 3639.0 | 17494 | 1.000 |
+| dsa | aiv | 87 | verify | 56 | 2614.0 | 3058.0 | 21423 | 1.002 |
+| dsa | cube | 44 | keygen | 28 | 1062.3 | 2364.0 | 26359 | 0.924 |
+| dsa | cube | 44 | sign | 28 | 2953.0 | 3413.0 | 9482 | 0.902 |
+| dsa | cube | 44 | verify | 28 | 948.77 | 1818.0 | 29512 | 0.902 |
+| dsa | cube | 65 | keygen | 28 | 1662.7 | 2182.0 | 16840 | 0.950 |
+| dsa | cube | 65 | sign | 28 | 1764.6 | 2281.0 | 15868 | 0.912 |
+| dsa | cube | 65 | verify | 28 | 1321.5 | 1764.0 | 21188 | 0.927 |
+| dsa | cube | 87 | keygen | 28 | 2634.1 | 3837.0 | 10630 | 0.970 |
+| dsa | cube | 87 | sign | 28 | 2376.6 | 3283.0 | 11782 | 0.931 |
+| dsa | cube | 87 | verify | 28 | 1642.5 | 2133.0 | 17047 | 0.943 |
 
 ## 5. ML-DSA aiv-ntt-shard（T_pipe @16）
 
@@ -239,42 +239,42 @@
 
 | 算法族 | 实现路径 | 参数集 | 算子 | 并行实例数 N（MULTI_INST） | 主口径 ΣTD（µs，msprof Task Duration 求和） | 旁注 T_io（µs，Host 端到端） | 吞吐 ops/s（= N / 主口径秒） | 相对 N=1 的加速比 η |
 |---|---|---|---|---:|---:|---:|---:|---:|
-| slh-shake | aiv | 128f | keygen | 56 | 15665.073 | 17285 | 3575 | — |
-| slh-shake | aiv | 128f | sign | 56 | 377601.482 | 380255 | 148 | — |
-| slh-shake | aiv | 128f | verify | 56 | 27272.758 | 28368 | 2053 | — |
-| slh-shake | aiv | 192f | keygen | 56 | 27852.141 | 29463 | 2011 | — |
-| slh-shake | aiv | 192f | sign | 56 | 720302.923 | 722271 | 78 | — |
-| slh-shake | aiv | 192f | verify | 56 | 40958.484 | 48355 | 1367 | — |
-| slh-shake | aiv | 256f | keygen | 56 | 78245.114 | 79943 | 716 | — |
-| slh-shake | aiv | 256f | sign | 56 | 1572024.357 | 1574360 | 36 | — |
-| slh-shake | aiv | 256f | verify | 56 | 45024.716 | 46099 | 1244 | — |
-| slh-shake | aiv | 128s | keygen | 56 | 1003982.275 | 1012605 | 56 | — |
-| slh-shake | aiv | 128s | sign | 56 | 7742763.949 | 7744768 | 7 | — |
-| slh-shake | aiv | 128s | verify | 56 | 9601.847 | 10639 | 5832 | — |
-| slh-shake | aiv | 192s | keygen | 56 | 1768722.62 | 1770282 | 32 | — |
-| slh-shake | aiv | 192s | sign | 56 | 16107270.908 | 16111302 | 3 | — |
-| slh-shake | aiv | 192s | verify | 56 | 14662.577 | 15852 | 3819 | — |
-| slh-shake | aiv | 256s | keygen | 56 | 1251543.815 | 1254954 | 45 | — |
-| slh-shake | aiv | 256s | sign | 56 | 14877575.95 | 14879493 | 4 | — |
-| slh-shake | aiv | 256s | verify | 56 | 22218.269 | 23226 | 2520 | — |
-| slh-sha2 | aiv | 128f | keygen | 56 | 13337.434 | 14943 | 4199 | — |
-| slh-sha2 | aiv | 128f | sign | 56 | 311147.26 | 313000 | 180 | — |
-| slh-sha2 | aiv | 128f | verify | 56 | 19947.65 | 21009 | 2807 | — |
-| slh-sha2 | aiv | 192f | keygen | 56 | 19935.536 | 21619 | 2809 | — |
-| slh-sha2 | aiv | 192f | sign | 56 | 522946.86 | 524758 | 107 | — |
-| slh-sha2 | aiv | 192f | verify | 56 | 29867.982 | 30950 | 1875 | — |
-| slh-sha2 | aiv | 256f | keygen | 56 | 54094.234 | 55758 | 1035 | — |
-| slh-sha2 | aiv | 256f | sign | 56 | 1100062.323 | 1102320 | 51 | — |
-| slh-sha2 | aiv | 256f | verify | 56 | 32032.157 | 33151 | 1748 | — |
-| slh-sha2 | aiv | 128s | keygen | 56 | 850942.763 | 853776 | 66 | — |
-| slh-sha2 | aiv | 128s | sign | 56 | 6466958.63 | 6470059 | 9 | — |
-| slh-sha2 | aiv | 128s | verify | 56 | 7187.772 | 8272.0 | 7791 | — |
-| slh-sha2 | aiv | 192s | keygen | 56 | 1273052.181 | 1276503 | 44 | — |
-| slh-sha2 | aiv | 192s | sign | 56 | 11740432.975 | 11743067 | 5 | — |
-| slh-sha2 | aiv | 192s | verify | 56 | 10714.963 | 11764 | 5226 | — |
-| slh-sha2 | aiv | 256s | keygen | 56 | 865203.74 | 866883 | 65 | — |
-| slh-sha2 | aiv | 256s | sign | 56 | 10606067.143 | 10605475 | 5 | — |
-| slh-sha2 | aiv | 256s | verify | 56 | 16273.025 | 17322 | 3441 | — |
+| slh-shake | aiv | 128f | keygen | 56 | 15665.1 | 17285 | 3575 | 0.999 |
+| slh-shake | aiv | 128f | sign | 56 | 377601.5 | 380255.0 | 148 | 0.999 |
+| slh-shake | aiv | 128f | verify | 56 | 27272.8 | 28368 | 2053 | 0.914 |
+| slh-shake | aiv | 192f | keygen | 56 | 27852.1 | 29463 | 2011 | 0.999 |
+| slh-shake | aiv | 192f | sign | 56 | 720302.9 | 722271.0 | 78 | 0.999 |
+| slh-shake | aiv | 192f | verify | 56 | 40958.5 | 48355 | 1367 | 0.980 |
+| slh-shake | aiv | 256f | keygen | 56 | 78245.1 | 79943 | 716 | 0.999 |
+| slh-shake | aiv | 256f | sign | 56 | 1572024.4 | 1574360.0 | 36 | 0.999 |
+| slh-shake | aiv | 256f | verify | 56 | 45024.7 | 46099 | 1244 | 0.951 |
+| slh-shake | aiv | 128s | keygen | 56 | 1003982.3 | 1012605.0 | 56 | 1.000 |
+| slh-shake | aiv | 128s | sign | 56 | 7742763.9 | 7744768.0 | 7 | 0.999 |
+| slh-shake | aiv | 128s | verify | 56 | 9601.8 | 10639 | 5832 | 0.919 |
+| slh-shake | aiv | 192s | keygen | 56 | 1768722.6 | 1770282.0 | 32 | 0.999 |
+| slh-shake | aiv | 192s | sign | 56 | 16107270.9 | 16111302.0 | 3 | 0.999 |
+| slh-shake | aiv | 192s | verify | 56 | 14662.6 | 15852 | 3819 | 0.922 |
+| slh-shake | aiv | 256s | keygen | 56 | 1251543.8 | 1254954.0 | 45 | 0.999 |
+| slh-shake | aiv | 256s | sign | 56 | 14877575.9 | 14879493.0 | 4 | 0.999 |
+| slh-shake | aiv | 256s | verify | 56 | 22218.3 | 23226 | 2520 | 0.954 |
+| slh-sha2 | aiv | 128f | keygen | 56 | 13337.4 | 14943 | 4199 | 0.999 |
+| slh-sha2 | aiv | 128f | sign | 56 | 311147.3 | 313000.0 | 180 | 0.999 |
+| slh-sha2 | aiv | 128f | verify | 56 | 19947.7 | 21009 | 2807 | 0.963 |
+| slh-sha2 | aiv | 192f | keygen | 56 | 19935.5 | 21619 | 2809 | 1.000 |
+| slh-sha2 | aiv | 192f | sign | 56 | 522946.9 | 524758.0 | 107 | 1.000 |
+| slh-sha2 | aiv | 192f | verify | 56 | 29868.0 | 30950 | 1875 | 0.966 |
+| slh-sha2 | aiv | 256f | keygen | 56 | 54094.2 | 55758 | 1035 | 0.999 |
+| slh-sha2 | aiv | 256f | sign | 56 | 1100062.3 | 1102320.0 | 51 | 0.999 |
+| slh-sha2 | aiv | 256f | verify | 56 | 32032.2 | 33151 | 1748 | 0.949 |
+| slh-sha2 | aiv | 128s | keygen | 56 | 850942.8 | 853776.0 | 66 | 0.999 |
+| slh-sha2 | aiv | 128s | sign | 56 | 6466958.6 | 6470059.0 | 9 | 0.999 |
+| slh-sha2 | aiv | 128s | verify | 56 | 7187.8 | 8272.0 | 7791 | 0.885 |
+| slh-sha2 | aiv | 192s | keygen | 56 | 1273052.2 | 1276503.0 | 44 | 0.999 |
+| slh-sha2 | aiv | 192s | sign | 56 | 11740433.0 | 11743067.0 | 5 | 0.999 |
+| slh-sha2 | aiv | 192s | verify | 56 | 10715.0 | 11764 | 5226 | 0.942 |
+| slh-sha2 | aiv | 256s | keygen | 56 | 865203.7 | 866883.0 | 65 | 0.999 |
+| slh-sha2 | aiv | 256s | sign | 56 | 10606067.1 | 10605475.0 | 5 | 0.998 |
+| slh-sha2 | aiv | 256s | verify | 56 | 16273.0 | 17322 | 3441 | 0.941 |
 
 ## 8. SLH-DSA SHARD+图（T_pipe · **N=56**）
 
@@ -282,40 +282,40 @@
 |---|---|---|---|---:|---:|---:|---:|---:|
 | slh-shake-shard | aiv | 128f | keygen | 56 | 1850.0 | 1876.0 | — | 30270 |
 | slh-shake-shard | aiv | 128f | sign | 56 | 93110 | 93140 | — | 601 |
-| slh-shake-shard | aiv | 128f | verify | 56 | 27713 | 28308 | 27280.991 | 2021 |
+| slh-shake-shard | aiv | 128f | verify | 56 | 27713 | 28308 | 27281.0 | 2021 |
 | slh-shake-shard | aiv | 192f | keygen | 56 | 2129.0 | 2147.0 | — | 26303 |
-| slh-shake-shard | aiv | 192f | sign | 56 | 204832 | 204857 | — | 273 |
-| slh-shake-shard | aiv | 192f | verify | 56 | 41423 | 41998 | 40958.918 | 1352 |
+| slh-shake-shard | aiv | 192f | sign | 56 | 204832.0 | 204857.0 | — | 273 |
+| slh-shake-shard | aiv | 192f | verify | 56 | 41423 | 41998 | 40958.9 | 1352 |
 | slh-shake-shard | aiv | 256f | keygen | 56 | 4894.0 | 4917.0 | — | 11443 |
-| slh-shake-shard | aiv | 256f | sign | 56 | 386938 | 386977 | — | 145 |
-| slh-shake-shard | aiv | 256f | verify | 56 | 45452 | 46059 | 45029.44 | 1232 |
+| slh-shake-shard | aiv | 256f | sign | 56 | 386938.0 | 386977.0 | — | 145 |
+| slh-shake-shard | aiv | 256f | verify | 56 | 45452 | 46059 | 45029.4 | 1232 |
 | slh-shake-shard | aiv | 128s | keygen | 56 | 48160 | 48188 | — | 1163 |
-| slh-shake-shard | aiv | 128s | sign | 56 | 1059116 | 1059161 | — | 53 |
-| slh-shake-shard | aiv | 128s | verify | 56 | 10035 | 10527 | 9600.553 | 5580 |
+| slh-shake-shard | aiv | 128s | sign | 56 | 1059116.0 | 1059161.0 | — | 53 |
+| slh-shake-shard | aiv | 128s | verify | 56 | 10035 | 10527 | 9600.6 | 5580 |
 | slh-shake-shard | aiv | 192s | keygen | 56 | 67109 | 67137 | — | 834 |
-| slh-shake-shard | aiv | 192s | sign | 56 | 4041794 | 4041848 | — | 14 |
-| slh-shake-shard | aiv | 192s | verify | 56 | 15086 | 15701 | 14664.121 | 3712 |
+| slh-shake-shard | aiv | 192s | sign | 56 | 4041794.0 | 4041848.0 | — | 14 |
+| slh-shake-shard | aiv | 192s | verify | 56 | 15086 | 15701 | 14664.1 | 3712 |
 | slh-shake-shard | aiv | 256s | keygen | 56 | 62981 | 63009 | — | 889 |
-| slh-shake-shard | aiv | 256s | sign | 56 | 5397201 | 5397307 | — | 10 |
-| slh-shake-shard | aiv | 256s | verify | 56 | 22654 | 23151 | 22216.03 | 2472 |
+| slh-shake-shard | aiv | 256s | sign | 56 | 5397201.0 | 5397307.0 | — | 10 |
+| slh-shake-shard | aiv | 256s | verify | 56 | 22654 | 23151 | 22216.0 | 2472 |
 | slh-sha2-shard | aiv | 128f | keygen | 56 | 1746.0 | 1773.0 | — | 32073 |
 | slh-sha2-shard | aiv | 128f | sign | 56 | 68741 | 68765 | — | 815 |
-| slh-sha2-shard | aiv | 128f | verify | 56 | 20444 | 21045 | 19947.349 | 2739 |
+| slh-sha2-shard | aiv | 128f | verify | 56 | 20444 | 21045 | 19947.3 | 2739 |
 | slh-sha2-shard | aiv | 192f | keygen | 56 | 1984.0 | 2011.0 | — | 28226 |
-| slh-sha2-shard | aiv | 192f | sign | 56 | 158309 | 158342 | — | 354 |
-| slh-sha2-shard | aiv | 192f | verify | 56 | 30375 | 30958 | 29867.75 | 1844 |
+| slh-sha2-shard | aiv | 192f | sign | 56 | 158309.0 | 158342.0 | — | 354 |
+| slh-sha2-shard | aiv | 192f | verify | 56 | 30375 | 30958 | 29867.8 | 1844 |
 | slh-sha2-shard | aiv | 256f | keygen | 56 | 4673.0 | 4700.0 | — | 11984 |
-| slh-sha2-shard | aiv | 256f | sign | 56 | 295744 | 295778 | — | 189 |
-| slh-sha2-shard | aiv | 256f | verify | 56 | 32504 | 33118 | 32040.905 | 1723 |
+| slh-sha2-shard | aiv | 256f | sign | 56 | 295744.0 | 295778.0 | — | 189 |
+| slh-sha2-shard | aiv | 256f | verify | 56 | 32504 | 33118 | 32040.9 | 1723 |
 | slh-sha2-shard | aiv | 128s | keygen | 56 | 43661 | 43688 | — | 1283 |
-| slh-sha2-shard | aiv | 128s | sign | 56 | 811811 | 811858 | — | 69 |
-| slh-sha2-shard | aiv | 128s | verify | 56 | 7674.0 | 8357.0 | 7187.762 | 7297 |
+| slh-sha2-shard | aiv | 128s | sign | 56 | 811811.0 | 811858.0 | — | 69 |
+| slh-sha2-shard | aiv | 128s | verify | 56 | 7674.0 | 8357.0 | 7187.8 | 7297 |
 | slh-sha2-shard | aiv | 192s | keygen | 56 | 59787 | 59808 | — | 937 |
-| slh-sha2-shard | aiv | 192s | sign | 56 | 3238602 | 3238653 | — | 17 |
-| slh-sha2-shard | aiv | 192s | verify | 56 | 11255 | 11847 | 10714.703 | 4976 |
+| slh-sha2-shard | aiv | 192s | sign | 56 | 3238602.0 | 3238653.0 | — | 17 |
+| slh-sha2-shard | aiv | 192s | verify | 56 | 11255 | 11847 | 10714.7 | 4976 |
 | slh-sha2-shard | aiv | 256s | keygen | 56 | 54863 | 54891 | — | 1021 |
-| slh-sha2-shard | aiv | 256s | sign | 56 | 4147689 | 4147751 | — | 14 |
-| slh-sha2-shard | aiv | 256s | verify | 56 | 16899 | 17509 | 16272.363 | 3314 |
+| slh-sha2-shard | aiv | 256s | sign | 56 | 4147689.0 | 4147751.0 | — | 14 |
+| slh-sha2-shard | aiv | 256s | verify | 56 | 16899 | 17509 | 16272.4 | 3314 |
 
 ## 950 跨 launch GM 可见性
 
@@ -325,7 +325,7 @@
 | DSA verify a-shard | 跑完但 false-reject（ok mismatch） | 已修 `cd5904c7`；§5 已重测 |
 | DSA keygen POLY shard | 跑完但 pk/sk mismatch | 已修 `cd5904c7`；§5 已重测 |
 | KEM/DSA/SLH 1-launch | 无跨 launch 落盘 | 低风险（另有 Host D2H 标量写类，cube/SLH 已修） |
-| SLH SHARD+图 | Host 改 phase + 既有 DataCopy | §8 门禁重测 36/36 |
+| SLH SHARD+图 | Host 改 phase + 既有 DataCopy | §8 `mc950` @N=56 · 36/36 |
 
 门禁闭环见 [`GATE_950.md`](probe-stable-ops-950/GATE_950.md)；failfast 真分片 9/9：`failfast-shard9-gate-20261106T033900Z`。
 
