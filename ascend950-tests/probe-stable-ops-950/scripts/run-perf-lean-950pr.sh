@@ -1,0 +1,497 @@
+#!/usr/bin/env bash
+# Ascend950PR · probe-stable-ops-950 · 性能矩阵（口径对齐 910B3 qa 表）
+#
+# 主口径：
+#   - KEM/DSA 1-launch（含满核 MULTI_INST=N、每核 1 份）：**ΣTD**（lean msprof Task Duration 求和）
+#   - DSA aiv-ntt-shard / SLH SHARD+图：多-launch → **T_pipe**；1-launch 仍记 ΣTD
+# 旁注：T_io；禁止 host wall 填主栏；禁止与批处理 ops/s 混表
+#
+# Usage:
+#   source ../../scripts/ascend950/use-cann91.sh
+#   bash scripts/run-perf-lean-950pr.sh              # 默认 all
+#   bash scripts/run-perf-lean-950pr.sh smoke        # Encaps-768 aiv MI=1
+#   bash scripts/run-perf-lean-950pr.sh mi1          # 全量 MULTI_INST=1
+#   bash scripts/run-perf-lean-950pr.sh fullchip     # MI=1 已有则只补满核档
+#   bash scripts/run-perf-lean-950pr.sh all          # mi1 + fullchip + shard + slh-shard
+#   ONLY=kem-encaps-aiv-768 bash ... mi1
+#   SKIP_BUILD=1 SKIP_IF_HAVE_TD=0 ...
+set -euo pipefail
+
+PROBE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "${PROBE_ROOT}/../.." && pwd)"
+MODE="${1:-all}"
+SOC_VERSION="${SOC_VERSION:-Ascend950PR_9599}"
+ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+OUT="${OUT:-${PROBE_ROOT}/runs/perf-lean-${STAMP}}"
+SKIP_BUILD="${SKIP_BUILD:-1}"
+RESUME="${RESUME:-0}"
+BUDGET_CASE="${BUDGET_CASE:-900}"
+BUDGET_PROF="${BUDGET_PROF:-900}"
+FULLCHIP_AIV_N="${FULLCHIP_AIV_N:-40}"
+FULLCHIP_CUBE_N="${FULLCHIP_CUBE_N:-20}"
+DSA_SHARD_N="${DSA_SHARD_N:-16}"
+SLH_SHARD_N="${SLH_SHARD_N:-35}"
+
+export ASCEND_DEVICE_ID PYTHONPATH="${PYTHONPATH:-}" CMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH:-}"
+export ASCENDC_TRACK=ascend950 ASCENDC_CASE_SUPPORTS_NPU=1
+export ASCEND91_SET_ENV="${ASCEND91_SET_ENV:-/usr/local/Ascend/cann/set_env.sh}"
+export PATH="/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:${PATH}"
+
+set +u
+# shellcheck source=/dev/null
+source "${REPO_ROOT}/scripts/ascend950/use-cann91.sh"
+set -u
+
+mkdir -p "${OUT}/lean" "${OUT}/logs"
+TSV="${OUT}/results.tsv"
+SUMMARY="${OUT}/SUMMARY.md"
+LIVE="${OUT}/live.txt"
+declare -A SKIP_TAGS=()
+if [[ "${RESUME}" == "1" && -f "${TSV}" ]]; then
+  # 续跑：只保留已 PASS 行（FAIL/METRIC_FAIL 会重跑）；LIVE 追加
+  local_tmp="${TSV}.passkeep"
+  {
+    head -1 "${TSV}"
+    awk -F'\t' 'NR>1 && $7=="PASS"' "${TSV}"
+  } >"${local_tmp}"
+  mv "${local_tmp}" "${TSV}"
+  while IFS=$'\t' read -r family route param op n mode_tag status _rest; do
+    [[ "${family}" == "family" ]] && continue
+    SKIP_TAGS["${family}_${route}_${param}_${op}_N${n}_${mode_tag}"]=1
+  done <"${TSV}"
+  log_resume_note=1
+else
+  : >"${LIVE}"
+  echo -e "family\troute\tparam\top\tN\tmode_tag\tstatus\tprimary\tprimary_us\ttio_us\ttpipe_us\tsigma_td_us\tops_per_s\teta\tlog" >"${TSV}"
+  log_resume_note=0
+fi
+
+log() { printf '%s\n' "$*" | tee -a "${LIVE}"; }
+
+if ! command -v msprof >/dev/null 2>&1; then
+  echo "[FATAL] msprof not on PATH (need CANN profiler bin)" >&2
+  exit 3
+fi
+
+if [[ "${log_resume_note}" == "1" ]]; then
+  {
+    echo
+    echo "## Resume ${STAMP}"
+    echo "- RESUME=1 SKIP_BUILD=${SKIP_BUILD} skip_pass=${#SKIP_TAGS[@]}"
+    echo "- mode=${MODE}"
+  } >>"${SUMMARY}"
+  log "[resume] out=${OUT} skip_pass=${#SKIP_TAGS[@]} SKIP_BUILD=${SKIP_BUILD}"
+else
+  {
+    echo "# probe-stable-ops-950 · Ascend950PR lean perf"
+    echo "- stamp: ${STAMP}"
+    echo "- SOC=${SOC_VERSION} mode=${MODE}"
+    echo "- 口径：KEM/DSA 1-launch/**满核每核单用例** 主栏=**ΣTD**；DSA shard / SLH SHARD+图 主栏=**T_pipe**；T_io 旁注"
+    echo "- FULLCHIP_AIV_N=${FULLCHIP_AIV_N} FULLCHIP_CUBE_N=${FULLCHIP_CUBE_N} DSA_SHARD_N=${DSA_SHARD_N} SLH_SHARD_N=${SLH_SHARD_N}"
+    echo "- msprof=$(command -v msprof)"
+    echo
+  } >"${SUMMARY}"
+fi
+
+extract_taskdur() {
+  local lean_case="$1"
+  python3 - "$lean_case" <<'PY'
+import csv, glob, os, sys
+case = sys.argv[1]
+paths = sorted(glob.glob(os.path.join(case, "**", "op_summary*.csv"), recursive=True))
+if not paths:
+    print("NA"); raise SystemExit(0)
+total = 0.0
+with open(paths[-1], newline="", encoding="utf-8", errors="replace") as f:
+    r = csv.DictReader(f)
+    for row in r:
+        for k in ("Task Duration(us)", "Task Duration(µs)", "Task Duration"):
+            if k in row and row[k]:
+                try:
+                    total += float(str(row[k]).replace(",", "").split()[0])
+                except ValueError:
+                    pass
+                break
+print(f"{total:.3f}" if total > 0 else "NA")
+PY
+}
+
+find_bin() {
+  local d="$1" b
+  for b in \
+    "${d}/out/bin/ascendc_kernels_bbit" \
+    "${d}/ascendc_kernels_bbit" \
+    "${d}/build/ascendc_kernels_bbit" \
+    "${d}/out/bin/slhdsa_shake_npu" \
+    "${d}/slhdsa_shake_npu" \
+    "${d}/out/bin/slhdsa_sha2_npu" \
+    "${d}/slhdsa_sha2_npu"
+  do
+    [[ -x "$b" ]] && { echo "$b"; return 0; }
+  done
+  return 1
+}
+
+# primary metric: sigma_td | t_pipe
+declare -A T1_PRIMARY=()
+
+append_row() {
+  # args: family route param op N mode_tag status primary primary_us tio tpipe td ops eta log
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$@" >>"${TSV}"
+  echo "| $1 | $2 | $3 | $4 | $5 | $6 | $7 | $8=$9 | tio=$10 | tpipe=$11 | ΣTD=$12 | ops=$13 | η=$14 |" >>"${SUMMARY}"
+}
+
+run_case() {
+  local family="$1" route="$2" param="$3" op="$4" n="$5" mode_tag="$6" rel="$7" primary="$8"
+  shift 8 || true
+  # remaining: extra env assignments as KEY=VAL
+  local case_dir="${PROBE_ROOT}/${rel}"
+  local tag="${family}_${route}_${param}_${op}_N${n}_${mode_tag}"
+  local logf="${OUT}/logs/${tag}.log"
+  local lean="${OUT}/lean/${tag}"
+  local work="${OUT}/_prof_${tag}"
+  local st="FAIL" tio="NA" tpipe="NA" td="NA" ops="NA" eta="NA" primary_us="NA" bin=""
+  mkdir -p "${lean}"
+  log "[RUN] ${tag}"
+
+  if [[ ! -d "${case_dir}" ]]; then
+    log "[MISS] ${tag} → ${rel}"
+    append_row "$family" "$route" "$param" "$op" "$n" "$mode_tag" "MISS" "$primary" NA NA NA NA NA NA "$logf"
+    return 1
+  fi
+
+  (
+    cd "${case_dir}" || exit 91
+    export ASCEND_DEVICE_ID HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1 ASCENDC_TRACK=ascend950
+    export MULTI_INST="$n" RUN_ITERS=1 BATCH_INST="${BATCH_INST:-1}"
+    export KEYGEN_MEM=gm SIGN_NTT=aiv VERIFY_NTT=aiv VERIFY_EXP=baseline VERIFY_TC=accept
+    # extra env
+    local kv
+    for kv in "$@"; do
+      # shellcheck disable=SC2163
+      export "$kv"
+    done
+    # SKIP_BUILD=1：二进制 + case 本地 libascendc_kernels_npu.so 齐全才跳过重编
+    use_skip=0
+    if [[ "${SKIP_BUILD}" == "1" ]] && bin="$(find_bin "${case_dir}")"; then
+      export LD_LIBRARY_PATH="$(pwd)/out/lib:$(pwd)/out/lib64:$(pwd)/build/lib:$(pwd)/lib:${ASCEND_HOME_PATH:-/usr/local/Ascend/cann-9.1.0}/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64:${LD_LIBRARY_PATH:-}"
+      if [[ -f "$(pwd)/out/lib/libascendc_kernels_npu.so" || -f "$(pwd)/build/lib/libascendc_kernels_npu.so" || -f "$(pwd)/lib/libascendc_kernels_npu.so" ]]; then
+        use_skip=1
+      else
+        echo "[runtime_env] SKIP_BUILD skipped: no libascendc_kernels_npu.so beside ${bin}"
+      fi
+    fi
+    if [[ "${use_skip}" == "1" ]]; then
+      {
+        echo "[runtime_env] SKIP_BUILD=1 bin=${bin}"
+        echo "SOC=${SOC_VERSION} RUN_MODE=npu"
+        if [[ -f scripts/gen_data.py ]]; then
+          MULTI_INST="$n" RUN_ITERS=1 BATCH_INST="${BATCH_INST:-1}" python3 scripts/gen_data.py
+        elif [[ -f gen_data.py ]]; then
+          MULTI_INST="$n" RUN_ITERS=1 BATCH_INST="${BATCH_INST:-1}" python3 gen_data.py
+        fi
+        # 行缓冲：非 TTY 下 printf 全缓冲会导致 hang 时日志空白
+        timeout --foreground -k 20 "${BUDGET_CASE}" stdbuf -oL -eL "$bin"
+      }
+    else
+      timeout --foreground -k 20 "${BUDGET_CASE}" bash run.sh -r npu -v "${SOC_VERSION}"
+    fi
+  ) >"${logf}" 2>&1 || true
+
+  # run.sh 打印 [SUCCESS]；SKIP_BUILD 直跑二进制常见 [OK] + [T_io]（无 SUCCESS 包装）
+  if grep -qE '\[SUCCESS\]|\[PASS\]|PASS:|done mode=|\[OK\]' "${logf}" \
+    || (grep -qE '\[T_io\]' "${logf}" && ! grep -qE '\[FAIL\]|FAIL:' "${logf}"); then
+    if grep -qE '\[FAIL\]|FAIL:|FAIL ' "${logf}"; then
+      # SLH/DSA sometimes print FAIL after SUCCESS in retries — prefer last status
+      if tail -30 "${logf}" | grep -qE '\[FAIL\]|FAIL:'; then
+        st="FAIL"
+      else
+        st="PASS"
+      fi
+    else
+      st="PASS"
+    fi
+  else
+    st="FAIL"
+  fi
+
+  if [[ "$st" != "PASS" ]]; then
+    log "[FAIL] ${tag} correctness (see ${logf})"
+    append_row "$family" "$route" "$param" "$op" "$n" "$mode_tag" "$st" "$primary" NA NA NA NA NA NA "$logf"
+    return 1
+  fi
+
+  read -r tio launches _ninst tpipe < <(python3 "${REPO_ROOT}/scripts/cannlab/parse_tio_from_log.py" "${logf}") || true
+  [[ -z "${tio}" ]] && tio="NA"
+  [[ -z "${tpipe}" ]] && tpipe="NA"
+
+  bin="$(find_bin "${case_dir}")" || {
+    log "[FAIL] ${tag} no binary after PASS"
+    append_row "$family" "$route" "$param" "$op" "$n" "$mode_tag" "NO_BIN" "$primary" NA "$tio" "$tpipe" NA NA NA "$logf"
+    return 1
+  }
+
+  # lean msprof（ΣTD）
+  rm -rf "${work}"
+  mkdir -p "${work}/msprof_raw"
+  local bin_base bin_name
+  bin_base="$(basename "$bin")"
+  (
+    cd "${case_dir}" || exit 91
+    export ASCEND_DEVICE_ID HIDEVLAB=1 ASCENDC_CASE_SUPPORTS_NPU=1
+    export MULTI_INST="$n" RUN_ITERS=1 BATCH_INST="${BATCH_INST:-1}"
+    export KEYGEN_MEM=gm SIGN_NTT=aiv VERIFY_NTT=aiv VERIFY_EXP=baseline VERIFY_TC=accept
+    local kv
+    for kv in "$@"; do
+      export "$kv"
+    done
+    export LD_LIBRARY_PATH="$(pwd)/out/lib:$(pwd)/out/lib64:$(pwd)/build/lib:$(pwd)/lib:${ASCEND_HOME_PATH:-/usr/local/Ascend/cann-9.1.0}/lib64:/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64:${LD_LIBRARY_PATH:-}"
+    # place runnable next to cwd for msprof --application
+    cp -f "$bin" "./${bin_base}"
+    chmod +x "./${bin_base}"
+    if [[ -f scripts/gen_data.py ]]; then
+      MULTI_INST="$n" RUN_ITERS=1 BATCH_INST="${BATCH_INST:-1}" python3 scripts/gen_data.py >>"${logf}" 2>&1 || true
+    elif [[ -f gen_data.py ]]; then
+      MULTI_INST="$n" RUN_ITERS=1 BATCH_INST="${BATCH_INST:-1}" python3 gen_data.py >>"${logf}" 2>&1 || true
+    fi
+    timeout --foreground -k 20 "${BUDGET_PROF}" \
+      msprof --application="./${bin_base}" --output="${work}/msprof_raw" --export=on \
+      >"${lean}/msprof.log" 2>&1
+  ) || true
+
+  local lean_case
+  lean_case="$(find "${work}" -type d -name 'PROF_*' 2>/dev/null | sort | tail -1 || true)"
+  if [[ -n "${lean_case}" ]]; then
+    cp -a "${lean_case}" "${lean}/" 2>/dev/null || true
+    td="$(extract_taskdur "${lean}")"
+  else
+    log "[WARN] ${tag} no PROF_* — see ${lean}/msprof.log"
+    td="NA"
+  fi
+
+  if [[ "${primary}" == "sigma_td" ]]; then
+    primary_us="${td}"
+  else
+    primary_us="${tpipe}"
+  fi
+
+  local t1_key="${family}_${route}_${param}_${op}_${mode_tag}_${primary}"
+  if [[ "$n" == "1" && "${primary_us}" != "NA" ]]; then
+    T1_PRIMARY["$t1_key"]="${primary_us}"
+  fi
+  if [[ -n "${T1_PRIMARY[$t1_key]:-}" && "${primary_us}" != "NA" ]]; then
+    eta="$(python3 -c "print(f'{float(\"${T1_PRIMARY[$t1_key]}\")/float(\"${primary_us}\"):.4f}')" 2>/dev/null || echo NA)"
+  fi
+  if [[ "${primary_us}" != "NA" ]]; then
+    ops="$(python3 -c "print(round(float(\"$n\")/(float(\"${primary_us}\")*1e-6)))" 2>/dev/null || echo NA)"
+  fi
+
+  if [[ "${primary_us}" == "NA" ]]; then
+    st="METRIC_FAIL"
+  fi
+
+  log "[${st}] ${tag} primary=${primary}:${primary_us} T_io=${tio} T_pipe=${tpipe} ΣTD=${td} ops/s=${ops}"
+  append_row "$family" "$route" "$param" "$op" "$n" "$mode_tag" "$st" "$primary" "$primary_us" "$tio" "$tpipe" "$td" "$ops" "$eta" "$logf"
+  [[ "$st" == "PASS" ]]
+}
+
+# ---------- case lists ----------
+build_mi1_jobs() {
+  local param ks route op rshort id dir
+  for param_k in "512:k2" "768:k3" "1024:k4"; do
+    param="${param_k%%:*}"; ks="${param_k##*:}"
+    for route in aiv-ntt cube-ntt; do
+      rshort="${route%-ntt}"
+      for op in pke-keygen pke-encrypt pke-decrypt kem-keygen kem-encaps kem-decaps; do
+        dir="ml-kem/ml-kem-${param}/${route}/stable-fips203-mlkem-${op}-${route}-${ks}"
+        echo "kem|${rshort}|${param}|${op}|1|mi1|${dir}|sigma_td"
+      done
+    done
+  done
+  for param in 44 65 87; do
+    for route in aiv-ntt cube-ntt; do
+      rshort="${route%-ntt}"
+      for op in keygen sign verify; do
+        dir="ml-dsa/ml-dsa-${param}/${route}/stable-fips204-mldsa-${op}-${route}-${param}"
+        echo "dsa|${rshort}|${param}|${op}|1|mi1|${dir}|sigma_td"
+      done
+    done
+  done
+  for hash in shake sha2; do
+    for param in 128s 128f 192s 192f 256s 256f; do
+      for op in keygen sign verify; do
+        dir="slh-dsa/${hash}/slh-dsa-${hash}-${param}/aiv/stable-fips205-slhdsa-${op}-aiv-${param}"
+        echo "slh-${hash}|aiv|${param}|${op}|1|mi1|${dir}|sigma_td"
+      done
+    done
+  done
+}
+
+build_fullchip_jobs() {
+  local param ks route op rshort dir n
+  for param_k in "512:k2" "768:k3" "1024:k4"; do
+    param="${param_k%%:*}"; ks="${param_k##*:}"
+    for route in aiv-ntt cube-ntt; do
+      rshort="${route%-ntt}"
+      n="${FULLCHIP_AIV_N}"
+      [[ "$route" == cube-ntt ]] && n="${FULLCHIP_CUBE_N}"
+      for op in pke-keygen pke-encrypt pke-decrypt kem-keygen kem-encaps kem-decaps; do
+        dir="ml-kem/ml-kem-${param}/${route}/stable-fips203-mlkem-${op}-${route}-${ks}"
+        echo "kem|${rshort}|${param}|${op}|${n}|fullchip|${dir}|sigma_td"
+      done
+    done
+  done
+  for param in 44 65 87; do
+    for route in aiv-ntt cube-ntt; do
+      rshort="${route%-ntt}"
+      n="${FULLCHIP_AIV_N}"
+      [[ "$route" == cube-ntt ]] && n="${FULLCHIP_CUBE_N}"
+      for op in keygen sign verify; do
+        dir="ml-dsa/ml-dsa-${param}/${route}/stable-fips204-mldsa-${op}-${route}-${param}"
+        echo "dsa|${rshort}|${param}|${op}|${n}|fullchip|${dir}|sigma_td"
+      done
+    done
+  done
+  for hash in shake sha2; do
+    for param in 128s 128f 192s 192f 256s 256f; do
+      for op in keygen sign verify; do
+        dir="slh-dsa/${hash}/slh-dsa-${hash}-${param}/aiv/stable-fips205-slhdsa-${op}-aiv-${param}"
+        echo "slh-${hash}|aiv|${param}|${op}|${FULLCHIP_AIV_N}|fullchip|${dir}|sigma_td"
+      done
+    done
+  done
+}
+
+build_shard_jobs() {
+  local param op suffix dir
+  # DSA shard: N=DSA_SHARD_N, primary T_pipe
+  for param in 44 65 87; do
+    for op in keygen sign verify; do
+      if [[ "$op" == keygen ]]; then suffix="row-shard"; else suffix="a-shard"; fi
+      dir="ml-dsa/ml-dsa-${param}/aiv-ntt-shard/stable-fips204-mldsa-${op}-aiv-ntt-${param}-${suffix}"
+      echo "dsa-shard|aiv-shard|${param}|${op}|${DSA_SHARD_N}|shard|${dir}|t_pipe"
+    done
+  done
+}
+
+build_slh_shard_jobs() {
+  local hash param op dir
+  for hash in shake sha2; do
+    for param in 128s 128f 192s 192f 256s 256f; do
+      for op in keygen sign verify; do
+        dir="slh-dsa/${hash}/slh-dsa-${hash}-${param}/aiv/stable-fips205-slhdsa-${op}-aiv-${param}"
+        echo "slh-${hash}-shard|aiv|${param}|${op}|${SLH_SHARD_N}|slh-shard|${dir}|t_pipe"
+      done
+    done
+  done
+}
+
+select_jobs() {
+  case "${MODE}" in
+  smoke)
+    echo "kem|aiv|768|kem-encaps|1|smoke|ml-kem/ml-kem-768/aiv-ntt/stable-fips203-mlkem-kem-encaps-aiv-ntt-k3|sigma_td"
+    ;;
+  mi1) build_mi1_jobs ;;
+  fullchip)
+    build_mi1_jobs
+    build_fullchip_jobs
+    ;;
+  shard) build_shard_jobs ;;
+  slh-shard) build_slh_shard_jobs ;;
+  all)
+    build_mi1_jobs
+    build_fullchip_jobs
+    build_shard_jobs
+    build_slh_shard_jobs
+    ;;
+  *)
+    echo "unknown mode: ${MODE}" >&2
+    exit 2
+    ;;
+  esac
+}
+
+mapfile -t JOBS < <(select_jobs)
+if [[ -n "${ONLY:-}" ]]; then
+  filtered=()
+  for row in "${JOBS[@]}"; do
+    IFS='|' read -r family route param op n mode_tag rel primary <<<"${row}"
+    id="${family}-${op}-${route}-${param}"
+    [[ "${id}" == *"${ONLY}"* || "${ONLY}" == "${id}" || "${mode_tag}" == "${ONLY}" ]] && filtered+=("${row}")
+  done
+  JOBS=("${filtered[@]}")
+fi
+
+log "[start] mode=${MODE} jobs=${#JOBS[@]} SOC=${SOC_VERSION} out=${OUT} resume_skip=${#SKIP_TAGS[@]}"
+pass=0
+fail=0
+skip=0
+for row in "${JOBS[@]}"; do
+  IFS='|' read -r family route param op n mode_tag rel primary <<<"${row}"
+  tag="${family}_${route}_${param}_${op}_N${n}_${mode_tag}"
+  if [[ -n "${SKIP_TAGS[$tag]:-}" ]]; then
+    skip=$((skip + 1))
+    continue
+  fi
+  extra=()
+  case "${mode_tag}" in
+  shard)
+    if [[ "${op}" == keygen ]]; then
+      # 与 910B3 by-route §7 对齐：POLY+PREP（ROW 与 POLY 互斥）
+      extra+=(DSA_KEYGEN_POLY_SHARD=1 DSA_KEYGEN_PREP_SHARD=1)
+    elif [[ "${op}" == sign ]]; then
+      extra+=(DSA_SIGN_A_SHARD=1)
+    else
+      extra+=(DSA_VERIFY_A_SHARD=1)
+    fi
+    ;;
+  slh-shard)
+    # enable leaf/auth shard + graph orch when supported by run.sh
+    extra+=(SLH_GRAPH_ORCH=1)
+    if [[ "${op}" == keygen ]]; then
+      extra+=(SLH_KEYGEN_LEAF_SHARD=1 KEYGEN_LEAF_SHARD=ON)
+    elif [[ "${op}" == sign ]]; then
+      extra+=(SLH_SIGN_AUTH_SHARD=1)
+    else
+      extra+=(SLH_VERIFY_AUTH_SHARD=1)
+    fi
+    # hash-specific param for gen_data
+    if [[ "${family}" == slh-shake-shard ]]; then
+      extra+=(SLH_PARAM="${param}" SLH_MODE="${op}" HASH=shake)
+    else
+      extra+=(SLH_PARAM="${param}" SLH_MODE="${op}" HASH=sha2)
+    fi
+    ;;
+  mi1|fullchip|smoke)
+    if [[ "${family}" == slh-shake || "${family}" == slh-sha2 ]]; then
+      extra+=(SLH_PARAM="${param}" SLH_MODE="${op}")
+      [[ "${family}" == slh-shake ]] && extra+=(HASH=shake)
+      [[ "${family}" == slh-sha2 ]] && extra+=(HASH=sha2)
+      # ensure 1-launch no shard
+      extra+=(SLH_KEYGEN_LEAF_SHARD=0 KEYGEN_LEAF_SHARD=OFF)
+    fi
+    ;;
+  esac
+
+  set +e
+  if run_case "$family" "$route" "$param" "$op" "$n" "$mode_tag" "$rel" "$primary" "${extra[@]}"; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+  fi
+  set -e
+done
+
+{
+  echo
+  echo "## Result"
+  echo "- PASS/METRIC_OK (this run): ${pass}"
+  echo "- FAIL (this run): ${fail}"
+  echo "- skipped_pass: ${skip}"
+  echo "- jobs: ${#JOBS[@]}"
+  echo "- tsv: \`${TSV}\`"
+} >>"${SUMMARY}"
+log "[done] pass=${pass} fail=${fail} skip=${skip} → ${SUMMARY}"
+# non-zero if any fail — caller may continue aggregating
+exit "$([[ "${fail}" -eq 0 ]] && echo 0 || echo 1)"

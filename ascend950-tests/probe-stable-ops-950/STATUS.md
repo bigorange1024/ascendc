@@ -2,7 +2,8 @@
 
 | 日期 | 状态 |
 |------|------|
-| 2026-11-05 | **全量 PASS（99）**：kem-ops12 36 + dsa18 18 + dsa-shard9 9 + slh36 36。HiDevLab Ascend950PR_9599 + CANN 9.1。**未 push**。 |
+| 2026-11-06 | **lean 性能 222/225**：stamp `perf-lean-20261105T205059Z`；表 [`results/PERF_950PR_lean.md`](results/PERF_950PR_lean.md)。缺 DSA **sign a-shard×3**（`DSA_SIGN_A_SHARD=1` 950 挂起）。**未 push**。 |
+| 2026-11-05 | **全量正确性 PASS（99）**：kem-ops12 36 + dsa18 18 + dsa-shard9 9 + slh36 36。HiDevLab Ascend950PR_9599 + CANN 9.1。**未 push**。 |
 
 ## 矩阵结果
 
@@ -31,7 +32,8 @@
 
 ## 下一步
 
-性能另表；RegTensor 单独立项；**push 待用户允许**。
+- 修 DSA **sign a-shard**（`DSA_SIGN_A_SHARD=1` Prep/Body 挂起；verify/keygen shard 已 OK）后补 3 点 T_pipe
+- RegTensor 单独立项；**push 待用户允许**
 
 ## 已拉取（2026-11-06）
 
