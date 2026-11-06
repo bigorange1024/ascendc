@@ -2,6 +2,7 @@
 
 | 日期 | 状态 |
 |------|------|
+| 2026-11-06 | **性能表已刷新**：[`results/PERF_950PR_lean.md`](results/PERF_950PR_lean.md) §5/§8 换门禁重测数（DSA shard 9 + SLH shard 36）；§1–4/§6–7 仍用 `20261105T205059Z`。**未 push**。 |
 | 2026-11-06 | **门禁上板闭环**：HiDevLab `100.107.12.124`。`dsa-shard9` **9/9**（真实 `A_SHARD/POLY=1` `MULTI_INST=16`，stamp `failfast-shard9-gate-20261106T033900Z`）；lean DSA shard+`REQUIRE_VERIFY` **9/9**（`perf-lean-shard-verify-20261106T035617Z`）；lean SLH shard+verify **36/36**（`perf-lean-slh-shard-verify-20261106T040105Z`）。NPU 已空闲。**未 push**。 |
 | 2026-11-06 | **流程债门禁落地**：[`GATE_950.md`](GATE_950.md) + `scripts/check_cross_launch_gm_950.py`；failfast 强制 shard env + 日志断言；lean `REQUIRE_VERIFY=1`。**未 push**。 |
 | 2026-11-06 | **lean 性能 225/225**：stamp `perf-lean-20261105T205059Z`；表 [`results/PERF_950PR_lean.md`](results/PERF_950PR_lean.md)。sign a-shard 跨 launch GM 写已修（`3adcc3de`）。**未 push**。 |

@@ -1,12 +1,19 @@
 # Ascend950PR · probe-stable-ops-950 性能（lean msprof）
 
-**平台**：Ascend950PR_9599 · CANN 9.1  
-**Stamp**：`perf-lean-20261105T205059Z` · HiDevLab `hidevlab-npu`  
+**平台**：Ascend950PR_9599 · CANN 9.1 · HiDevLab `100.107.12.124`  
 **口径**（对齐 910B3）：KEM/DSA/SLH 1-launch 主栏 **ΣTD**；DSA/SLH shard 主栏 **T_pipe**；T_io 旁注。满核 AIV40 / Cube20 / DSA-shard16 / SLH-shard35。
 
-**覆盖**：**225/225 PASS**。DSA shard 三态（sign/verify/keygen）跨 launch GM 写均已 `CopyWordsToGm` 修复后重测（`3adcc3de` / `cd5904c7`）。
+**Stamp**
 
-**TSV**：[`results/perf-lean-20261105T205059Z.tsv`](results/perf-lean-20261105T205059Z.tsv)
+| 范围 | stamp | 覆盖 |
+|------|-------|------|
+| §1–4、§6–7（1-launch / fullchip） | `perf-lean-20261105T205059Z` | 180 行（KEM+DSA+SLH 非 shard） |
+| §5 DSA aiv-ntt-shard | `perf-lean-shard-verify-20261106T035617Z` | **9/9**（`REQUIRE_VERIFY=1`） |
+| §8 SLH SHARD+图 | `perf-lean-slh-shard-verify-20261106T040105Z` | **36/36** |
+
+**覆盖**：全矩阵曾 **225/225 PASS**；本表 shard 节已用门禁重测刷新。DSA 跨 launch GM：`3adcc3de` / `cd5904c7`。
+
+**TSV**：[`perf-lean-20261105T205059Z.tsv`](perf-lean-20261105T205059Z.tsv) · [`perf-lean-shard-verify-20261106T035617Z.tsv`](perf-lean-shard-verify-20261106T035617Z.tsv) · [`perf-lean-slh-shard-verify-20261106T040105Z.tsv`](perf-lean-slh-shard-verify-20261106T040105Z.tsv)
 
 ## 1. ML-KEM / PKE · MI=1（ΣTD）
 
@@ -138,17 +145,20 @@
 
 ## 5. ML-DSA aiv-ntt-shard（T_pipe @16）
 
+> stamp `perf-lean-shard-verify-20261106T035617Z` · 真实 `POLY/A_SHARD=1` + host verify。  
+> **注**：65-keygen 的 T_pipe=3420 相对同次 ΣTD≈329 偏大（Host 间隙），ΣTD 与旧值一致；其余行相对 `20261105` 波动约 ±8%。
+
 | family | route | param | op | N | T_pipe (µs) | T_io (µs) | ΣTD (µs) | ops/s |
 |---|---|---|---|---:|---:|---:|---:|---:|
-| dsa-shard | aiv-shard | 44 | keygen | 16 | 628.00 | 659.00 | 239.21 | 25478 |
-| dsa-shard | aiv-shard | 44 | sign | 16 | 2558.0 | 2576.0 | 2172.0 | 6255 |
-| dsa-shard | aiv-shard | 44 | verify | 16 | 1146.0 | 1165.0 | 729.79 | 13962 |
-| dsa-shard | aiv-shard | 65 | keygen | 16 | 808.00 | 842.00 | 329.39 | 19802 |
-| dsa-shard | aiv-shard | 65 | sign | 16 | 1854.0 | 1870.0 | 1485.7 | 8630 |
-| dsa-shard | aiv-shard | 65 | verify | 16 | 1542.0 | 1559.0 | 1124.8 | 10376 |
-| dsa-shard | aiv-shard | 87 | keygen | 16 | 926.00 | 948.00 | 445.71 | 17279 |
-| dsa-shard | aiv-shard | 87 | sign | 16 | 2351.0 | 2368.0 | 1965.5 | 6806 |
-| dsa-shard | aiv-shard | 87 | verify | 16 | 1988.0 | 2007.0 | 1454.0 | 8048 |
+| dsa-shard | aiv-shard | 44 | keygen | 16 | 677 | 709 | 240.87 | 23634 |
+| dsa-shard | aiv-shard | 44 | sign | 16 | 2580.0 | 2597.0 | 2172.4 | 6202 |
+| dsa-shard | aiv-shard | 44 | verify | 16 | 1157.0 | 1172.0 | 732.76 | 13829 |
+| dsa-shard | aiv-shard | 65 | keygen | 16 | 3420.0 | 3451.0 | 328.81 | 4678 |
+| dsa-shard | aiv-shard | 65 | sign | 16 | 2000.0 | 2013.0 | 1485.4 | 8000 |
+| dsa-shard | aiv-shard | 65 | verify | 16 | 1570.0 | 1586.0 | 1127.7 | 10191 |
+| dsa-shard | aiv-shard | 87 | keygen | 16 | 898 | 926 | 444.88 | 17817 |
+| dsa-shard | aiv-shard | 87 | sign | 16 | 2398.0 | 2414.0 | 1965.6 | 6672 |
+| dsa-shard | aiv-shard | 87 | verify | 16 | 1988.0 | 2003.0 | 1456.2 | 8048 |
 
 ## 6. SLH-DSA · MI=1 1-launch（ΣTD）
 
@@ -234,61 +244,56 @@
 
 ## 8. SLH-DSA SHARD+图（T_pipe @35）
 
+> stamp `perf-lean-slh-shard-verify-20261106T040105Z` · `REQUIRE_VERIFY`/run.sh verify 绿。长 sign 若干次 msprof 无 `PROF_*`（ΣTD=—），主栏仍用 **T_pipe**。
+
 | family | route | param | op | N | T_pipe (µs) | T_io (µs) | ΣTD (µs) | ops/s |
 |---|---|---|---|---:|---:|---:|---:|---:|
-| dsa-shard | aiv-shard | 44 | keygen | 16 | 628.00 | 659.00 | 239.21 | 25478 |
-| dsa-shard | aiv-shard | 44 | sign | 16 | 2558.0 | 2576.0 | 2172.0 | 6255 |
-| dsa-shard | aiv-shard | 44 | verify | 16 | 1146.0 | 1165.0 | 729.79 | 13962 |
-| dsa-shard | aiv-shard | 65 | keygen | 16 | 808.00 | 842.00 | 329.39 | 19802 |
-| dsa-shard | aiv-shard | 65 | sign | 16 | 1854.0 | 1870.0 | 1485.7 | 8630 |
-| dsa-shard | aiv-shard | 65 | verify | 16 | 1542.0 | 1559.0 | 1124.8 | 10376 |
-| dsa-shard | aiv-shard | 87 | keygen | 16 | 926.00 | 948.00 | 445.71 | 17279 |
-| dsa-shard | aiv-shard | 87 | sign | 16 | 2351.0 | 2368.0 | 1965.5 | 6806 |
-| dsa-shard | aiv-shard | 87 | verify | 16 | 1988.0 | 2007.0 | 1454.0 | 8048 |
-| slh-sha2-shard | aiv | 128f | keygen | 35 | 1834.0 | 1866.0 | — | 19084 |
-| slh-sha2-shard | aiv | 128f | sign | 35 | 68808.0 | 68841.0 | — | 509 |
-| slh-sha2-shard | aiv | 128f | verify | 35 | 20550.0 | 21029.0 | 19944.5 | 1703 |
-| slh-sha2-shard | aiv | 128s | keygen | 35 | 43804.0 | 43835.0 | — | 799 |
-| slh-sha2-shard | aiv | 128s | sign | 35 | 812643.0 | 812691.0 | — | 43 |
-| slh-sha2-shard | aiv | 128s | verify | 35 | 7745.0 | 8232.0 | 7179.6 | 4519 |
-| slh-sha2-shard | aiv | 192f | keygen | 35 | 2372.0 | 2403.0 | — | 14755 |
-| slh-sha2-shard | aiv | 192f | sign | 35 | 171588.0 | 171629.0 | — | 204 |
-| slh-sha2-shard | aiv | 192f | verify | 35 | 30017.0 | 30498.0 | 29550.2 | 1166 |
-| slh-sha2-shard | aiv | 192s | keygen | 35 | 84152.0 | 84193.0 | — | 416 |
-| slh-sha2-shard | aiv | 192s | sign | 35 | 3405874.0 | 3405931.0 | — | 10 |
-| slh-sha2-shard | aiv | 192s | verify | 35 | 11463.0 | 11955.0 | 10625.5 | 3053 |
-| slh-sha2-shard | aiv | 256f | keygen | 35 | 4885.0 | 4917.0 | — | 7165 |
-| slh-sha2-shard | aiv | 256f | sign | 35 | 295838.0 | 295878.0 | — | 118 |
-| slh-sha2-shard | aiv | 256f | verify | 35 | 32537.0 | 33036.0 | 32046.3 | 1076 |
-| slh-sha2-shard | aiv | 256s | keygen | 35 | 54915.0 | 54948.0 | — | 637 |
-| slh-sha2-shard | aiv | 256s | sign | 35 | 4154811.0 | 4154874.0 | — | 8 |
-| slh-sha2-shard | aiv | 256s | verify | 35 | 16820.0 | 17302.0 | 16268.2 | 2081 |
-| slh-shake-shard | aiv | 128f | keygen | 35 | 1767.0 | 1799.0 | — | 19808 |
-| slh-shake-shard | aiv | 128f | sign | 35 | 102247.0 | 102285.0 | — | 342 |
-| slh-shake-shard | aiv | 128f | verify | 35 | 27750.0 | 28228.0 | 27268.7 | 1261 |
-| slh-shake-shard | aiv | 128s | keygen | 35 | 48286.0 | 48317.0 | — | 725 |
-| slh-shake-shard | aiv | 128s | sign | 35 | 1039935.0 | 1039987.0 | — | 34 |
-| slh-shake-shard | aiv | 128s | verify | 35 | 11809.0 | 12282.0 | 9361.3 | 2964 |
-| slh-shake-shard | aiv | 192f | keygen | 35 | 2692.0 | 2722.0 | — | 13001 |
-| slh-shake-shard | aiv | 192f | sign | 35 | 215649.0 | 215690.0 | — | 162 |
-| slh-shake-shard | aiv | 192f | verify | 35 | 41471.0 | 41933.0 | 41001.1 | 844 |
-| slh-shake-shard | aiv | 192s | keygen | 35 | 102169.0 | 102203.0 | — | 343 |
-| slh-shake-shard | aiv | 192s | sign | 35 | 4288699.0 | 4288766.0 | — | 8 |
-| slh-shake-shard | aiv | 192s | verify | 35 | 15217.0 | 15680.0 | 14663.6 | 2300 |
-| slh-shake-shard | aiv | 256f | keygen | 35 | 5227.0 | 5257.0 | — | 6696 |
-| slh-shake-shard | aiv | 256f | sign | 35 | 390656.0 | 390703.0 | — | 90 |
-| slh-shake-shard | aiv | 256f | verify | 35 | 49774.0 | 50254.0 | 45013.6 | 703 |
-| slh-shake-shard | aiv | 256s | keygen | 35 | 63013.0 | 63047.0 | — | 555 |
-| slh-shake-shard | aiv | 256s | sign | 35 | 5404271.0 | 5404337.0 | — | 6 |
-| slh-shake-shard | aiv | 256s | verify | 35 | 22696.0 | 23168.0 | 22210.9 | 1542 |
+| slh-shake-shard | aiv | 128s | keygen | 35 | 48248.0 | 48270.0 | — | 725 |
+| slh-shake-shard | aiv | 128s | sign | 35 | 1047453.0 | 1047496.0 | — | 33 |
+| slh-shake-shard | aiv | 128s | verify | 35 | 9853.0 | 10228.0 | 9362.6 | 3552 |
+| slh-shake-shard | aiv | 128f | keygen | 35 | 1796.0 | 1821.0 | — | 19488 |
+| slh-shake-shard | aiv | 128f | sign | 35 | 112304.0 | 112335.0 | — | 312 |
+| slh-shake-shard | aiv | 128f | verify | 35 | 27686.0 | 28040.0 | 27264.9 | 1264 |
+| slh-shake-shard | aiv | 192s | keygen | 35 | 102192.0 | 102219.0 | — | 342 |
+| slh-shake-shard | aiv | 192s | sign | 35 | 4300504.0 | 4300562.0 | — | 8 |
+| slh-shake-shard | aiv | 192s | verify | 35 | 15300.0 | 15639.0 | 14667.6 | 2288 |
+| slh-shake-shard | aiv | 192f | keygen | 35 | 2604.0 | 2622.0 | — | 13441 |
+| slh-shake-shard | aiv | 192f | sign | 35 | 215237.0 | 215270.0 | — | 163 |
+| slh-shake-shard | aiv | 192f | verify | 35 | 41476.0 | 41858.0 | 40997.1 | 844 |
+| slh-shake-shard | aiv | 256s | keygen | 35 | 63054.0 | 63074.0 | — | 555 |
+| slh-shake-shard | aiv | 256s | sign | 35 | 5413512.0 | 5413572.0 | — | 6 |
+| slh-shake-shard | aiv | 256s | verify | 35 | 22666.0 | 23041.0 | 22216.4 | 1544 |
+| slh-shake-shard | aiv | 256f | keygen | 35 | 4909.0 | 4933.0 | — | 7130 |
+| slh-shake-shard | aiv | 256f | sign | 35 | 392192.0 | 392228.0 | — | 89 |
+| slh-shake-shard | aiv | 256f | verify | 35 | 46963.0 | 47353.0 | 45020.1 | 745 |
+| slh-sha2-shard | aiv | 128s | keygen | 35 | 43865.0 | 43891.0 | — | 798 |
+| slh-sha2-shard | aiv | 128s | sign | 35 | 811547.0 | 811594.0 | — | 43 |
+| slh-sha2-shard | aiv | 128s | verify | 35 | 7744.0 | 8071.0 | 7179.1 | 4520 |
+| slh-sha2-shard | aiv | 128f | keygen | 35 | 2061.0 | 2089.0 | — | 16982 |
+| slh-sha2-shard | aiv | 128f | sign | 35 | 68833.0 | 68864.0 | — | 508 |
+| slh-sha2-shard | aiv | 128f | verify | 35 | 20491.0 | 20885.0 | 19951.1 | 1708 |
+| slh-sha2-shard | aiv | 192s | keygen | 35 | 84089.0 | 84115.0 | — | 416 |
+| slh-sha2-shard | aiv | 192s | sign | 35 | 3408021.0 | 3408172.0 | — | 10 |
+| slh-sha2-shard | aiv | 192s | verify | 35 | 11181.0 | 11548.0 | 10629.1 | 3130 |
+| slh-sha2-shard | aiv | 192f | keygen | 35 | 2381.0 | 2407.0 | — | 14700 |
+| slh-sha2-shard | aiv | 192f | sign | 35 | 165772.0 | 165804.0 | — | 211 |
+| slh-sha2-shard | aiv | 192f | verify | 35 | 30037.0 | 30351.0 | 29553.0 | 1165 |
+| slh-sha2-shard | aiv | 256s | keygen | 35 | 54871.0 | 54898.0 | — | 638 |
+| slh-sha2-shard | aiv | 256s | sign | 35 | 4144547.0 | 4144592.0 | — | 8 |
+| slh-sha2-shard | aiv | 256s | verify | 35 | 16736.0 | 17115.0 | 16263.9 | 2091 |
+| slh-sha2-shard | aiv | 256f | keygen | 35 | 4442.0 | 4467.0 | — | 7879 |
+| slh-sha2-shard | aiv | 256f | sign | 35 | 296692.0 | 296728.0 | — | 118 |
+| slh-sha2-shard | aiv | 256f | verify | 35 | 32565.0 | 32932.0 | 32046.3 | 1075 |
 
 ## 950 跨 launch GM 可见性
 
 | 路径 | 症状 | 状态 |
 |---|---|---|
-| DSA sign a-shard | Body 拒签死循环挂起 | 已修 `3adcc3de` |
-| DSA verify a-shard | 跑完但 false-reject（ok mismatch） | 已修 `cd5904c7`；lean 已重测 |
-| DSA keygen POLY shard | 跑完但 pk/sk mismatch | 已修 `cd5904c7`；lean 已重测 |
+| DSA sign a-shard | Body 拒签死循环挂起 | 已修 `3adcc3de`；§5 已重测 |
+| DSA verify a-shard | 跑完但 false-reject（ok mismatch） | 已修 `cd5904c7`；§5 已重测 |
+| DSA keygen POLY shard | 跑完但 pk/sk mismatch | 已修 `cd5904c7`；§5 已重测 |
 | KEM/DSA/SLH 1-launch | 无跨 launch 落盘 | 低风险（另有 Host D2H 标量写类，cube/SLH 已修） |
-| SLH SHARD+图 | Host 改 phase + 既有 DataCopy | lean 绿；未见同类标量跨 launch 落盘 |
+| SLH SHARD+图 | Host 改 phase + 既有 DataCopy | §8 门禁重测 36/36 |
+
+门禁闭环见 [`GATE_950.md`](../GATE_950.md)；failfast 真分片 9/9：`failfast-shard9-gate-20261106T033900Z`。
 
