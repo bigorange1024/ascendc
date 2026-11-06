@@ -2,8 +2,9 @@
 
 | 日期 | 状态 |
 |------|------|
+| 2026-11-06 | **流程债门禁落地**：[`GATE_950.md`](GATE_950.md) + `scripts/check_cross_launch_gm_950.py`；failfast 强制 shard env + 日志断言；lean `REQUIRE_VERIFY=1` 补跑 `verify_result.py`；`bash scripts/run-matrix-failfast.sh lint`。**未 push**。 |
 | 2026-11-06 | **lean 性能 225/225**：stamp `perf-lean-20261105T205059Z`；表 [`results/PERF_950PR_lean.md`](results/PERF_950PR_lean.md)。sign a-shard 跨 launch GM 写已修（`3adcc3de`）。**未 push**。 |
-| 2026-11-05 | **全量正确性 PASS（99）**：kem-ops12 36 + dsa18 18 + dsa-shard9 9 + slh36 36。HiDevLab Ascend950PR_9599 + CANN 9.1。**未 push**。 |
+| 2026-11-05 | **全量正确性 PASS（99）**：kem-ops12 36 + dsa18 18 + dsa-shard9 9 + slh36 36。HiDevLab Ascend950PR_9599 + CANN 9.1。**注**：当日 dsa-shard9 仍可能以 `A_SHARD=0` 假绿；现已由 GATE G2 堵住。**未 push**。 |
 
 ## 矩阵结果
 
@@ -22,7 +23,8 @@
 | ML-KEM cube MIX | 裸 `__gm__` TraceMark/标量写 Host 不可见 | UB DataCopy RMW |
 | ML-DSA AIV | 向量 `MlDsaDecompose` 系统性错（非 Fix-D1） | Gather-INTT + 标量 Caddq/Decompose；verify UseHint 同理 |
 | SLH-DSA AIV | 错 arch（c220→c310）；裸 GM I/O；栈/FORS 缓冲与 ForsNode 同活溢出 | dav-c310-vec；DataCopy Gm；`kMax*` 钉死；FORS OneTree 流式 |
-| ML-DSA aiv-ntt-shard（sign/verify/keygen） | 跨 Host launch 标量 `__gm__`/`CopyLocalToGm` 对下一 launch 不可见 | 一律 `CopyWordsToGm`（sign `3adcc3de`；verify/keygen `cd5904c7`） |
+| ML-DSA aiv-ntt-shard（sign/verify/keygen） | 跨 Host launch 标量 `__gm__`/`CopyLocalToGm` 对下一 launch 不可见 | 一律 `CopyWordsToGm`（sign `3adcc3de`；verify/keygen `cd5904c7`）；静态门禁见 `GATE_950.md` G1 |
+| 矩阵 / lean 流程 | failfast 未导出 shard env；lean SKIP_BUILD 跳过 verify | G2/G3：`run-matrix-failfast.sh` + `REQUIRE_VERIFY` |
 
 ## Host 依赖
 
@@ -33,7 +35,8 @@
 
 ## 下一步
 
-RegTensor 单独立项；**push 待用户允许**。
+1. 有 NPU 时用**新门禁**重跑 `dsa-shard9`（真实 `A_SHARD`/`POLY`）确认不再假绿。
+2. RegTensor 单独立项；**push 待用户允许**。
 
 ## 已拉取（2026-11-06）
 

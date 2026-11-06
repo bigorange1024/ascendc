@@ -25,6 +25,8 @@ ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="${OUT:-${PROBE_ROOT}/runs/perf-lean-${STAMP}}"
 SKIP_BUILD="${SKIP_BUILD:-1}"
+# SKIP_BUILD 直跑二进制时默认强制跑 verify_result.py（禁止仅凭 [OK]/[T_io] 记 PASS）
+REQUIRE_VERIFY="${REQUIRE_VERIFY:-1}"
 RESUME="${RESUME:-0}"
 BUDGET_CASE="${BUDGET_CASE:-900}"
 BUDGET_PROF="${BUDGET_PROF:-900}"
@@ -184,7 +186,7 @@ run_case() {
     fi
     if [[ "${use_skip}" == "1" ]]; then
       {
-        echo "[runtime_env] SKIP_BUILD=1 bin=${bin}"
+        echo "[runtime_env] SKIP_BUILD=1 bin=${bin} REQUIRE_VERIFY=${REQUIRE_VERIFY}"
         echo "SOC=${SOC_VERSION} RUN_MODE=npu"
         if [[ -f scripts/gen_data.py ]]; then
           MULTI_INST="$n" RUN_ITERS=1 BATCH_INST="${BATCH_INST:-1}" python3 scripts/gen_data.py
@@ -192,19 +194,38 @@ run_case() {
           MULTI_INST="$n" RUN_ITERS=1 BATCH_INST="${BATCH_INST:-1}" python3 gen_data.py
         fi
         # 行缓冲：非 TTY 下 printf 全缓冲会导致 hang 时日志空白
+        set +e
         timeout --foreground -k 20 "${BUDGET_CASE}" stdbuf -oL -eL "$bin"
+        bin_rc=$?
+        set -e
+        if [[ "${bin_rc}" -ne 0 ]]; then
+          echo "[FAIL] binary rc=${bin_rc}"
+          exit "${bin_rc}"
+        fi
+        # 流程债：SKIP_BUILD 跳过了 run.sh 里的 verify_result.py → 这里补跑
+        if [[ "${REQUIRE_VERIFY}" == "1" ]]; then
+          if [[ -f scripts/verify_result.py ]]; then
+            echo "[gate] REQUIRE_VERIFY=1 → scripts/verify_result.py"
+            python3 scripts/verify_result.py
+          elif [[ -f verify_result.py ]]; then
+            echo "[gate] REQUIRE_VERIFY=1 → verify_result.py"
+            python3 verify_result.py
+          else
+            echo "[gate] REQUIRE_VERIFY=1 but no verify_result.py — skip (case has no host check)"
+          fi
+        fi
       }
     else
       timeout --foreground -k 20 "${BUDGET_CASE}" bash run.sh -r npu -v "${SOC_VERSION}"
     fi
   ) >"${logf}" 2>&1 || true
 
-  # run.sh 打印 [SUCCESS]；SKIP_BUILD 直跑二进制常见 [OK] + [T_io]（无 SUCCESS 包装）
+  # run.sh：[SUCCESS]；SKIP_BUILD：需 [OK]/[T_io] 且 verify 门禁未 FAIL
   if grep -qE '\[SUCCESS\]|\[PASS\]|PASS:|done mode=|\[OK\]' "${logf}" \
     || (grep -qE '\[T_io\]' "${logf}" && ! grep -qE '\[FAIL\]|FAIL:' "${logf}"); then
     if grep -qE '\[FAIL\]|FAIL:|FAIL ' "${logf}"; then
       # SLH/DSA sometimes print FAIL after SUCCESS in retries — prefer last status
-      if tail -30 "${logf}" | grep -qE '\[FAIL\]|FAIL:'; then
+      if tail -40 "${logf}" | grep -qE '\[FAIL\]|FAIL:'; then
         st="FAIL"
       else
         st="PASS"
@@ -214,6 +235,21 @@ run_case() {
     fi
   else
     st="FAIL"
+  fi
+  # REQUIRE_VERIFY：若存在 verify 脚本，日志须含 verify [PASS]/[SUCCESS] 痕迹或至少无 FAIL
+  if [[ "$st" == "PASS" && "${REQUIRE_VERIFY}" == "1" ]]; then
+    if [[ -f "${case_dir}/scripts/verify_result.py" || -f "${case_dir}/verify_result.py" ]]; then
+      if ! grep -qE '\[PASS\]|\[SUCCESS\]|verify.*PASS|PASS\]' "${logf}"; then
+        # SKIP_BUILD 路径应已跑 verify；若只有 [OK]/[T_io] 而无 PASS → 门禁失败
+        if grep -qE '\[gate\] REQUIRE_VERIFY' "${logf}"; then
+          st="FAIL"
+          echo "[FAIL] ${tag} REQUIRE_VERIFY: verify_result ran but no PASS marker" >>"${logf}"
+        elif grep -qE 'SKIP_BUILD=1' "${logf}"; then
+          st="FAIL"
+          echo "[FAIL] ${tag} REQUIRE_VERIFY: SKIP_BUILD path missing verify gate" >>"${logf}"
+        fi
+      fi
+    fi
   fi
 
   if [[ "$st" != "PASS" ]]; then
@@ -423,7 +459,22 @@ if [[ -n "${ONLY:-}" ]]; then
   JOBS=("${filtered[@]}")
 fi
 
-log "[start] mode=${MODE} jobs=${#JOBS[@]} SOC=${SOC_VERSION} out=${OUT} resume_skip=${#SKIP_TAGS[@]}"
+# 流程债：含 shard 的 mode 跑前静态门禁（与 failfast lint 同源）
+case "${MODE}" in
+shard | slh-shard | all | fullchip)
+  log "[gate] cross-launch GM static check"
+  set +e
+  python3 "${PROBE_ROOT}/scripts/check_cross_launch_gm_950.py" | tee -a "${LIVE}"
+  _gm_rc=$?
+  set -e
+  if [[ "${_gm_rc}" -ne 0 ]]; then
+    log "[FAIL] cross-launch-gm gate rc=${_gm_rc}"
+    exit "${_gm_rc}"
+  fi
+  ;;
+esac
+
+log "[start] mode=${MODE} jobs=${#JOBS[@]} SOC=${SOC_VERSION} REQUIRE_VERIFY=${REQUIRE_VERIFY} out=${OUT} resume_skip=${#SKIP_TAGS[@]}"
 pass=0
 fail=0
 skip=0

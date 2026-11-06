@@ -12,14 +12,25 @@
 
 ```text
 probe-stable-ops-950/
-├── README.md · STATUS.md
+├── README.md · STATUS.md · GATE_950.md   # 流程债门禁说明
 ├── scripts/
-│   ├── adapt_stable_for_950.py      # 幂等适配（已跑过）
-│   └── run-matrix-failfast.sh       # 矩阵；默认一错即停
+│   ├── adapt_stable_for_950.py          # 幂等适配（已跑过）
+│   ├── check_cross_launch_gm_950.py     # 跨 Host launch 标量 GM 静态扫描
+│   ├── run-matrix-failfast.sh           # 矩阵；默认一错即停 + shard env
+│   └── run-perf-lean-950pr.sh           # lean 性能；REQUIRE_VERIFY 默认开
 ├── ml-kem/   # 36 × run.sh（Ops12）
 ├── ml-dsa/   # 27 × run.sh（18 aiv/cube + 9 aiv-ntt-shard）
 └── slh-dsa/  # 36 × run.sh（SHAKE+SHA2 × 6 params × 3 ops）
 ```
+
+## 流程债门禁（本地可跑）
+
+```bash
+# 不需 NPU：跨 launch GM 静态扫描 + lint 模式
+bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh lint
+```
+
+详见 [`GATE_950.md`](GATE_950.md)：G1 标量 GM、G2 failfast 假绿、G3 lean 跳过 verify。
 
 ## 真机（950PR）— **FAIL-FAST**
 
@@ -31,14 +42,14 @@ export ASCEND_DEVICE_ID=0
 bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh smoke
 bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh kem-ops12   # 36
 bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh dsa18       # 18
-bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh dsa-shard9  # 9
+bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh dsa-shard9  # 9（强制 A_SHARD/POLY=1）
 bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh slh36       # 36
 # 或： bash .../run-matrix-failfast.sh all
 ```
 
 日志：`probe-stable-ops-950/runs/failfast-<stamp>/`（`SUMMARY.md` + 每用例 `.log`）。
 
-**硬规则**：发现第一个错误 → 停 → 全面改 → 再测。禁止傻等整矩阵跑完。
+**硬规则**：发现第一个错误 → 停 → 全面改 → 再测。禁止傻等整矩阵跑完。`dsa-shard9` 必须带真实分片 env（禁止默认 `A_SHARD=0` 假绿）。
 
 ## 单算子
 

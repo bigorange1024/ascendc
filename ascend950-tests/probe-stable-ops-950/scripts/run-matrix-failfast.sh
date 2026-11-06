@@ -14,8 +14,14 @@
 #   bash scripts/run-matrix-failfast.sh dsa27          # dsa18 + shard9
 #   bash scripts/run-matrix-failfast.sh slh36          # SLH-DSA SHAKE+SHA2 × 6 params × 3 ops
 #   bash scripts/run-matrix-failfast.sh all            # kem + dsa27 + slh36
+#   bash scripts/run-matrix-failfast.sh lint           # 仅静态门禁（跨 launch GM）
 #   ONLY=dsa-keygen-aiv-44 bash scripts/run-matrix-failfast.sh dsa18
 #   FAIL_FAST=0 bash ...   # 显式关闭（不推荐）
+#
+# 流程债门禁（见 GATE_950.md）：
+#   - aiv-ntt-shard 用例必须带真实 shard 环境变量（禁止默认 A_SHARD=0 假绿）
+#   - 跑前静态扫描跨 Host launch 标量 GM 写
+#   - 日志断言 shard 标志已生效；verify_result 由各 run.sh 执行
 set -euo pipefail
 
 PROBE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -25,6 +31,7 @@ SOC_VERSION="${SOC_VERSION:-Ascend950PR_9599}"
 RUN_MODE="${RUN_MODE:-npu}"
 FAIL_FAST="${FAIL_FAST:-1}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
+DSA_SHARD_N="${DSA_SHARD_N:-16}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="${OUT:-${PROBE_ROOT}/runs/failfast-${STAMP}}"
 mkdir -p "${OUT}"
@@ -40,15 +47,34 @@ export PYTHONPATH="${PYTHONPATH:-}"
 export CMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH:-}"
 export ASCEND91_SET_ENV="${ASCEND91_SET_ENV:-/usr/local/Ascend/cann/set_env.sh}"
 
+log() { printf '%s\n' "$*" | tee -a "${LIVE}"; }
+
+# lint 模式：不需要 CANN / numpy / ACVP，只跑静态门禁
+if [[ "${MODE}" == "lint" ]]; then
+  log "[lint] cross-launch GM static check"
+  set +e
+  python3 "${PROBE_ROOT}/scripts/check_cross_launch_gm_950.py" | tee -a "${LIVE}"
+  rc=$?
+  set -e
+  {
+    echo "# probe-stable-ops-950 lint"
+    echo "- stamp: ${STAMP}"
+    echo "- cross_launch_gm_rc: ${rc}"
+  } >"${SUMMARY}"
+  if [[ "${rc}" -ne 0 ]]; then
+    log "[FAIL] lint cross-launch-gm rc=${rc}"
+    exit "${rc}"
+  fi
+  log "[PASS] lint"
+  exit 0
+fi
+
 if [[ "${ASCENDC_TRACK}" == "ascend950" ]]; then
   set +u
   # shellcheck source=/dev/null
   source "${REPO_ROOT}/scripts/ascend950/use-cann91.sh"
   set -u
 fi
-
-
-log() { printf '%s\n' "$*" | tee -a "${LIVE}"; }
 
 # Host gen_data / verify / liboqs-ref 依赖（HiDevLab 精简镜像常缺）
 if command -v apt-get >/dev/null 2>&1; then
@@ -246,11 +272,61 @@ fi
   echo "- stamp: ${STAMP}"
   echo "- mode: ${MODE}"
   echo "- SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} FAIL_FAST=${FAIL_FAST}"
+  echo "- DSA_SHARD_N=${DSA_SHARD_N}"
   echo "- cases: ${#CASES[@]}"
+  echo "- gates: cross-launch-gm + shard-env assert（见 GATE_950.md）"
   echo
 } >"${SUMMARY}"
 
-log "[start] mode=${MODE} cases=${#CASES[@]} SOC=${SOC_VERSION} FAIL_FAST=${FAIL_FAST} out=${OUT}"
+# 跑前静态门禁：跨 Host launch 标量 GM 写（流程债推广）
+log "[gate] cross-launch GM static check"
+set +e
+python3 "${PROBE_ROOT}/scripts/check_cross_launch_gm_950.py" | tee -a "${LIVE}"
+_gm_rc=$?
+set -e
+if [[ "${_gm_rc}" -ne 0 ]]; then
+  echo "cross-launch GM static check failed" >"${OUT}/lint-cross-launch-gm.log"
+  fail_stop "lint-cross-launch-gm" "${_gm_rc}" "${OUT}/lint-cross-launch-gm.log"
+fi
+
+# 按用例路径导出真实 shard 环境（禁止默认 A_SHARD=0 / POLY=0 假绿）
+shard_env_for() {
+  local rel="$1"
+  local -n _out="$2"
+  _out=()
+  case "${rel}" in
+  *aiv-ntt-shard*sign*a-shard* | *aiv-ntt-shard*/*-sign-*-a-shard*)
+    _out+=(DSA_SIGN_A_SHARD=1 "MULTI_INST=${DSA_SHARD_N}" RUN_ITERS=1)
+    ;;
+  *aiv-ntt-shard*verify*a-shard* | *aiv-ntt-shard*/*-verify-*-a-shard*)
+    _out+=(DSA_VERIFY_A_SHARD=1 "MULTI_INST=${DSA_SHARD_N}" RUN_ITERS=1)
+    ;;
+  *aiv-ntt-shard*keygen*row-shard* | *aiv-ntt-shard*/*-keygen-*-row-shard*)
+    # 与 lean / 910B3 by-route §7 对齐：POLY+PREP（ROW 与 POLY 互斥）
+    _out+=(DSA_KEYGEN_POLY_SHARD=1 DSA_KEYGEN_PREP_SHARD=1 DSA_KEYGEN_ROW_SHARD=0
+      "MULTI_INST=${DSA_SHARD_N}" RUN_ITERS=1 KEYGEN_MEM=gm)
+    ;;
+  esac
+}
+
+# 日志断言：shard 路径确实开了分片（防 env 被吞 / 默认 0）
+assert_shard_log() {
+  local rel="$1" logf="$2"
+  case "${rel}" in
+  *aiv-ntt-shard*sign*a-shard* | *aiv-ntt-shard*/*-sign-*-a-shard*)
+    grep -qE '\[DSA_SIGN_A_SHARD\] 1|A_SHARD=1' "${logf}" || return 1
+    ;;
+  *aiv-ntt-shard*verify*a-shard* | *aiv-ntt-shard*/*-verify-*-a-shard*)
+    grep -qE '\[DSA_VERIFY_A_SHARD\] 1|A_SHARD=1' "${logf}" || return 1
+    ;;
+  *aiv-ntt-shard*keygen*row-shard* | *aiv-ntt-shard*/*-keygen-*-row-shard*)
+    grep -qE '\[DSA_KEYGEN_POLY_SHARD\] 1|POLY_SHARD=1' "${logf}" || return 1
+    ;;
+  esac
+  return 0
+}
+
+log "[start] mode=${MODE} cases=${#CASES[@]} SOC=${SOC_VERSION} FAIL_FAST=${FAIL_FAST} DSA_SHARD_N=${DSA_SHARD_N} out=${OUT}"
 
 pass=0
 for row in "${CASES[@]}"; do
@@ -266,10 +342,20 @@ for row in "${CASES[@]}"; do
     fi
     continue
   fi
-  log "[RUN] ${id}"
+  shard_env=()
+  shard_env_for "${rel}" shard_env
+  if ((${#shard_env[@]})); then
+    log "[RUN] ${id} env=${shard_env[*]}"
+  else
+    log "[RUN] ${id}"
+  fi
   set +e
   (
     cd "${case_dir}"
+    for kv in "${shard_env[@]+"${shard_env[@]}"}"; do
+      # shellcheck disable=SC2163
+      export "${kv}"
+    done
     bash run.sh -r "${RUN_MODE}" -v "${SOC_VERSION}"
   ) >"${logf}" 2>&1
   rc=$?
@@ -278,6 +364,16 @@ for row in "${CASES[@]}"; do
     log "[FAIL] ${id} rc=${rc} log=${logf}"
     if [[ "${FAIL_FAST}" == "1" ]]; then
       fail_stop "${id}" "${rc}" "${logf}"
+    fi
+  elif ! assert_shard_log "${rel}" "${logf}"; then
+    {
+      echo "[FAIL] shard-env assert: expected real shard flags in log for ${rel}"
+      echo "hint: failfast must export DSA_*_SHARD=1 (see GATE_950.md)"
+      tail -40 "${logf}" || true
+    } >>"${logf}"
+    log "[FAIL] ${id} shard-env assert (A_SHARD/POLY still 0?) log=${logf}"
+    if [[ "${FAIL_FAST}" == "1" ]]; then
+      fail_stop "${id}" 4 "${logf}"
     fi
   else
     pass=$((pass + 1))
