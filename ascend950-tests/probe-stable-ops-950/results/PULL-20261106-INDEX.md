@@ -21,7 +21,8 @@
 | `/opt/cursor/artifacts/hidevlab-950pr-perf-suite-all-20261102-101604/` | 第三方批处理 **144/144** 性能 suite-all（完整） |
 | `/opt/cursor/artifacts/hidevlab-950pr-perf-20261102-090700/` | 窄扫参考 |
 | `/opt/cursor/artifacts/hidevlab-950pr-correctness-20261102-090013/` | 批处理正确性 |
-| `ascend950-tests/PERF-950PR-2026-11-02.md` | 中文峰值主表 |
+| `ascend950-tests/PERF-950PR-2026-11-02.md` | 批处理 suite-all 峰值主表（ops/s） |
+| `ascend950-tests/PERF-950PR-probe-stable-ops-lean.md` | 自研 stable lean 性能全表（ΣTD / T_pipe；中文列标题） |
 
 ## 未拉（故意）
 

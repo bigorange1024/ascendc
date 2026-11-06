@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-06 — [950PR 门禁上板闭环 · dsa-shard9 + lean verify](2026-11/2026-11-06-950PR门禁上板闭环-dsa-shard9与lean-verify.md)
+关键字：**GATE_950** · 真分片 9/9 · lean REQUIRE_VERIFY · SLH shard 36/36 · 性能表 [`PERF-950PR-probe-stable-ops-lean.md`](../ascend950-tests/PERF-950PR-probe-stable-ops-lean.md)
+
 ### 2026-11-06 — [950PR 跨 launch GM 可见性 · verify/keygen](2026-11/2026-11-06-950PR跨launch-GM可见性-verify与keygen.md)
 关键字：**CopyWordsToGm** · verify a-shard · keygen POLY · 44/65/87 NPU PASS
 

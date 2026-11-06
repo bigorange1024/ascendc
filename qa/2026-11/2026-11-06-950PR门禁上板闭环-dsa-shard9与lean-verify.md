@@ -19,3 +19,5 @@ Artifacts：`/opt/cursor/artifacts/hidevlab-failfast-shard9-gate-20261106T033900
 ## 结论
 
 G2/G3 门禁有效；跨 launch GM 修复在真实分片路径上正确。NPU 测后空闲，可关机。
+
+性能全表（中文列标题）：[`../../ascend950-tests/PERF-950PR-probe-stable-ops-lean.md`](../../ascend950-tests/PERF-950PR-probe-stable-ops-lean.md)

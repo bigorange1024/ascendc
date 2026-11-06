@@ -43,3 +43,5 @@ REQUIRE_VERIFY=1 bash scripts/run-perf-lean-950pr.sh shard
 | failfast `dsa-shard9` | `failfast-shard9-gate-20261106T033900Z` | **9/9**（`A_SHARD/POLY=1` N=16） |
 | lean `shard` + `REQUIRE_VERIFY` | `perf-lean-shard-verify-20261106T035617Z` | **9/9** |
 | lean `slh-shard` | `perf-lean-slh-shard-verify-20261106T040105Z` | **36/36** |
+
+性能全表（中文列标题）：[`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md)
