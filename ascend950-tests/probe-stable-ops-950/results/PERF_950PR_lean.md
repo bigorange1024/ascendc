@@ -7,7 +7,7 @@
 - 满核：AIV `N=40` · Cube `N=20` · DSA shard `N=16` · SLH shard `N=35`
 - **禁止**与批处理 ops/s 混表；**禁止** host wall 填主栏
 
-**覆盖**：222/225 PASS。缺 **DSA sign a-shard×3**（`DSA_SIGN_A_SHARD=1` 在 950PR 上 Host multi-launch **挂起**；`A_SHARD=0` 单 launch 正常；verify/keygen shard 已测）。
+**覆盖**：**225/225 PASS**（含 DSA sign a-shard×3；950 跨 launch GM 写经 `CopyWordsToGm` 修复，见 commit `3adcc3de`）。
 
 **TSV**：[`results/perf-lean-20261105T205059Z.tsv`](results/perf-lean-20261105T205059Z.tsv)
 
@@ -144,10 +144,13 @@
 | family | route | param | op | N | T_pipe (µs) | T_io (µs) | ΣTD (µs) | ops/s |
 |---|---|---|---|---:|---:|---:|---:|---:|
 | dsa-shard | aiv-shard | 44 | keygen | 16 | 642.00 | 670.00 | 248.31 | 24922 |
+| dsa-shard | aiv-shard | 44 | sign | 16 | 2558.0 | 2576.0 | 2172.0 | 6255 |
 | dsa-shard | aiv-shard | 44 | verify | 16 | 1094.0 | 1113.0 | 738.98 | 14625 |
 | dsa-shard | aiv-shard | 65 | keygen | 16 | 760.00 | 790.00 | 339.82 | 21053 |
+| dsa-shard | aiv-shard | 65 | sign | 16 | 1854.0 | 1870.0 | 1485.7 | 8630 |
 | dsa-shard | aiv-shard | 65 | verify | 16 | 1508.0 | 1525.0 | 1148.4 | 10610 |
 | dsa-shard | aiv-shard | 87 | keygen | 16 | 957.00 | 992.00 | 464.61 | 16719 |
+| dsa-shard | aiv-shard | 87 | sign | 16 | 2351.0 | 2368.0 | 1965.5 | 6806 |
 | dsa-shard | aiv-shard | 87 | verify | 16 | 1862.0 | 1876.0 | 1498.9 | 8593 |
 
 ## 6. SLH-DSA · MI=1 1-launch（ΣTD）
@@ -237,10 +240,13 @@
 | family | route | param | op | N | T_pipe (µs) | T_io (µs) | ΣTD (µs) | ops/s |
 |---|---|---|---|---:|---:|---:|---:|---:|
 | dsa-shard | aiv-shard | 44 | keygen | 16 | 642.00 | 670.00 | 248.31 | 24922 |
+| dsa-shard | aiv-shard | 44 | sign | 16 | 2558.0 | 2576.0 | 2172.0 | 6255 |
 | dsa-shard | aiv-shard | 44 | verify | 16 | 1094.0 | 1113.0 | 738.98 | 14625 |
 | dsa-shard | aiv-shard | 65 | keygen | 16 | 760.00 | 790.00 | 339.82 | 21053 |
+| dsa-shard | aiv-shard | 65 | sign | 16 | 1854.0 | 1870.0 | 1485.7 | 8630 |
 | dsa-shard | aiv-shard | 65 | verify | 16 | 1508.0 | 1525.0 | 1148.4 | 10610 |
 | dsa-shard | aiv-shard | 87 | keygen | 16 | 957.00 | 992.00 | 464.61 | 16719 |
+| dsa-shard | aiv-shard | 87 | sign | 16 | 2351.0 | 2368.0 | 1965.5 | 6806 |
 | dsa-shard | aiv-shard | 87 | verify | 16 | 1862.0 | 1876.0 | 1498.9 | 8593 |
 | slh-sha2-shard | aiv | 128f | keygen | 35 | 1834.0 | 1866.0 | — | 19084 |
 | slh-sha2-shard | aiv | 128f | sign | 35 | 68808.0 | 68841.0 | — | 509 |
@@ -279,10 +285,10 @@
 | slh-shake-shard | aiv | 256s | sign | 35 | 5404271.0 | 5404337.0 | — | 6 |
 | slh-shake-shard | aiv | 256s | verify | 35 | 22696.0 | 23168.0 | 22210.9 | 1542 |
 
-## 缺口
+## 修复记要
 
-| 项 | 状态 | 说明 |
-|---|---|---|
-| DSA sign a-shard 44/65/87 @N=16 | **BLOCKED** | `DSA_SIGN_A_SHARD=1` 时 Prep/Body multi-launch 在 950PR 挂起（N=1 亦挂）；`A_SHARD=0` 正常；failfast 仅盖章了 A_SHARD=0 |
-| DSA keygen/verify shard | PASS | POLY+PREP keygen；verify A_SHARD OK |
+| 项 | 说明 |
+|---|---|
+| DSA sign a-shard 挂起 | Prep/APoly 标量 `__gm__` 写跨 launch 对 Body 不可见 → 拒签死循环；改为 `CopyWordsToGm`；拒签上限 100000 |
+| 验证 | 44/65/87 · `DSA_SIGN_A_SHARD=1 MULTI_INST=16` lean T_pipe 均 PASS |
 

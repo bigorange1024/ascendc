@@ -2,7 +2,7 @@
 
 | 日期 | 状态 |
 |------|------|
-| 2026-11-06 | **lean 性能 222/225**：stamp `perf-lean-20261105T205059Z`；表 [`results/PERF_950PR_lean.md`](results/PERF_950PR_lean.md)。缺 DSA **sign a-shard×3**（`DSA_SIGN_A_SHARD=1` 950 挂起）。**未 push**。 |
+| 2026-11-06 | **lean 性能 225/225**：stamp `perf-lean-20261105T205059Z`；表 [`results/PERF_950PR_lean.md`](results/PERF_950PR_lean.md)。sign a-shard 跨 launch GM 写已修（`3adcc3de`）。**未 push**。 |
 | 2026-11-05 | **全量正确性 PASS（99）**：kem-ops12 36 + dsa18 18 + dsa-shard9 9 + slh36 36。HiDevLab Ascend950PR_9599 + CANN 9.1。**未 push**。 |
 
 ## 矩阵结果
@@ -22,6 +22,7 @@
 | ML-KEM cube MIX | 裸 `__gm__` TraceMark/标量写 Host 不可见 | UB DataCopy RMW |
 | ML-DSA AIV | 向量 `MlDsaDecompose` 系统性错（非 Fix-D1） | Gather-INTT + 标量 Caddq/Decompose；verify UseHint 同理 |
 | SLH-DSA AIV | 错 arch（c220→c310）；裸 GM I/O；栈/FORS 缓冲与 ForsNode 同活溢出 | dav-c310-vec；DataCopy Gm；`kMax*` 钉死；FORS OneTree 流式 |
+| ML-DSA sign a-shard | Prep/APoly 标量 `__gm__` 写跨 launch 不可见 → Body 拒签死循环挂起 | `StorePolyToGm`/`StoreSeedMat` 经 `CopyWordsToGm`；拒签上限 |
 
 ## Host 依赖
 
@@ -32,12 +33,12 @@
 
 ## 下一步
 
-- 修 DSA **sign a-shard**（`DSA_SIGN_A_SHARD=1` Prep/Body 挂起；verify/keygen shard 已 OK）后补 3 点 T_pipe
-- RegTensor 单独立项；**push 待用户允许**
+RegTensor 单独立项；**push 待用户允许**。
 
 ## 已拉取（2026-11-06）
 
 - 绿跑 failfast 日志 → `runs/failfast-20261105T{145141,173109,191140,191626}Z/` + artifacts `hidevlab-950pr-pull-20261106/`
 - T_io 抽出 → `results/stable-ops-950-tio-extract.csv`（81 条）
+- lean 性能 TSV/表 → `results/perf-lean-20261105T205059Z.tsv` · `results/PERF_950PR_lean.md`（**225/225**）
 - 批处理 suite-all 性能本机已有：`/opt/cursor/artifacts/hidevlab-950pr-perf-suite-all-20261102-101604/`
-- **服务器：矩阵已停，可关机**（再开仅当 stable 正式性能扫 / 复测）
+- **服务器：矩阵已停，可关机**
