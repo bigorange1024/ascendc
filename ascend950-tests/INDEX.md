@@ -19,7 +19,8 @@
 |------|------|
 | [**probe-f203-mlkem-batch-950/**](probe-f203-mlkem-batch-950/) | 批处理 ML-KEM KeyGen/Encaps/Decaps（自包含 `pqc.py`） |
 | [**probe-f204-mldsa-batch-950/**](probe-f204-mldsa-batch-950/) | 批处理 ML-DSA KeyGen/Sign/Verify（自包含 `pqc.py`） |
-| [**probe-stable-ops-950/**](probe-stable-ops-950/) | **自研 stable** 迁入：ML-KEM Ops12 + ML-DSA aiv/cube；CANN9.1/950PR 适配；矩阵 **FAIL-FAST**（一错即停） |
+| [**probe-stable-ops-950/**](probe-stable-ops-950/) | **自研 stable** 迁入：ML-KEM Ops12 + ML-DSA aiv/cube/shard + SLH；CANN9.1/950PR 适配；矩阵 **FAIL-FAST** |
+| [**PERF-950PR-probe-stable-ops-lean.md**](PERF-950PR-probe-stable-ops-lean.md) | 自研 stable lean 性能全表（ΣTD / T_pipe；列标题中文写清含义） |
 | [**STRUCTURE.md**](STRUCTURE.md) | 批处理探针架构说明（编排、runtime、batch/核映射、正确性/性能） |
 
 **950PR 实机脚本**（正确性 / 性能扫点）：[`../scripts/ascend950/`](../scripts/ascend950/) 的 `run-correctness-950pr.sh` · `run-perf-950pr.sh`。

@@ -2,10 +2,10 @@
 
 | 日期 | 状态 |
 |------|------|
-| 2026-11-06 | **性能表已刷新**：[`results/PERF_950PR_lean.md`](results/PERF_950PR_lean.md) §5/§8 换门禁重测数（DSA shard 9 + SLH shard 36）；§1–4/§6–7 仍用 `20261105T205059Z`。**未 push**。 |
+| 2026-11-06 | **性能表迁至根目录并改中文列标题**：[`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md)；§5/§8 为门禁重测；§1–4/§6–7 仍用 `20261105T205059Z`。**未 push**。 |
 | 2026-11-06 | **门禁上板闭环**：HiDevLab `100.107.12.124`。`dsa-shard9` **9/9**（真实 `A_SHARD/POLY=1` `MULTI_INST=16`，stamp `failfast-shard9-gate-20261106T033900Z`）；lean DSA shard+`REQUIRE_VERIFY` **9/9**（`perf-lean-shard-verify-20261106T035617Z`）；lean SLH shard+verify **36/36**（`perf-lean-slh-shard-verify-20261106T040105Z`）。NPU 已空闲。**未 push**。 |
 | 2026-11-06 | **流程债门禁落地**：[`GATE_950.md`](GATE_950.md) + `scripts/check_cross_launch_gm_950.py`；failfast 强制 shard env + 日志断言；lean `REQUIRE_VERIFY=1`。**未 push**。 |
-| 2026-11-06 | **lean 性能 225/225**：stamp `perf-lean-20261105T205059Z`；表 [`results/PERF_950PR_lean.md`](results/PERF_950PR_lean.md)。sign a-shard 跨 launch GM 写已修（`3adcc3de`）。**未 push**。 |
+| 2026-11-06 | **lean 性能 225/225**：stamp `perf-lean-20261105T205059Z`；现表见 [`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md)。sign a-shard 跨 launch GM 写已修（`3adcc3de`）。**未 push**。 |
 | 2026-11-05 | **全量正确性 PASS（99）**：kem-ops12 36 + dsa18 18 + dsa-shard9 9 + slh36 36。**注**：当日 dsa-shard9 为 `A_SHARD=0` 假绿；已由本日记门禁重跑纠正。**未 push**。 |
 
 ## 矩阵结果
@@ -44,6 +44,6 @@ RegTensor 单独立项；**push 待用户允许**。机器可关机。
 
 - 绿跑 failfast 日志 → `runs/failfast-20261105T{145141,173109,191140,191626}Z/` + artifacts `hidevlab-950pr-pull-20261106/`
 - T_io 抽出 → `results/stable-ops-950-tio-extract.csv`（81 条）
-- lean 性能 TSV/表 → `results/perf-lean-20261105T205059Z.tsv` · `results/PERF_950PR_lean.md`（**225/225**）
+- lean 性能 TSV/表 → `results/perf-lean-*.tsv` · [`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md)
 - 批处理 suite-all 性能本机已有：`/opt/cursor/artifacts/hidevlab-950pr-perf-suite-all-20261102-101604/`
 - **服务器：矩阵已停，可关机**

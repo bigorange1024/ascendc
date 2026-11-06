@@ -13,6 +13,7 @@
 ```text
 probe-stable-ops-950/
 ├── README.md · STATUS.md · GATE_950.md   # 流程债门禁说明
+│   （性能全表在上一级 [`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md)）
 ├── scripts/
 │   ├── adapt_stable_for_950.py          # 幂等适配（已跑过）
 │   ├── check_cross_launch_gm_950.py     # 跨 Host launch 标量 GM 静态扫描
