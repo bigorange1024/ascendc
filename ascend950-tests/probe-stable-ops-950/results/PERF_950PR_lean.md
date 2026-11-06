@@ -1,13 +1,10 @@
 # Ascend950PR · probe-stable-ops-950 性能（lean msprof）
+
 **平台**：Ascend950PR_9599 · CANN 9.1  
 **Stamp**：`perf-lean-20261105T205059Z` · HiDevLab `hidevlab-npu`  
-**口径**（对齐 910B3 `qa/pqc_operators_perf_910B3.md`）：
-- KEM / DSA 1-launch（mi1 + fullchip）：主栏 **ΣTD**；T_io 旁注
-- DSA aiv-ntt-shard / SLH SHARD+图：主栏 **T_pipe**；ΣTD 旁注（若有）
-- 满核：AIV `N=40` · Cube `N=20` · DSA shard `N=16` · SLH shard `N=35`
-- **禁止**与批处理 ops/s 混表；**禁止** host wall 填主栏
+**口径**（对齐 910B3）：KEM/DSA/SLH 1-launch 主栏 **ΣTD**；DSA/SLH shard 主栏 **T_pipe**；T_io 旁注。满核 AIV40 / Cube20 / DSA-shard16 / SLH-shard35。
 
-**覆盖**：**225/225 PASS**（含 DSA sign a-shard×3；950 跨 launch GM 写经 `CopyWordsToGm` 修复，见 commit `3adcc3de`）。
+**覆盖**：**225/225 PASS**。DSA shard 三态（sign/verify/keygen）跨 launch GM 写均已 `CopyWordsToGm` 修复后重测（`3adcc3de` / `cd5904c7`）。
 
 **TSV**：[`results/perf-lean-20261105T205059Z.tsv`](results/perf-lean-20261105T205059Z.tsv)
 
@@ -143,15 +140,15 @@
 
 | family | route | param | op | N | T_pipe (µs) | T_io (µs) | ΣTD (µs) | ops/s |
 |---|---|---|---|---:|---:|---:|---:|---:|
-| dsa-shard | aiv-shard | 44 | keygen | 16 | 642.00 | 670.00 | 248.31 | 24922 |
+| dsa-shard | aiv-shard | 44 | keygen | 16 | 628.00 | 659.00 | 239.21 | 25478 |
 | dsa-shard | aiv-shard | 44 | sign | 16 | 2558.0 | 2576.0 | 2172.0 | 6255 |
-| dsa-shard | aiv-shard | 44 | verify | 16 | 1094.0 | 1113.0 | 738.98 | 14625 |
-| dsa-shard | aiv-shard | 65 | keygen | 16 | 760.00 | 790.00 | 339.82 | 21053 |
+| dsa-shard | aiv-shard | 44 | verify | 16 | 1146.0 | 1165.0 | 729.79 | 13962 |
+| dsa-shard | aiv-shard | 65 | keygen | 16 | 808.00 | 842.00 | 329.39 | 19802 |
 | dsa-shard | aiv-shard | 65 | sign | 16 | 1854.0 | 1870.0 | 1485.7 | 8630 |
-| dsa-shard | aiv-shard | 65 | verify | 16 | 1508.0 | 1525.0 | 1148.4 | 10610 |
-| dsa-shard | aiv-shard | 87 | keygen | 16 | 957.00 | 992.00 | 464.61 | 16719 |
+| dsa-shard | aiv-shard | 65 | verify | 16 | 1542.0 | 1559.0 | 1124.8 | 10376 |
+| dsa-shard | aiv-shard | 87 | keygen | 16 | 926.00 | 948.00 | 445.71 | 17279 |
 | dsa-shard | aiv-shard | 87 | sign | 16 | 2351.0 | 2368.0 | 1965.5 | 6806 |
-| dsa-shard | aiv-shard | 87 | verify | 16 | 1862.0 | 1876.0 | 1498.9 | 8593 |
+| dsa-shard | aiv-shard | 87 | verify | 16 | 1988.0 | 2007.0 | 1454.0 | 8048 |
 
 ## 6. SLH-DSA · MI=1 1-launch（ΣTD）
 
@@ -239,15 +236,15 @@
 
 | family | route | param | op | N | T_pipe (µs) | T_io (µs) | ΣTD (µs) | ops/s |
 |---|---|---|---|---:|---:|---:|---:|---:|
-| dsa-shard | aiv-shard | 44 | keygen | 16 | 642.00 | 670.00 | 248.31 | 24922 |
+| dsa-shard | aiv-shard | 44 | keygen | 16 | 628.00 | 659.00 | 239.21 | 25478 |
 | dsa-shard | aiv-shard | 44 | sign | 16 | 2558.0 | 2576.0 | 2172.0 | 6255 |
-| dsa-shard | aiv-shard | 44 | verify | 16 | 1094.0 | 1113.0 | 738.98 | 14625 |
-| dsa-shard | aiv-shard | 65 | keygen | 16 | 760.00 | 790.00 | 339.82 | 21053 |
+| dsa-shard | aiv-shard | 44 | verify | 16 | 1146.0 | 1165.0 | 729.79 | 13962 |
+| dsa-shard | aiv-shard | 65 | keygen | 16 | 808.00 | 842.00 | 329.39 | 19802 |
 | dsa-shard | aiv-shard | 65 | sign | 16 | 1854.0 | 1870.0 | 1485.7 | 8630 |
-| dsa-shard | aiv-shard | 65 | verify | 16 | 1508.0 | 1525.0 | 1148.4 | 10610 |
-| dsa-shard | aiv-shard | 87 | keygen | 16 | 957.00 | 992.00 | 464.61 | 16719 |
+| dsa-shard | aiv-shard | 65 | verify | 16 | 1542.0 | 1559.0 | 1124.8 | 10376 |
+| dsa-shard | aiv-shard | 87 | keygen | 16 | 926.00 | 948.00 | 445.71 | 17279 |
 | dsa-shard | aiv-shard | 87 | sign | 16 | 2351.0 | 2368.0 | 1965.5 | 6806 |
-| dsa-shard | aiv-shard | 87 | verify | 16 | 1862.0 | 1876.0 | 1498.9 | 8593 |
+| dsa-shard | aiv-shard | 87 | verify | 16 | 1988.0 | 2007.0 | 1454.0 | 8048 |
 | slh-sha2-shard | aiv | 128f | keygen | 35 | 1834.0 | 1866.0 | — | 19084 |
 | slh-sha2-shard | aiv | 128f | sign | 35 | 68808.0 | 68841.0 | — | 509 |
 | slh-sha2-shard | aiv | 128f | verify | 35 | 20550.0 | 21029.0 | 19944.5 | 1703 |
@@ -285,10 +282,13 @@
 | slh-shake-shard | aiv | 256s | sign | 35 | 5404271.0 | 5404337.0 | — | 6 |
 | slh-shake-shard | aiv | 256s | verify | 35 | 22696.0 | 23168.0 | 22210.9 | 1542 |
 
-## 修复记要
+## 950 跨 launch GM 可见性
 
-| 项 | 说明 |
-|---|---|
-| DSA sign a-shard 挂起 | Prep/APoly 标量 `__gm__` 写跨 launch 对 Body 不可见 → 拒签死循环；改为 `CopyWordsToGm`；拒签上限 100000 |
-| 验证 | 44/65/87 · `DSA_SIGN_A_SHARD=1 MULTI_INST=16` lean T_pipe 均 PASS |
+| 路径 | 症状 | 状态 |
+|---|---|---|
+| DSA sign a-shard | Body 拒签死循环挂起 | 已修 `3adcc3de` |
+| DSA verify a-shard | 跑完但 false-reject（ok mismatch） | 已修 `cd5904c7`；lean 已重测 |
+| DSA keygen POLY shard | 跑完但 pk/sk mismatch | 已修 `cd5904c7`；lean 已重测 |
+| KEM/DSA/SLH 1-launch | 无跨 launch 落盘 | 低风险（另有 Host D2H 标量写类，cube/SLH 已修） |
+| SLH SHARD+图 | Host 改 phase + 既有 DataCopy | lean 绿；未见同类标量跨 launch 落盘 |
 

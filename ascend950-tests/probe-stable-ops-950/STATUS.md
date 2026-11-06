@@ -22,7 +22,7 @@
 | ML-KEM cube MIX | 裸 `__gm__` TraceMark/标量写 Host 不可见 | UB DataCopy RMW |
 | ML-DSA AIV | 向量 `MlDsaDecompose` 系统性错（非 Fix-D1） | Gather-INTT + 标量 Caddq/Decompose；verify UseHint 同理 |
 | SLH-DSA AIV | 错 arch（c220→c310）；裸 GM I/O；栈/FORS 缓冲与 ForsNode 同活溢出 | dav-c310-vec；DataCopy Gm；`kMax*` 钉死；FORS OneTree 流式 |
-| ML-DSA sign a-shard | Prep/APoly 标量 `__gm__` 写跨 launch 不可见 → Body 拒签死循环挂起 | `StorePolyToGm`/`StoreSeedMat` 经 `CopyWordsToGm`；拒签上限 |
+| ML-DSA aiv-ntt-shard（sign/verify/keygen） | 跨 Host launch 标量 `__gm__`/`CopyLocalToGm` 对下一 launch 不可见 | 一律 `CopyWordsToGm`（sign `3adcc3de`；verify/keygen `cd5904c7`） |
 
 ## Host 依赖
 
