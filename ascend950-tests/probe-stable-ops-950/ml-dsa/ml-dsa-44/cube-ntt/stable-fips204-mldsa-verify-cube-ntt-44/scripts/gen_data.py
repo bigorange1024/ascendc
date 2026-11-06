@@ -34,7 +34,7 @@ N = 256
 Q = 8380417
 K = 4
 L = 4
-MULTI_INST_MAX = 20
+MULTI_INST_MAX = 28  # Ascend950PR: 28 AIC
 
 
 def rej_uniform(buf: bytes, want: int) -> list[int]:

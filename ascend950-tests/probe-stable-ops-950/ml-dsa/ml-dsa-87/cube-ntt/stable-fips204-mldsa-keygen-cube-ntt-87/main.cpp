@@ -32,7 +32,7 @@ using namespace mldsa87_cube;
 constexpr size_t kMinGm = 1024;
 constexpr size_t kSystemWorkspaceBytes = 16UL * 1024UL * 1024UL;
 constexpr int32_t kBatLaunchBlockDim = 16;
-constexpr uint32_t kMaxMultiInst = 20U;
+constexpr uint32_t kMaxMultiInst = 28U;  // Ascend950PR: 28 AIC
 
 uint32_t ParseMultiInst()
 {
@@ -43,7 +43,7 @@ uint32_t ParseMultiInst()
     char *end = nullptr;
     unsigned long v = std::strtoul(e, &end, 10);
     if (end == e || v == 0UL || v > static_cast<unsigned long>(kMaxMultiInst)) {
-        std::printf("[FATAL] MULTI_INST invalid: %s (want 1..%u; cube full-chip ≤20)\n", e, kMaxMultiInst);
+        std::printf("[FATAL] MULTI_INST invalid: %s (want 1..%u; cube full-chip ≤28 on Ascend950PR)\n", e, kMaxMultiInst);
         std::exit(9);
     }
     return static_cast<uint32_t>(v);

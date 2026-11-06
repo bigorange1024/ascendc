@@ -52,6 +52,32 @@ bash ascend950-tests/probe-stable-ops-950/scripts/run-matrix-failfast.sh slh36  
 
 **硬规则**：发现第一个错误 → 停 → 全面改 → 再测。禁止傻等整矩阵跑完。`dsa-shard9` 必须带真实分片 env（禁止默认 `A_SHARD=0` 假绿）。
 
+## 真机（950PR）— **满核重测**（`mc950`）
+
+950PR 拓扑是 **28 AIC / 56 AIV**，**禁止**再套 910B3 的 N=40/20/35。
+
+```bash
+cd /path/to/ascendc
+source scripts/ascend950/use-cann91.sh
+export ASCEND_DEVICE_ID=0
+
+# 可选：只看 job 表（108 条）不上板
+LIST_ONLY=1 bash ascend950-tests/probe-stable-ops-950/scripts/run-perf-lean-950pr.sh mc950
+
+# 真机重测：KEM/DSA/SLH 1-launch 满核（AIV56/Cube28）+ SLH SHARD+图 N=56
+# 默认 SKIP_BUILD=0（cube Host cap 20→28 必须重编）；拒绝 40/20/35
+bash ascend950-tests/probe-stable-ops-950/scripts/run-perf-lean-950pr.sh mc950
+```
+
+| 项 | 值 |
+|----|----|
+| mode | `mc950`（= `fullchip-only` + `slh-shard`） |
+| `FULLCHIP_AIV_N` | **56** |
+| `FULLCHIP_CUBE_N` | **28** |
+| `SLH_SHARD_N` | **56** |
+| 不含 | mi1（已测）；DSA shard N=16（设计宽，非满核）；PKE fullchip（Host 无 `MULTI_INST`，旧表 N=40/20 为假标） |
+| 输出 | `probe-stable-ops-950/runs/perf-lean-<stamp>/` → 更新 [`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md) §2/§4/§7/§8 |
+
 ## 单算子
 
 ```bash

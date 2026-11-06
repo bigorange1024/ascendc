@@ -3,7 +3,7 @@
 # 禁止用 Ascend910* 的 npu/sim 冒充本树验收。FAIL_FAST 由上层矩阵脚本保证。
 # ML-DSA-87 KeyGen · cube-ntt 1-launch MIX fuse（禁 aiv-ntt）· cpu 优先
 set -euo pipefail
-# MULTI_INST：默认 1（blockDim=16 BAT）；N>1 → blockDim=N 串行 BAT（满核≤20）
+# MULTI_INST：默认 1（blockDim=16 BAT）；N>1 → blockDim=N 串行 BAT（满核≤28（950PR AIC））
 : "${MULTI_INST:=1}"
 export MULTI_INST
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

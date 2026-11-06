@@ -76,8 +76,8 @@ uint32_t ParseMultiInst()
     }
     char *end = nullptr;
     unsigned long v = std::strtoul(e, &end, 10);
-    if (end == e || v == 0UL || v > 32UL) {
-        std::printf("[FATAL] MULTI_INST invalid: %s (want 1..32; cube full-chip ≤20)\n", e);
+    if (end == e || v == 0UL || v > 28UL) {
+        std::printf("[FATAL] MULTI_INST invalid: %s (want 1..28; cube full-chip ≤28 on Ascend950PR)\n", e);
         std::exit(9);
     }
     return static_cast<uint32_t>(v);

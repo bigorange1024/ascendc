@@ -12,7 +12,7 @@
 #   KERNEL_COMPUTE_BUDGET_SEC=… bash run.sh -r sim …
 #   VER_FUSE_DIAG=1|2|3|4 bash run.sh -r sim …   # SIM 挂死二分；非 0 跳过 ACVP verify
 set -euo pipefail
-# MULTI_INST：默认 1（blockDim=16 BAT）；N>1 → blockDim=N 串行 BAT（满核≤20）
+# MULTI_INST：默认 1（blockDim=16 BAT）；N>1 → blockDim=N 串行 BAT（满核≤28（950PR AIC））
 : "${MULTI_INST:=1}"
 export MULTI_INST
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

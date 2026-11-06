@@ -17,7 +17,14 @@
 | DSA aiv-ntt-shard | **N=16** | 设计分片宽（非吃满卡） | 与 910 交付栏一致，**不算**满核误用 |
 | SLH SHARD+图 | **N=35** | 应对齐 ≤56 | 本表仍为 910 习惯值，未吃满 56 AIV |
 
-> §2/§4/§7 标题虽写「fullchip」，**实际是 910 核数档的多实例**，**不是** 950 真满核。脚本默认已改为 `FULLCHIP_AIV_N=56` / `FULLCHIP_CUBE_N=28` / `SLH_SHARD_N=56`，**待重测后换表**。
+> §2/§4/§7 标题虽写「fullchip」，**实际是 910 核数档的多实例**，**不是** 950 真满核。脚本默认已改为 `FULLCHIP_AIV_N=56` / `FULLCHIP_CUBE_N=28` / `SLH_SHARD_N=56`；cube Host cap 已抬到 28；重测口令：
+>
+> ```bash
+> source scripts/ascend950/use-cann91.sh
+> bash ascend950-tests/probe-stable-ops-950/scripts/run-perf-lean-950pr.sh mc950   # 108 jobs；默认重编
+> ```
+>
+> **待 `mc950` 跑完后换表**。PKE 无 `MULTI_INST` Host 路径，旧表 PKE「N=40/20」为假标，重测矩阵已剔除。
 
 **vs 910B3（ΣTD，同 N / 同口径；ratio = 950/910，>1 更慢）**
 

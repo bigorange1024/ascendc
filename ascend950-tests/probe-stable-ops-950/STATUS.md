@@ -2,7 +2,8 @@
 
 | 日期 | 状态 |
 |------|------|
-| 2026-11-06 | **性能表**：[`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md)（中文列标题；§5/§8 门禁重测；§1–4/§6–7=`20261105T205059Z`）。**未 push**。 |
+| 2026-11-06 | **满核重测就绪（未上板）**：cube Host `MULTI_INST` 上限 20→**28**；lean 默认 AIV**56**/Cube**28**/SLH_SHARD**56**；新 mode `mc950`（108 jobs；拒 910 核数；默认 `SKIP_BUILD=0`；PKE 已剔出 fullchip）。开 950PR 后跑 `bash .../run-perf-lean-950pr.sh mc950`。 |
+| 2026-11-06 | **性能表**：[`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md)（中文列标题；§5/§8 门禁重测；§1–4/§6–7=`20261105T205059Z` 仍为 910 核数欠填）。**待 mc950 换表**。 |
 | 2026-11-06 | **门禁上板闭环**：HiDevLab `100.107.12.124`。`dsa-shard9` **9/9**（真实 `A_SHARD/POLY=1` `MULTI_INST=16`，stamp `failfast-shard9-gate-20261106T033900Z`）；lean DSA shard+`REQUIRE_VERIFY` **9/9**（`perf-lean-shard-verify-20261106T035617Z`）；lean SLH shard+verify **36/36**（`perf-lean-slh-shard-verify-20261106T040105Z`）。NPU 已空闲。**未 push**。 |
 | 2026-11-06 | **流程债门禁落地**：[`GATE_950.md`](GATE_950.md) + `scripts/check_cross_launch_gm_950.py`；failfast 强制 shard env + 日志断言；lean `REQUIRE_VERIFY=1`。**未 push**。 |
 | 2026-11-06 | **lean 性能 225/225**：stamp `perf-lean-20261105T205059Z`；现表见 [`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md)。sign a-shard 跨 launch GM 写已修（`3adcc3de`）。**未 push**。 |
@@ -38,7 +39,8 @@
 
 ## 下一步
 
-RegTensor 单独立项；**push 待用户允许**。机器可关机。
+1. **用户开 950PR** → `bash ascend950-tests/probe-stable-ops-950/scripts/run-perf-lean-950pr.sh mc950` → 用新 TSV 换 [`../PERF-950PR-probe-stable-ops-lean.md`](../PERF-950PR-probe-stable-ops-lean.md) §2/§4/§7/§8。  
+2. RegTensor 单独立项。
 
 ## 已拉取（2026-11-06）
 

@@ -4,7 +4,7 @@
 # stable-fips204-mldsa-keygen-cube-ntt-44 · KeyGen_internal · MIX fuse · 禁 aiv-ntt
 # customspec: ./*-实现方案-customspec.md
 set -euo pipefail
-# MULTI_INST：默认 1（blockDim=16 BAT）；N>1 → blockDim=N 串行 BAT（满核≤20）
+# MULTI_INST：默认 1（blockDim=16 BAT）；N>1 → blockDim=N 串行 BAT（满核≤28（950PR AIC））
 : "${MULTI_INST:=1}"
 export MULTI_INST
 CURRENT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
