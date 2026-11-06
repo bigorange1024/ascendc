@@ -73,6 +73,24 @@ __aicore__ inline void CopyLocalToGm(__gm__ int32_t *dst, const int32_t src[kN])
     }
 }
 
+/**
+ * 跨 Host launch 可见的 poly 写：经 TPipe DataCopy（CopyWordsToGm）。
+ * 背景：950PR 上 Prep→Â-shard→Body 多 launch 时，标量 `__gm__ int32/uint8` 写
+ * 对后续 kernel 不可见 → Body 读到空 Â/t1/ρ → verify 假拒。
+ * 同 launch 内标量 CopyLocalToGm 仍可用于热路径；跨 launch 落盘必须走本函数。
+ */
+__aicore__ inline void StorePolyToGm(VerifyNttOps &ops, __gm__ int32_t *dst, const int32_t src[kN])
+{
+#if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV
+    if (ops.fwd != nullptr) {
+        ops.fwd->CopyWordsToGm(reinterpret_cast<GM_ADDR>(dst), src, kN);
+        return;
+    }
+#endif
+    CopyLocalToGm(dst, src);
+    (void)ops;
+}
+
 /** 写 ok 状态：设备槽 32B（DataCopy 对齐）；Host 落盘仍压成 4B LE/实例。
  *  0=accept，1=reject。MULTI_INST 下禁标量 `__gm__ uint8` 写（SIM 会丢）。 */
 __aicore__ inline void WriteOk(GM_ADDR okGm, uint32_t code, VerifyNttOps &ops)
@@ -214,7 +232,8 @@ __aicore__ inline void PolyT1Unpack(int32_t r[kN], const __gm__ uint8_t *a)
 }
 
 /** unpack_pk：ρ ‖ t1 → rho + t1Gm（系数域，未 NTT）。 */
-__aicore__ inline void UnpackPk(uint8_t rho[32], __gm__ int32_t *t1Gm, const __gm__ uint8_t *pk)
+__aicore__ inline void UnpackPk(VerifyNttOps &ops, uint8_t rho[32], __gm__ int32_t *t1Gm,
+                               const __gm__ uint8_t *pk)
 {
     for (int i = 0; i < kSeedBytes; ++i) {
         rho[i] = pk[i];
@@ -223,7 +242,8 @@ __aicore__ inline void UnpackPk(uint8_t rho[32], __gm__ int32_t *t1Gm, const __g
     int32_t poly[kN];
     for (int i = 0; i < kK; ++i) {
         PolyT1Unpack(poly, p + i * kPolyT1PackedBytes);
-        CopyLocalToGm(t1Gm + i * kN, poly);
+        // t1 供后续 Body launch 读：须 DataCopy（950PR 跨 launch 可见性）
+        StorePolyToGm(ops, t1Gm + i * kN, poly);
     }
 }
 
@@ -426,13 +446,31 @@ __aicore__ inline __gm__ int32_t *AhatSlot(__gm__ int32_t *ws, int i, int j)
     return ws + kWsAhat + (i * kL + j) * kN;
 }
 
-/** 跨 launch 落盘 ρ（供 Â-shard / 可选 Body skipUnpack）。 */
-__aicore__ inline void StoreRhoSeedMat(GM_ADDR wsGm, const uint8_t rho[32])
+/**
+ * 落盘 ρ（32B=8×int32）供后续 launch 读。
+ * 950PR：禁止标量 `__gm__ uint8` 跨 launch 写；经 CopyWordsToGm。
+ */
+__aicore__ inline void StoreRhoSeedMat(VerifyNttOps &ops, GM_ADDR wsGm, const uint8_t rho[32])
 {
+    constexpr int kWords = kWsSeedMatBytes / 4; // 32/4=8
+    int32_t words[kWords];
+    for (int w = 0; w < kWords; ++w) {
+        words[w] = 0;
+    }
+    for (int i = 0; i < kSeedBytes; ++i) {
+        words[i / 4] |= static_cast<int32_t>(rho[i]) << (8 * (i % 4));
+    }
+#if defined(VERIFY_NTT_AIV) && VERIFY_NTT_AIV
+    if (ops.fwd != nullptr) {
+        ops.fwd->CopyWordsToGm(wsGm + kWsRhoByteOff, words, kWords);
+        return;
+    }
+#endif
     __gm__ uint8_t *wsBytes = reinterpret_cast<__gm__ uint8_t *>(wsGm);
     for (int i = 0; i < kSeedBytes; ++i) {
         wsBytes[kWsRhoByteOff + i] = rho[i];
     }
+    (void)ops;
 }
 
 __aicore__ inline void LoadRhoSeedMat(GM_ADDR wsGm, uint8_t rho[32])
@@ -447,20 +485,20 @@ __aicore__ inline void LoadRhoSeedMat(GM_ADDR wsGm, uint8_t rho[32])
  * Prep：UnpackPk → t1 写 kWsT1 + 落盘 ρ（供 Â-shard）。仅 core0。
  * 背景：与 SignPrep / KeyGen POLY_SHARD Prep 同构；Verify 只需 ρ，无 key/tr。
  */
-__aicore__ inline void VerifyPrep(GM_ADDR pkGm, GM_ADDR wsGm)
+__aicore__ inline void VerifyPrep(GM_ADDR pkGm, GM_ADDR wsGm, VerifyNttOps &ops)
 {
     __gm__ uint8_t *pk = reinterpret_cast<__gm__ uint8_t *>(pkGm);
     __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
     uint8_t rho[32];
-    UnpackPk(rho, ws + kWsT1, pk);
-    StoreRhoSeedMat(wsGm, rho);
+    UnpackPk(ops, rho, ws + kWsT1, pk);
+    StoreRhoSeedMat(ops, wsGm, rho);
 }
 
 /**
  * Â poly SHARD：平坦 p=0..K*L-1 → ExpandA 写 GM Â（kWsAhat）。
  * 禁 SyncAll；分片汇合靠 Host 段间 sync。
  */
-__aicore__ inline void VerifyAPolyShard(GM_ADDR wsGm, uint32_t nCores)
+__aicore__ inline void VerifyAPolyShard(GM_ADDR wsGm, uint32_t nCores, VerifyNttOps &ops)
 {
     const uint32_t bid = AscendC::GetBlockIdx();
     if (bid >= nCores || nCores == 0U) {
@@ -476,7 +514,7 @@ __aicore__ inline void VerifyAPolyShard(GM_ADDR wsGm, uint32_t nCores)
         const int j = p % kL;
         const uint16_t nonce = static_cast<uint16_t>((i << 8) + j);
         PolyUniform(aPoly, rho, nonce);
-        CopyLocalToGm(AhatSlot(ws, i, j), aPoly);
+        StorePolyToGm(ops, AhatSlot(ws, i, j), aPoly);
     }
 }
 
@@ -516,7 +554,7 @@ __aicore__ inline void VerifyInternalEx(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msg
     if (skipUnpackPk) {
         LoadRhoSeedMat(wsGm, rho);
     } else {
-        UnpackPk(rho, t1Gm, pk);
+        UnpackPk(ops, rho, t1Gm, pk);
     }
 
     // 2) unpack_sig；malformed → reject

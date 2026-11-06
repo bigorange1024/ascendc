@@ -53,7 +53,7 @@ extern "C" __global__ __aicore__ void aiv_mldsa_keygen_gm(GM_ADDR seed, GM_ADDR 
             // 更简：phase Prep 仅 PrepSeed；整段 PREP = PrepSeed launch + PrepSShard(N=1)
             // 为少改 Host 行分片路径：nIters==2 表示 seed-only；nIters==1 表示整段。
             if (nIters == 2U) {
-                mldsa65_device::KeyGenPrepSeed(seed, wsI);
+                mldsa65_device::KeyGenPrepSeed(seed, wsI, ops);
             } else {
                 mldsa65_device::KeyGenPrep(seed, wsI, ops);
             }
@@ -68,7 +68,7 @@ extern "C" __global__ __aicore__ void aiv_mldsa_keygen_gm(GM_ADDR seed, GM_ADDR 
             return;
         }
         if (phase == mldsa65_device::kPhaseAPolyShard) {
-            mldsa65_device::KeyGenAPolyShard(wsI, nInst);
+            mldsa65_device::KeyGenAPolyShard(wsI, nInst, ops);
             return;
         }
         if (phase == mldsa65_device::kPhaseRowMatvec) {

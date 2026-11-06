@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-06 — [950PR 跨 launch GM 可见性 · verify/keygen](2026-11/2026-11-06-950PR跨launch-GM可见性-verify与keygen.md)
+关键字：**CopyWordsToGm** · verify a-shard · keygen POLY · 44/65/87 NPU PASS
+
 ### 2026-11-05 — [登记自有实现上950](2026-11/2026-11-05-登记自有实现上950.md)
 关键字：**T-stable-on-950** · `examples/stable` @ Ascend950 · 批处理树已绿≠自研
 

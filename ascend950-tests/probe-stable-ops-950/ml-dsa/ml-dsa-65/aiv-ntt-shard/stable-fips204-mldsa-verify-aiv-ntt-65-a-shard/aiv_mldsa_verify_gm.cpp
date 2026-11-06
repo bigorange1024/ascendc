@@ -60,11 +60,11 @@ extern "C" __global__ __aicore__ void aiv_mldsa_verify_gm(GM_ADDR pk, GM_ADDR si
             if (u != 0U) {
                 return;
             }
-            mldsa65_verify_device::VerifyPrep(pkI, wsI);
+            mldsa65_verify_device::VerifyPrep(pkI, wsI, ops);
             return;
         }
         if (phase == mldsa65_verify_device::kPhaseAPolyShard) {
-            mldsa65_verify_device::VerifyAPolyShard(wsI, nInst);
+            mldsa65_verify_device::VerifyAPolyShard(wsI, nInst, ops);
             return;
         }
         // Body：仅 core0；shard 强制 RUN_ITERS=1

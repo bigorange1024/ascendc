@@ -56,6 +56,21 @@ __aicore__ inline void CopyLocalToGm(__gm__ int32_t *dst, const int32_t src[kN])
     }
 }
 
+/**
+ * 跨 Host launch 可见的 poly 写：经 TPipe DataCopy（CopyWordsToGm）。
+ * 背景：950PR 上 Prep→Â-shard/Row→Reduce 多 launch 时，标量 `__gm__` 写
+ * 对后续 kernel 不可见 → pk/sk 与 golden 错位。
+ * 同 launch 内标量 CopyLocalToGm 仍可用于热路径；跨 launch 落盘必须走本函数。
+ */
+__aicore__ inline void StorePolyToGm(KeygenNttOps &ops, __gm__ int32_t *dst, const int32_t src[kN])
+{
+    if (ops.ntt != nullptr) {
+        ops.ntt->CopyWordsToGm(reinterpret_cast<GM_ADDR>(dst), src, kN);
+        return;
+    }
+    CopyLocalToGm(dst, src);
+}
+
 __aicore__ inline void NttInPlace(KeygenNttOps &ops, int32_t a[kN])
 {
     ops.ntt->NttPoly(a, ops.scratch);
@@ -243,10 +258,35 @@ __aicore__ inline void ShakeAbsorbByte(ShakeState &st, uint8_t *block, uint32_t 
     }
 }
 
-/** 把 ρ/ρ'/key 写入 workspace 字节区（行分片 PREP→SHARD/REDUCE）。 */
-__aicore__ inline void StoreSeedMaterial(__gm__ uint8_t *wsBytes, const uint8_t rho[32],
+/**
+ * 落盘 ρ‖ρ'‖key（128B=32×int32）供后续 launch 读。
+ * 950PR：禁止标量 `__gm__ uint8` 跨 launch 写；经 CopyWordsToGm。
+ */
+__aicore__ inline void StoreSeedMaterial(KeygenNttOps &ops, GM_ADDR wsGm, const uint8_t rho[32],
                                          const uint8_t rhoprime[64], const uint8_t key[32])
 {
+    constexpr int kWords = kWsSeedMatBytes / 4; // 128/4=32
+    int32_t words[kWords];
+    for (int w = 0; w < kWords; ++w) {
+        words[w] = 0;
+    }
+    for (int i = 0; i < 32; ++i) {
+        const int o = i;
+        words[o / 4] |= static_cast<int32_t>(rho[i]) << (8 * (o % 4));
+    }
+    for (int i = 0; i < 64; ++i) {
+        const int o = 32 + i;
+        words[o / 4] |= static_cast<int32_t>(rhoprime[i]) << (8 * (o % 4));
+    }
+    for (int i = 0; i < 32; ++i) {
+        const int o = 32 + 64 + i;
+        words[o / 4] |= static_cast<int32_t>(key[i]) << (8 * (o % 4));
+    }
+    if (ops.ntt != nullptr) {
+        ops.ntt->CopyWordsToGm(wsGm + kWsSeedMatByteOff, words, kWords);
+        return;
+    }
+    __gm__ uint8_t *wsBytes = reinterpret_cast<__gm__ uint8_t *>(wsGm);
     __gm__ uint8_t *dst = wsBytes + kWsRhoByteOff;
     for (int i = 0; i < 32; ++i) {
         dst[i] = rho[i];
@@ -320,8 +360,9 @@ __aicore__ inline void KeyGenComputeRow(KeygenNttOps &ops, const uint8_t rho[32]
         t0Local[c] = a0;
         acc[c] = a1;
     }
-    CopyLocalToGm(tGm + i * kN, acc);
-    CopyLocalToGm(t0Gm + i * kN, t0Local);
+    // t/t0 供后续 Reduce launch 读：须 DataCopy
+    StorePolyToGm(ops, tGm + i * kN, acc);
+    StorePolyToGm(ops, t0Gm + i * kN, t0Local);
 }
 
 /** 第 i 行：从 GM Â 矩阵读 poly（不再 ExpandA）× ŝ1 + s2 → t/t0。 */
@@ -355,15 +396,15 @@ __aicore__ inline void KeyGenComputeRowFromAMat(KeygenNttOps &ops, __gm__ int32_
         t0Local[c] = a0;
         acc[c] = a1;
     }
-    CopyLocalToGm(tGm + i * kN, acc);
-    CopyLocalToGm(t0Gm + i * kN, t0Local);
+    // t/t0 供后续 Reduce launch 读：须 DataCopy
+    StorePolyToGm(ops, tGm + i * kN, acc);
+    StorePolyToGm(ops, t0Gm + i * kN, t0Local);
 }
 
 /** PREP seed：ξ→ρ/ρ'/key 写 GM。仅 core0。 */
-__aicore__ inline void KeyGenPrepSeed(GM_ADDR seedGm, GM_ADDR wsGm)
+__aicore__ inline void KeyGenPrepSeed(GM_ADDR seedGm, GM_ADDR wsGm, KeygenNttOps &ops)
 {
     __gm__ uint8_t *seedIn = reinterpret_cast<__gm__ uint8_t *>(seedGm);
-    __gm__ uint8_t *wsBytes = reinterpret_cast<__gm__ uint8_t *>(wsGm);
     uint8_t expandIn[34];
     for (int i = 0; i < kSeedBytes; ++i) {
         expandIn[i] = seedIn[i];
@@ -384,7 +425,7 @@ __aicore__ inline void KeyGenPrepSeed(GM_ADDR seedGm, GM_ADDR wsGm)
     for (int i = 0; i < 32; ++i) {
         key[i] = expandOut[32 + 64 + i];
     }
-    StoreSeedMaterial(wsBytes, rho, rhoprime, key);
+    StoreSeedMaterial(ops, wsGm, rho, rhoprime, key);
 }
 
 /**
@@ -413,13 +454,13 @@ __aicore__ inline void KeyGenPrepSShard(GM_ADDR wsGm, KeygenNttOps &ops, uint32_
     for (int t = static_cast<int>(bid); t < kTasks; t += static_cast<int>(nCores)) {
         if (t < kL) {
             PolyUniformEta(poly, rhoprime, static_cast<uint16_t>(t));
-            CopyLocalToGm(s1 + t * kN, poly);
+            StorePolyToGm(ops, s1 + t * kN, poly);
             NttInPlace(ops, poly);
-            CopyLocalToGm(s1hat + t * kN, poly);
+            StorePolyToGm(ops, s1hat + t * kN, poly);
         } else {
             const int si = t - kL;
             PolyUniformEta(poly, rhoprime, static_cast<uint16_t>(kL + si));
-            CopyLocalToGm(s2 + si * kN, poly);
+            StorePolyToGm(ops, s2 + si * kN, poly);
         }
     }
 }
@@ -427,7 +468,7 @@ __aicore__ inline void KeyGenPrepSShard(GM_ADDR wsGm, KeygenNttOps &ops, uint32_
 /** PREP 整段（单核）：seed + ExpandS + NTT。 */
 __aicore__ inline void KeyGenPrep(GM_ADDR seedGm, GM_ADDR wsGm, KeygenNttOps &ops)
 {
-    KeyGenPrepSeed(seedGm, wsGm);
+    KeyGenPrepSeed(seedGm, wsGm, ops);
     KeyGenPrepSShard(wsGm, ops, 1U);
 }
 
@@ -464,7 +505,7 @@ __aicore__ inline void KeyGenRowShard(GM_ADDR wsGm, KeygenNttOps &ops, uint32_t 
  * Â poly SHARD：平坦下标 p=0..K*L-1 → (i,j)；ExpandA 写入 GM 矩阵槽。
  * 任务数 16（44）；N 可至 16。
  */
-__aicore__ inline void KeyGenAPolyShard(GM_ADDR wsGm, uint32_t nCores)
+__aicore__ inline void KeyGenAPolyShard(GM_ADDR wsGm, uint32_t nCores, KeygenNttOps &ops)
 {
     const uint32_t bid = AscendC::GetBlockIdx();
     if (bid >= nCores || nCores == 0U) {
@@ -485,7 +526,7 @@ __aicore__ inline void KeyGenAPolyShard(GM_ADDR wsGm, uint32_t nCores)
         const int j = p % kL;
         const uint16_t nonce = static_cast<uint16_t>((i << 8) + j);
         PolyUniform(aPoly, rho, nonce);
-        CopyLocalToGm(AMatSlot(ws, i, j), aPoly);
+        StorePolyToGm(ops, AMatSlot(ws, i, j), aPoly);
     }
 }
 
