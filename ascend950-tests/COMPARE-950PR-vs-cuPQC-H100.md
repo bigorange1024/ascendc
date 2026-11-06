@@ -3,7 +3,7 @@
 > **范围**：Host API 批处理吞吐（ops/s）。**不是** 910B3 `ΣTD` / `T_pipe`；**禁止**写入 [`qa/pqc_operators_perf_by_route.md`](../qa/pqc_operators_perf_by_route.md)。  
 > **950PR 实测**：HiDevLab `100.107.12.124` · **×1 NPU** Ascend950PR · CANN 9.1 · **权威源 = suite-all stamp `20261102-101604`**（144/144；与 [`PERF-950PR-2026-11-02.md`](PERF-950PR-2026-11-02.md) **同一 CSV**）。窄扫 `20261102-090700` 仅作历史冒烟，**不再**作主表数字。  
 > **950PR 整机估算**：一台完整 950PR **服务器 = 8× NPU**；仅对 **Ascend 侧**做「单卡实测 ×8」线性外推（见 §假设）。  
-> **cuPQC@H100**：分母 = NVIDIA **官方产品页** [`developer.nvidia.com/cupqc`](https://developer.nvidia.com/cupqc) 在 **1× H100** 上报告的 batched 吞吐（见 **§2.2–2.3**）。Blog / 会议 PDF 仅备查。先前「整卡算力吃满 / full GPU」属**本仓推断**（来源未写）——已撤回。  
+> **cuPQC@H100**：分母 = NVIDIA **官方产品页** [`developer.nvidia.com/cupqc`](https://developer.nvidia.com/cupqc) 报告的 **H100** batched 吞吐（见 **§2.2–2.3**）。Blog / 会议 PDF 仅备查。先前「整卡算力吃满 / full GPU」属**本仓推断**（来源未写）——已撤回。  
 > **对照主栏**：Product 页公布的 **ML-KEM-768 全套 3 算子 + ML-DSA-65 全套 3 算子**（共 6 行）。读数 = suite-all **默认大 batch**（KEM/DSA-KeyGen **B=3584** · DSA Sign/Verify **B=4096**）。512/1024/44/87 等 Product **未公布** → 不进本表（见 PERF）。
 
 ---
@@ -14,12 +14,12 @@
 |-----------|------|----|
 | **950PR×1 NPU** | 本仓 HiDevLab **单卡**实测 | 不外推 |
 | **950PR×8 NPU estimate** | 一台 950PR **整机**（8 NPU 各跑同批处理）= ×1 ×8 | **仅 Ascend 侧**估算；整机未测 |
-| **cuPQC on 1× H100** | NVIDIA **产品页** **单块 H100** 的 batched 吞吐（§2.3） | 公开原样引用，不外推 |
+| **cuPQC@H100** | NVIDIA **产品页** **H100** batched 吞吐（§2.3；原文 *On NVIDIA H100 GPU*） | 公开原样引用，不外推 |
 
-**两档相对吞吐（分母都是 Product 页同一块 1× H100；>1 表示 Ascend 侧更快）：**
+**两档相对吞吐（分母都是 Product 页 H100；>1 表示 Ascend 侧更快）：**
 
-- **单卡相对吞吐** = `Ascend950PR 单卡实测 ops/s` ÷ `cuPQC@1×H100 ops/s`  
-- **整机估算相对吞吐** = `Ascend950PR 八卡线性估算 ops/s（= 单卡 ×8）` ÷ `cuPQC@1×H100 ops/s`  
+- **950×1 相对吞吐** = `Ascend950PR 单卡实测 ops/s` ÷ `cuPQC@H100 ops/s`  
+- **整机估算相对吞吐** = `Ascend950PR 八卡线性估算 ops/s（= 单卡 ×8）` ÷ `cuPQC@H100 ops/s`  
 
 两档都不是同 harness / 同 batch / 同计时边界下的严格对拍，只在 §2.3 已核实的公开条件下解读。
 
@@ -27,14 +27,14 @@
 
 ## 1. 指标定义
 
-| 项 | 950PR（本仓实测） | cuPQC@**1× H100**（公开引用） |
+| 项 | 950PR（本仓实测） | cuPQC@**H100**（公开引用） |
 |----|-------------------|-------------------------------|
 | **KPI** | `ops/s = batch / (mean_host_api_us × 10⁻⁶)` | 原文：keygen / encaps / decaps / sign / verify **per second**（ops/s） |
 | **计时边界** | 完整 Host API：打包、H2D、设备计算、同步、D2H、擦除；输入准备与 golden 比较在计时外 | **未公布**是否含 H2D/D2H；Blog 另述 cuPQC 可避免 host↔device 传消息 → 公开吞吐**可能**偏 device/amortized GPU（见 Source C「Amortized GPU Time」） |
 | **warmups / iters** | `warmups=3` · `iterations=10`（`run-perf-950pr.sh`） | **未公布** |
 | **对照参数** | ML-KEM-**768** KeyGen/Encaps/Decaps · ML-DSA-**65** KeyGen/Sign/Verify | 与 Product 页公布集合一致 |
 | **默认大 batch（950）** | KEM Encaps **B=3584**；DSA Sign/Verify **B=4096** | Product / Blog：**未写** batch；会议 PDF：**KEM B=10⁶** · **DSA B=10⁵**（数值更近 Product） |
-| **硬件粒度** | ×1 NPU 实测；×8 仅为服务器估算 | 公开源写 **On … H100 / single H100** → 按 **per-GPU** 解读 |
+| **硬件粒度** | ×1 NPU 实测；×8 仅为服务器估算 | Product 原文 *On NVIDIA H100 GPU*（公开引用，本表列名只写 **H100**） |
 
 **950PR 选用读数规则**：优先 **文档默认大 batch** 上的 ops/s（近峰值）。Verify65 绝对值峰值在 B=1792（见脚注），对照表仍用 **B=4096** 与 Sign / tech note 对齐。
 
@@ -78,11 +78,11 @@
 
 | 标签 | 硬件原文 | ML-KEM-768（KeyGen / Encaps / Decaps） | ML-DSA-65（KeyGen / Sign / Verify） |
 |------|----------|----------------------------------------|--------------------------------------|
-| **B · Product**（**主表**） | ***On NVIDIA H100 GPU***（未写 SXM5 / 未写 batch） | 13.5M / **9.0M** / 8.5M /s | 6.5M / **0.6M\*** / **5.0M** /s |
+| **B · Product**（**主表**） | ***On NVIDIA H100 GPU***（未写 SXM5 / 未写 batch） | 13.5M / **9.0M** / 8.5M /s | 6.5M / **6.0×10⁵\*** / **5.0M** /s |
 | **A · Blog**（备查 · 2024-12-03） | ML-KEM：***a single* NVIDIA **H100 SXM5** GPU**；ML-DSA：*an NVIDIA **H100** GPU* | 13.3M / **9.3M** / 8.0M /s | 6.5M / **1.0M** / **5.7M** /s |
 | **C · Conf. PDF**（备查） | 表头 **NVIDIA H100 SXM5**；脚注 batch | 13.88 / **9.69** / 8.25 Mops/s（B=**1 000 000**） | 6.38 / **0.60** / **4.95** Mops/s（B=**100 000**） |
 
-\*产品页原文写为 `0.6 sign/s`；同句另有 `6.5M keygen/s`、`5.0M verify/s` 及相对单核 EPYC「65×」加速，故按 **0.6M sign/s** 解读（与 Source C 的 0.60 一致）。
+\*产品页原文写为 `0.6 sign/s`；同句另有 `6.5M keygen/s`、`5.0M verify/s` 及相对单核 EPYC「65×」加速，故按 **6.0×10⁵** sign/s 入表（与 Source C 的 0.60 Mops/s 一致）。勿写成 `0.6×10⁶`。
 
 **选用规则**：主对照表分母 **只取 Source B（Product 官方页）**。Blog / Conf. 留备查（Conf. 可补 batch 旁证）。第三方 tech note **未**含 cuPQC 数字。
 
@@ -121,7 +121,7 @@
 
 | 表述 | 是否站得住 |
 |------|------------|
-| 分母是 **1× H100** | **支持**（Product *On … H100*；Blog *single*）。 |
+| 分母写 **H100**（Product 原文 *On … H100 GPU*） | **支持**；表侧**不必**再叠「单卡/单数」。 |
 | Product 数字测在 **H100 SXM5** | **不支持自动标注**（Product 只写 H100；SXM5 仅 Blog/Conf.）。 |
 | 「**整卡算力吃满** / full-chip」 | **不支持**（来源未写）→ 已删除。 |
 | 「与 950 默认 B=3584/4096 同 batch」 | **不支持**；Conf. 旁证 batch 大得多（10⁶ / 10⁵）。 |
@@ -130,31 +130,32 @@
 
 ## 3. 主对照表（默认大 batch · 分母 = Product · 6 算子）
 
-单位：**ops/s**。相对吞吐列 = Ascend 侧 ÷ cuPQC@1×H100（Product）；**>1 表示 Ascend 侧更快**。  
+单位：**ops/s**。相对吞吐列 = Ascend 侧 ÷ cuPQC@H100（Product）；**>1 表示 Ascend 侧更快**。  
 解读前提见 §2.3（非同 harness / 同 batch / 同计时边界的严格对拍）。
 
 > **为何曾只有 3 行**：COMPARE 初版跟着窄扫冒烟（Encaps768+Sign65+Verify65）写。Product 页实际公布的是 **KEM-768 与 DSA-65 各 3 个算子**；suite-all 也已齐 → 主表扩为下表 **6 行**。其它安全级数（512/1024/44/87）Product **无公开数**，故不硬比。
 
-| 算子 | Ascend950PR 单卡实测 | batch | Ascend950PR 八卡线性估算 | cuPQC 单卡 H100（Product）† | 单卡相对吞吐（950×1 ÷ H100） | 整机估算相对吞吐（950×8估 ÷ H100） |
-|------|---------------------:|------:|-------------------------:|----------------------------:|-----------------------------:|----------------------------------:|
+| 算子 | Ascend950PR 单卡实测 | batch | Ascend950PR 八卡线性估算 | cuPQC H100（Product）† | 950×1 相对吞吐（÷ H100） | 整机估算相对吞吐（950×8估 ÷ H100） |
+|------|---------------------:|------:|-------------------------:|-----------------------:|-------------------------:|----------------------------------:|
 | ML-KEM KeyGen **768** | **1.418×10⁶** | 3584 | **1.134×10⁷** | 1.35×10⁷ | **0.11×**§ | **0.84×**§ |
 | ML-KEM Encaps **768** | **1.612×10⁶** | 3584 | **1.289×10⁷** | 9.0×10⁶ | **0.18×**§ | **1.43×**§ |
 | ML-KEM Decaps **768** | **1.096×10⁶** | 3584 | **8.768×10⁶** | 8.5×10⁶ | **0.13×**§ | **1.03×**§ |
 | ML-DSA KeyGen **65** | **7.151×10⁵** | 3584 | **5.721×10⁶** | 6.5×10⁶ | **0.11×**§ | **0.88×**§ |
-| ML-DSA Sign **65** | **1.708×10⁵** | 4096 | **1.366×10⁶** | 0.6×10⁶\* | **0.28×**§ | **2.28×**§ |
+| ML-DSA Sign **65** | **1.708×10⁵** | 4096 | **1.366×10⁶** | 6.0×10⁵\* | **0.28×**§ | **2.28×**§ |
 | ML-DSA Verify **65** | **5.393×10⁵** | 4096 | **4.315×10⁶** | 5.0×10⁶ | **0.11×**§ | **0.86×**§ |
 
 脚注：
 
-- † **NVIDIA 官方产品页**（https://developer.nvidia.com/cupqc · 抓取 2026-11-02）：*On NVIDIA H100 GPU* · cuPQC-PK · batched · ML-KEM-768 / ML-DSA-65；**batch 未写**；**未写** SXM/PCIe、full-SM / streams。Blog / Conf. 见 §2.2。  
-- § 相对吞吐的分子：950 = Host API @ 默认大 batch（suite-all `20261102-101604`）；分母：Product 页 batched ops/s（未知 B；Conf. 旁证 B≃10⁶/10⁵）。  
-- **与 PERF 对齐**：单卡列取默认大 batch。KEM 三算子与 DSA KeyGen 默认 B 即峰值；Sign65 / Verify65 峰值在 B=1792（表内仍用 B=4096）。  
-- Sign65：表内 **1.708×10⁵** @4096；峰值 **1.715×10⁵** @1792。  
+- † **NVIDIA 官方产品页**（https://developer.nvidia.com/cupqc · 抓取 2026-11-02）：*On NVIDIA H100 GPU* · cuPQC-PK · batched · ML-KEM-768 / ML-DSA-65；**batch 未写**；**未写** SXM/PCIe、full-SM / streams。列名只写 **H100**，不叠「单卡」。Blog / Conf. 见 §2.2。  
+- \* Product 原文写 `0.6 sign/s`；同句有 `6.5M keygen/s`、`5.0M verify/s` 及相对 EPYC「65×」，按 **6.0×10⁵** sign/s 入表（与 Conf. 0.60 Mops/s 一致）。  
+- § 相对吞吐的分子：950 = Host API @ 默认大 batch（suite-all `20261102-101604`）；分母：Product 页 H100 batched ops/s（未知 B；Conf. 旁证 B≃10⁶/10⁵）。  
+- **与 PERF 对齐**：Ascend 单卡列取默认大 batch。KEM 三算子与 DSA KeyGen 默认 B 即峰值；Sign65 / Verify65 峰值在 B=1792（表内仍用 B=4096）。  
+- Sign65：Ascend 表内 **1.708×10⁵** @4096；峰值 **1.715×10⁵** @1792。  
 - Verify65：表内 **5.393×10⁵** @4096；峰值 **5.832×10⁵** @1792（若用峰值则「整机估算相对吞吐」≈ **0.93×**）。
 
 ### 3.1 反向读数（H100 相对 Ascend 快多少）
 
-| 算子 | H100 ÷ Ascend 单卡 | H100 ÷ Ascend 八卡估算 |
+| 算子 | H100 ÷ Ascend×1 | H100 ÷ Ascend×8估 |
 |------|-------------------:|-----------------------:|
 | KeyGen768 | **9.5×**§ | **1.19×**§ |
 | Encaps768 | **5.6×**§ | 0.70×§（八卡估算已超过 H100） |
@@ -204,8 +205,8 @@
 
 1. **仅 Ascend 侧做 ×8**：`950PR×8 NPU estimate = 单卡实测 ×8`，对应「一台 950PR 服务器 8 张 NPU、各跑独立批处理」的**线性外推**。假设无 PCIe/host 排队、无跨卡同步、无多进程抢同一 Host/网卡。完整 8 NPU 机**未测**；真实整机可能显著低于 ×8。  
 2. **测试环境是 ×1 NPU**；「×8」列全部标 **estimate**。  
-3. **H100 分母 = 1× GPU（已核实）**。公开源支持 *On / single H100* + batched ops/s；**不支持**把「满 SM / full chip」写成事实；Product **未**写 SXM5。  
-4. **两档相对吞吐**：单卡相对吞吐对比 1× Ascend950PR 与 1× H100；整机估算相对吞吐对比 8× Ascend950PR 线性估算与同一块 1× H100。解读前提见 §2.3。  
+3. **H100 分母**：Product 原文 *On NVIDIA H100 GPU* + batched ops/s；表侧列名只写 **H100**。**不支持**把「满 SM / full chip」写成事实；Product **未**写 SXM5。  
+4. **两档相对吞吐**：950×1 相对吞吐 = Ascend 单卡实测 ÷ cuPQC@H100；整机估算相对吞吐 = Ascend×8 线性估算 ÷ 同一 H100 分母。解读前提见 §2.3。  
 5. **参数对齐**：主表 = Product 已公布的 **KEM-768 ×3 + DSA-65 ×3**。其它安全级数见 suite-all / PERF，**不**与未公布的 cuPQC 数硬比。  
 6. **API / batch / 消息长度**：950 为 Host API + DSA 默认 64B；Product **未给** batch，Conf. PDF 旁证 **B=10⁶ / 10⁵** —— 与 950 的 3584/4096 **差两个数量级**。相对吞吐是 **粗粒度量级对照**；更公平比法见 **§3.2**（禁止按 batch 比例外推）。  
 7. **cuPQC 主分母 = 官方 Product 页**；Blog 发表更早但数字不同（尤其 Sign），仅备查。详见 §2.2。  
@@ -215,12 +216,12 @@
 
 ---
 
-## 5. 一句话结论（相对 Product 页 1× H100 · 6 算子）
+## 5. 一句话结论（相对 Product 页 H100 · 6 算子）
 
-- **单卡相对吞吐（950×1 ÷ H100）**：单卡均低于 H100。大致：Sign65 ≈ **0.28×**（最接近）；Encaps768 ≈ **0.18×**；Decaps768 ≈ **0.13×**；KeyGen768 / KeyGen65 / Verify65 ≈ **0.11×**。  
+- **950×1 相对吞吐（÷ H100）**：Ascend 单卡均低于 H100。大致：Sign65 ≈ **0.28×**（最接近）；Encaps768 ≈ **0.18×**；Decaps768 ≈ **0.13×**；KeyGen768 / KeyGen65 / Verify65 ≈ **0.11×**。  
 - **整机估算相对吞吐（950×8估 ÷ H100）**：Sign ≈ **2.28×**、Encaps ≈ **1.43×**、Decaps ≈ **1.03×**（估平或超）；KeyGen768 / KeyGen65 / Verify ≈ **0.84–0.88×**（仍略低于 H100）。  
 - 整机估算相对吞吐的「优势」**完全依赖** Ascend 侧八卡线性扩展假设。  
-- **测量条件**：分母 **1× H100** 成立；「整卡算力吃满」**不成立（来源未写）**；Product batch **未写**（Conf. 旁证 KEM 10⁶ / DSA 10⁵）。
+- **测量条件**：分母 = Product **H100** 公开数；「整卡算力吃满」**不成立（来源未写）**；Product batch **未写**（Conf. 旁证 KEM 10⁶ / DSA 10⁵）。
 
 ---
 
@@ -240,3 +241,4 @@
 | 2026-11-02 | 去掉 Comp A/B 代号：改用「单卡相对吞吐」「整机估算相对吞吐」等可直接读懂的列名 |
 | 2026-11-03 | 新增 §3.2：batch 差两个数量级时的公平比法（饱和曲线 / 大 batch 探顶 / 自测 cuPQC@4096；禁止比例外推） |
 | 2026-11-03 | 主表 cuPQC KeyGen768：`13.5×10⁶` 改为 `1.35×10⁷`（不强制与其它行统一 10⁶ 幂次） |
+| 2026-11-06 | cuPQC 列名去掉「单卡」、只写 **H100**；Sign65 `0.6×10⁶` → **`6.0×10⁵`**；相对吞吐列改称「950×1 相对吞吐」 |
