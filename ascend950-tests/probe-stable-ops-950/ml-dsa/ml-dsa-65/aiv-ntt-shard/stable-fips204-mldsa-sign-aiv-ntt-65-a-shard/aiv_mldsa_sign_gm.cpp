@@ -64,7 +64,7 @@ extern "C" __global__ __aicore__ void aiv_mldsa_sign_gm(GM_ADDR sk, GM_ADDR msg,
             return;
         }
         if (phase == mldsa65_sign_device::kPhaseAPolyShard) {
-            mldsa65_sign_device::SignAPolyShard(wsI, nInst);
+            mldsa65_sign_device::SignAPolyShard(wsI, nInst, ops);
             return;
         }
         // Body：仅 core0；rnd 取第 0 轮（shard 强制 RUN_ITERS=1）

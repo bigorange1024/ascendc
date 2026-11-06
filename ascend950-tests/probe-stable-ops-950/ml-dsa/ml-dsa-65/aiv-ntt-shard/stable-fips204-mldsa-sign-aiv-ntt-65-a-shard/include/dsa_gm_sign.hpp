@@ -65,6 +65,24 @@ __aicore__ inline void CopyLocalToGm(__gm__ int32_t *dst, const int32_t src[kN])
     }
 }
 
+/**
+ * 跨 Host launch 可见的 poly 写：经 TPipe DataCopy（CopyWordsToGm）。
+ * 背景：950PR 上 Prep→Â-shard→Body 多 launch 时，标量 `__gm__ int32/uint8` 写
+ * 对后续 kernel 不可见 → Body 读到空 Â/ŝ → 拒签环永续 → SynchronizeStream 挂死。
+ * 同 launch 内标量 CopyLocalToGm 仍可用于热路径；跨 launch 落盘必须走本函数。
+ */
+__aicore__ inline void StorePolyToGm(SignNttOps &ops, __gm__ int32_t *dst, const int32_t src[kN])
+{
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+    if (ops.fwd != nullptr) {
+        ops.fwd->CopyWordsToGm(reinterpret_cast<GM_ADDR>(dst), src, kN);
+        return;
+    }
+#endif
+    CopyLocalToGm(dst, src);
+    (void)ops;
+}
+
 /** 标量正向 NTT（S3 / `SIGN_NTT=scalar` / INTT 对照）。 */
 __aicore__ inline void NttInPlaceScalar(int32_t a[kN])
 {
@@ -266,19 +284,19 @@ __aicore__ inline void UnpackSkNttToGm(SignNttOps &ops, uint8_t rho[32], uint8_t
     for (int i = 0; i < kL; ++i) {
         PolyEtaUnpack(poly, sk + i * kPolyEtaPackedBytes);
         NttInPlace(ops, poly);
-        CopyLocalToGm(s1Gm + i * kN, poly);
+        StorePolyToGm(ops, s1Gm + i * kN, poly);
     }
     sk += kL * kPolyEtaPackedBytes;
     for (int i = 0; i < kK; ++i) {
         PolyEtaUnpack(poly, sk + i * kPolyEtaPackedBytes);
         NttInPlace(ops, poly);
-        CopyLocalToGm(s2Gm + i * kN, poly);
+        StorePolyToGm(ops, s2Gm + i * kN, poly);
     }
     sk += kK * kPolyEtaPackedBytes;
     for (int i = 0; i < kK; ++i) {
         PolyT0Unpack(poly, sk + i * kPolyT0PackedBytes);
         NttInPlace(ops, poly);
-        CopyLocalToGm(t0Gm + i * kN, poly);
+        StorePolyToGm(ops, t0Gm + i * kN, poly);
     }
 }
 
@@ -458,9 +476,36 @@ __aicore__ inline __gm__ int32_t *AMatSlot(__gm__ int32_t *ws, int i, int j)
     return ws + kWsAMat + (i * kL + j) * kN;
 }
 
-__aicore__ inline void StoreSeedMat(GM_ADDR wsGm, const uint8_t rho[32], const uint8_t key[32],
-                                    const uint8_t tr[64])
+/**
+ * 落盘 ρ‖key‖tr（128B=32×int32）供后续 launch 读。
+ * 950PR：禁止标量 `__gm__ uint8` 跨 launch 写（与 PackSig/pk 同病）；经 CopyWordsToGm。
+ */
+__aicore__ inline void StoreSeedMat(SignNttOps &ops, GM_ADDR wsGm, const uint8_t rho[32],
+                                    const uint8_t key[32], const uint8_t tr[64])
 {
+    constexpr int kWords = kWsSeedMatBytes / 4; // 128/4=32
+    int32_t words[kWords];
+    for (int w = 0; w < kWords; ++w) {
+        words[w] = 0;
+    }
+    for (int i = 0; i < kSeedBytes; ++i) {
+        const int o = i;
+        words[o / 4] |= static_cast<int32_t>(rho[i]) << (8 * (o % 4));
+    }
+    for (int i = 0; i < kSeedBytes; ++i) {
+        const int o = kSeedBytes + i;
+        words[o / 4] |= static_cast<int32_t>(key[i]) << (8 * (o % 4));
+    }
+    for (int i = 0; i < kTrBytes; ++i) {
+        const int o = kSeedBytes + kSeedBytes + i;
+        words[o / 4] |= static_cast<int32_t>(tr[i]) << (8 * (o % 4));
+    }
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
+    if (ops.fwd != nullptr) {
+        ops.fwd->CopyWordsToGm(wsGm + kWsSeedMatByteOff, words, kWords);
+        return;
+    }
+#endif
     __gm__ uint8_t *wsBytes = reinterpret_cast<__gm__ uint8_t *>(wsGm);
     for (int i = 0; i < kSeedBytes; ++i) {
         wsBytes[kWsRhoByteOff + i] = rho[i];
@@ -469,6 +514,7 @@ __aicore__ inline void StoreSeedMat(GM_ADDR wsGm, const uint8_t rho[32], const u
     for (int i = 0; i < kTrBytes; ++i) {
         wsBytes[kWsTrByteOff + i] = tr[i];
     }
+    (void)ops;
 }
 
 __aicore__ inline void LoadSeedMat(GM_ADDR wsGm, uint8_t rho[32], uint8_t key[32], uint8_t tr[64])
@@ -492,13 +538,14 @@ __aicore__ inline void SignPrep(GM_ADDR skGm, GM_ADDR wsGm, SignNttOps &ops)
     uint8_t key[32];
     uint8_t tr[64];
     UnpackSkNttToGm(ops, rho, key, tr, sk, ws + kWsS1, ws + kWsS2, ws + kWsT0);
-    StoreSeedMat(wsGm, rho, key, tr);
+    StoreSeedMat(ops, wsGm, rho, key, tr);
 }
 
 /**
  * Â poly SHARD：平坦 p=0..K*L-1 → ExpandA 写 GM Â。禁 SyncAll；汇合靠 Host。
+ * Â 落盘须 StorePolyToGm（跨 launch 可见）。
  */
-__aicore__ inline void SignAPolyShard(GM_ADDR wsGm, uint32_t nCores)
+__aicore__ inline void SignAPolyShard(GM_ADDR wsGm, uint32_t nCores, SignNttOps &ops)
 {
     const uint32_t bid = AscendC::GetBlockIdx();
     if (bid >= nCores || nCores == 0U) {
@@ -518,7 +565,7 @@ __aicore__ inline void SignAPolyShard(GM_ADDR wsGm, uint32_t nCores)
         const int j = p % kL;
         const uint16_t nonce = static_cast<uint16_t>((i << 8) + j);
         PolyUniform(aPoly, rho, nonce);
-        CopyLocalToGm(AMatSlot(ws, i, j), aPoly);
+        StorePolyToGm(ops, AMatSlot(ws, i, j), aPoly);
     }
 }
 
@@ -591,10 +638,16 @@ __aicore__ inline void SignInternalEx(GM_ADDR skGm, GM_ADDR msgGm, GM_ADDR rndGm
     }
 
     uint16_t nonce = 0;
+    uint32_t attempts = 0;
     int32_t poly[kN];
     int32_t cp[kN];
+    // 防挂死：跨 launch Â/ŝ 损坏时拒签环会永续；上限后直接返回（σ 保持 0）
+    constexpr uint32_t kMaxSignAttempts = 100000U;
 
 rej:
+    if (++attempts > kMaxSignAttempts) {
+        return;
+    }
     // Sample y：polyvecl_uniform_gamma1(rhoprime, nonce++)；内部 nonce_i = L*κ+i
     {
         const uint16_t kappa = nonce++;
