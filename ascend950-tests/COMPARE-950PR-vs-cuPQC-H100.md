@@ -84,6 +84,14 @@
 
 \*产品页原文写为 `0.6 sign/s`；同句另有 `6.5M keygen/s`、`5.0M verify/s` 及相对单核 EPYC「65×」加速，故按 **6.0×10⁵** sign/s 入表（与 Source C 的 0.60 Mops/s 一致）。勿写成 `0.6×10⁶`。
 
+**备注（推测，非原文标注）**
+
+| 观察 | 推测 |
+|------|------|
+| Product 与 Blog 绝对值：KEM 三算子差约 **1–6%**，DSA KeyGen **相同**，Verify 差约 **12%**；仅 Sign 差约 **40%**（Product/Conf ≈ Blog×0.6） | 官网吞吐与 Blog **同档**，大概率也是 **单块 H100** 上的 batched 结果，而不是 DGX/HGX **整机多卡加总**（整机若线性吃满约 ×4/×8，会差一个数量级，对不上） |
+| Blog ML-KEM 写明 *a single NVIDIA **H100 SXM5** GPU*；Conf. 表头亦为 SXM5，且 Sign **0.60** 贴 Product | Product 形态 **很可能也是 SXM5**；但产品页只写 *H100 GPU*、**未写** SXM/PCIe → 表头仍只标 **H100**，SXM5 仅作备注推测 |
+| Sign 单独偏矮 | 更像改版 / 口径 / 实现版本差异，**不像**换了「1 卡 → 整机」硬件档 |
+
 **选用规则**：主对照表分母 **只取 Source B（Product 官方页）**。Blog / Conf. 留备查（Conf. 可补 batch 旁证）。第三方 tech note **未**含 cuPQC 数字。
 
 ### 2.3 H100 / cuPQC 测量条件（核实；只写来源有的）
@@ -122,7 +130,8 @@
 | 表述 | 是否站得住 |
 |------|------------|
 | 分母写 **H100**（Product 原文 *On … H100 GPU*） | **支持**；表侧**不必**再叠「单卡/单数」。 |
-| Product 数字测在 **H100 SXM5** | **不支持自动标注**（Product 只写 H100；SXM5 仅 Blog/Conf.）。 |
+| Product 数字测在 **H100 SXM5** | **不支持自动标注**（Product 只写 H100）。**推测可写进备注**：与 Blog/Conf. 同档且 Blog/Conf. 为 SXM5。 |
+| Product = DGX/HGX **整机多卡加总** | **很不像**（与 Blog 单卡差仅约 0–12%，Sign 约 40%；整机线性加总会差约 ×4/×8）。 |
 | 「**整卡算力吃满** / full-chip」 | **不支持**（来源未写）→ 已删除。 |
 | 「与 950 默认 B=3584/4096 同 batch」 | **不支持**；Conf. 旁证 batch 大得多（10⁶ / 10⁵）。 |
 
@@ -146,8 +155,8 @@
 
 脚注：
 
-- † **NVIDIA 官方产品页**（https://developer.nvidia.com/cupqc · 抓取 2026-11-02）：*On NVIDIA H100 GPU* · cuPQC-PK · batched · ML-KEM-768 / ML-DSA-65；**batch 未写**；**未写** SXM/PCIe、full-SM / streams。列名只写 **H100**，不叠「单卡」。Blog / Conf. 见 §2.2。  
-- \* Product 原文写 `0.6 sign/s`；同句有 `6.5M keygen/s`、`5.0M verify/s` 及相对 EPYC「65×」，按 **6.0×10⁵** sign/s 入表（与 Conf. 0.60 Mops/s 一致）。  
+- † **NVIDIA 官方产品页**（https://developer.nvidia.com/cupqc · 抓取 2026-11-02）：*On NVIDIA H100 GPU* · cuPQC-PK · batched · ML-KEM-768 / ML-DSA-65；**batch 未写**；**未写** SXM/PCIe、full-SM / streams。列名只写 **H100**。与 Blog/Conf. 绝对值同档 → **推测**亦为单块 H100（或近 SXM5），**非**整机多卡加总；详见 §2.2 备注。  
+- \* Product 原文写 `0.6 sign/s`；同句有 `6.5M keygen/s`、`5.0M verify/s` 及相对 EPYC「65×」，按 **6.0×10⁵** sign/s 入表（与 Conf. 0.60 Mops/s 一致）。勿写成 `0.6×10⁶`。  
 - § 相对吞吐的分子：950 = Host API @ 默认大 batch（suite-all `20261102-101604`）；分母：Product 页 H100 batched ops/s（未知 B；Conf. 旁证 B≃10⁶/10⁵）。  
 - **与 PERF 对齐**：Ascend 单卡列取默认大 batch。KEM 三算子与 DSA KeyGen 默认 B 即峰值；Sign65 / Verify65 峰值在 B=1792（表内仍用 B=4096）。  
 - Sign65：Ascend 表内 **1.708×10⁵** @4096；峰值 **1.715×10⁵** @1792。  
@@ -242,3 +251,4 @@
 | 2026-11-03 | 新增 §3.2：batch 差两个数量级时的公平比法（饱和曲线 / 大 batch 探顶 / 自测 cuPQC@4096；禁止比例外推） |
 | 2026-11-03 | 主表 cuPQC KeyGen768：`13.5×10⁶` 改为 `1.35×10⁷`（不强制与其它行统一 10⁶ 幂次） |
 | 2026-11-06 | cuPQC 列名去掉「单卡」、只写 **H100**；Sign65 `0.6×10⁶` → **`6.0×10⁵`**；相对吞吐列改称「950×1 相对吞吐」 |
+| 2026-11-06 | §2.2 / 表注补**推测**：Product 与 Blog 同档 → 大概率单块 H100（或近 SXM5），非整机多卡加总 |
