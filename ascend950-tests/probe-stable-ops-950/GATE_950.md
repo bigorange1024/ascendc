@@ -35,3 +35,11 @@ REQUIRE_VERIFY=1 bash scripts/run-perf-lean-950pr.sh shard
 ## 静态检查范围
 
 `check_cross_launch_gm_950.py` 识别多 launch 用例（`kPhase*` / `*_SHARD` / 多次 `Launch`），对 Prep/Shard/Store* 辅助函数中仍用 `CopyLocalToGm` / `wsBytes[i]=` 且未见 `CopyWordsToGm`/`StorePolyToGm` 的路径报 FAIL。
+
+## 上板闭环（2026-11-06 · HiDevLab `100.107.12.124`）
+
+| 实验 | stamp | 结果 |
+|------|-------|------|
+| failfast `dsa-shard9` | `failfast-shard9-gate-20261106T033900Z` | **9/9**（`A_SHARD/POLY=1` N=16） |
+| lean `shard` + `REQUIRE_VERIFY` | `perf-lean-shard-verify-20261106T035617Z` | **9/9** |
+| lean `slh-shard` | `perf-lean-slh-shard-verify-20261106T040105Z` | **36/36** |
