@@ -1,0 +1,242 @@
+# Ascend950PR · PQC 优化实现知识库（机读）
+# 人读：docs/notes/kb-pqc-opt-950PR.md
+# 核心用途：从已验证底座推理「单核如何在 950 上继续加速」
+version: 1
+kind: opt-knowledge-base
+meta:
+  platform: Ascend950PR
+  title: PQC 优化实现知识库 · 950PR
+  updated: '2026-11-07'
+  inherits_from: docs/specs/opt-knowledge/kb-pqc-opt-910B3.yaml
+  rg_index: docs/specs/reasoning-graphs/INDEX.md
+  human: docs/notes/kb-pqc-opt-950PR.md
+  purpose: >-
+    950 上把「移植继承的底层优化能力」与「RegTensor/批处理跃迁能力」分叉记账，
+    专供单核继续加速的有界推理（R1 积木 VF 等）。
+
+entries:
+
+# ─── L0：从 910 继承的底层能力（不自动产生单核代差）───
+- id: K-950-INHERIT-910-STACK
+  layer: L0-foundation
+  kind: fact
+  claim: stable-port 热路径继承 910 优化栈（双路线/Tag5T/UB/短 CrossCore/微内核/1-launch）；树内零 RegTensor
+  deps: []
+  applies_to: {platforms: [950PR], routes: [aiv, cube], algs: [f203, f204, f205], scope: [single-core]}
+  fork: stable-port
+  metric_contract: sigma_td
+  evidence:
+    - docs/notes/T-stable-on-950-适配与RegTensor评估.md
+    - docs/specs/opt-knowledge/kb-pqc-opt-910B3.yaml
+    - docs/specs/reasoning-graphs/rg-mlkem-kem-encaps-950.yaml
+  status: verified
+
+- id: K-950-PORT-PARITY
+  layer: L0-foundation
+  kind: fact
+  claim: 无 RegTensor 时 MI=1 ΣTD 与 910B3 大体同级（KEM≈0.99×，DSA≈1.07×，SLH≈1.04×）
+  deps: [K-950-INHERIT-910-STACK]
+  applies_to: {platforms: [950PR], routes: [aiv, cube], algs: [f203, f204, f205], scope: [single-core]}
+  fork: stable-port
+  metric_contract: sigma_td
+  evidence: [ascend950-tests/PERF-950PR-probe-stable-ops-lean.md]
+  status: verified
+
+- id: K-950-PORT-NO-SINGLE-CORE-JUMP
+  layer: L0-foundation
+  kind: inference
+  claim: 只做 SOC/工具链适配、不改编程模型时，不应指望单核吞吐相对 910 出现代差级变化
+  deps: [K-950-INHERIT-910-STACK, K-950-PORT-PARITY]
+  applies_to: {platforms: [950PR], routes: [aiv, cube], algs: [f203, f204, f205], scope: [single-core]}
+  fork: stable-port
+  enables: [把加速问题收窄到 batch-vf / R1 积木]
+  forbids: [把「上了 950」本身当成优化成功]
+  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md, docs/specs/reasoning-graphs/rg-mlkem-kem-encaps-950.yaml]
+  status: verified
+
+- id: K-950-SYNC-BANS-STILL
+  layer: L0-foundation
+  kind: fact
+  claim: 910 短 CrossCore / SoftSync 禁令在 950 MIX 上仍然约束融合优化
+  deps: [K-950-INHERIT-910-STACK]
+  applies_to: {platforms: [950PR], routes: [cube], algs: [f203, f204], scope: [single-core]}
+  fork: shared
+  forbids: [为追 RegTensor 拆掉已验证握手却不重建相位]
+  evidence: [docs/rg-ascendc-engineering.yaml, docs/notes/ascendc-engineering-kb.md]
+  status: verified
+
+# ─── L1 平台分叉 ───
+- id: K-950-TOPO-56-28
+  layer: L1-platform
+  kind: fact
+  claim: 真机满核契约 AIV≤56、Cube≤28；禁止默认沿用 910 的 40/20/35 规划满核
+  deps: []
+  applies_to: {platforms: [950PR], routes: [aiv, cube], algs: [f203, f204, f205], scope: [fullchip]}
+  fork: shared
+  metric_contract: sigma_td
+  forbids: [把满核核数增益误读成单核算法优化]
+  evidence: [ascend950-tests/STRUCTURE.md, ascend950-tests/PERF-950PR-probe-stable-ops-lean.md]
+  status: verified
+
+- id: K-950-GM-GATE
+  layer: L1-platform
+  kind: fact
+  claim: 跨 launch GM 可见性（CopyWordsToGm / GATE_950）是正确性门禁，不是吞吐跃迁技术
+  deps: []
+  applies_to: {platforms: [950PR], routes: [aiv-shard, cube], algs: [f204], scope: [fullchip]}
+  fork: stable-port
+  metric_contract: n/a
+  forbids: [为「优化」删掉必要 GM 可见性刷新]
+  evidence: [ascend950-tests/probe-stable-ops-950/STATUS.md]
+  status: verified
+
+- id: K-950-METRIC-SPLIT
+  layer: L1-platform
+  kind: decision
+  claim: stable lean 用 ΣTD/T_pipe；批处理用 Host ops/s；两表永不合一，且禁填 910 by-route
+  deps: [K-950-PORT-PARITY]
+  applies_to: {platforms: [950PR], routes: [aiv, cube, batch-vf], algs: [f203, f204, f205], scope: [single-core, fullchip, batch]}
+  fork: shared
+  metric_contract: sigma_td
+  evidence: [ascend950-tests/PERF-950PR-probe-stable-ops-lean.md, ascend950-tests/PERF-950PR-2026-11-02.md]
+  status: active
+
+- id: K-950-FORK-AXIOM
+  layer: L1-platform
+  kind: decision
+  claim: 950 优化叙事必须分叉 stable-port 与 batch-vf；禁止焊成单一「950 更快」节点
+  deps: [K-950-PORT-NO-SINGLE-CORE-JUMP, K-950-METRIC-SPLIT, K-950-TOPO-56-28]
+  applies_to: {platforms: [950PR], routes: [aiv, cube, batch-vf], algs: [f203, f204, f205], scope: [single-core, batch]}
+  fork: shared
+  enables: [单核加速只在 batch-vf/R1 链上立项]
+  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md, docs/specs/reasoning-graphs/INDEX.md]
+  status: active
+
+# ─── L1 batch-vf（单核/批量跃迁所在叉路）───
+- id: K-950-REGTENSOR-MODEL
+  layer: L1-platform
+  kind: fact
+  claim: RegTensor/__simd_vf__ 是寄存器 SIMD 编程模型，不是 LocalTensor 换名；NTT 常为寄存器蝶形而非 Tag5T Cube
+  deps: []
+  applies_to: {platforms: [950PR], routes: [batch-vf], algs: [f203, f204], scope: [single-core, batch]}
+  fork: batch-vf
+  forbids: [全仓 sed 式 LocalTensor→RegTensor]
+  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md, docs/notes/F203-ML-KEM-优化方法.md]
+  status: verified
+
+- id: K-950-BATCH-HOST
+  layer: L1-platform
+  kind: fact
+  claim: 批处理路径 = Host independent_batch + 请求分核 tiling（bid/stride）；口径 ops/s
+  deps: [K-950-REGTENSOR-MODEL]
+  applies_to: {platforms: [950PR], routes: [batch-vf], algs: [f203, f204], scope: [batch]}
+  fork: batch-vf
+  metric_contract: ops_s
+  evidence: [ascend950-tests/INDEX.md, ascend950-tests/STRUCTURE.md]
+  status: verified
+
+- id: K-950-VF-IS-REWRITE
+  layer: L1-platform
+  kind: inference
+  claim: 要用 RegTensor 提速必须按积木重写+对拍，不能指望在 stable Tag5T/UB 融合上打补丁
+  deps: [K-950-REGTENSOR-MODEL, K-950-INHERIT-910-STACK, K-950-SYNC-BANS-STILL]
+  applies_to: {platforms: [950PR], routes: [batch-vf], algs: [f203, f204], scope: [single-core]}
+  fork: batch-vf
+  enables: [R1 积木级 VF 试点]
+  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md]
+  status: verified
+
+# ─── L2 算子：继承规则（stable-port）───
+- id: K-950-OP-INHERIT-ROUTE
+  layer: L2-operator
+  kind: decision
+  claim: stable-port 上路线选型规则与 910 相同（Decrypt 偏 aiv 等）；画像差不是 RegTensor 收益
+  deps: [K-950-INHERIT-910-STACK, K-950-PORT-PARITY]
+  applies_to: {platforms: [950PR], routes: [aiv, cube], algs: [f203], scope: [single-core]}
+  fork: stable-port
+  evidence: [docs/specs/reasoning-graphs/rg-mlkem-pke-decrypt-950.yaml]
+  status: active
+
+- id: K-950-OP-DSA-SLH-PORT
+  layer: L2-operator
+  kind: fact
+  claim: DSA/SLH stable-port 同样继承 910 技术；满核吃 56/28 或 shard@16/56，单核无代差预期
+  deps: [K-950-PORT-NO-SINGLE-CORE-JUMP, K-950-TOPO-56-28, K-950-GM-GATE]
+  applies_to: {platforms: [950PR], routes: [aiv, cube, aiv-shard, slh-graph], algs: [f204, f205], scope: [single-core, fullchip]}
+  fork: stable-port
+  evidence: [docs/specs/reasoning-graphs/rg-mldsa-sign-950.yaml, docs/specs/reasoning-graphs/rg-slhdsa-sign-950.yaml]
+  status: verified
+
+# ─── L3 单核继续加速：开放问题与下一刀候选 ───
+- id: K-950-Q-WHICH-BRICK-R1
+  layer: L3-next
+  kind: question
+  claim: 单核加速应先 VF 哪块积木（SampleNTT / Keccak / basemul / ByteEncode），并如何证明相对 Tag5T+UB 的 ΣTD 收益？
+  deps: [K-950-PORT-NO-SINGLE-CORE-JUMP, K-950-VF-IS-REWRITE, K-950-FORK-AXIOM]
+  applies_to: {platforms: [950PR], routes: [batch-vf], algs: [f203], scope: [single-core]}
+  fork: batch-vf
+  status: open
+  enables: [立项 T-stable-950-regtensor-pilot]
+  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md §2.3]
+
+- id: K-950-Q-VF-VS-BATCH-ONLY
+  layer: L3-next
+  kind: question
+  claim: VF 积木在 MI=1 ΣTD 上能否赢，还是只在大 B independent_batch 下才赢？
+  deps: [K-950-BATCH-HOST, K-950-METRIC-SPLIT, K-950-Q-WHICH-BRICK-R1]
+  applies_to: {platforms: [950PR], routes: [batch-vf], algs: [f203, f204], scope: [single-core, batch]}
+  fork: batch-vf
+  status: open
+  evidence: [ascend950-tests/PERF-950PR-2026-11-02.md]
+
+- id: K-950-Q-DUAL-BACKEND
+  layer: L3-next
+  kind: question
+  claim: R2 双后端接口应如何切（stable 编排 + 可插拔 VF 热路径），且不把批处理树 merge 进 stable？
+  deps: [K-950-VF-IS-REWRITE, K-950-FORK-AXIOM]
+  applies_to: {platforms: [950PR], routes: [batch-vf, aiv, cube], algs: [f203], scope: [single-core]}
+  fork: batch-vf
+  status: open
+  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md]
+
+- id: K-950-Q-DSA-SLH-R1
+  layer: L3-next
+  kind: question
+  claim: F204 arith-vec / F205 哈希挂批在 950 + GM_GATE 约束下，单核是否仍值得做 R1？
+  deps: [K-950-OP-DSA-SLH-PORT, K-950-GM-GATE, K-950-VF-IS-REWRITE]
+  applies_to: {platforms: [950PR], routes: [batch-vf, aiv], algs: [f204, f205], scope: [single-core]}
+  fork: batch-vf
+  status: open
+  evidence: [docs/notes/F204-ML-DSA-arith-vec-kb.md, docs/notes/F205-SLH-DSA-SHAKE-向量化缺项与方法.md]
+
+- id: K-950-NEXT-DEFAULT
+  layer: L3-next
+  kind: decision
+  claim: 默认下一刀单核加速 = R1 积木级 VF 试点（先 KEM 哈希/采样或 basemul），绑定前后 ΣTD；禁止先开全仓重写
+  deps: [K-950-Q-WHICH-BRICK-R1, K-950-Q-VF-VS-BATCH-ONLY, K-950-FORK-AXIOM]
+  applies_to: {platforms: [950PR], routes: [batch-vf], algs: [f203], scope: [single-core]}
+  fork: batch-vf
+  metric_contract: sigma_td
+  status: active
+  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md §2.3]
+
+# ─── reject ───
+- id: K-950-REJECT-SED-REGTENSOR
+  layer: reject
+  kind: decision
+  claim: 拒绝全仓 LocalTensor→RegTensor 自动迁移；拒绝拆融合握手赌 VF
+  deps: [K-950-VF-IS-REWRITE, K-950-SYNC-BANS-STILL]
+  applies_to: {platforms: [950PR], routes: [batch-vf, aiv, cube], algs: [f203, f204], scope: [single-core]}
+  fork: shared
+  status: rejected
+  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md §2.4]
+
+- id: K-950-REJECT-MIX-METRICS
+  layer: reject
+  kind: decision
+  claim: 拒绝用批处理 ops/s 或满核 56 路增益冒充单核优化收益
+  deps: [K-950-METRIC-SPLIT, K-950-TOPO-56-28, K-950-PORT-NO-SINGLE-CORE-JUMP]
+  applies_to: {platforms: [950PR], routes: [aiv, cube, batch-vf], algs: [f203, f204, f205], scope: [single-core, fullchip, batch]}
+  fork: shared
+  status: rejected
+  evidence: [ascend950-tests/PERF-950PR-probe-stable-ops-lean.md]

@@ -26,6 +26,14 @@
 | SLH-DSA Sign | [rg-slhdsa-sign-910](rg-slhdsa-sign-910.yaml) | [rg-slhdsa-sign-950](rg-slhdsa-sign-950.yaml) |
 | SLH-DSA Verify | [rg-slhdsa-verify-910](rg-slhdsa-verify-910.yaml) | [rg-slhdsa-verify-950](rg-slhdsa-verify-950.yaml) |
 
+## 平台优化知识库（RG 之上的推理主链）
+
+算子图展开的是底层技术点；平台级「继承 / 分叉 / 单核下一刀」见：
+
+- [`docs/specs/opt-knowledge/INDEX.md`](../opt-knowledge/INDEX.md)
+- [`docs/notes/kb-pqc-opt-910B3.md`](../../notes/kb-pqc-opt-910B3.md)
+- [`docs/notes/kb-pqc-opt-950PR.md`](../../notes/kb-pqc-opt-950PR.md)
+
 ## 与旧 `docs/rg-*.yaml` 关系
 
 | 旧图 | 关系 |

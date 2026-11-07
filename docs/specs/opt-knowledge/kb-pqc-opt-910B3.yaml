@@ -1,0 +1,210 @@
+# Ascend910B3 · PQC 优化实现知识库（机读）
+# 人读：docs/notes/kb-pqc-opt-910B3.md
+# 校验意图：条目 deps 闭包；勿把挂死战役日记当优化能力
+version: 1
+kind: opt-knowledge-base
+meta:
+  platform: Ascend910B3
+  title: PQC 优化实现知识库 · 910B3
+  updated: '2026-11-07'
+  rg_index: docs/specs/reasoning-graphs/INDEX.md
+  human: docs/notes/kb-pqc-opt-910B3.md
+  purpose: >-
+    把已验证优化能力收成可推理底座，支撑同平台继续挖单核/满核，
+    并为 950 对照「哪些能力可继承、哪些不会自动变快」提供前提。
+
+entries:
+
+# ─── L0 底层优化能力（前期已验证；算子 RG 大量挂靠于此）───
+- id: K-910-METRIC-SIGMATD
+  layer: L0-foundation
+  kind: fact
+  claim: 1-launch 算子性能主口径是 ΣTD；T_io/Host wall 不作算力主栏
+  deps: []
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203, f204], scope: [single-core, fullchip]}
+  metric_contract: sigma_td
+  enables: [比较优化前后设备端收益]
+  forbids: [用 host wall 宣称算子变快]
+  evidence: [qa/pqc_operators_perf_910B3.md, docs/rg-ascendc-engineering.yaml]
+  status: verified
+
+- id: K-910-METRIC-TPIPE
+  layer: L0-foundation
+  kind: fact
+  claim: 多 Host-launch 分片/图路径主口径是 T_pipe，不得与单核 ΣTD 混比
+  deps: []
+  applies_to: {platforms: [910B3], routes: [aiv-shard, slh-graph], algs: [f204, f205], scope: [fullchip]}
+  metric_contract: t_pipe
+  evidence: [qa/pqc_operators_perf_910B3.md, qa/pqc_operators_perf_by_route.md]
+  status: verified
+
+- id: K-910-DUAL-ROUTE
+  layer: L0-foundation
+  kind: fact
+  claim: Ops12/DSA 保留 cube-ntt 与 aiv-ntt 双路线；同正确性、不同成本画像
+  deps: []
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203, f204], scope: [single-core]}
+  enables: [按算子选型路线]
+  evidence: [docs/specs/reasoning-graphs/rg-mlkem-kem-encaps-910.yaml, docs/notes/Encrypt-aiv-vector-kb.md, docs/notes/Encrypt-cann-ntt-kb.md]
+  status: verified
+
+- id: K-910-TAG5T
+  layer: L0-foundation
+  kind: fact
+  claim: Cube 线 NTT 走 Tag5T/2s1e poly-batch；S1–S3 禁 Gather；完整 poly 驻留
+  deps: [K-910-DUAL-ROUTE]
+  applies_to: {platforms: [910B3], routes: [cube], algs: [f203, f204], scope: [single-core]}
+  forbids: [回退 Matmul+Gather NTT, limbsplit]
+  evidence: [docs/notes/MLKEM-NTT-实现总结.md, docs/notes/NTT-Matmul路线废弃说明.md]
+  status: verified
+
+- id: K-910-UB-RESIDE
+  layer: L0-foundation
+  kind: fact
+  claim: NTT↔内积等热路径以 UB 驻留减 GM 往返；lazy mod
+  deps: [K-910-TAG5T]
+  applies_to: {platforms: [910B3], routes: [cube, aiv], algs: [f203], scope: [single-core]}
+  enables: [Encrypt 行18–19 驻留, Decaps 组合融合]
+  evidence: [docs/notes/F203-2s1e-NTT内积UB融合技术总结.md, docs/notes/F203-Encrypt-compute-行18-19-UB驻留技术总结.md]
+  status: verified
+
+- id: K-910-SHORT-CC
+  layer: L0-foundation
+  kind: fact
+  claim: MIX 优化前提是短 CrossCore 可达握手；禁 SoftSync / flag 5·7 / Wait 中 SyncAll
+  deps: []
+  applies_to: {platforms: [910B3], routes: [cube], algs: [f203, f204], scope: [single-core]}
+  forbids: [为追 tick 深融合破坏可达握手]
+  evidence: [docs/rg-ascendc-engineering.yaml, docs/notes/ascendc-engineering-kb.md]
+  status: verified
+
+- id: K-910-1LAUNCH
+  layer: L0-foundation
+  kind: decision
+  claim: 生产 aiv/cube 默认设备全链少 Host launch（常 1）；中间态禁 Host 预喂
+  deps: [K-910-SHORT-CC, K-910-METRIC-SIGMATD]
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203, f204], scope: [single-core]}
+  forbids: [Host 预置中间态假绿当优化]
+  evidence: [docs/notes/Encrypt-cann-ntt-kb.md, docs/specs/reasoning-graphs/rg-mlkem-kem-encaps-910.yaml]
+  status: active
+
+- id: K-910-MK-SAMPLE-CBD-ENC
+  layer: L0-foundation
+  kind: fact
+  claim: 可迁移微内核已验证：SampleNTT 向量 rej、CBD η2 双 AIV+MTE2、ByteEncode₁₂+prefetch、Compress 整数舍入
+  deps: []
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203], scope: [single-core]}
+  enables: [KeyGen prep 加速, Encrypt/Encaps 采样/编码段]
+  evidence:
+    - docs/notes/F203-Alg7-SampleNTT-单poly技术总结.md
+    - docs/notes/F203-CBD-eta2-性能优化技术总结.md
+    - docs/notes/F203-ByteEncode12-prefetch技术总结.md
+    - docs/notes/F203-Compress-Decompress-统一整数舍入技术总结.md
+  status: verified
+
+- id: K-910-HASH-INLINE
+  layer: L0-foundation
+  kind: fact
+  claim: SHAKE ProcessInline 须用 local blockIdx；Keccak PermuteFast/R4 改善哈希内核但不自动等于 e2e 跃迁
+  deps: [K-910-METRIC-SIGMATD]
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203, f204, f205], scope: [single-core]}
+  forbids: [把 R4 绿读成整算子吞吐已明显提升]
+  evidence: [docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md, docs/notes/ML-KEM-优化技术与性能瓶颈概况.md]
+  status: verified
+
+- id: K-910-MULTI-INST
+  layer: L0-foundation
+  kind: fact
+  claim: 满核模型是每核一完整算子实例；910B AIV≤40、Cube≤20；η=ΣTD(1)/ΣTD(N)
+  deps: [K-910-METRIC-SIGMATD]
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203, f204], scope: [fullchip]}
+  forbids: [单核×N 批冒充满核]
+  evidence: [docs/notes/ML-KEM-满卡多实例吞吐模型.md]
+  status: verified
+
+- id: K-910-FUSE-NEEDS-SYNC
+  layer: L0-foundation
+  kind: inference
+  claim: UB 融合收益以短 CrossCore 与窄 Pipe 为前提；否则融合扩大挂死面而非加速
+  deps: [K-910-UB-RESIDE, K-910-SHORT-CC]
+  applies_to: {platforms: [910B3], routes: [cube], algs: [f203, f204], scope: [single-core]}
+  evidence: [docs/notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md, docs/specs/reasoning-graphs/rg-mlkem-kem-encaps-910.yaml]
+  status: verified
+
+# ─── L1 平台栈 ───
+- id: K-910-STACK
+  layer: L1-platform
+  kind: inference
+  claim: 910 优化栈 = 双路线 + Tag5T/UB驻留 + 微内核 + 短同步 + 1-launch + 满核每核一实例
+  deps: [K-910-DUAL-ROUTE, K-910-TAG5T, K-910-UB-RESIDE, K-910-MK-SAMPLE-CBD-ENC, K-910-HASH-INLINE, K-910-SHORT-CC, K-910-1LAUNCH, K-910-MULTI-INST, K-910-FUSE-NEEDS-SYNC]
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203, f204, f205], scope: [single-core, fullchip]}
+  enables: [作为 950 stable-port 继承前提]
+  evidence: [docs/specs/reasoning-graphs/INDEX.md, docs/notes/F203-ML-KEM-优化方法.md]
+  status: verified
+
+# ─── L2 算子应用规则 ───
+- id: K-910-OP-ROUTE-PICK
+  layer: L2-operator
+  kind: decision
+  claim: 按成本画像选型：Decrypt 常偏 aiv；KeyGen/Encrypt/Encaps/Decaps 常偏 cube；双路线仍保留回归
+  deps: [K-910-DUAL-ROUTE, K-910-STACK]
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203], scope: [single-core]}
+  evidence: [qa/pqc_operators_perf_910B3.md, docs/specs/reasoning-graphs/rg-mlkem-pke-decrypt-910.yaml]
+  status: active
+
+- id: K-910-OP-ENCAPS-VIA-ENCRYPT
+  layer: L2-operator
+  kind: decision
+  claim: aiv Encaps 优化入口挂 Encrypt 变换段；Encaps=FO+Encrypt 同 launch
+  deps: [K-910-UB-RESIDE, K-910-1LAUNCH, K-910-OP-ROUTE-PICK]
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203], scope: [single-core]}
+  evidence: [docs/specs/reasoning-graphs/rg-mlkem-kem-encaps-910.yaml, docs/notes/F203-KEM-Alg20-Encaps设备全链技术总结.md]
+  status: active
+
+- id: K-910-OP-KEYGEN-PREP
+  layer: L2-operator
+  kind: decision
+  claim: KeyGen 先打 prep（双 AIV Â + CBD + Inline SHAKE + 窄 Pipe），compute 保持 NTT 域
+  deps: [K-910-MK-SAMPLE-CBD-ENC, K-910-HASH-INLINE, K-910-TAG5T]
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203], scope: [single-core]}
+  evidence: [docs/specs/reasoning-graphs/rg-mlkem-pke-keygen-910.yaml, docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md]
+  status: active
+
+- id: K-910-OP-DSA
+  layer: L2-operator
+  kind: fact
+  claim: DSA 复用 KEM 式 MIX 壳与 bat16；Sign 满墙拒采不可条件跳过；shard 用 T_pipe
+  deps: [K-910-SHORT-CC, K-910-1LAUNCH, K-910-METRIC-TPIPE]
+  applies_to: {platforms: [910B3], routes: [aiv, cube, aiv-shard], algs: [f204], scope: [single-core, fullchip]}
+  forbids: [拒采跳墙当优化]
+  evidence: [docs/specs/reasoning-graphs/rg-mldsa-sign-910.yaml, docs/notes/F204-ML-DSA-arith-vec-kb.md]
+  status: verified
+
+- id: K-910-OP-SLH
+  layer: L2-operator
+  kind: fact
+  claim: SLH 单核优先 OneShot/PermuteFast；多核默认 SHARD+预构造图（T_pipe）；挂批可选
+  deps: [K-910-HASH-INLINE, K-910-METRIC-TPIPE]
+  applies_to: {platforms: [910B3], routes: [slh-graph], algs: [f205], scope: [single-core, fullchip]}
+  evidence: [docs/specs/reasoning-graphs/rg-slhdsa-sign-910.yaml, docs/notes/F205-SLH-DSA-最优哈希路径实验计划.md]
+  status: verified
+
+# ─── reject ───
+- id: K-910-REJECT-MATMUL-NTT
+  layer: reject
+  kind: decision
+  claim: 废弃 NTT 内宽表 Matmul+Gather；禁止 limbsplit/零垫凑 k
+  deps: [K-910-TAG5T]
+  applies_to: {platforms: [910B3], routes: [cube, aiv], algs: [f203], scope: [single-core]}
+  status: rejected
+  evidence: [docs/notes/NTT-Matmul路线废弃说明.md]
+  forbids: [作为新优化起点]
+
+- id: K-910-REJECT-WALL-AS-PERF
+  layer: reject
+  kind: decision
+  claim: 禁止 Host wall / 压力环 wall 冒充算子性能
+  deps: [K-910-METRIC-SIGMATD]
+  applies_to: {platforms: [910B3], routes: [aiv, cube], algs: [f203, f204, f205], scope: [single-core, fullchip]}
+  status: rejected
+  evidence: [qa/pqc_operators_perf_910B3.md]
