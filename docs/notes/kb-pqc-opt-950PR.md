@@ -84,19 +84,26 @@
 | `K-950-Q-DUAL-BACKEND` | R2 接口如何切、不 merge 批处理树？ | 接口草图 + 对拍边界 |
 | `K-950-Q-DSA-SLH-R1` | DSA/SLH 在 GM_GATE 下是否值得 R1？ | 探针设计 + ΣTD |
 
-### 3.2 默认决策
+### 3.2 默认决策 · 已推出的 R1 试点序（2026-11-07 推理）
 
-**`K-950-NEXT-DEFAULT`**：下一刀单核加速默认 = **R1 积木级 VF 试点**（优先 KEM：哈希/采样或 basemul），绑定 ΣTD 前后对比；**禁止**先开全仓重写。
+**图谱**：[`rg-950-regtensor-single-op.yaml`](../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml) · viz `rg-950-regtensor-single-op.viz.html`
 
-推荐推理链（机读 deps 已连）：
+| ID | 结论 |
+|----|------|
+| `K-950-J-R1-HASH-SAMPLE-FIRST` | 第一刀 = **AIV 哈希/采样 VF**（Keccak/SHAKE 或 SampleNTT XOF）；**不做**首刀 Tag5T→寄存器蝶形 |
+| `K-950-D-R1-PILOT-ORDER` | 载体 aiv-ntt 单用例 → ① 哈希/XOF → ② 必要时 basemul VF；验收 **MI=1 ΣTD** |
+| `K-950-NEXT-DEFAULT` | 仍禁止全仓重写；与上表一致 |
+
+推理链：
 
 ```text
-K-950-PORT-NO-SINGLE-CORE-JUMP
-  → K-950-FORK-AXIOM
-    → K-950-VF-IS-REWRITE
-      → K-950-Q-WHICH-BRICK-R1
-        → K-950-NEXT-DEFAULT
+PORT-NO-JUMP → FORK-AXIOM → VF-IS-REWRITE
+  ∧（瓶颈：非 Cube 填满；SampleNTT=SHAKE 墙；R4 不拉动 e2e）
+  → J-R1-HASH-SAMPLE-FIRST
+  → D-R1-PILOT-ORDER
 ```
+
+仍开放（要实验）：`Q-HASH-OR-SAMPLE-FIRST`（Keccak vs SampleNTT 谁先）· `K-950-Q-VF-VS-BATCH-ONLY`（MI=1 是否真赢）。
 
 ### 3.3 非法推理（无用）
 

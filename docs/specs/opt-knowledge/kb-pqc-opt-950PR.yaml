@@ -175,9 +175,39 @@ entries:
   deps: [K-950-PORT-NO-SINGLE-CORE-JUMP, K-950-VF-IS-REWRITE, K-950-FORK-AXIOM]
   applies_to: {platforms: [950PR], routes: [batch-vf], algs: [f203], scope: [single-core]}
   fork: batch-vf
-  status: open
+  status: answered
+  answered_by: K-950-J-R1-HASH-SAMPLE-FIRST
   enables: [立项 T-stable-950-regtensor-pilot]
-  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md §2.3]
+  evidence: [docs/notes/T-stable-on-950-适配与RegTensor评估.md §2.3, docs/specs/reasoning-graphs/rg-950-regtensor-single-op.yaml]
+
+- id: K-950-J-R1-HASH-SAMPLE-FIRST
+  layer: L3-next
+  kind: inference
+  claim: 单用例 RegTensor 第一刀应打 AIV 哈希/采样（Keccak/SHAKE 或 SampleNTT XOF），而非替换 Tag5T Cube NTT
+  deps: [K-950-REGTENSOR-MODEL, K-950-VF-IS-REWRITE, K-950-PORT-NO-SINGLE-CORE-JUMP, K-950-Q-WHICH-BRICK-R1]
+  applies_to: {platforms: [950PR], routes: [batch-vf, aiv], algs: [f203], scope: [single-core]}
+  fork: batch-vf
+  metric_contract: sigma_td
+  status: verified
+  enables: [K-950-D-R1-PILOT-ORDER]
+  forbids: [首刀整体 Tag5T→寄存器蝶形, sed 换 LocalTensor]
+  evidence:
+    - docs/specs/reasoning-graphs/rg-950-regtensor-single-op.yaml
+    - docs/notes/ML-KEM-优化技术与性能瓶颈概况.md §4
+    - docs/notes/F203-Alg7-SampleNTT-单poly技术总结.md
+
+- id: K-950-D-R1-PILOT-ORDER
+  layer: L3-next
+  kind: decision
+  claim: >-
+    R1 试点序：aiv-ntt 单用例载体 → ① Keccak/SHAKE VF 或 SampleNTT XOF → ② 必要时 basemul VF；
+    验收 MI=1 ΣTD；复用 batch VF 积木但禁 merge 整树；禁拆 MIX 握手
+  deps: [K-950-J-R1-HASH-SAMPLE-FIRST, K-950-NEXT-DEFAULT, K-950-FORK-AXIOM, K-950-SYNC-BANS-STILL, K-950-REJECT-SED-REGTENSOR]
+  applies_to: {platforms: [950PR], routes: [batch-vf, aiv], algs: [f203], scope: [single-core]}
+  fork: batch-vf
+  metric_contract: sigma_td
+  status: active
+  evidence: [docs/specs/reasoning-graphs/rg-950-regtensor-single-op.yaml D-R1-PILOT-ORDER]
 
 - id: K-950-Q-VF-VS-BATCH-ONLY
   layer: L3-next

@@ -1,0 +1,257 @@
+# Ascend950 · RegTensor 加速「单用例 MI=1」推理图
+# 从 kb-pqc-opt-950PR + 910 瓶颈证据推出 R1 试点序；不是批处理 ops/s 叙事
+# 校验：python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/specs/reasoning-graphs/rg-950-regtensor-single-op.yaml
+version: 1
+title: Ascend950 · RegTensor 加速单用例（MI=1 ΣTD）· 推理图
+updated: '2026-11-07'
+review:
+  last_reviewed: '2026-11-07'
+  note: >-
+    沿 opt-knowledge 950 分叉公理做有界推理：目标=单用例设备端变快。
+    结论是 R1 试点序与禁区，不是已测通的 ΣTD 数字。
+config:
+  required_fields: [domain]
+  id_prefix_by_kind:
+    fact: F
+    inference: J
+    decision: D
+    question: Q
+  domain_pattern: ^(goals|premise|bottleneck|batch-vf|pilot|metric|reject|deliver)$
+  fact_provenance_values: [observation, measurement, doc, env-api]
+  inference_derivation_values: [deductive, defeasible]
+  decision_by_values: [human, agent]
+
+nodes:
+
+# ─── 目标 ───
+- id: Q-SINGLE-OP-REGTENSOR
+  domain: goals
+  kind: question
+  title: 如何用 RegTensor 加速单用例性能？
+  statement: >-
+    在 Ascend950PR 上，怎样用 RegTensor/__simd_vf__ 降低单实例（MI=1）算子设备端耗时，
+    而不是只提高批处理 Host ops/s 或满核并行度？
+  deps: []
+  status: answered
+  answered_by: D-R1-PILOT-ORDER
+
+# ─── 前提（来自 950 KB / 既证）───
+- id: F-PORT-NO-JUMP
+  domain: premise
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: stable-port 单核与 910 同级
+  statement: 无 RegTensor 的 stable 移植在 MI=1 ΣTD 上与 910B3 大体同级；换 SoC 本身不加速单用例。
+  deps: []
+  status: verified
+  evidence: ascend950-tests/PERF-950PR-probe-stable-ops-lean.md；K-950-PORT-PARITY
+
+- id: F-REGTENSOR-AIV-MODEL
+  domain: premise
+  kind: fact
+  provenance: doc
+  basis: stated
+  title: RegTensor 吃 AIV 寄存器 SIMD，不替换 Cube MMAD
+  statement: >-
+    RegTensor/__simd_vf__ 面向 AIV 向量寄存器；不能给 Tag5T Cube MMAD「加点 RegTensor」当补丁。
+  deps: []
+  status: verified
+  evidence: docs/notes/T-stable-on-950-适配与RegTensor评估.md；K-950-REGTENSOR-MODEL
+
+- id: F-VF-IS-REWRITE
+  domain: premise
+  kind: fact
+  provenance: doc
+  basis: stated
+  title: 提速 = 积木重写+对拍
+  statement: 局部 AIV 核（哈希/采样/basemul/编码）可逐步 VF 重写；工作量按积木计，不是 sed 换类型名。
+  deps: [F-REGTENSOR-AIV-MODEL]
+  status: verified
+  evidence: docs/notes/T-stable-on-950-适配与RegTensor评估.md §2.2；K-950-VF-IS-REWRITE
+
+- id: F-METRIC-MI1
+  domain: metric
+  kind: fact
+  provenance: doc
+  basis: stated
+  title: 单用例验收口径 = MI=1 ΣTD
+  statement: 单用例加速只认同一算子 MI=1 的 ΣTD 前后对比；禁 ops/s、禁满核 56 路增益冒充。
+  deps: []
+  status: verified
+  evidence: docs/specs/opt-knowledge/kb-pqc-opt-950PR.yaml K-950-METRIC-SPLIT / K-950-REJECT-MIX-METRICS
+
+- id: F-SYNC-STILL
+  domain: premise
+  kind: fact
+  provenance: doc
+  basis: stated
+  title: 短 CrossCore 禁令仍在
+  statement: 为插 VF 拆掉已验证 MIX 握手且不重建相位，会把正确∧不卡面打穿。
+  deps: []
+  status: verified
+  evidence: docs/rg-ascendc-engineering.yaml；K-950-SYNC-BANS-STILL
+
+- id: J-MUST-LEAVE-PORT
+  domain: premise
+  kind: inference
+  derivation: deductive
+  basis: stated
+  title: 单用例加速必须离开「只移植」叙事
+  statement: F-PORT-NO-JUMP ⇒ 目标落在 batch-vf/R1 积木链，不能在 stable-port L0 上原地打转。
+  deps: [F-PORT-NO-JUMP, F-METRIC-MI1]
+  status: verified
+  targets: [Q-SINGLE-OP-REGTENSOR]
+  evidence: docs/notes/kb-pqc-opt-950PR.md §1–§3
+
+# ─── 瓶颈证据（910 主导段画像；950 stable 同栈故可迁移为选砖依据）───
+- id: F-BOTTLE-NOT-CUBE-FILL
+  domain: bottleneck
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: 融合核上 Cube 常打不满；scalar/等待占比高
+  statement: >-
+    910 Decrypt 等融合核画像显示 vector scalar/等待可极高、Cube 利用率低；
+    「再堆 Cube MMAD」不是单用例第一刀。
+  deps: []
+  status: verified
+  evidence: docs/notes/ML-KEM-优化技术与性能瓶颈概况.md §4
+
+- id: F-BOTTLE-SAMPLENTT-SHAKE
+  domain: bottleneck
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: SampleNTT 局部墙在 SHAKE XOF
+  statement: Alg.7 单 poly 链瓶颈排序为 SHAKE 672B ≫ 解交织 ≫ rej。
+  deps: []
+  status: verified
+  evidence: docs/notes/F203-Alg7-SampleNTT-单poly技术总结.md
+
+- id: F-BOTTLE-HASH-R4-FLAT
+  domain: bottleneck
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: 标量哈希 R4 几乎不拉动 e2e
+  statement: SHA3 R4 后 Ops12 e2e ΣTD 中位近似持平；标量 permute 峰已挖，下一阶是向量哈希或更大占比段。
+  deps: []
+  status: verified
+  evidence: docs/notes/ML-KEM-优化技术与性能瓶颈概况.md §2.4 §3.3
+
+- id: J-PICK-AIV-HASH-OR-SAMPLE
+  domain: bottleneck
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: 单用例 RegTensor 应优先打 AIV 哈希/采样墙
+  statement: >-
+    既非 Cube 填不满主导，且 SampleNTT/哈希段仍重、标量 R4 已触顶，
+    则 RegTensor 第一刀应落在 AIV 上的 Keccak/SHAKE 或 SampleNTT XOF，而非替换 Tag5T。
+  deps: [F-BOTTLE-NOT-CUBE-FILL, F-BOTTLE-SAMPLENTT-SHAKE, F-BOTTLE-HASH-R4-FLAT, F-REGTENSOR-AIV-MODEL]
+  status: verified
+  evidence: docs/notes/ML-KEM-优化技术与性能瓶颈概况.md §4；K-950-Q-WHICH-BRICK-R1
+  targets: [Q-SINGLE-OP-REGTENSOR]
+
+# ─── 批处理树提供可参照积木（引用，非把 ops/s 当单用例证明）───
+- id: F-BATCH-HAS-VF-BRICKS
+  domain: batch-vf
+  kind: fact
+  provenance: observation
+  basis: experiment
+  title: 950 批处理树已有 ntt/basemul/codec 等 VF 积木
+  statement: >-
+    probe-f203-mlkem-batch-950 含 mlkem_ntt_vf / basemul_vf / codec_vf 等（__NPU_ARCH__==3510）；
+    可作 R1 参照实现，但 ops/s 绿 ≠ 单用例 ΣTD 绿。
+  deps: []
+  status: verified
+  evidence: ascend950-tests/probe-f203-mlkem-batch-950/ML-KEM/common/src/core/kernels/
+
+- id: J-REUSE-BRICK-NOT-MERGE-TREE
+  domain: batch-vf
+  kind: inference
+  derivation: deductive
+  basis: stated
+  title: 复用 VF 积木接口，禁止 merge 批处理整树进 stable
+  statement: R1/R2 只适配已验证 VF 积木到单用例路径；批处理 Host/tiling/ops/s 叙事保持隔离。
+  deps: [F-BATCH-HAS-VF-BRICKS, F-METRIC-MI1, F-VF-IS-REWRITE]
+  status: verified
+  evidence: docs/notes/T-stable-on-950-适配与RegTensor评估.md R1/R2；K-950-FORK-AXIOM
+
+# ─── 试点序决策 ───
+- id: J-DEFER-TAG5T-REPLACE
+  domain: pilot
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: 首刀不做「Tag5T → 寄存器蝶形 NTT」整体替换
+  statement: >-
+    寄存器蝶形与 Tag5T 不同算法映射；且瓶颈证据不支持「先换掉 Cube NTT」。
+    该替换最多作为后续对照实验，不作单用例第一刀。
+  deps: [F-REGTENSOR-AIV-MODEL, F-BOTTLE-NOT-CUBE-FILL, J-PICK-AIV-HASH-OR-SAMPLE]
+  status: verified
+  evidence: docs/notes/T-stable-on-950-适配与RegTensor评估.md §2.2
+
+- id: J-SECOND-BASEMUL-AIV
+  domain: pilot
+  kind: inference
+  derivation: defeasible
+  basis: stated
+  title: 第二候选：aiv-ntt 路径 basemul VF
+  statement: >-
+    纯 AIV 路线无 Cube MMAD，basemul_vf 与单用例数据平面更同构；
+    在哈希/采样试点后，用 Encaps/Decrypt aiv 看 basemul 是否进主导段。
+  deps: [F-VF-IS-REWRITE, F-BATCH-HAS-VF-BRICKS, J-PICK-AIV-HASH-OR-SAMPLE]
+  status: verified
+  evidence: ascend950-tests/.../mlkem_basemul_vf.hpp；docs/specs/reasoning-graphs/rg-mlkem-kem-encaps-950.yaml
+
+- id: D-R1-PILOT-ORDER
+  domain: deliver
+  kind: decision
+  by: agent
+  title: 单用例 RegTensor 试点序（R1）
+  statement: >-
+    ① 载体：950 上 aiv-ntt 单用例（建议 Encaps-768 或 KeyGen prep 重的算子），#if 3510 旁路；
+    ② 第一积木：Keccak/SHAKE VF 或 SampleNTT XOF（二选一先打通对拍+ΣTD）；
+    ③ 第二积木：同路径 basemul VF（若①后 e2e 仍由算术段主导）；
+    ④ 验收：砖块级耗时 + 算子 MI=1 ΣTD 前后；另测 B=1 vs 大 B 回答「是否只批处理赢」；
+    ⑤ 禁区：sed 换类型、拆 MIX 握手、首刀整体替换 Tag5T、用 ops/s 结案。
+  deps: [J-MUST-LEAVE-PORT, J-PICK-AIV-HASH-OR-SAMPLE, J-DEFER-TAG5T-REPLACE, J-SECOND-BASEMUL-AIV, J-REUSE-BRICK-NOT-MERGE-TREE, F-SYNC-STILL, F-METRIC-MI1]
+  status: active
+  targets: [Q-SINGLE-OP-REGTENSOR]
+
+- id: D-EXPERIMENT-GATE
+  domain: metric
+  kind: decision
+  by: agent
+  title: 实验门禁：何种结果算「RegTensor 加速了单用例」
+  statement: >-
+    PASS 条件：同一算子、同一参数组、MI=1，ΣTD 相对 stable-port 基线下降，且 liboqs 对拍仍绿。
+    若仅大 B ops/s 升、MI=1 ΣTD 不动 → 记为「批处理收益」，不关闭单用例问题。
+  deps: [F-METRIC-MI1, D-R1-PILOT-ORDER]
+  status: active
+  targets: [Q-SINGLE-OP-REGTENSOR]
+
+# ─── 仍开放（需实验）───
+- id: Q-HASH-OR-SAMPLE-FIRST
+  domain: pilot
+  kind: question
+  title: 第一积木具体选 Keccak VF 还是 SampleNTT XOF？
+  statement: 两者都在 AIV 哈希墙附近；需用目标算子的段级画像（或现有 Alg.7/KeyGen prep 占比）二选一开工。
+  deps: [J-PICK-AIV-HASH-OR-SAMPLE]
+  status: open
+
+- id: Q-MI1-VS-BATCH-WIN
+  domain: metric
+  kind: question
+  title: 该 VF 积木在 MI=1 是否赢，还是只在大 B 赢？
+  statement: 试点必须同时报 MI=1 ΣTD 与（可选）同积木 batch ops/s；禁止只用后者。
+  deps: [D-R1-PILOT-ORDER, D-EXPERIMENT-GATE]
+  status: open
+
+changelog:
+  - date: '2026-11-07'
+    change: >-
+      首版：用 950 KB 前提 + 910 瓶颈证据推出 RegTensor 单用例 R1 试点序；
+      回答 Q-SINGLE-OP-REGTENSOR；留下哈希 vs SampleNTT 与 MI=1 vs batch 两题待实验。

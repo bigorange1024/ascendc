@@ -26,6 +26,12 @@
 | SLH-DSA Sign | [rg-slhdsa-sign-910](rg-slhdsa-sign-910.yaml) | [rg-slhdsa-sign-950](rg-slhdsa-sign-950.yaml) |
 | SLH-DSA Verify | [rg-slhdsa-verify-910](rg-slhdsa-verify-910.yaml) | [rg-slhdsa-verify-950](rg-slhdsa-verify-950.yaml) |
 
+## 专题推理（跨算子）
+
+| 图 | 说明 |
+|----|------|
+| [rg-950-regtensor-single-op](rg-950-regtensor-single-op.yaml) · [viz](rg-950-regtensor-single-op.viz.html) | **RegTensor 如何加速单用例 MI=1**：R1 试点序（哈希/采样优先，缓 Tag5T 整换） |
+
 ## 平台优化知识库（RG 之上的推理主链）
 
 算子图展开的是底层技术点；平台级「继承 / 分叉 / 单核下一刀」见：
