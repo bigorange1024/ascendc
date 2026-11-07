@@ -1,0 +1,318 @@
+version: 1
+title: SLH-DSA · keygen · Ascend950 · 优化技术推理图
+updated: '2026-11-07'
+review:
+  last_reviewed: '2026-11-07'
+  note: >-
+    优化实现技术推理图（Ascend950PR）。强制分叉：stable-port（无 RegTensor，单核≈910）vs batch-vf（RegTensor/independent_batch）。
+config:
+  required_fields:
+  - domain
+  id_prefix_by_kind:
+    fact: F
+    inference: J
+    decision: D
+    question: Q
+  domain_pattern: >-
+    ^(goals|route|sync|ub-fuse|microkernel|hash|host-orch|batch-vf|topology|reject|metric|platform|deliver)$
+  fact_provenance_values:
+  - observation
+  - measurement
+  - doc
+  - env-api
+  inference_derivation_values:
+  - deductive
+  - defeasible
+  decision_by_values:
+  - human
+  - agent
+nodes:
+- id: Q-SLH-OPT
+  domain: goals
+  kind: question
+  title: SLH-DSA 的优化技术主线是什么？
+  statement: 哈希路径、挂批、SHARD+预构造图如何连成推理链（而非只贴 T_pipe 表）？（平台特化见同图其它 Q）
+  deps: []
+  status: answered
+  answered_by: J-SLH-STACK
+- id: F-SLH-HASH-PATH
+  domain: hash
+  kind: fact
+  title: 默认热路径：OneShot + PermuteFast（+ SHA2 state_seeded）
+  statement: F205 最优哈希路径以 OneShot/PermuteFast 为默认；SHA2 可 state_seeded；向量批哈希为可选调度。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F205-SLH-DSA-最优哈希路径实验计划.md
+- id: F-SLH-SHAKE-VS-SHA2
+  domain: hash
+  kind: fact
+  title: SHAKE 与 SHA2 后端技术分列
+  statement: 哈希后端不同则微内核与 state 管理不同；同算子下 shake/sha2 是变体节点，不是混核。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F205-SHA2算法调研与AscendC实现路径.md
+- id: F-SLH-VEC-SCHED
+  domain: hash
+  kind: fact
+  title: 向量批哈希调度是可选旁路
+  statement: 批哈希/向量调度可挂到 OneShot 主线之外；默认生产仍以最优标量/OneShot 路径为准。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/rg-slhdsa-shake-vec.yaml
+- id: F-SLH-SAME-STEP
+  domain: batch-vf
+  kind: fact
+  title: FORS/WOTS same-step 挂批（可选）
+  statement: 同一步多缓冲挂批可提升哈希处理带宽；Sign 上常默认关闭，以免扰动尾部画像。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F205-SLH-DSA-E5-Sign挂批设计.md
+- id: F-SLH-LANE
+  domain: batch-vf
+  kind: fact
+  title: 多缓冲 lane 模型服务挂批
+  statement: 挂批依赖明确的 lane/缓冲模型；无模型时强行挂批只增加编排复杂度。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F205-SLH-DSA-E5-Sign挂批设计.md
+- id: F-SLH-SHARD-GRAPH
+  domain: host-orch
+  kind: fact
+  title: 现行多核默认：SHARD + 预构造图，主栏 T_pipe
+  statement: MULTI_INST 分片 + SLH_GRAPH_ORCH 重放；T_pipe 掐头去尾；单核 1-launch ΣTD 仅作基线旁注。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: qa/pqc_operators_perf_910B3.md 表9
+- id: F-SLH-GRAPH-REUSE
+  domain: host-orch
+  kind: fact
+  title: 预构造图：一次建图、多次 ExecuteAsync 重放
+  statement: 图 setup 成本不进 T_pipe；优化重点是可重放段结构（KeyGen 2 段；Sign/Verify ≈1+2d）。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: qa/2026-10/2026-10-29-SLH-T_pipe口径与重测.md
+- id: F-SLH-METRIC
+  domain: metric
+  kind: fact
+  title: 单核 ΣTD ≠ 图路径 T_pipe
+  statement: 表9 明确两列不同口径；禁止用单核 ΣTD 与图 T_pipe 严谨对拍冒充加速比。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: qa/pqc_operators_perf_910B3.md §9
+- id: F-SLH-HOST-COLD
+  domain: host-orch
+  kind: fact
+  title: Host 冷启动与图重放必须分列记账
+  statement: 冷启动/建图成本不可摊进稳态 T_pipe；优化叙事要标明测的是哪一段。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/rg-slhdsa-shake128-host.yaml
+- id: J-SLH-HASH-FIRST
+  domain: hash
+  kind: inference
+  title: SLH 单核优化优先打哈希微内核
+  statement: 相对多项式 NTT 算子，SLH 主导段更常在哈希；OneShot/PermuteFast/state_seeded 是第一刀。
+  deps:
+  - F-SLH-HASH-PATH
+  - F-SLH-SHAKE-VS-SHA2
+  - F-SLH-VEC-SCHED
+  status: verified
+  derivation: deductive
+  basis: stated
+- id: J-SLH-MULTI
+  domain: host-orch
+  kind: inference
+  title: 多核优化优先打 SHARD+预构造图，而非堆单核 ΣTD
+  statement: T_pipe 主栏 + 图重用决定满核叙事；挂批只是可选放大器。
+  deps:
+  - F-SLH-SHARD-GRAPH
+  - F-SLH-GRAPH-REUSE
+  - F-SLH-SAME-STEP
+  - F-SLH-LANE
+  - F-SLH-METRIC
+  - F-SLH-HOST-COLD
+  status: verified
+  derivation: deductive
+  basis: stated
+- id: J-SLH-STACK
+  domain: deliver
+  kind: inference
+  title: SLH 优化 = 哈希微内核 +（可选）挂批 + SHARD/图编排
+  statement: 端到端快慢首先看哈希路径与 Host 图编排，其次才是单核 Task Duration。
+  deps:
+  - J-SLH-HASH-FIRST
+  - J-SLH-MULTI
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-SLH-OPT
+- id: D-SLH-GRAPH-DEFAULT
+  domain: host-orch
+  kind: decision
+  title: 多核交付默认 SHARD+图；单核 ΣTD 不作满核主栏
+  statement: 优化叙事与验收按 T_pipe；挂批开关按算子画像单独决策。
+  deps:
+  - J-SLH-STACK
+  status: active
+  by: human
+  targets:
+  - Q-SLH-OPT
+- id: D-SLH-HASH-DEFAULT
+  domain: hash
+  kind: decision
+  title: 生产默认 OneShot/PermuteFast；向量批哈希非默认
+  statement: SHAKE/SHA2 分后端维护；不把 vec 调度偷偷写成唯一真理。
+  deps:
+  - J-SLH-HASH-FIRST
+  status: active
+  by: human
+- id: Q-OP
+  domain: goals
+  kind: question
+  title: SLH keygen 的优化推理链？
+  statement: 哈希 / 挂批 / 图编排如何约束本算子？
+  deps: []
+  status: answered
+  answered_by: J-OP-CLOSED
+- id: J-KG-HASH
+  domain: hash
+  kind: inference
+  title: KeyGen 对 OneShot/PermuteFast 更敏感
+  statement: 相对 Sign，KeyGen 更常成为「哈希路径优于 CPU」的窗口；优化优先打哈希微内核。
+  deps:
+  - F-SLH-HASH-PATH
+  - F-SLH-SHARD-GRAPH
+  status: verified
+  derivation: deductive
+  basis: stated
+- id: J-OP-CLOSED
+  domain: deliver
+  kind: inference
+  title: SLH keygen = 共享哈希/图栈 ⊕ 算子特定开关
+  statement: 技术结论优先于单次 T_pipe 数字。
+  deps:
+  - J-SLH-STACK
+  - J-KG-HASH
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-OP
+- id: D-OP
+  domain: deliver
+  kind: decision
+  title: SLH keygen：默认 OneShot 路径 + 多核 SHARD+图
+  statement: 挂批与向量调度按算子决策，不全局强开。
+  deps:
+  - J-OP-CLOSED
+  - D-SLH-GRAPH-DEFAULT
+  status: active
+  by: human
+  targets:
+  - Q-OP
+- id: Q-SLH-950
+  domain: goals
+  kind: question
+  title: SLH 上 950：移植哈希/图路径还是重写 VF？
+  statement: stable lean 显示无 RegTensor 时单核约 1.04×910；满核吃 56 AIV 的 SHARD+图。
+  deps: []
+  status: answered
+  answered_by: J-SLH-950
+- id: F-SLH-950-PORT
+  domain: platform
+  kind: fact
+  title: stable SLH 移植：同 OneShot/图编排，无 RegTensor
+  statement: 950 lean 复用 F205 技术；SHAKE 单核略慢、SHA2 近持平——符合「未换编程模型」预期。
+  deps: []
+  status: verified
+  provenance: measurement
+  basis: experiment
+  evidence: ascend950-tests/PERF-950PR-probe-stable-ops-lean.md
+- id: F-SLH-950-N56
+  domain: topology
+  kind: fact
+  title: SLH SHARD+图满核 N≤56
+  statement: mc950 覆盖 SLH shard@56；禁止按 910 的 35 规划 950 满核。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: ascend950-tests/PERF-950PR-probe-stable-ops-lean.md §8
+- id: J-SLH-950
+  domain: deliver
+  kind: inference
+  title: SLH-950 主线仍是哈希+图；拓扑放大并行度
+  statement: 无 VF 重写时，能力增长来自 56 路分片而非单核算法跃迁。
+  deps:
+  - F-SLH-950-PORT
+  - F-SLH-950-N56
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-SLH-950
+- id: D-SLH-950-KEEP
+  domain: deliver
+  kind: decision
+  title: 保持 SHARD+图默认；RegTensor 不进本线
+  statement: 本算子 950 RG 不把批处理 VF 焊进 stable SLH 结论。
+  deps:
+  - J-SLH-950
+  status: active
+  by: human
+  targets:
+  - Q-SLH-950
+- id: Q-OP-950
+  domain: goals
+  kind: question
+  title: SLH keygen @950？
+  statement: 移植 vs 拓扑放大。
+  deps: []
+  status: answered
+  answered_by: J-OP-950
+- id: J-OP-950
+  domain: deliver
+  kind: inference
+  title: keygen@950 继承 F205 技术；并行度吃 56
+  statement: 无 RegTensor 则单核近似持平；满核看 shard@56。
+  deps:
+  - J-SLH-950
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-OP-950
+- id: D-OP-950
+  domain: deliver
+  kind: decision
+  title: SLH keygen：保持图默认；不引入 RegTensor 叙事
+  statement: 与 stable lean 表一致。
+  deps:
+  - J-OP-950
+  - D-SLH-950-KEEP
+  status: active
+  by: human
+  targets:
+  - Q-OP-950
+changelog:
+- date: '2026-11-07'
+  change: 按算子×平台重绘：重心=优化实现技术推理链；少放纯实验结果节点；950 显式分叉 stable-port / batch-vf。

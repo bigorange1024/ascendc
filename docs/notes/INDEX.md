@@ -116,9 +116,10 @@
 | [MIX-Decrypt-Decaps-反卡死拓扑技术总结.md](MIX-Decrypt-Decaps-反卡死拓扑技术总结.md) | **案例附录**（三核拓扑）；写码以工程 KB 为准 |
 | [MIX-Encrypt-Encaps-反卡死拓扑技术总结.md](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md) | **案例附录**（Encrypt/Encaps 拓扑）；写码以工程 KB 为准 |
 | [Encrypt-cannbot-rebuild-kb.md](../history/notes/Encrypt-cannbot-rebuild-kb.md) | **归档指针** → ascendc-engineering-kb |
-| [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程唯一**机读推理 DAG |
+| [`docs/specs/reasoning-graphs/INDEX.md`](../specs/reasoning-graphs/INDEX.md) | **现行主线**：算子×910/950 优化技术推理图（24 张） |
+| [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程**机制/反卡死推理 DAG（共享底座） |
 | [`docs/rg-ascendc-engineering.viz.html`](../rg-ascendc-engineering.viz.html) | 可视化（`scripts/rg_viz.py`） |
-| [`docs/rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) | **ML-DSA-87 Sign_internal** 战役 RG（边界+分阶） |
+| [`docs/rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) | **ML-DSA-87 Sign_internal** 战役 RG（边界+分阶；历史战役） |
 | [`docs/specs/capability-graph/rg-capability-base.yaml`](../specs/capability-graph/rg-capability-base.yaml) | 能力闭包推理底座（含 `D-DSA-NPU-SIGN-INTERNAL`） |
 
 ## AscendC 平台

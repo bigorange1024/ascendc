@@ -6,7 +6,8 @@
 |---------------|----------|
 | **[capability-graph/](capability-graph/INDEX.md)** | **能力图谱**台账 \(G,\Gamma\) + 能力闭包推理图 |
 | **[closure-tables/](closure-tables/INDEX.md)** | **闭包表 CT**（method-math；先交表再写码）；现行 **`T-MLDSA-44-KEYGEN`** |
-| [`../rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程**工程推理 DAG |
+| **[reasoning-graphs/](reasoning-graphs/INDEX.md)** | **算子×平台优化技术 RG**（12 算子 × 910/950；技术推理链主线） |
+| [`../rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程**工程反卡死/机制推理 DAG（共享底座） |
 | [`../rg-mldsa44-keygen.yaml`](../rg-mldsa44-keygen.yaml) | **ML-DSA-44 KeyGen** 战役 RG（现行） |
 | [`../rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) | ML-DSA-87 Sign_internal 战役 RG（审计） |
 | [fips204-mldsa44-parameter-card.md](fips204-mldsa44-parameter-card.md) | **ML-DSA-44 参数卡（实验草案）**：现行 KeyGen_internal · aiv-ntt |

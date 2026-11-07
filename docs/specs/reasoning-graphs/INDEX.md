@@ -1,0 +1,35 @@
+# reasoning-graphs — 算子×平台优化技术推理图谱
+
+> **2026-11-07**：按「每个算子一张图、910/950 分开」重绘。重心是**优化实现技术**与 **Q→F→J→D 推理链**；少放纯实验结果点。> 共享工程反卡死机制仍见 [`docs/rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml)。> 校验：`python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml <file>` · 可视化：`python3 scripts/rg_viz.py --yaml <file> --out <file.viz.html>`。
+
+## 设计原则
+
+1. **一算子一图**：ML-KEM Ops12 六算子、ML-DSA 三算子、SLH-DSA 三算子。
+2. **平台分叉**：`*-910.yaml` / `*-950.yaml`；950 内再分 `stable-port`（无 RegTensor⇒单核≈910）与 `batch-vf`（RegTensor）。
+3. **技术进图、数字少进图**：ΣTD/ops 表留在 `qa/` 与 PERF；图上只保留支撑技术结论所必需的薄测量事实。
+4. **生成器**：[`scripts/rg_generators/gen_opt_tech_rgs.py`](../../../scripts/rg_generators/gen_opt_tech_rgs.py)（可重跑；手改请回写生成器）。
+
+## 目录
+
+| 算子 | 910 | 950 |
+|------|-----|-----|
+| ML-KEM PKE KeyGen | [rg-mlkem-pke-keygen-910](rg-mlkem-pke-keygen-910.yaml) | [rg-mlkem-pke-keygen-950](rg-mlkem-pke-keygen-950.yaml) |
+| ML-KEM PKE Encrypt | [rg-mlkem-pke-encrypt-910](rg-mlkem-pke-encrypt-910.yaml) | [rg-mlkem-pke-encrypt-950](rg-mlkem-pke-encrypt-950.yaml) |
+| ML-KEM PKE Decrypt | [rg-mlkem-pke-decrypt-910](rg-mlkem-pke-decrypt-910.yaml) | [rg-mlkem-pke-decrypt-950](rg-mlkem-pke-decrypt-950.yaml) |
+| ML-KEM KEM KeyGen | [rg-mlkem-kem-keygen-910](rg-mlkem-kem-keygen-910.yaml) | [rg-mlkem-kem-keygen-950](rg-mlkem-kem-keygen-950.yaml) |
+| ML-KEM KEM Encaps | [rg-mlkem-kem-encaps-910](rg-mlkem-kem-encaps-910.yaml) | [rg-mlkem-kem-encaps-950](rg-mlkem-kem-encaps-950.yaml) |
+| ML-KEM KEM Decaps | [rg-mlkem-kem-decaps-910](rg-mlkem-kem-decaps-910.yaml) | [rg-mlkem-kem-decaps-950](rg-mlkem-kem-decaps-950.yaml) |
+| ML-DSA KeyGen | [rg-mldsa-keygen-910](rg-mldsa-keygen-910.yaml) | [rg-mldsa-keygen-950](rg-mldsa-keygen-950.yaml) |
+| ML-DSA Sign | [rg-mldsa-sign-910](rg-mldsa-sign-910.yaml) | [rg-mldsa-sign-950](rg-mldsa-sign-950.yaml) |
+| ML-DSA Verify | [rg-mldsa-verify-910](rg-mldsa-verify-910.yaml) | [rg-mldsa-verify-950](rg-mldsa-verify-950.yaml) |
+| SLH-DSA KeyGen | [rg-slhdsa-keygen-910](rg-slhdsa-keygen-910.yaml) | [rg-slhdsa-keygen-950](rg-slhdsa-keygen-950.yaml) |
+| SLH-DSA Sign | [rg-slhdsa-sign-910](rg-slhdsa-sign-910.yaml) | [rg-slhdsa-sign-950](rg-slhdsa-sign-950.yaml) |
+| SLH-DSA Verify | [rg-slhdsa-verify-910](rg-slhdsa-verify-910.yaml) | [rg-slhdsa-verify-950](rg-slhdsa-verify-950.yaml) |
+
+## 与旧 `docs/rg-*.yaml` 关系
+
+| 旧图 | 关系 |
+|------|------|
+| `docs/rg-ascendc-engineering.yaml` | **仍为**共享工程机制真理源 |
+| `docs/rg-encrypt-*.yaml` / `docs/rg-mldsa*.yaml` / `docs/rg-slhdsa*.yaml` | 战役/参数组历史图；**优化技术主线改以本目录为准** |
+| `docs/specs/capability-graph/rg-capability-base.yaml` | 能力闭包底座；不替代本目录算子优化图 |

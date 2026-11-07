@@ -1,0 +1,280 @@
+version: 1
+title: ML-DSA · Verify · Ascend910 · 优化技术推理图
+updated: '2026-11-07'
+review:
+  last_reviewed: '2026-11-07'
+  note: 优化实现技术推理图（Ascend910B3）。共享工程反卡死细节见 docs/rg-ascendc-engineering.yaml；本图不重复堆战役刀号。
+config:
+  required_fields:
+  - domain
+  id_prefix_by_kind:
+    fact: F
+    inference: J
+    decision: D
+    question: Q
+  domain_pattern: >-
+    ^(goals|route|sync|ub-fuse|microkernel|hash|host-orch|batch-vf|topology|reject|metric|platform|deliver)$
+  fact_provenance_values:
+  - observation
+  - measurement
+  - doc
+  - env-api
+  inference_derivation_values:
+  - deductive
+  - defeasible
+  decision_by_values:
+  - human
+  - agent
+nodes:
+- id: Q-DSA-OPT
+  domain: goals
+  kind: question
+  title: ML-DSA 可迁移的优化技术栈是什么？
+  statement: 相对参数组战役日记，哪些实现技术（1-launch、cube bat16、拒采墙、分片 T_pipe）构成推理链？（平台特化见同图其它 Q）
+  deps: []
+  status: answered
+  answered_by: J-DSA-STACK
+- id: F-DSA-ROUTES
+  domain: route
+  kind: fact
+  title: DSA 三路径：aiv-ntt / cube-ntt / aiv-ntt-shard
+  statement: stable 交付 aiv 与 cube；sibling aiv-ntt-shard 为多 Host-launch 分片路径，主口径 T_pipe。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: qa/2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md
+- id: F-DSA-1LAUNCH
+  domain: ub-fuse
+  kind: fact
+  title: aiv/cube 生产目标 1-launch 设备全链
+  statement: KeyGen/Sign/Verify 在 aiv 与 cube 线上以单 launch 跑完设备路径；中间态不靠 Host 预喂。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+- id: F-DSA-KEM-SHELL
+  domain: sync
+  kind: fact
+  title: Cube DSA 复用 KEM 式 MIX 驻留壳
+  statement: CrossCore/SyncAll 壳层从 KEM cube 战役迁移，避免为 DSA 另造握手方言。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+- id: F-DSA-CUBE-BAT16
+  domain: route
+  kind: fact
+  title: Cube 线 NTT/INTT 走 bat16 壳
+  statement: cube-ntt 复用 KEM 式 MIX 壳与 bat16 变换批；禁把 aiv 核体贴进 cube。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/rg-mldsa-cube-keygen.yaml
+- id: F-DSA-SHORT-CC
+  domain: sync
+  kind: fact
+  title: Cube 线继承短 CrossCore / SyncAll 纪律
+  statement: 与 KEM MIX 相同：可达 Wait/Set、禁 SoftSync、禁 AIC-Wait 中 SyncAll。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/rg-ascendc-engineering.yaml
+- id: F-DSA-PARAM-NOT-STACK
+  domain: route
+  kind: fact
+  title: 44/65/87 是参数变体，不是三套优化栈
+  statement: γ/τ 等差异进证据与门禁；优化技术（launch/bat16/同步）跨参数组复用。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md
+- id: F-DSA-SHARD-TPIPE
+  domain: host-orch
+  kind: fact
+  title: aiv-ntt-shard：多 launch + T_pipe 主栏
+  statement: 分片路径用 Host 多 launch 编排；性能主口径为 T_pipe（掐头去尾流水），不是单核 ΣTD。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: qa/pqc_operators_perf_by_route.md §7
+- id: F-DSA-SHARD-N16
+  domain: topology
+  kind: fact
+  title: shard 设计宽 N=16（非满核宣传）
+  statement: aiv-ntt-shard 交付栏按设计分片宽度验收，不与 AIV 满核 40 混称。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: qa/2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md
+- id: F-DSA-FAIR-KAPPA
+  domain: reject
+  kind: fact
+  title: Sign 拒采环：公平 κ 对照与满墙 SyncAll
+  statement: 生产保持每轮满墙同步；条件跳过 cs2/ct0 墙在 CPU twin 挂死，已 REJECT。
+  deps: []
+  status: verified
+  provenance: observation
+  basis: experiment
+  evidence: qa/2026-10/2026-10-04-cube-Sign-拒采跳墙负结果.md
+- id: F-DSA-SK-SPLIT-65
+  domain: ub-fuse
+  kind: fact
+  title: 65 sk 大对象须分墙驻留（s1/s2/t0）
+  statement: 参数组 65 的 secret 布局迫使分墙，禁止无脑拼批 16+1。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/rg-mldsa-cube-sign.yaml
+- id: F-DSA-METRIC
+  domain: metric
+  kind: fact
+  title: 1-launch 用 ΣTD；shard 用 T_pipe
+  statement: 路线决定主口径；禁止用 shard 的 T_pipe 填 1-launch ΣTD 栏。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: qa/pqc_operators_perf_910B3.md
+- id: F-DSA-HASH-SHARED
+  domain: hash
+  kind: fact
+  title: DSA 哈希走共享 Keccak/SHAKE 微内核
+  statement: 与 KEM 共享 PermuteFast 等挤出；Sign/Verify 仍可能哈希占比高。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: library/shared/keccak_f1600_kernel
+- id: J-DSA-CUBE-STACK
+  domain: sync
+  kind: inference
+  title: Cube DSA 可迁移壳 = KEM MIX 壳 ⊕ bat16 ⊕ 短 CrossCore
+  statement: 先继承壳与同步纪律，再谈算子特有拒采/编码。
+  deps:
+  - F-DSA-KEM-SHELL
+  - F-DSA-CUBE-BAT16
+  - F-DSA-SHORT-CC
+  status: verified
+  derivation: deductive
+  basis: stated
+- id: J-DSA-ROUTE-METRIC
+  domain: metric
+  kind: inference
+  title: 路线选型同时选定主口径
+  statement: 选 aiv/cube 则主口径为 ΣTD；选 shard 则主口径为 T_pipe。优化比较必须先对齐口径。
+  deps:
+  - F-DSA-ROUTES
+  - F-DSA-SHARD-TPIPE
+  - F-DSA-METRIC
+  - F-DSA-SHARD-N16
+  status: verified
+  derivation: deductive
+  basis: stated
+- id: J-DSA-STACK
+  domain: deliver
+  kind: inference
+  title: DSA 优化栈 = 1-launch 驻留 + cube 壳/bat16 + 短同步 +（可选）shard 编排
+  statement: 拒采跳墙不进生产；参数组差异是证据变体，不是另起技术栈。
+  deps:
+  - F-DSA-1LAUNCH
+  - J-DSA-CUBE-STACK
+  - F-DSA-FAIR-KAPPA
+  - F-DSA-PARAM-NOT-STACK
+  - F-DSA-SK-SPLIT-65
+  - F-DSA-HASH-SHARED
+  - J-DSA-ROUTE-METRIC
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-DSA-OPT
+- id: D-DSA-KEEP-1LAUNCH
+  domain: ub-fuse
+  kind: decision
+  title: aiv/cube 默认 1-launch；shard 单独记账
+  statement: 不把 shard 编排倒灌进 1-launch 核；跳墙优化保持 REJECT。
+  deps:
+  - J-DSA-STACK
+  - F-DSA-FAIR-KAPPA
+  status: active
+  by: human
+  targets:
+  - Q-DSA-OPT
+- id: D-DSA-NO-PARAM-FORK-STACK
+  domain: route
+  kind: decision
+  title: 禁止按 44/65/87 复制三套优化叙事
+  statement: 新参数组只补参数影响与 tests_ok；不重写 bat16/同步/launch 技术栈。
+  deps:
+  - F-DSA-PARAM-NOT-STACK
+  - J-DSA-STACK
+  status: active
+  by: human
+- id: Q-OP
+  domain: goals
+  kind: question
+  title: DSA Verify 关键技术？
+  statement: accept/reject 路径、稀疏/算术向量化如何进栈？
+  deps: []
+  status: answered
+  answered_by: J-OP-CLOSED
+- id: F-VER-ARITH
+  domain: microkernel
+  kind: fact
+  title: Verify 可用 arith-vec / 稀疏路径加速多项式算术
+  statement: 在保持 1-launch 契约下，算术向量化是可迁移微内核。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F204-ML-DSA-arith-vec-kb.md
+- id: J-VER
+  domain: deliver
+  kind: inference
+  title: Verify = 1-launch 编码/哈希/算术 ⊕（cube）bat16 ⊕ 可选 arith-vec
+  statement: 无拒采环；优化焦点在算术与哈希微内核。
+  deps:
+  - F-VER-ARITH
+  - F-DSA-1LAUNCH
+  - F-DSA-CUBE-BAT16
+  - F-DSA-SHORT-CC
+  status: verified
+  derivation: deductive
+  basis: stated
+- id: J-OP-CLOSED
+  domain: deliver
+  kind: inference
+  title: Verify 实施：微内核可叠，路线与口径不可混
+  statement: shard Verify 主栏 T_pipe。
+  deps:
+  - J-VER
+  - J-DSA-ROUTE-METRIC
+  - J-DSA-STACK
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-OP
+- id: D-OP
+  domain: deliver
+  kind: decision
+  title: Verify 保持 1-launch；arith-vec 按探针门禁合入
+  statement: 不与 Sign 拒采技术混用。
+  deps:
+  - J-OP-CLOSED
+  status: active
+  by: human
+  targets:
+  - Q-OP
+changelog:
+- date: '2026-11-07'
+  change: 按算子×平台重绘：重心=优化实现技术推理链；少放纯实验结果节点；950 显式分叉 stable-port / batch-vf。
