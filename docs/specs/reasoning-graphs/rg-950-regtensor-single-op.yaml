@@ -415,6 +415,20 @@ nodes:
   deps: [F-H01-BARRIER-NOISE, F-H02-BARRIER-NOISE]
   status: verified
 
+- id: F-RU-BARRETT-BASEMUL-PASS
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: R-u Barrett packed basemul VF 达成双门禁
+  statement: >-
+    R_U_BASEMUL_VF=1（普通域 Remainder packed，非 R03 Mont）：VERIFY PASS；
+    Tfull≈573.2µs（e2e≈+31.3% vs 834.602）；basemul 子段 12.7 vs 172.8（brick≈+92.6%）。
+    导演 ACK STOP_SUCCESS。
+  deps: [F-B01-SEGMENT-SPLIT, F-R03-BASEMUL-VF-MISMATCH]
+  status: verified
+  evidence: runs/r-u-20261109T/；runs/p3s-20261109T/
+
 - id: Q-HASH-OR-SAMPLE-FIRST
   domain: pilot
   kind: question
@@ -434,6 +448,10 @@ nodes:
   answered_by: F-R01B-RESIDENT-UB-REGRESS
 
 changelog:
+  - date: '2026-11-09'
+    change: >-
+      R-u PASS：Barrett packed basemul VF；e2e≈+31% brick≈+93%；申请 P3-S。
+      根因：R03 Mont 直挂域不匹配，非「basemul 不可 VF」。
   - date: '2026-11-09'
     change: >-
       用户纠正撤销提前 P3-X；H02→F-H02 / J-H-EXHAUST；下一刀 B02 û。

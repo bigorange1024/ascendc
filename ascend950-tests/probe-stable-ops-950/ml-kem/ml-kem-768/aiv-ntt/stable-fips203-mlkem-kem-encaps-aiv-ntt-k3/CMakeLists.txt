@@ -11,6 +11,7 @@ set(B01_PROBE_CUT "0" CACHE STRING "B01 early-exit probe cut 0=full 1..5=phase")
 set(B02_U_CUT "0" CACHE STRING "B02 û subsegment cut 0=off 1..4=warmup/basemul/inv/pack")
 set(R03_BASEMUL_VF "0" CACHE STRING "R03 basemul VF bypass 0=scalar 1=VF")
 set(R01_KECCAK_VF "0" CACHE STRING "R01 SampleNTT Shake128 VF 0=off 1=on")
+set(R_U_BASEMUL_VF "1" CACHE STRING "R-u Barrett packed basemul VF 0=off 1=on (B02/R-u PASS default on)")
 set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory"
 )

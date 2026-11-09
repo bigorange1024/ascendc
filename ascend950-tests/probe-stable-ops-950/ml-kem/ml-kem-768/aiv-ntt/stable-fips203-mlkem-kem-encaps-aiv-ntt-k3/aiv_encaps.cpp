@@ -44,6 +44,13 @@
 #ifndef R01_KECCAK_VF
 #define R01_KECCAK_VF 0
 #endif
+// R-u：布局对齐的 Barrett packed basemul VF（勿与失败的 R03 Mont 直挂混用）
+#ifndef R_U_BASEMUL_VF
+#define R_U_BASEMUL_VF 1
+#endif
+#if R_U_BASEMUL_VF == 1
+#include "vf/basemul_barrett_pack_vf.hpp"
+#endif
 
 using namespace AscendC;
 using namespace aiv_kem;
@@ -587,8 +594,24 @@ private:
         Gather(a1, f, go[0], 0U, 128);
         Gather(b0, g, ge[0], 0U, 128);
         Gather(b1, g, go[0], 0U, 128);
-#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (R03_BASEMUL_VF == 1)
-        // R03：与标量同构——乘积在 even|odd 连续缓冲算完，Gather 回自然序再 Add 进 acc
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (R_U_BASEMUL_VF == 1)
+        // R-u：Barrett packed VF（对齐标量逐步约减；非 R03 Montgomery）
+        DataCopy(f, a0, 128);
+        DataCopy(f[128], a1, 128);
+        DataCopy(g, b0, 128);
+        DataCopy(g[128], b1, 128);
+        Duplicate(spare, 0, 256);
+        PipeBarrier<PIPE_ALL>();
+        ascend_pqc::r_u_basemul::BaseMulBarrettPackAdd(
+            reinterpret_cast<__ubuf__ int32_t *>(f.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(g.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(gamma.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(spare.GetPhyAddr()));
+        PipeBarrier<PIPE_ALL>();
+        Gather(f, spare, gp[0], 0U, 256);
+        Add(acc, acc, f, 256);
+#elif defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (R03_BASEMUL_VF == 1)
+        // R03（已证伪）：Montgomery MlKemBaseMulReg 直挂 — 仅留作对照，默认勿开
         DataCopy(f, a0, 128);
         DataCopy(f[128], a1, 128);
         DataCopy(g, b0, 128);

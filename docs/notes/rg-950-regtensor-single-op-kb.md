@@ -1,15 +1,16 @@
 # Encaps-768 单 AIV 加速 · 战役知识库
 
-**刷新**：2026-11-09 · **B02：û 切开 + 乘性 Barrett；e2e≈+2.5%（未达 10%）**
+**刷新**：2026-11-09 · **R-u PASS → 申请 P3-S（e2e≈+31% / basemul 砖块≈+93%）**
 
 ---
 
-## 现在在做什么
+## 终态一句话
 
-用户要求：路线闭合才停，机时勿空。H 已 EXHAUST。  
-ΣTD₀=**834.602 µs**。B02 切开 û 子墙后对 **basemul** 做非 VF 最小改（`BarrettRed128`：`%=q`→乘性 Barrett）：  
-**VERIFY PASS**；Tfull 中位≈**813.9**（e2e≈**+2.48%**）。basemul 子段砖块未≥20%。  
-保留 H01/H02 + B02 Barrett。下一刀：**B02b** 收紧 basemul/inv，或 **R-u** 可对拍算术。
+ΣTD₀=**834.602 µs** → 终态 Tfull≈**573 µs**（中位 **573.191**）。  
+**e2e≈+31.3%**；û 内 basemul 子段 **172.8→12.7 µs（≈+92.6%）**。  
+功能 liboqs **PASS**。终态宏：`R_U_BASEMUL_VF=1`（默认开）；R01/R03=0；保留 H01/H02 + B02 乘性 Barrett。
+
+关键：R03 失败是因为 **Montgomery VF 直挂**；R-u 按标量契约做 **普通域 Barrett packed VF** 即通。
 
 ---
 
@@ -19,43 +20,29 @@
 |----|------|------|
 | B00 | ΣTD₀=834.602 | → B01 |
 | B01 | û≈53% > 哈希≈30% | → R03 |
-| R03/b | basemul VF 对拍 FAIL | → R01 |
+| R03 | Mont basemul 对拍 FAIL | → R01 |
 | R01/R01b | Keccak 挂接无砖块正收益 | → H |
-| H01/H02 | 壳屏障≈噪声 | **H-EXHAUST** |
-| ~~P3-X~~ | 误停已撤销 | — |
-| **B02** | û 子段切开；Barrett 最小改 e2e≈+2.5% | → B02b / R-u |
+| H01/H02 | 壳≈噪声 | H-EXHAUST |
+| B02 | û 切开；Barrett `%=`→乘性；e2e≈+2.5% | → R-u |
+| **R-u** | Barrett packed VF；VERIFY PASS；**e2e≈+31%** | → **P3-S** |
 
-### B02 û 子段（探针，%= 基线）
+### R-u 数字
 
-| 子段 | µs | 占 û | 占 e2e |
-|------|-----|------|--------|
-| warmup Fix-D1 | ≈72.6 | 16.6% | 8.7% |
-| **basemul** | ≈**172.8** | **39.4%** | **20.7%** |
-| inv+e1 | ≈134.3 | 30.6% | 16.1% |
-| pack | ≈59.1 | 13.5% | 7.1% |
-| û 合计 | ≈438.7 | 100% | ≈52.6% |
+| 项 | 基线 | R-u |
+|----|------|-----|
+| Tfull | 834.602 | **573.191** / 572.551 / 573.706 |
+| e2e Δ% | — | **≈+31.3%** |
+| basemul 子段 | 172.751 | **12.724**（u2−u1） |
+| brick Δ% | — | **≈+92.6%** |
 
-### B02 最小改后
-
-| 项 | 值 |
-|----|-----|
-| 改动 | `BarrettRed128` 乘性 Barrett（m=⌊2⁴⁰/3329⌋） |
-| Tfull×3 | 814.326 / 813.115 / **813.922** |
-| e2e Δ% | ≈ **+2.48%** |
-| 功能 | PASS |
-
-证据：`runs/b02-u-probe-*`、`runs/b02-barrett-20261109T/`。
+证据：`runs/r-u-20261109T/`、`runs/p3s-20261109T/`。
 
 ---
 
-## 已证伪
+## 已证伪 / 新知
 
-- basemul VF 直挂；Keccak 挂接穿透；壳 PIPE_ALL 可观墙；最大墙=哈希  
-
-## 新知
-
-- û 内排序：**basemul > inv+e1 > warmup > pack**  
-- 标量 `%=q` 在 basemul 热路径可被乘性 Barrett 替换且对拍绿，有小幅 e2e 正收益  
+- 证伪：Mont `MlKemBaseMulReg` 直挂本核；Keccak 挂 SampleNTT 穿透；壳 PIPE 可观墙  
+- **新知**：û/basemul 才是单 AIV Encaps 主墙；**布局对齐的 Barrett VF** 可同时过对拍与大幅降 ΣTD  
 
 ---
 
@@ -64,14 +51,7 @@
 | 路线 | 状态 |
 |------|------|
 | H | EXHAUST |
-| R-Keccak 挂接 | EXHAUST |
-| R-basemul 直挂 | FAIL 退出 |
-| B-û | **进行中**（B02 有增益未达标） |
-| R-û 可对拍重写 | 未开 |
-
----
-
-## 导演下一刀提示
-
-- B02b：再挤 basemul（少次约减 / 布局）或 inv 子墙；或书面切 R-u。  
-- 禁提前 P3-X；禁盲挂批处理 basemul VF；禁拆 MIX。
+| R-Keccak | EXHAUST |
+| R-basemul Mont 直挂 | FAIL |
+| B-û | PASS 贡献（B02） |
+| R-u Barrett VF | **PASS ≥10%/20%** |
