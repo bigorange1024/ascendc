@@ -1,14 +1,14 @@
 # 950PR 单用例 MI=1 加速 · 大战序 INDEX
 
-**刷新**：2026-11-09 · Encaps/Decaps-1024 **均 P3-S（~+33%）**；下一 **KeyGen-1024**。
+**刷新**：2026-11-09 · **KEM 512/768/1024 ×3 均 P3-S**；DSA 44/65/87 ×3 **EXHAUST**。扩参短波收官。
 
 目标：e2e≥**10%** / brick≥**20%** · MI=1。
 
-| 族 | 参数 | 算子 | 状态 | KB |
-|----|------|------|------|-----|
-| KEM | 768 | ×3 | **P3-S** | 各 kb |
-| DSA | 65/44/87 | ×3 | **EXHAUST** | 各 kb |
-| KEM | 512 | ×3 | **P3-S** | 各 `kem512-*-kb` |
-| KEM | 1024 | Encaps | **P3-S (+34.0%)** | `rg-950-kem1024-encaps-aiv-mi1-kb.md` |
-| KEM | 1024 | Decaps | **P3-S (+32.6%)** | `rg-950-kem1024-decaps-aiv-mi1-kb.md` |
-| **KEM** | **1024** | **KeyGen** | **下一 B00** | — |
+| 族 | 参数 | 算子 | 状态 | 代表 e2e | KB |
+|----|------|------|------|----------|-----|
+| KEM | 768 | Encaps/Decaps/KeyGen | **P3-S** | ~+31/+29/+40% | 各 kb |
+| KEM | 512 | Encaps/Decaps/KeyGen | **P3-S** | +25.9/+24.9/+35.3% | 各 `kem512-*-kb` |
+| KEM | 1024 | Encaps/Decaps/KeyGen | **P3-S** | +34.0/+32.6/+39.8% | 各 `kem1024-*-kb` |
+| DSA | 65/44/87 | Sign/KeyGen/Verify | **EXHAUST** | — | 各 kb |
+
+主手段：Barrett packed basemul VF（`*_R_U_BASEMUL_VF=1`）；禁 Mont drop-in。
