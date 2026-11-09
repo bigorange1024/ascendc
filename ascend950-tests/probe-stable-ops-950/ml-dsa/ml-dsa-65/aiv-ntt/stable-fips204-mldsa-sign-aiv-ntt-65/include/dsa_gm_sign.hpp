@@ -23,6 +23,16 @@
 #include "aiv_ntt_fwd.hpp"
 #endif
 
+#ifndef S65_R_U_POINTWISE_VF
+#define S65_R_U_POINTWISE_VF 0
+#endif
+#ifndef S65_R_UB_EXPAND_VF
+#define S65_R_UB_EXPAND_VF 0
+#endif
+#ifndef S65_A_CACHE
+#define S65_A_CACHE 0
+#endif
+
 #include <cstdint>
 
 namespace mldsa65_sign_device {
@@ -462,6 +472,12 @@ __aicore__ inline void PolyPointwiseMontgomery(int32_t c[kN], const int32_t a[kN
  * @param mlen  消息长度（字节）
  * @param ops   NTT 后端句柄（aiv 须已 Init）
  */
+// S65 探针：0=生产；1=setup；2=y；3=matvec全；4=NTT(y)；5=ExpandA·mul；
+// 6=challenge；7=z；8=w0−cs2（其后=hint/pack）
+#ifndef S65_PROBE_CUT
+#define S65_PROBE_CUT 0
+#endif
+
 __aicore__ inline void SignInternal(GM_ADDR skGm, GM_ADDR msgGm, GM_ADDR rndGm, GM_ADDR sigGm,
                                     GM_ADDR wsGm, uint32_t mlen, SignNttOps &ops)
 {
@@ -479,6 +495,9 @@ __aicore__ inline void SignInternal(GM_ADDR skGm, GM_ADDR msgGm, GM_ADDR rndGm, 
     __gm__ int32_t *w1Gm = ws + kWsW1;
     __gm__ int32_t *w0Gm = ws + kWsW0;
     __gm__ int32_t *hGm = ws + kWsH;
+#if S65_A_CACHE == 1
+    __gm__ int32_t *aGm = ws + kWsA; // [row][col][N]，拒采环外 ExpandA 一次
+#endif
 
     uint8_t rho[32];
     uint8_t key[32];
@@ -511,6 +530,28 @@ __aicore__ inline void SignInternal(GM_ADDR skGm, GM_ADDR msgGm, GM_ADDR rndGm, 
         }
         Shake256OneShot(rhoprime, kCrhBytes, buf, static_cast<uint32_t>(sizeof(buf)));
     }
+#if S65_PROBE_CUT == 1
+    return; // S65-B01：setup(unpack+mu+rhoprime) 后
+#endif
+
+#if S65_A_CACHE == 1
+    // S65-B03：Â 与 κ 无关；拒采环外 ExpandA 一次，环内只读 GM。
+    {
+        int32_t aPoly[kN];
+        for (int row = 0; row < kK; ++row) {
+            for (int jj = 0; jj < kL; ++jj) {
+                const uint16_t aNonce = static_cast<uint16_t>((row << 8) + jj);
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV && defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && \
+    (S65_R_UB_EXPAND_VF == 1)
+                ops.fwd->PolyUniformVf(aPoly, rho, aNonce);
+#else
+                PolyUniform(aPoly, rho, aNonce);
+#endif
+                CopyLocalToGm(aGm + (row * kL + jj) * kN, aPoly);
+            }
+        }
+    }
+#endif
 
     uint16_t nonce = 0;
     int32_t poly[kN];
@@ -525,6 +566,9 @@ rej:
             CopyLocalToGm(yGm + i * kN, poly);
         }
     }
+#if S65_PROBE_CUT == 2
+    return; // S65-B01：首轮 Sample y 后
+#endif
 
     // z = NTT(y)；矩阵积 w1 = A·ẑ（按行 ExpandA on-the-fly）
     for (int i = 0; i < kL; ++i) {
@@ -532,6 +576,9 @@ rej:
         NttInPlace(ops, poly);
         CopyLocalToGm(zGm + i * kN, poly);
     }
+#if S65_PROBE_CUT == 4
+    return; // S65-B02：NTT(y) 后（ExpandA 前）
+#endif
 
     for (int row = 0; row < kK; ++row) {
         int32_t aPoly[kN];
@@ -541,15 +588,35 @@ rej:
         }
         for (int jj = 0; jj < kL; ++jj) {
             int32_t zHat[kN];
+#if S65_A_CACHE == 1
+            CopyGmToLocal(aPoly, aGm + (row * kL + jj) * kN);
+#else
             const uint16_t aNonce = static_cast<uint16_t>((row << 8) + jj);
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV && defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && \
+    (S65_R_UB_EXPAND_VF == 1)
+            ops.fwd->PolyUniformVf(aPoly, rho, aNonce);
+#else
             PolyUniform(aPoly, rho, aNonce);
+#endif
+#endif
             CopyGmToLocal(zHat, zGm + jj * kN);
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV && defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && \
+    (S65_R_U_POINTWISE_VF == 1)
+            // S65-R-u：pointwise Mont MulAdd VF；累加器跨列 UB 驻留，末列 flush。
+            ops.fwd->PointwiseMontMulAdd(acc, aPoly, zHat, /*firstCol=*/jj == 0,
+                                         /*flush=*/jj + 1 == kL);
+#else
             for (int c = 0; c < kN; ++c) {
                 int32_t prod =
                     MontgomeryReduce(static_cast<int64_t>(aPoly[c]) * static_cast<int64_t>(zHat[c]));
                 acc[c] = acc[c] + prod;
             }
+#endif
         }
+#if S65_PROBE_CUT == 5
+        CopyLocalToGm(w1Gm + row * kN, acc); // 探针：跳过 INTT+Decompose
+        continue;
+#endif
         {
             int32_t w0Local[kN];
             // 950PR：向量 MlDsaDecompose（Wire V2 InttPreReduce32CaddqDecompose）系统性错；
@@ -567,6 +634,12 @@ rej:
             CopyLocalToGm(w0Gm + row * kN, w0Local);
         }
     }
+#if S65_PROBE_CUT == 5
+    return; // S65-B02：NTT(y)+ExpandA·mul 后（无 INTT/Decompose）
+#endif
+#if S65_PROBE_CUT == 3
+    return; // S65-B01：NTT(y)+ExpandA·matvec+INTT+Decompose 后
+#endif
 
     // Pack w1 → 本地；H(mu‖w1packed) → c̃。禁把 sig GM 当 w1 临时区。
     uint8_t w1packed[kK * kPolyW1PackedBytes];
@@ -592,6 +665,9 @@ rej:
         PolyChallenge(cp, ctilde);
         NttInPlace(ops, cp);
     }
+#if S65_PROBE_CUT == 6
+    return; // S65-B04：challenge（pack w1 + H + PolyChallenge + NTT(c)）后
+#endif
 
     // z = y + InvNTT(ĉ ⊙ ŝ1)；范数检查
     for (int i = 0; i < kL; ++i) {
@@ -613,6 +689,9 @@ rej:
         }
         CopyLocalToGm(zGm + i * kN, poly);
     }
+#if S65_PROBE_CUT == 7
+    return; // S65-B04：z 后
+#endif
 
     // w0 ← w0 − InvNTT(ĉ ⊙ ŝ2)；范数检查
     for (int i = 0; i < kK; ++i) {
@@ -634,6 +713,9 @@ rej:
         }
         CopyLocalToGm(w0Gm + i * kN, w0Local);
     }
+#if S65_PROBE_CUT == 8
+    return; // S65-B04：w0−cs2 后（hint 前）
+#endif
 
     // h ← InvNTT(ĉ ⊙ t̂0)；范数 ≤ γ₂；再 w0+=h；MakeHint
     {
