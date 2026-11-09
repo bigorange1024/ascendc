@@ -481,6 +481,13 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         ShakeFinalize(st);
         ShakeSqueeze(st, mu, kCrhBytes);
     }
+#ifndef S44VFY_PROBE_CUT
+#define S44VFY_PROBE_CUT 0
+#endif
+#if S44VFY_PROBE_CUT == 1
+    WriteOk(okGm, 0, ops);
+    return; // S44VFY-B00/B01：unpack+‖z‖+μ 后
+#endif
 
     // 5) c ← SampleInBall(c̃)；NTT(c)
     PolyChallenge(cp, ctilde);
@@ -492,9 +499,26 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         NttInPlace(ops, poly);
         CopyLocalToGm(zGm + i * kN, poly);
     }
+#if S44VFY_PROBE_CUT == 2
+    WriteOk(okGm, 0, ops);
+    return; // S44VFY-B00/B01：challenge+NTT(z) 后
+#endif
 
     // w = A·ẑ（ExpandA on-the-fly 或 E7 预计算）
     __gm__ int32_t *ahatGm = ws + kWsAhat;
+#if S44VFY_PROBE_CUT == 4
+    // 探针：仅 ExpandA（写 ahat），无 matvec
+    for (int row = 0; row < kK; ++row) {
+        for (int jj = 0; jj < kL; ++jj) {
+            int32_t aPoly[kN];
+            const uint16_t aNonce = static_cast<uint16_t>((row << 8) + jj);
+            PolyUniform(aPoly, rho, aNonce);
+            CopyLocalToGm(ahatGm + (row * kL + jj) * kN, aPoly);
+        }
+    }
+    WriteOk(okGm, 0, ops);
+    return; // S44VFY-B01：ExpandA-only
+#endif
 #if VERIFY_EXP_EXPANDA_PRE
     for (int row = 0; row < kK; ++row) {
         for (int jj = 0; jj < kL; ++jj) {
@@ -528,6 +552,10 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         }
         CopyLocalToGm(wGm + row * kN, acc);
     }
+#if S44VFY_PROBE_CUT == 3
+    WriteOk(okGm, 0, ops);
+    return; // S44VFY-B00/B01：ExpandA·matvec 后
+#endif
 
     // t1 <<= D；NTT(t1)；w -= c⊙t1（Montgomery 点积）
     for (int i = 0; i < kK; ++i) {

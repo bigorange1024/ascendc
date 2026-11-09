@@ -1,0 +1,71 @@
+# Ascend950 · ML-DSA-44 Verify MI=1
+version: 1
+title: Ascend950 · ML-DSA-44 Verify aiv-ntt MI=1
+updated: '2026-11-09'
+review:
+  last_reviewed: '2026-11-09'
+  note: B01 ExpandA 44.5%e2e；EXHAUST → S87-B00
+config:
+  required_fields: [domain]
+  id_prefix_by_kind: {fact: F, inference: J, decision: D, question: Q}
+  domain_pattern: ^(goals|dsa|metric|deliver|tech)$
+  fact_provenance_values: [observation, measurement, doc, env-api]
+  inference_derivation_values: [deductive, defeasible]
+  decision_by_values: [human, agent]
+nodes:
+- id: Q-S44VFY-WALL
+  domain: goals
+  kind: question
+  title: Verify-44 MI=1 最大墙在哪？
+  statement: 哪个自然段主导 ΣTD₀≈1046µs？
+  deps: []
+  status: answered
+  answered_by: F-S44VFY-B00-RANK
+
+- id: F-S44VFY-B00
+  domain: metric
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: ΣTD₀ 已锁
+  statement: ΣTD₀=1046.425 µs；VERIFY PASS；史注≈1046.8。
+  deps: []
+  status: verified
+  evidence: runs/s44vfy-b00-20261109T/
+
+- id: F-S44VFY-B00-RANK
+  domain: metric
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: B00 粗段占比
+  statement: >-
+    ExpandA_matvec 520.628µs（49.7%）> unpack_mu 28.8% >
+    hint_pack_check 16.1% > chal_ntt_z 5.3%。
+  deps: [F-S44VFY-B00]
+  status: verified
+  evidence: runs/s44vfy-b00-20261109T/probe_results.csv
+
+- id: F-S44VFY-B01-EXPANDA
+  domain: metric
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: ExpandA-only 占父墙 89.5%
+  statement: ExpandA=465.895µs（e2e 44.5%）；mul 54.7µs（5.2%e2e）。
+  deps: [F-S44VFY-B00-RANK]
+  status: verified
+  evidence: runs/s44vfy-b01-probe-20261109T/
+
+- id: D-S44VFY-EXHAUST
+  domain: deliver
+  kind: decision
+  by: agent
+  title: Verify-44 EXHAUST → Sign-87
+  statement: EXHAUST_expandA_known_dead_ends；DSA-44 全退出；开 S87-B00。
+  deps: [F-S44VFY-B01-EXPANDA]
+  status: active
+
+changelog:
+  - date: '2026-11-09'
+    change: B00/B01；Verify-44 EXHAUST → 87。

@@ -11,6 +11,7 @@ set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory")
 # VERIFY_NTT：默认 aiv=嵌 Gather（V3 优化波）；scalar=A/B 对照
 set(VERIFY_NTT "aiv" CACHE STRING "NTT backend: aiv|scalar")
+set(S87VFY_PROBE_CUT "0" CACHE STRING "probe")
 # VERIFY_EXP：单核 SIM 优化矩阵（见 docs/notes/...单核优化SIM矩阵.md）
 set(VERIFY_EXP "baseline" CACHE STRING
     "baseline|pw_v2b|pw_v2a|pack_w1|chknorm|expanda_pre|combo")

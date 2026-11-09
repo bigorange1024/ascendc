@@ -287,12 +287,21 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         PolyUniformEta(poly, rhoprime, static_cast<uint16_t>(kL + i));
         CopyLocalToGm(s2 + i * kN, poly);
     }
+#ifndef S87KG_PROBE_CUT
+#define S87KG_PROBE_CUT 0
+#endif
+#if S87KG_PROBE_CUT == 1
+    return; // sample s
+#endif
 
     for (int i = 0; i < kL; ++i) {
         CopyGmToLocal(poly, s1 + i * kN);
         NttInPlace(ops, poly);
         CopyLocalToGm(s1hat + i * kN, poly);
     }
+#if S87KG_PROBE_CUT == 2
+    return; // ntt s1
+#endif
 
     for (int i = 0; i < kK; ++i) {
         int32_t aPoly[kN];
@@ -311,6 +320,10 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
                 acc[c] = acc[c] + prod;
             }
         }
+#if S87KG_PROBE_CUT == 4
+        CopyLocalToGm(tGm + i * kN, acc);
+        continue;
+#endif
         Reduce32ThenInvNtt(ops, acc);
         {
             int32_t s2Local[kN];
@@ -329,7 +342,14 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         }
     }
 
-    // tr=H(pk) + 落盘 pk：
+  #if S87KG_PROBE_CUT == 4
+    return; // ExpandA mul only
+#endif
+#if S87KG_PROBE_CUT == 3
+    return; // ExpandA matvec INTT P2R
+#endif
+
+  // tr=H(pk) + 落盘 pk：
     // NPU 多 AIV 实测：标量 `__gm__ uint8` 写 pk 会丢整段 32B（奇数核常丢 ρ 头，
     // 个别核丢尾）；sk 同套本地字节却全对。整包先落本地并吸收，再 MTE3 DataCopy 刷 GM
     //（uint32 标量刷仍属标量通路，不采用）。

@@ -526,6 +526,13 @@ __aicore__ inline void SignInternal(GM_ADDR skGm, GM_ADDR msgGm, GM_ADDR rndGm, 
     int32_t poly[kN];
     int32_t cp[kN];
 
+#ifndef S87_PROBE_CUT
+#define S87_PROBE_CUT 0
+#endif
+#if S87_PROBE_CUT == 1
+    return; // S87-B00/B01：setup 后
+#endif
+
 rej:
     // Sample y：polyvecl_uniform_gamma1(rhoprime, nonce++)；内部 nonce_i = L*κ+i
     {
@@ -535,6 +542,9 @@ rej:
             CopyLocalToGm(yGm + i * kN, poly);
         }
     }
+#if S87_PROBE_CUT == 2
+    return; // S87-B00/B01：Sample y 后
+#endif
 
     // z = NTT(y)；矩阵积 w1 = A·ẑ（按行 ExpandA on-the-fly）
     for (int i = 0; i < kL; ++i) {
@@ -560,6 +570,10 @@ rej:
                 acc[c] = acc[c] + prod;
             }
         }
+#if S87_PROBE_CUT == 4
+        CopyLocalToGm(w1Gm + row * kN, acc); // 探针：跳过 INTT+Decompose
+        continue;
+#endif
         {
             int32_t w0Local[kN];
             // 950PR：向量 MlDsaDecompose（Wire V2 InttPreReduce32CaddqDecompose）系统性错；
@@ -577,6 +591,12 @@ rej:
             CopyLocalToGm(w0Gm + row * kN, w0Local);
         }
     }
+#if S87_PROBE_CUT == 4
+    return; // S87-B01：ExpandA·mul 后（无 INTT/Decompose）
+#endif
+#if S87_PROBE_CUT == 3
+    return; // S87-B00/B01：NTT(y)+ExpandA·matvec+Decompose 后
+#endif
 
     // Pack w1 → 本地；H(mu‖w1packed) → c̃。禁把 sig GM 当 w1 临时区。
     uint8_t w1packed[kK * kPolyW1PackedBytes];

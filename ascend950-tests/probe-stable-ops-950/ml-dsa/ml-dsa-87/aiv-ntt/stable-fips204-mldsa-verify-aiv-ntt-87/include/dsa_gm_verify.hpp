@@ -462,6 +462,13 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         ShakeFinalize(st);
         ShakeSqueeze(st, mu, kCrhBytes);
     }
+#ifndef S87VFY_PROBE_CUT
+#define S87VFY_PROBE_CUT 0
+#endif
+#if S87VFY_PROBE_CUT == 1
+    WriteOk(okGm, 0, ops);
+    return;
+#endif
 
     // 5) c ← SampleInBall(c̃)；NTT(c)
     PolyChallenge(cp, ctilde);
@@ -473,9 +480,25 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         NttInPlace(ops, poly);
         CopyLocalToGm(zGm + i * kN, poly);
     }
+#if S87VFY_PROBE_CUT == 2
+    WriteOk(okGm, 0, ops);
+    return;
+#endif
 
     // w = A·ẑ（ExpandA on-the-fly 或 E7 预计算）
     __gm__ int32_t *ahatGm = ws + kWsAhat;
+#if S87VFY_PROBE_CUT == 4
+    for (int row = 0; row < kK; ++row) {
+        for (int jj = 0; jj < kL; ++jj) {
+            int32_t aPoly[kN];
+            const uint16_t aNonce = static_cast<uint16_t>((row << 8) + jj);
+            PolyUniform(aPoly, rho, aNonce);
+            CopyLocalToGm(ahatGm + (row * kL + jj) * kN, aPoly);
+        }
+    }
+    WriteOk(okGm, 0, ops);
+    return;
+#endif
 #if VERIFY_EXP_EXPANDA_PRE
     for (int row = 0; row < kK; ++row) {
         for (int jj = 0; jj < kL; ++jj) {
@@ -527,6 +550,10 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         }
         CopyLocalToGm(wGm + row * kN, acc);
     }
+#if S87VFY_PROBE_CUT == 3
+    WriteOk(okGm, 0, ops);
+    return;
+#endif
 
     // t1 <<= D；NTT(t1)；w -= c⊙t1（Montgomery 点积）
     for (int i = 0; i < kK; ++i) {
