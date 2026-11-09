@@ -340,23 +340,88 @@ nodes:
   status: verified
   evidence: runs/r01-hang-20261109T/results.csv
 
+- id: F-R01B-RESIDENT-UB-REGRESS
+  domain: pilot
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: R01b 常驻 UB 状态使 Δ12 更差
+  statement: >-
+    R01b（XorBytesUb/PermuteInPlace、去每次 pack/unpack）：VERIFY PASS；
+    Tfull 848.4µs（e2e≈−1.7%）；Δ12 182.5 vs 标量 162.8（brick≈−12.1%）。
+    收紧 pack/unpack 未带来正收益；R 路线 SampleNTT×Keccak 两刀收紧用尽。
+  deps: [F-R01-HANG-DELTA12-FLAT]
+  status: verified
+  evidence: runs/r01b-hang-20261109T/results.csv
+
+- id: J-R-ROUTE-KECCAK-HANG-EXHAUSTED
+  domain: pilot
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: SampleNTT×Keccak VF 挂接路径本战役暂尽
+  statement: >-
+    微基准能赢，但 R01/R01b 两刀 Encaps Δ12 均无 ≥20% 正收益且 R01b 回归；
+    按 R01b fail_next 切 H01（scalar/Pipe 壳），勿再盲烧同墙第三刀。
+  deps: [F-R01-HANG-DELTA12-FLAT, F-R01B-RESIDENT-UB-REGRESS]
+  status: verified
+
+- id: F-H01-BARRIER-NOISE
+  domain: pilot
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: H01 去一处多余 PIPE_ALL 无显著 e2e
+  statement: >-
+    删除 DataCopy(kG) 后无读者依赖的 PipeBarrier<PIPE_ALL>：VERIFY PASS；
+    Tfull 三跑 835.228/834.184/834.392（中位≈834.4 vs ΣTD₀=834.602，e2e≈+0.03% 噪声）。
+    单处壳屏障不是可观墙。
+  deps: [J-R-ROUTE-KECCAK-HANG-EXHAUSTED]
+  status: verified
+  evidence: runs/h01-20261109T/results.csv
+
+- id: F-P3X-STOP-EXHAUSTED
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: 战役 STOP_EXHAUSTED 未达 10%/20%
+  statement: >-
+    B/R/H 合理分支用尽：best e2e≈+1.05%（R01 挂接，近噪声）；无 brick≥20% 留在终态；
+    开放墙仍为 û≈53%。宏默认全 0；H01 屏障删除保留；P3-X VERIFY PASS。
+  deps: [F-B00-SIGMATD0, F-B01-SEGMENT-SPLIT, F-R03-BASEMUL-VF-MISMATCH, F-R01B-RESIDENT-UB-REGRESS, F-H01-BARRIER-NOISE]
+  status: verified
+  evidence: docs/notes/rg-950-regtensor-single-op-kb.md；runs/p3x-20261109T/
+
 - id: Q-HASH-OR-SAMPLE-FIRST
   domain: pilot
   kind: question
   title: 第一积木具体选 Keccak VF 还是 SampleNTT XOF？
   statement: 两者都在 AIV 哈希墙附近；需用目标算子的段级画像（或现有 Alg.7/KeyGen prep 占比）二选一开工。
-  deps: [J-PICK-AIV-HASH-OR-SAMPLE, J-B00-NEXT-OPEN-WALL, F-R01-KECCAK-MICRO-PASS]
-  status: open
+  deps: [J-PICK-AIV-HASH-OR-SAMPLE, J-B00-NEXT-OPEN-WALL, F-R01-KECCAK-MICRO-PASS, F-R01B-RESIDENT-UB-REGRESS]
+  status: answered
+  answered_by: J-R-ROUTE-KECCAK-HANG-EXHAUSTED
 
 - id: Q-MI1-VS-BATCH-WIN
   domain: metric
   kind: question
   title: 该 VF 积木在 MI=1 是否赢，还是只在大 B 赢？
   statement: 试点必须同时报 MI=1 ΣTD 与（可选）同积木 batch ops/s；禁止只用后者。
-  deps: [D-R1-PILOT-ORDER, D-EXPERIMENT-GATE]
-  status: open
+  deps: [D-R1-PILOT-ORDER, D-EXPERIMENT-GATE, F-R01-KECCAK-MICRO-PASS, F-R01B-RESIDENT-UB-REGRESS]
+  status: answered
+  answered_by: F-R01B-RESIDENT-UB-REGRESS
 
 changelog:
+  - date: '2026-11-09'
+    change: >-
+      P3-X STOP_EXHAUSTED：F-P3X-STOP-EXHAUSTED；best e2e≈+1%；开放墙 û。
+  - date: '2026-11-09'
+    change: >-
+      H01：F-H01-BARRIER-NOISE（e2e≈+0.03%）；→ H02 或 P3-X。
+  - date: '2026-11-09'
+    change: >-
+      R01b FAIL：F-R01B-RESIDENT-UB-REGRESS（Δ12≈−12%）；
+      J-R-ROUTE-KECCAK-HANG-EXHAUSTED → 下一刀 H01。
   - date: '2026-11-09'
     change: >-
       R01 挂接：VERIFY PASS 但 F-R01-HANG-DELTA12-FLAT（Δ12 brick≈−1%）。

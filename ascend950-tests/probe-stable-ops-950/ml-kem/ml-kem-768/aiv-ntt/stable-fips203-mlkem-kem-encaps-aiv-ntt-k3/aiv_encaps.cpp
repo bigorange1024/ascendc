@@ -188,7 +188,8 @@ public:
             }
             PipeBarrier<PIPE_ALL>();
             DataCopy(kG, kLocal, K_BYTES);
-            PipeBarrier<PIPE_ALL>();
+            // H01：去掉 DataCopy(kG) 后多余 PIPE_ALL——后续只用栈上 gOut/coins，不读 kG；
+            // 核退出全局同步即可保证 Host 可见 K。
 
             // coins = G[32:64)；PRF=SHAKE256(coins‖nonce)→128B → CBD η=2
             uint8_t coins[32];

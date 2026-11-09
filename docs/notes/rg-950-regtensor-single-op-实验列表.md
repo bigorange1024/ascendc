@@ -9,9 +9,10 @@
 | **过程设计** | [`rg-950-regtensor-single-op-实验过程设计.md`](rg-950-regtensor-single-op-实验过程设计.md)（通信协议仍适用；目标%以本表为准） |
 | **导演** | Experimental Director · 每刀后刷新 KB+图谱，再按最新状态排下一刀 |
 | **战役 KB** | [`rg-950-regtensor-single-op-kb.md`](rg-950-regtensor-single-op-kb.md)（人话、精炼；禁堆冗余） |
-| **刷新** | 2026-11-09 · 固化「每刀刷 KB/RG」 |
+| **刷新** | 2026-11-09 · **P3-X STOP_EXHAUSTED**（best e2e≈+1%；未达 10%/20%） |
+| **结案** | 见战役 KB；ΣTD₀=**834.602 µs**；开放墙 **û≈53%** |
 
-基线旁注（待 B00 重锁）：lean ΣTD₀≈**835.54 µs**（`perf-lean-20261105T205059Z`）。
+基线旁注：史 lean 835.54 µs；**B00 锁定 ΣTD₀=834.602 µs**。
 
 ---
 
