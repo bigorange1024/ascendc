@@ -31,6 +31,7 @@
 | 图 | 说明 |
 |----|------|
 | [rg-950-regtensor-single-op](rg-950-regtensor-single-op.yaml) · [viz](rg-950-regtensor-single-op.viz.html) | **RegTensor 如何加速单用例 MI=1**：R1 试点序（哈希/采样优先，缓 Tag5T 整换） |
+| 实验过程 | [`docs/notes/rg-950-regtensor-single-op-实验过程设计.md`](../../notes/rg-950-regtensor-single-op-实验过程设计.md) · 战役 KB [`…-kb.md`](../../notes/rg-950-regtensor-single-op-kb.md) |
 
 ## 平台优化知识库（RG 之上的推理主链）
 

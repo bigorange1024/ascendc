@@ -103,7 +103,9 @@ PORT-NO-JUMP → FORK-AXIOM → VF-IS-REWRITE
   → D-R1-PILOT-ORDER
 ```
 
-仍开放（要实验）：`Q-HASH-OR-SAMPLE-FIRST`（Keccak vs SampleNTT 谁先）· `K-950-Q-VF-VS-BATCH-ONLY`（MI=1 是否真赢）。
+仍开放（要实验）：`Q-HASH-OR-SAMPLE-FIRST`（导演默认先 Keccak VF）· `K-950-Q-VF-VS-BATCH-ONLY`（MI=1 是否真赢）。
+
+**实验闭环（规划已定）**：见 [`rg-950-regtensor-single-op-实验过程设计.md`](rg-950-regtensor-single-op-实验过程设计.md)（TARGET 15%/砖块 30%/N_MAX=8 · TASK/FEEDBACK · 导演 subagent）。
 
 ### 3.3 非法推理（无用）
 
