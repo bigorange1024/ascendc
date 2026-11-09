@@ -20,4 +20,4 @@
 
 证据：`runs/e512-b00-20261109T/` · `runs/e512-r-u-20261109T/`。
 
-下一：**Decaps-512 B00**（再 KeyGen-512 → Encaps-1024）。
+下一：Decaps/KeyGen-512 均已 **P3-S** → **Encaps-1024 B00**。
