@@ -101,7 +101,7 @@ if [ "${RUN_MODE}" = "npu" ]; then
 elif [ "${RUN_MODE}" = "sim" ]; then
     export ASCEND_DEVICE_ID=0
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID:-n/a}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} R_U_BASEMUL_VF=${R_U_BASEMUL_VF:-0} CANN=${_ASCEND_INSTALL_PATH} ASCEND_DEVICE_ID=${ASCEND_DEVICE_ID:-n/a}"
 
 if [ "${RUN_MODE}" = "sim" ]; then
     export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
@@ -129,7 +129,8 @@ else
         -DSOC_VERSION=${SOC_VERSION} \
         -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
         -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
-        -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
+        -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH} \
+        -DR_U_BASEMUL_VF="${R_U_BASEMUL_VF:-0}"
     cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
     cmake --install build
     rm -f "${BIN_NAME}"
