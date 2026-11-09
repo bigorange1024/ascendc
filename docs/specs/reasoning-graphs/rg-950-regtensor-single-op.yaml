@@ -298,8 +298,21 @@ nodes:
     最大可归因算法墙在 û 的 basemul/INTT/pack；非 VF 最小改动未做且 Fix-D1 预热不可妄删。
     故 RETARGET 优先 R03 basemul VF；R01 哈希为第二候选（墙≈30%）。
   deps: [F-B01-SEGMENT-SPLIT, J-SECOND-BASEMUL-AIV]
-  status: unverified
-  targets: [Q-HASH-OR-SAMPLE-FIRST]
+  status: retracted
+  evidence: R03/R03b VERIFY FAIL；见 F-R03-BASEMUL-VF-MISMATCH
+
+- id: F-R03-BASEMUL-VF-MISMATCH
+  domain: pilot
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: 批处理 basemul VF 直挂 Encaps BasemulAdd 对拍失败
+  statement: >-
+    R03_BASEMUL_VF=1（含 R03b 乘积再 Add）编译可跑，liboqs 对拍 c max=242≠0。
+    直挂失败；需布局/ζ/Mont 对齐证据后再试，或改打哈希/标量壳。
+  deps: [F-B01-SEGMENT-SPLIT]
+  status: verified
+  evidence: runs/r03-basemul-vf-20261109T/cut0_vf*.log
 
 - id: Q-HASH-OR-SAMPLE-FIRST
   domain: pilot
@@ -318,6 +331,10 @@ nodes:
   status: open
 
 changelog:
+  - date: '2026-11-09'
+    change: >-
+      R03/R03b：basemul VF 对拍失败 → F-R03-BASEMUL-VF-MISMATCH；
+      J-B01-NEED-VF-BASEMUL retracted。
   - date: '2026-11-09'
     change: >-
       B01：早退差分证 û≈53% > 哈希≈30%；F-B01-SEGMENT-SPLIT；

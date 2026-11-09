@@ -23,10 +23,15 @@
 #include "tables.hpp"
 #include "fips203_device_sha3.hpp"
 #include "f203_byte_codec/byte_decode12_vec.hpp"
+#include "vf/mlkem_basemul_vf.hpp"
 
 // B01 相位探针（可关）：未定义或 0 = 完整生产路径；1..5 = 早退后测 ΣTD 差分。
 #ifndef B01_PROBE_CUT
 #define B01_PROBE_CUT 0
+#endif
+// R03：3510 上 basemul VF 旁路；0=标量 Gather 路径（默认）
+#ifndef R03_BASEMUL_VF
+#define R03_BASEMUL_VF 0
 #endif
 
 using namespace AscendC;
@@ -538,6 +543,22 @@ private:
         Gather(a1, f, go[0], 0U, 128);
         Gather(b0, g, ge[0], 0U, 128);
         Gather(b1, g, go[0], 0U, 128);
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (R03_BASEMUL_VF == 1)
+        // R03：与标量同构——乘积在 even|odd 连续缓冲算完，Gather 回自然序再 Add 进 acc
+        DataCopy(f, a0, 128);
+        DataCopy(f[128], a1, 128);
+        DataCopy(g, b0, 128);
+        DataCopy(g[128], b1, 128);
+        Duplicate(spare, 0, 256);
+        PipeBarrier<PIPE_ALL>();
+        ascend_pqc::MlKemBaseMulReg(reinterpret_cast<__ubuf__ int32_t *>(f.GetPhyAddr()),
+                                    reinterpret_cast<__ubuf__ int32_t *>(g.GetPhyAddr()),
+                                    reinterpret_cast<__ubuf__ int32_t *>(gamma.GetPhyAddr()),
+                                    reinterpret_cast<__ubuf__ int32_t *>(spare.GetPhyAddr()));
+        PipeBarrier<PIPE_ALL>();
+        Gather(f, spare, gp[0], 0U, 256);
+        Add(acc, acc, f, 256);
+#else
         // h0 = a0*b0 + a1*b1*γ
         Mul(h0, a0, b0, 128);
         BarrettRed128(h0);
@@ -559,6 +580,7 @@ private:
         DataCopy(spare[128], h1, 128);
         Gather(f, spare, gp[0], 0U, 256);
         Add(acc, acc, f, 256);
+#endif
     }
 
     /** Compress₁₀ + ByteEncode₁₀ 写入 c 的第 p 个 320B 块。 */

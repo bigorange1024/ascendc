@@ -21,3 +21,6 @@ ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
 if(DEFINED B01_PROBE_CUT)
     ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE B01_PROBE_CUT=${B01_PROBE_CUT})
 endif()
+if(DEFINED R03_BASEMUL_VF)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE R03_BASEMUL_VF=${R03_BASEMUL_VF})
+endif()
