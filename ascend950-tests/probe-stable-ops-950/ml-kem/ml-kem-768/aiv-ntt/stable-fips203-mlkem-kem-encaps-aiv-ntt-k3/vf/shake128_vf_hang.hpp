@@ -1,6 +1,6 @@
 /**
- * R01：SampleNTT 用 Shake128，置换走 KeccakSinglePermutation（需已 Init 的 table + state UB）。
- * 吸收/填充/挤出语义对齐 F203SeDeviceKeccak::Shake128OneShot；仅替换 PermuteChain。
+ * R01/R01b：SampleNTT Shake128，置换走 KeccakSinglePermutation。
+ * R01b：状态常驻 UB（u32 even/odd lane），禁止每轮 permute pack/unpack uint64[25]。
  */
 #pragma once
 #include "fips203_device_sha3.hpp"
@@ -10,60 +10,76 @@
 
 namespace r01_shake_vf {
 
-__aicore__ inline void PackState(AscendC::LocalTensor<uint32_t> state, const uint64_t a[25])
+__aicore__ inline void ZeroState(AscendC::LocalTensor<uint32_t> state)
 {
-    for (int i = 0; i < 25; ++i) {
-        state.SetValue(2 * i, static_cast<uint32_t>(a[i] & 0xffffffffU));
-        state.SetValue(2 * i + 1, static_cast<uint32_t>(a[i] >> 32));
+    AscendC::Duplicate(state, 0U, 64);
+    AscendC::PipeBarrier<PIPE_ALL>();
+}
+
+/** 按小端把字节异或进 Keccak 状态（lane i → state[2i]/state[2i+1]）。 */
+__aicore__ inline void XorBytesUb(AscendC::LocalTensor<uint32_t> state, const uint8_t *p,
+                                  uint32_t n)
+{
+    for (uint32_t i = 0; i < n; ++i) {
+        const uint32_t lane = i / 8U;
+        const uint32_t byteInLane = i % 8U;
+        const uint32_t half = (byteInLane < 4U) ? 0U : 1U;
+        const uint32_t shift = (byteInLane % 4U) * 8U;
+        const uint32_t idx = 2U * lane + half;
+        const uint32_t old = state.GetValue(idx);
+        state.SetValue(idx, old ^ (static_cast<uint32_t>(p[i]) << shift));
     }
 }
 
-__aicore__ inline void UnpackState(uint64_t a[25], AscendC::LocalTensor<uint32_t> state)
+__aicore__ inline void XorByteAt(AscendC::LocalTensor<uint32_t> state, uint32_t pos, uint8_t v)
 {
-    for (int i = 0; i < 25; ++i) {
-        const uint32_t lo = state.GetValue(2 * i);
-        const uint32_t hi = state.GetValue(2 * i + 1);
-        a[i] = static_cast<uint64_t>(lo) | (static_cast<uint64_t>(hi) << 32);
+    const uint32_t lane = pos / 8U;
+    const uint32_t byteInLane = pos % 8U;
+    const uint32_t half = (byteInLane < 4U) ? 0U : 1U;
+    const uint32_t shift = (byteInLane % 4U) * 8U;
+    const uint32_t idx = 2U * lane + half;
+    state.SetValue(idx, state.GetValue(idx) ^ (static_cast<uint32_t>(v) << shift));
+}
+
+__aicore__ inline void StoreOutputBytesUb(uint8_t *dst, AscendC::LocalTensor<uint32_t> state,
+                                          uint32_t n)
+{
+    for (uint32_t i = 0; i < n; ++i) {
+        const uint32_t lane = i / 8U;
+        const uint32_t byteInLane = i % 8U;
+        const uint32_t half = (byteInLane < 4U) ? 0U : 1U;
+        const uint32_t shift = (byteInLane % 4U) * 8U;
+        const uint32_t idx = 2U * lane + half;
+        dst[i] = static_cast<uint8_t>((state.GetValue(idx) >> shift) & 0xffU);
     }
 }
 
-__aicore__ inline void PermuteVf(uint64_t a[25], AscendC::LocalTensor<uint32_t> state,
-                                 AscendC::LocalTensor<uint32_t> table)
+__aicore__ inline void PermuteInPlace(AscendC::LocalTensor<uint32_t> state,
+                                      AscendC::LocalTensor<uint32_t> table)
 {
-    PackState(state, a);
     AscendC::PipeBarrier<PIPE_ALL>();
     ascend_pqc::KeccakSinglePermutation(reinterpret_cast<__ubuf__ uint32_t *>(state.GetPhyAddr()),
                                         reinterpret_cast<__ubuf__ uint32_t *>(table.GetPhyAddr()));
     AscendC::PipeBarrier<PIPE_ALL>();
-    UnpackState(a, state);
 }
 
-/** 与 F203SeDeviceKeccak::Shake128OneShot 同构；置换走 VF。 */
 __aicore__ inline void Shake128OneShotVf(uint8_t *out, uint32_t outlen, const uint8_t *in,
                                          uint32_t inlen, AscendC::LocalTensor<uint32_t> state,
                                          AscendC::LocalTensor<uint32_t> table)
 {
     using namespace F203SeDeviceKeccak;
-    uint64_t a[25];
-    for (int i = 0; i < 25; ++i) {
-        a[i] = 0;
-    }
+    ZeroState(state);
     uint32_t offset = 0;
     while (offset + SHAKE128_RATE <= inlen) {
-        XorBytes(a, in + offset, SHAKE128_RATE);
-        PermuteVf(a, state, table);
+        XorBytesUb(state, in + offset, SHAKE128_RATE);
+        PermuteInPlace(state, table);
         offset += SHAKE128_RATE;
     }
     const uint32_t rem = inlen - offset;
-    XorBytes(a, in + offset, rem);
-    const uint32_t suffixLane = rem / 8U;
-    const uint32_t suffixShift = (rem % 8U) * 8U;
-    a[suffixLane] ^= static_cast<uint64_t>(0x1fU) << suffixShift;
-    const uint32_t padPos = SHAKE128_RATE - 1U;
-    const uint32_t padLane = padPos / 8U;
-    const uint32_t padShift = (padPos % 8U) * 8U;
-    a[padLane] ^= static_cast<uint64_t>(0x80U) << padShift;
-    PermuteVf(a, state, table);
+    XorBytesUb(state, in + offset, rem);
+    XorByteAt(state, rem, 0x1fU);
+    XorByteAt(state, SHAKE128_RATE - 1U, 0x80U);
+    PermuteInPlace(state, table);
 
     uint32_t produced = 0;
     while (produced < outlen) {
@@ -71,10 +87,10 @@ __aicore__ inline void Shake128OneShotVf(uint8_t *out, uint32_t outlen, const ui
         if (chunk > SHAKE128_RATE) {
             chunk = SHAKE128_RATE;
         }
-        StoreOutputBytes(out + produced, a, 0, chunk);
+        StoreOutputBytesUb(out + produced, state, chunk);
         produced += chunk;
         if (produced < outlen) {
-            PermuteVf(a, state, table);
+            PermuteInPlace(state, table);
         }
     }
 }
