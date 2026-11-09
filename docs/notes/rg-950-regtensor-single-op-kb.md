@@ -1,54 +1,41 @@
 # Encaps-768 单 AIV 加速 · 战役知识库
 
-> 每刀后刷新。列表 / 过程 / 图谱见同前缀文件。
-
-**刷新**：2026-11-09 · **R03/R03b 失败**（basemul VF 对拍红）
+**刷新**：2026-11-09 · **R01 微基准 PASS**（brick_micro≈34.4%；尚未挂 Encaps）
 
 ---
 
 ## 现在在做什么
 
-ΣTD₀=**834.602 µs**。B01 已证 **û 路径≈53%** > 哈希≈30%。  
-R03 把批处理 `MlKemBaseMulReg` 本地副本挂进 `BasemulAdd`（`R03_BASEMUL_VF=1`）：**编过、能跑，但对拍 c max≠0**（R03b 改为「乘积再 Add」仍红）。  
-远端已恢复 **`R03_BASEMUL_VF=0`** 标量路径。下一刀由导演在 **R01 / H01 / 再收紧 basemul** 间裁。
+ΣTD₀=**834.602 µs**。B01：û≈53%，哈希≈30%。R03 basemul VF 对拍失败已收。  
+**R01**：本地 `KeccakSinglePermutation` 微基准 vs `PermuteFast`，iters=64：  
+`cycles_scalar=146794`，`cycles_vf=96311`，**brick_micro≈34.39% ≥20%**（version=1）。  
+**尚未**挂 SampleNTT/FO；导演应裁是否本刀继续挂接（R02）或先收紧。
 
 ---
 
 ## 实验台账
 
-| 刀 | 结果（人话） | 下一刀含义 |
-|----|--------------|------------|
-| B00 | ΣTD₀=834.602；scalar_ratio≈96% | → B01 |
-| B01 | 切开：û≈53%，哈希≈30%；书面 need_VF | → R03（非 R01） |
-| **R03** | VF 旁路 VERIFY **FAIL**（c max=242） | → R03b |
-| **R03b** | 累加语义收紧后仍 **FAIL** | → 导演切 R01/H01/别法 |
+| 刀 | 结果 | 含义 |
+|----|------|------|
+| B00 | ΣTD₀=834.602；scalar≈96% | → B01 |
+| B01 | û≈53% > 哈希≈30%；need_VF | → R03 |
+| R03/b | basemul VF 对拍 FAIL | → R01 |
+| **R01 微基准** | **brick_micro≈34.4% PASS** | → 挂接或 R02 |
 
-占刀：3 / 8（B01+R03+R03b；若导演把 R03b 算同一墙收紧则记 2，以导演裁定为准）。
-
-### B01 切开摘要
-
-û Δ45≈441 µs（52.9%）；SampleNTT≈163（19.5%）；FO+CBD(+init)≈88（10.5%）；v≈126（15%）。
-
-### R03 失败要点
-
-- 本地头：`…/vf/mlkem_basemul_vf.hpp`（批处理副本，禁 merge 树）。  
-- 猜想：even/odd 与本核 Gather 布局或 ζ/Mont 约定仍不一致；**未**再烧第三刀盲改。  
-- Fix-D1 未删。
+占刀：约 4/8（导演可裁定微基准是否单记一刀）。
 
 ---
 
-## 已证伪 / 禁复验
+## 已证伪
 
-| 条目 | 为何 |
-|------|------|
-| 「最大墙必是哈希」 | B01 |
-| 「直接挂批处理 basemul VF 即对拍绿」 | R03/R03b |
-| 探针差分 = brick≥20% | 导演钉死 |
+- 最大墙=哈希（B01）  
+- 批处理 basemul VF 直挂即绿（R03）  
+- GetSystemCycle 微基准用 GM SetValue 不够（须 Local→DataCopy）
 
 ---
 
 ## 导演下一刀提示
 
-- 列表 fail_next：R01 或 H01。  
-- 论据：哈希仍占~30%可走 **R01**；HW scalar≈96% 可走 **H01**；basemul 需新布局证据再开刀。  
-- 生产：`B01_PROBE_CUT=0`，`R03_BASEMUL_VF=0`。
+- 微基准 stamp：`runs/r01-micro-20261109T/micro3.txt`  
+- 挂 SampleNTT 须可关宏；对拍红先关宏再 FEEDBACK  
+- `R03_BASEMUL_VF=0` 保持

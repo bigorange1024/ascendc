@@ -314,12 +314,25 @@ nodes:
   status: verified
   evidence: runs/r03-basemul-vf-20261109T/cut0_vf*.log
 
+- id: F-R01-KECCAK-MICRO-PASS
+  domain: pilot
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: KeccakSinglePermutation 微基准 brick≥20%
+  statement: >-
+    R01 微基准（iters=64）：PermuteFast 146794 cycle vs VF 96311 cycle，
+    brick_micro≈34.39%；尚未挂 Encaps SampleNTT。
+  deps: [F-B01-SEGMENT-SPLIT]
+  status: verified
+  evidence: runs/r01-micro-20261109T/micro3.txt
+
 - id: Q-HASH-OR-SAMPLE-FIRST
   domain: pilot
   kind: question
   title: 第一积木具体选 Keccak VF 还是 SampleNTT XOF？
   statement: 两者都在 AIV 哈希墙附近；需用目标算子的段级画像（或现有 Alg.7/KeyGen prep 占比）二选一开工。
-  deps: [J-PICK-AIV-HASH-OR-SAMPLE, J-B00-NEXT-OPEN-WALL]
+  deps: [J-PICK-AIV-HASH-OR-SAMPLE, J-B00-NEXT-OPEN-WALL, F-R01-KECCAK-MICRO-PASS]
   status: open
 
 - id: Q-MI1-VS-BATCH-WIN
@@ -331,6 +344,9 @@ nodes:
   status: open
 
 changelog:
+  - date: '2026-11-09'
+    change: >-
+      R01 微基准 PASS：F-R01-KECCAK-MICRO-PASS（brick_micro≈34.4%）；待挂 Encaps。
   - date: '2026-11-09'
     change: >-
       R03/R03b：basemul VF 对拍失败 → F-R03-BASEMUL-VF-MISMATCH；

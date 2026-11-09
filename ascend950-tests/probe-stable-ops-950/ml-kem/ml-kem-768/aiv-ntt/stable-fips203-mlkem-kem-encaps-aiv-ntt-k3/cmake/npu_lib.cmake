@@ -11,6 +11,7 @@ ascendc_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
 ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE ${TEST_ROOT}
     ${TEST_ROOT}/include
     ${TEST_ROOT}/generated
+    ${TEST_ROOT}/vf
     ${REPO_ROOT}/library/shared
     ${REPO_ROOT}/library/shared/keccak_f1600_kernel)
 

@@ -19,7 +19,7 @@ if(CMAKE_INSTALL_PREFIX STREQUAL /usr/local)
     set(CMAKE_INSTALL_PREFIX "${CMAKE_CURRENT_LIST_DIR}/out" CACHE STRING "path for install()" FORCE)
 endif()
 
-set(KERNEL_FILES ${TEST_ROOT}/aiv_encaps.cpp)
+set(KERNEL_FILES ${TEST_ROOT}/aiv_encaps.cpp ${TEST_ROOT}/r01_keccak_micro.cpp)
 set(CUSTOM_ASCEND310P_LIST "Ascend310P1" "Ascend310P3")
 
 if("${RUN_MODE}" STREQUAL "cpu")
@@ -74,3 +74,20 @@ install(TARGETS ascendc_kernels_bbit
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+# R01 Keccak 微基准 host（与 encaps 共用 ascendc_kernels_npu.so）
+add_executable(r01_keccak_micro_host ${TEST_ROOT}/r01_micro_main.cpp)
+target_include_directories(r01_keccak_micro_host PRIVATE ${TEST_ROOT}
+    ${TEST_ROOT}/generated
+    ${TEST_ROOT}/out/include/ascendc_kernels_npu
+    ${REPO_ROOT}/library/shared
+    ${REPO_ROOT}/library/shared/keccak_f1600_kernel)
+target_compile_options(r01_keccak_micro_host PRIVATE -O2 -std=c++17 -D_GLIBCXX_USE_CXX11_ABI=0 -Wall -Werror)
+target_link_libraries(r01_keccak_micro_host PRIVATE
+    $<BUILD_INTERFACE:$<$<OR:$<STREQUAL:${RUN_MODE},npu>,$<STREQUAL:${RUN_MODE},sim>>:host_intf_pub>>
+    ascendc_kernels_${RUN_MODE}
+    ascendcl
+    dl
+)
+add_dependencies(r01_keccak_micro_host ascendc_kernels_${RUN_MODE})
+install(TARGETS r01_keccak_micro_host RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
