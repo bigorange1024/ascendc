@@ -322,10 +322,23 @@ nodes:
   title: KeccakSinglePermutation 微基准 brick≥20%
   statement: >-
     R01 微基准（iters=64）：PermuteFast 146794 cycle vs VF 96311 cycle，
-    brick_micro≈34.39%；尚未挂 Encaps SampleNTT。
+    brick_micro≈34.39%。
   deps: [F-B01-SEGMENT-SPLIT]
   status: verified
   evidence: runs/r01-micro-20261109T/micro3.txt
+
+- id: F-R01-HANG-DELTA12-FLAT
+  domain: pilot
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: SampleNTT 挂 VF 后 Δ12 未加速
+  statement: >-
+    R01_KECCAK_VF=1 挂 Shake128：VERIFY PASS；Tfull 825.8µs（e2e≈1.1%）；
+    Δ12 164.4 vs 标量 162.8（brick≈−1%）。微基准收益未穿透 Encaps 段墙。
+  deps: [F-R01-KECCAK-MICRO-PASS]
+  status: verified
+  evidence: runs/r01-hang-20261109T/results.csv
 
 - id: Q-HASH-OR-SAMPLE-FIRST
   domain: pilot
@@ -344,6 +357,9 @@ nodes:
   status: open
 
 changelog:
+  - date: '2026-11-09'
+    change: >-
+      R01 挂接：VERIFY PASS 但 F-R01-HANG-DELTA12-FLAT（Δ12 brick≈−1%）。
   - date: '2026-11-09'
     change: >-
       R01 微基准 PASS：F-R01-KECCAK-MICRO-PASS（brick_micro≈34.4%）；待挂 Encaps。

@@ -9,6 +9,7 @@ set(RUN_MODE "npu" CACHE STRING "cpu/sim/npu")
 set(SOC_VERSION "Ascend950PR_9599" CACHE STRING "system on chip type")
 set(B01_PROBE_CUT "0" CACHE STRING "B01 early-exit probe cut 0=full 1..5=phase")
 set(R03_BASEMUL_VF "0" CACHE STRING "R03 basemul VF bypass 0=scalar 1=VF")
+set(R01_KECCAK_VF "0" CACHE STRING "R01 SampleNTT Shake128 VF 0=off 1=on")
 set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory"
 )

@@ -24,6 +24,9 @@
 #include "fips203_device_sha3.hpp"
 #include "f203_byte_codec/byte_decode12_vec.hpp"
 #include "vf/mlkem_basemul_vf.hpp"
+#if defined(R01_KECCAK_VF) && (R01_KECCAK_VF == 1)
+#include "vf/shake128_vf_hang.hpp"
+#endif
 
 // B01 相位探针（可关）：未定义或 0 = 完整生产路径；1..5 = 早退后测 ΣTD 差分。
 #ifndef B01_PROBE_CUT
@@ -32,6 +35,9 @@
 // R03：3510 上 basemul VF 旁路；0=标量 Gather 路径（默认）
 #ifndef R03_BASEMUL_VF
 #define R03_BASEMUL_VF 0
+#endif
+#ifndef R01_KECCAK_VF
+#define R01_KECCAK_VF 0
 #endif
 
 using namespace AscendC;
@@ -94,6 +100,11 @@ public:
         pipe.InitBuffer(cPackBuf, 320); // 单块 ByteEncode 输出
         pipe.InitBuffer(ekBuf, EK_BYTES);
         pipe.InitBuffer(kOutBuf, 64); // K‖coins 暂存（写回仅 K[32]）
+#if R01_KECCAK_VF == 1
+        pipe.InitBuffer(keccakStateBuf, 64 * 4);
+        pipe.InitBuffer(keccakTableBuf, ascend_pqc::kKeccakSingleTableWords * 4);
+        r01_shake_vf::InitTables(keccakTableBuf.Get<uint32_t>());
+#endif
 
         auto data = dataBuf.Get<int32_t>();
         auto spare = packBuf.Get<int32_t>();
@@ -238,8 +249,14 @@ public:
                     nttSeed[32] = static_cast<uint8_t>(j & 0xFF);
                     nttSeed[33] = static_cast<uint8_t>(p & 0xFF);
                     uint8_t xof[XOF_BYTES];
+#if R01_KECCAK_VF == 1
+                    r01_shake_vf::Shake128OneShotVf(xof, static_cast<uint32_t>(XOF_BYTES), nttSeed, 34,
+                                                    keccakStateBuf.Get<uint32_t>(),
+                                                    keccakTableBuf.Get<uint32_t>());
+#else
                     F203SeDeviceKeccak::Shake128OneShot(xof, static_cast<uint32_t>(XOF_BYTES),
                                                        nttSeed, 34);
+#endif
                     int nOut = 0;
                     for (int t = 0; t < CAND_PAIRS && nOut < N; ++t) {
                         const uint32_t c0 = static_cast<uint32_t>(xof[3 * t + 0]);
@@ -668,6 +685,9 @@ private:
     TBuf<TPosition::VECCALC> rootBuf, invRootBuf, mapBuf, invMapBuf, gammaBuf;
     TBuf<TPosition::VECCALC> evenMapBuf, oddMapBuf, packMapBuf, accBuf, tmpBuf, msgBuf, cPackBuf;
     TBuf<TPosition::VECCALC> ekBuf, kOutBuf;
+#if R01_KECCAK_VF == 1
+    TBuf<TPosition::VECCALC> keccakStateBuf, keccakTableBuf;
+#endif
 };
 
 /**
