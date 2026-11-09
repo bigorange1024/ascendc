@@ -131,6 +131,7 @@ else
         -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
         -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH} \
         -DB01_PROBE_CUT="${B01_PROBE_CUT:-0}" \
+        -DB02_U_CUT="${B02_U_CUT:-0}" \
         -DR03_BASEMUL_VF="${R03_BASEMUL_VF:-0}" \
         -DR01_KECCAK_VF="${R01_KECCAK_VF:-0}"
     cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"

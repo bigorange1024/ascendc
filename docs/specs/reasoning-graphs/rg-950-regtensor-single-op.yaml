@@ -385,13 +385,35 @@ nodes:
   kind: fact
   provenance: measurement
   basis: experiment
-  title: 战役 STOP_EXHAUSTED 未达 10%/20%
+  title: 曾误发 P3-X（已撤销）
   statement: >-
-    B/R/H 合理分支用尽：best e2e≈+1.05%（R01 挂接，近噪声）；无 brick≥20% 留在终态；
-    开放墙仍为 û≈53%。宏默认全 0；H01 屏障删除保留；P3-X VERIFY PASS。
-  deps: [F-B00-SIGMATD0, F-B01-SEGMENT-SPLIT, F-R03-BASEMUL-VF-MISMATCH, F-R01B-RESIDENT-UB-REGRESS, F-H01-BARRIER-NOISE]
+    用户纠正：未闭合全方向树不得停机。原 P3-X 仅作史；战役继续，开放墙 û≈53%。
+  deps: [F-B00-SIGMATD0, F-H01-BARRIER-NOISE]
+  status: retracted
+  evidence: docs/notes/rg-950-regtensor-single-op-kb.md
+
+- id: F-H02-BARRIER-NOISE
+  domain: pilot
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: H02 去 InvNtt/Barrett 重复 PIPE_ALL 仍噪声
+  statement: >-
+    删除 InvNtt 末与 BarrettCanonical 入口连续 PIPE_ALL：VERIFY PASS；
+    Tfull 中位≈833.9（e2e≈+0.09%）。H01+H02 → H-EXHAUST。
+  deps: [F-H01-BARRIER-NOISE]
   status: verified
-  evidence: docs/notes/rg-950-regtensor-single-op-kb.md；runs/p3x-20261109T/
+  evidence: runs/h02-20261109T/results.csv
+
+- id: J-H-ROUTE-EXHAUSTED
+  domain: pilot
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: H 路线壳屏障已退出
+  statement: H01+H02 可证多余 PIPE_ALL 均无显著 e2e；下一刀转 û 向 B02/R，禁止提前 P3-X。
+  deps: [F-H01-BARRIER-NOISE, F-H02-BARRIER-NOISE]
+  status: verified
 
 - id: Q-HASH-OR-SAMPLE-FIRST
   domain: pilot
@@ -414,10 +436,10 @@ nodes:
 changelog:
   - date: '2026-11-09'
     change: >-
-      P3-X STOP_EXHAUSTED：F-P3X-STOP-EXHAUSTED；best e2e≈+1%；开放墙 û。
+      用户纠正撤销提前 P3-X；H02→F-H02 / J-H-EXHAUST；下一刀 B02 û。
   - date: '2026-11-09'
     change: >-
-      H01：F-H01-BARRIER-NOISE（e2e≈+0.03%）；→ H02 或 P3-X。
+      H01：F-H01-BARRIER-NOISE（e2e≈+0.03%）；→ H02。
   - date: '2026-11-09'
     change: >-
       R01b FAIL：F-R01B-RESIDENT-UB-REGRESS（Δ12≈−12%）；

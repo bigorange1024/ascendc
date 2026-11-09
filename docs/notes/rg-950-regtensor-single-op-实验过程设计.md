@@ -245,7 +245,8 @@ FEEDBACK:
 | e2e≥10% ∧ brick≥20% ∧ PASS | **STOP_SUCCESS** |
 | e2e∈[5,10) 且砖块已够 | CONTINUE 叠第二热段或挂接；近 N_MAX 评估 |
 | e2e&lt;5% 且砖块已够 | RETARGET（占比失败） |
-| 刀序≥N_MAX 或 B/R/H 分支空 | **STOP_EXHAUSTED** |
+| 刀序≥N_MAX **且** B/R/H **各方向均达退出态**（PASS/FAIL/EXHAUST 有记录） | **STOP_EXHAUSTED** |
+| 仅「看起来到不了 10%」或单路线暂尽 | **禁止**提前 P3-X；切下一未闭合路线，机时勿空 |
 | 未刷新 KB/RG 就要发下一刀 | **拒绝** |
 | sed / 拆握手 / ops/s 结案 | **拒绝** + KB 红旗 |
 

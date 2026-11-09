@@ -32,6 +32,11 @@
 #ifndef B01_PROBE_CUT
 #define B01_PROBE_CUT 0
 #endif
+// B02 û 子段探针（可关）：0=关；1=Fix-D1预热后；2=全 p basemul+Barrett 后；
+// 3=InvNtt+e1 后（未 pack）；4=û pack 后（同 B01 cut5）。须 B01_PROBE_CUT=0。
+#ifndef B02_U_CUT
+#define B02_U_CUT 0
+#endif
 // R03：3510 上 basemul VF 旁路；0=标量 Gather 路径（默认）
 #ifndef R03_BASEMUL_VF
 #define R03_BASEMUL_VF 0
@@ -334,6 +339,10 @@ public:
             Duplicate(acc, 0, N);
             PipeBarrier<PIPE_ALL>();
         }
+#if B02_U_CUT == 1
+        PipeBarrier<PIPE_ALL>();
+        return; // B02：Fix-D1 预热后早退
+#endif
         for (int p = 0; p < K; ++p) {
             Duplicate(acc, 0, N);
             PipeBarrier<PIPE_ALL>();
@@ -347,6 +356,9 @@ public:
             }
             BarrettCanonical(acc);
             PipeBarrier<PIPE_V>();
+#if B02_U_CUT == 2
+            continue; // B02：只跑 basemul+Barrett，跳过 InvNtt/e1/pack
+#endif
             InvNtt(acc, spare, irt, imap);
             PipeBarrier<PIPE_V>();
             DataCopy(tmp, e1G[p * N], N);
@@ -354,9 +366,16 @@ public:
             Add(acc, acc, tmp, N);
             BarrettCanonical(acc);
             PipeBarrier<PIPE_V>();
+#if B02_U_CUT == 3
+            continue; // B02：跳过 PackCompressU
+#endif
             // —— 5) 输出 c；K←K̄（DEVICE_FO） ——
             PackCompressU(cG, p, acc, spare, tBuf.Get<int32_t>());
         }
+#if B02_U_CUT == 2 || B02_U_CUT == 3 || B02_U_CUT == 4
+        PipeBarrier<PIPE_ALL>();
+        return; // B02：û 子段早退
+#endif
 #if B01_PROBE_CUT == 5
         PipeBarrier<PIPE_ALL>();
         return; // B01：û pack 后早退（v 段 = Tfull−T5）
@@ -500,7 +519,8 @@ private:
             }
         }
         LocalTensor<int32_t> cur = (ping == 0) ? data : spare;
-        PipeBarrier<PIPE_ALL>();
+        // H02：去掉 InvNtt 末与 BarrettCanonical 入口连续的同 pipe PIPE_ALL
+        //（BarrettCanonical 开头已有 PIPE_ALL，中间无生产者-消费者间隔）。
         BarrettCanonical(cur);
         if (ping != 0) {
             DataCopy(data, spare, 256);
@@ -531,17 +551,23 @@ private:
     __aicore__ inline void BarrettRed128(LocalTensor<int32_t> data)
     {
         PipeBarrier<PIPE_V>(); // V→S：Mul 后标量约减
+        // B02：basemul 子墙最大；用乘性 Barrett 替代 int64 %=q（非 VF）。
+        // m=floor(2^40/3329)=329853488；覆盖 ~q² 中间积。
+        constexpr int64_t kBarrettM = 329853488LL;
         for (int i = 0; i < 128; ++i) {
             int64_t x = static_cast<int64_t>(data.GetValue(i));
-            x %= kQ;
+            int64_t t = (x * kBarrettM) >> 40;
+            x -= t * static_cast<int64_t>(kQ);
             if (x < 0) {
                 x += kQ;
+            }
+            if (x >= kQ) {
+                x -= kQ;
             }
             data.SetValue(i, static_cast<int32_t>(x));
         }
         PipeBarrier<PIPE_ALL>(); // S→V：后续向量读
     }
-
     /**
      * Alg.11：acc += f ⊙ g（NTT 域对乘）。偶/奇 Gather 后向量 Mul/Add，再 Pack 回自然序累加。
      * @param spare 长度 256 的 scratch，布局 [h0|h1] 后 Gather 成自然序。
