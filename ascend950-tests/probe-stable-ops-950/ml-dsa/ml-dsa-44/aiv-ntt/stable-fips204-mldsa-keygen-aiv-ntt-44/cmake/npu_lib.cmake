@@ -17,3 +17,6 @@ ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE
 ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
 )
+if(DEFINED S44KG_PROBE_CUT)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE S44KG_PROBE_CUT=${S44KG_PROBE_CUT})
+endif()

@@ -92,7 +92,94 @@ nodes:
   deps: [F-S65-B01-WALL, F-USER-LOCK-44-87]
   status: verified
 
+- id: F-S65-TRIO-EXHAUST
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: DSA-65 三算子 EXHAUST
+  statement: Sign/KeyGen/Verify 均未达 10%e2e；共享 ExpandA 墙；已转 44。
+  deps: [J-NEXT-S65-R-U-THEN-44-87]
+  status: verified
+
+- id: F-S44-B00-SIGMATD0
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: ML-DSA-44 Sign ΣTD₀ 已锁
+  statement: ΣTD₀=3278.293 µs；VERIFY PASS。
+  deps: [F-S65-TRIO-EXHAUST]
+  status: verified
+  evidence: runs/s44-b00-20261109T/
+
+- id: F-S44-B01-WALL
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: S44-B01 最大墙 chal_z_hint 64.7%
+  statement: >-
+    chal_z_hint=2119.863µs（64.7%）；matvec 18.7%；setup 13.2%；y 3.5%。
+    墙序≠65（65 最大墙 ExpandA）。
+  deps: [F-S44-B00-SIGMATD0]
+  status: verified
+  evidence: runs/s44-b01-probe-20261109T/
+
+- id: F-S44-B02-DUAL-PEAK
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: S44-B02 双峰 z≈w0_cs2
+  statement: w0_cs2≈29.5%e2e · z≈27.5%e2e；hint/challenge 小。
+  deps: [F-S44-B01-WALL]
+  status: verified
+  evidence: runs/s44-b02-probe-20261109T/
+
+- id: F-S44-R-U-NEG
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: S44-R-u pointwise VF 负收益
+  statement: VERIFY PASS；e2e −2.38%；宏默认关。
+  deps: [F-S44-B02-DUAL-PEAK]
+  status: verified
+  evidence: runs/s44-r-u-20261109T/
+
+- id: F-S44-SIGN-EXHAUST
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Sign-44 EXHAUST
+  statement: 未达 10%；R-u 负收益；H_EXHAUST；已转 KeyGen-44。
+  deps: [F-S44-R-U-NEG]
+  status: verified
+
+- id: F-S44KG-B00-SIGMATD0
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: KeyGen-44 ΣTD₀ 已锁
+  statement: ΣTD₀=847.147 µs；粗墙 ExpandA_matvec_INTT_P2R≈68.5%。
+  deps: [F-S44-SIGN-EXHAUST]
+  status: verified
+  evidence: runs/s44kg-b00-20261109T/
+
+- id: J-NEXT-S44-FINE-THEN-87
+  domain: dsa
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: KeyGen-44 → VFY-44 → 87
+  statement: S44KG-B01… → Verify-44 → S87-B00；勿插队 87。
+  deps: [F-S44KG-B00-SIGMATD0, F-USER-LOCK-44-87]
+  status: verified
+
 changelog:
   - date: '2026-11-09'
     change: >-
-      大战序图：用户要求覆盖 DSA 44/87；KEM768 DONE；S65-B00/B01 已锁；S65-R-u 进行中。
+      Sign-44 EXHAUST；KeyGen-44 B00 入图；下一刀 B01 后 VFY/87。

@@ -11,6 +11,7 @@ ascendc_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
 ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE
     ${TEST_ROOT}
     ${TEST_ROOT}/include
+    ${TEST_ROOT}/vf
     ${KECCAK_INC}
 )
 
@@ -18,3 +19,9 @@ ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
     SIGN_NTT_AIV=${SIGN_NTT_AIV_VAL}
 )
+if(DEFINED S44_PROBE_CUT)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE S44_PROBE_CUT=${S44_PROBE_CUT})
+endif()
+if(DEFINED S44_R_U_POINTWISE_VF)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE S44_R_U_POINTWISE_VF=${S44_R_U_POINTWISE_VF})
+endif()

@@ -1,0 +1,138 @@
+# Ascend950 · ML-DSA-44 Sign MI=1
+version: 1
+title: Ascend950 · ML-DSA-44 Sign aiv-ntt MI=1
+updated: '2026-11-09'
+review:
+  last_reviewed: '2026-11-09'
+  note: Sign-44 手段树 EXHAUST（R-u 负收益·H 无可删屏障）→ KeyGen-44
+config:
+  required_fields: [domain]
+  id_prefix_by_kind: {fact: F, inference: J, decision: D, question: Q}
+  domain_pattern: ^(goals|dsa|metric|deliver|tech)$
+  fact_provenance_values: [observation, measurement, doc, env-api]
+  inference_derivation_values: [deductive, defeasible]
+  decision_by_values: [human, agent]
+nodes:
+- id: Q-S44-WALL
+  domain: goals
+  kind: question
+  title: Sign-44 MI=1 最大墙在哪？
+  statement: 哪个自然段主导 ΣTD₀≈3278µs？与 65 是否同构？
+  deps: []
+  status: answered
+  answered_by: F-S44-B01-RANK
+
+- id: F-S44-B00
+  domain: metric
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: ΣTD₀ 已锁
+  statement: ΣTD₀=3278.293 µs；VERIFY PASS；史注≈3279.0。
+  deps: []
+  status: verified
+  evidence: runs/s44-b00-20261109T/
+
+- id: F-S44-B01-RANK
+  domain: metric
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: B01 段占比（≠65）
+  statement: >-
+    chal_z_hint 2119.863µs（64.7%）> matvec_ExpandA_Decompose 613.457（18.7%）>
+    setup 431.691（13.2%）> sample_y 113.380（3.5%）。Tfull=3278.391。
+  deps: [F-S44-B00]
+  status: verified
+  evidence: runs/s44-b01-probe-20261109T/
+
+- id: F-S44-NE-S65-WALL
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: 44 墙序≠65
+  statement: 65 最大墙 ExpandA/matvec≈52%；44 最大墙在 challenge/z/hint 尾段≈65%e2e。
+  deps: [F-S44-B01-RANK]
+  status: verified
+
+- id: J-S44-NEXT-FINE-CUT-TAIL
+  domain: deliver
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: 细切 chal_z_hint（已执行）
+  statement: >-
+    用 S44_PROBE_CUT 6/7/8 拆尾段子墙；禁先盲挂 65 ExpandA 手段。
+  deps: [F-S44-B01-RANK, F-S44-NE-S65-WALL]
+  status: verified
+
+- id: F-S44-B02-SUBRANK
+  domain: metric
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: B02 尾段子墙排名
+  statement: >-
+    w0_cs2 968.051µs（父45.7%·e2e29.5%）≈ z 901.683（42.5%·27.5%）≫
+    hint_pack 184.448（8.7%·5.6%）≫ challenge 66.285（3.1%·2.0%）。
+    双峰：z 与 w0 均为 PolyPointwiseMontgomery(c,ŝ)+Wire-INTT。
+  deps: [J-S44-NEXT-FINE-CUT-TAIL]
+  status: verified
+  evidence: runs/s44-b02-probe-20261109T/
+
+- id: J-S44-NEED-VF-POINTWISE
+  domain: tech
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: 双峰共享 pointwise → need_VF（已试）
+  statement: >-
+    Wire InttAdd/Sub 已在路径；对 c⊙ŝ 上 Pointwise Mont VF。
+  deps: [F-S44-B02-SUBRANK]
+  status: verified
+
+- id: F-S44-R-U-FLAT
+  domain: tech
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: pointwise-on-cs VF 零/负收益
+  statement: >-
+    VERIFY PASS；brick_z −0.75% · brick_w0 −1.71% · e2e −2.38%；
+    默认 S44_R_U_POINTWISE_VF=0。与 65 MulAdd-R-u 同病（搬运开销）。
+  deps: [J-S44-NEED-VF-POINTWISE]
+  status: verified
+  evidence: runs/s44-r-u-20261109T/
+
+- id: F-S44-H01-EXHAUST
+  domain: tech
+  kind: fact
+  provenance: observation
+  basis: experiment
+  title: H01 书面 H_EXHAUST
+  statement: InttAdd/Sub 屏障护 SetValue→Add/Sub→Reduce32；无可证多余同 pipe 单删。
+  deps: [F-S44-R-U-FLAT]
+  status: verified
+
+- id: D-S44-SIGN-EXHAUST
+  domain: deliver
+  kind: decision
+  by: agent
+  title: Sign-44 EXHAUST → KeyGen-44
+  statement: 未达 10%e2e；转 S44KG-B00；禁插队 87。
+  deps: [F-S44-H01-EXHAUST, F-S44-R-U-FLAT]
+  status: active
+
+- id: D-S44-FORBID-BLIND-65
+  domain: tech
+  kind: decision
+  by: agent
+  title: 禁盲复用 65 ExpandA 死路
+  statement: SHAKE ExpandA-VF / Â-GM 缓存不得作为 44 首优刀；pointwise-on-cs 已实测负收益。
+  deps: [F-S44-NE-S65-WALL, F-S44-R-U-FLAT]
+  status: active
+
+changelog:
+  - date: '2026-11-09'
+    change: B00–B02/R-u/H01；Sign-44 EXHAUST → KeyGen。

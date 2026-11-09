@@ -478,6 +478,10 @@ __aicore__ inline void PackSig(uint8_t *sigLocal, __gm__ int32_t *zGm, __gm__ in
     }
 }
 
+#ifndef S44_R_U_POINTWISE_VF
+#define S44_R_U_POINTWISE_VF 0
+#endif
+
 __aicore__ inline void PolyPointwiseMontgomery(int32_t c[kN], const int32_t a[kN],
                                                 const int32_t b[kN])
 {
@@ -485,6 +489,17 @@ __aicore__ inline void PolyPointwiseMontgomery(int32_t c[kN], const int32_t a[kN
         c[i] = MontgomeryReduce(static_cast<int64_t>(a[i]) * static_cast<int64_t>(b[i]));
     }
 }
+
+#if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV && (S44_R_U_POINTWISE_VF == 1)
+__aicore__ inline void PolyPointwiseMontgomeryVf(SignNttOps &ops, int32_t c[kN],
+                                                 const int32_t a[kN], const int32_t b[kN])
+{
+    ops.fwd->PointwiseMontMul(c, a, b);
+}
+#define POLY_POINTWISE_MONT(ops, c, a, b) PolyPointwiseMontgomeryVf((ops), (c), (a), (b))
+#else
+#define POLY_POINTWISE_MONT(ops, c, a, b) PolyPointwiseMontgomery((c), (a), (b))
+#endif
 
 /**
  * Sign_internal（Alg.7 / vendor signature_internal）。
@@ -551,6 +566,12 @@ __aicore__ inline void SignInternal(GM_ADDR skGm, GM_ADDR msgGm, GM_ADDR rndGm, 
         }
         Shake256OneShot(rhoprime, kCrhBytes, buf, static_cast<uint32_t>(sizeof(buf)));
     }
+#ifndef S44_PROBE_CUT
+#define S44_PROBE_CUT 0
+#endif
+#if S44_PROBE_CUT == 1
+    return; // S44-B01：setup 后
+#endif
 
     uint16_t nonce = 0;
     int32_t poly[kN];
@@ -565,6 +586,9 @@ rej:
             CopyLocalToGm(yGm + i * kN, poly);
         }
     }
+#if S44_PROBE_CUT == 2
+    return; // S44-B01：Sample y 后
+#endif
 
     // z = NTT(y)；矩阵积 w1 = A·ẑ（按行 ExpandA on-the-fly）
     for (int i = 0; i < kL; ++i) {
@@ -607,6 +631,9 @@ rej:
             CopyLocalToGm(w0Gm + row * kN, w0Local);
         }
     }
+#if S44_PROBE_CUT == 3
+    return; // S44-B01：NTT(y)+ExpandA·matvec+Decompose 后
+#endif
 
     // Pack w1 → 本地；H(mu‖w1packed) → c̃。禁把 sig GM 当 w1 临时区（MULTI_INST 标量写会丢）。
     uint8_t w1packed[kK * kPolyW1PackedBytes];
@@ -632,13 +659,16 @@ rej:
         PolyChallenge(cp, ctilde);
         NttInPlace(ops, cp);
     }
+#if S44_PROBE_CUT == 6
+    return; // S44-B02：challenge（pack w1 + H + PolyChallenge + NTT(c)）后
+#endif
 
     // z = y + InvNTT(ĉ ⊙ ŝ1)；范数检查
     for (int i = 0; i < kL; ++i) {
         int32_t s1Hat[kN];
         int32_t yLocal[kN];
         CopyGmToLocal(s1Hat, s1Gm + i * kN);
-        PolyPointwiseMontgomery(poly, cp, s1Hat);
+        POLY_POINTWISE_MONT(ops, poly, cp, s1Hat);
         CopyGmToLocal(yLocal, yGm + i * kN);
 #if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
         ops.fwd->InttAddReduce32(poly, poly, yLocal);
@@ -654,13 +684,16 @@ rej:
         }
         CopyLocalToGm(zGm + i * kN, poly);
     }
+#if S44_PROBE_CUT == 7
+    return; // S44-B02：z 后
+#endif
 
     // w0 ← w0 − InvNTT(ĉ ⊙ ŝ2)；范数检查
     for (int i = 0; i < kK; ++i) {
         int32_t s2Hat[kN];
         int32_t w0Local[kN];
         CopyGmToLocal(s2Hat, s2Gm + i * kN);
-        PolyPointwiseMontgomery(poly, cp, s2Hat);
+        POLY_POINTWISE_MONT(ops, poly, cp, s2Hat);
         CopyGmToLocal(w0Local, w0Gm + i * kN);
 #if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
         ops.fwd->InttSubFromReduce32(w0Local, w0Local, poly);
@@ -676,6 +709,9 @@ rej:
         }
         CopyLocalToGm(w0Gm + i * kN, w0Local);
     }
+#if S44_PROBE_CUT == 8
+    return; // S44-B02：w0−cs2 后（hint 前）
+#endif
 
     // h ← InvNTT(ĉ ⊙ t̂0)；范数 ≤ γ₂；再 w0+=h；MakeHint
     {
@@ -686,7 +722,7 @@ rej:
             int32_t w1Local[kN];
             int32_t hLocal[kN];
             CopyGmToLocal(t0Hat, t0Gm + i * kN);
-            PolyPointwiseMontgomery(poly, cp, t0Hat);
+            POLY_POINTWISE_MONT(ops, poly, cp, t0Hat);
 #if defined(SIGN_NTT_AIV) && SIGN_NTT_AIV
             ops.fwd->InttPostReduce32(poly);
 #else

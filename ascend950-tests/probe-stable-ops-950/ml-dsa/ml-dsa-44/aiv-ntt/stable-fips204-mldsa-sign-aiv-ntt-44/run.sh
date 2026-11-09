@@ -99,18 +99,22 @@ elif [ "${RUN_MODE}" = "npu" ]; then
 elif [ "${RUN_MODE}" = "cpu" ]; then
   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
 fi
-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} SIGN_NTT=${SIGN_NTT} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
+echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} MULTI_INST=${MULTI_INST} RUN_ITERS=${RUN_ITERS} SIGN_NTT=${SIGN_NTT} S44_PROBE_CUT=${S44_PROBE_CUT:-0} S44_R_U_POINTWISE_VF=${S44_R_U_POINTWISE_VF:-0} CANN=${_ASCEND_INSTALL_PATH} DEVICE=${ASCEND_DEVICE_ID:-n/a}"
 
 cd "${CURRENT_DIR}"
 set -e
-rm -rf build out
-mkdir -p build
-cmake -B build -DRUN_MODE=${RUN_MODE} -DSOC_VERSION=${SOC_VERSION} \
-  -DCMAKE_BUILD_TYPE=${BUILD_TYPE} -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
-  -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH} \
-  -DSIGN_NTT=${SIGN_NTT}
-cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
-cmake --install build
+if [ "${SKIP_BUILD:-0}" != "1" ]; then
+  rm -rf build out
+  mkdir -p build
+  cmake -B build -DRUN_MODE=${RUN_MODE} -DSOC_VERSION=${SOC_VERSION} \
+    -DCMAKE_BUILD_TYPE=${BUILD_TYPE} -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
+    -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH} \
+    -DSIGN_NTT=${SIGN_NTT} \
+    -DS44_PROBE_CUT="${S44_PROBE_CUT:-0}" \
+    -DS44_R_U_POINTWISE_VF="${S44_R_U_POINTWISE_VF:-0}"
+  cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
+  cmake --install build
+fi
 rm -f ascendc_kernels_bbit
 cp ./out/bin/ascendc_kernels_bbit ./
 rm -rf input output
