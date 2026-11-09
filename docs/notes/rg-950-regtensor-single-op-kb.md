@@ -1,54 +1,89 @@
-# RegTensor 单用例加速 · 战役知识库
+# Encaps-768 单 AIV 加速 · 战役知识库
 
-> **配套**：[`rg-950-regtensor-single-op-实验过程设计.md`](rg-950-regtensor-single-op-实验过程设计.md) ·  
-> 图谱 [`../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml`](../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml) ·  
-> 平台 [`kb-pqc-opt-950PR.md`](kb-pqc-opt-950PR.md)  
-> **纪律**：只收能指导下刀的机制/证伪/代价；失败优先；禁 ops/s 结案叙事。
+> **读法**：用人话写清「现在知道什么、试过什么、下一步该信什么」。每刀实验后由导演刷新本库与配套图谱，再据此排下一刀。  
+> **列表**：[`rg-950-regtensor-single-op-实验列表.md`](rg-950-regtensor-single-op-实验列表.md)  
+> **过程**：[`rg-950-regtensor-single-op-实验过程设计.md`](rg-950-regtensor-single-op-实验过程设计.md)  
+> **图谱**：[`../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml`](../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml)  
+> **平台背景**：[`kb-pqc-opt-950PR.md`](kb-pqc-opt-950PR.md)（本库不重复平台公理）
 
----
-
-## 0. 锁定契约（开刀前）
-
-| ID | 断言 | 状态 |
-|----|------|------|
-| L0 | 目标 = MI=1 ΣTD 相对 stable-port ≥ **15%**；砖块 ≥ **30%** | 待用户确认 % |
-| L1 | 载体 = Encaps-768 aiv-ntt；N_MAX=8 | 导演已拍 |
-| L2 | 首刀积木 = Keccak/SHAKE permute VF | 导演已拍 |
-| L3 | 禁 sed / 拆 MIX / Tag5T 首刀整换 / merge 批处理 / ops/s 结案 | active |
-
-基线旁注（待 P0 重锁）：lean `835.54 µs`（`perf-lean-20261105T205059Z`）。
+**刷新**：2026-11-09 · 开刀前骨架（尚无上机刀）
 
 ---
 
-## 1. 继承的可用能力（不重复展开）
+## 现在在做什么
 
-见平台 KB L0 + 图谱 `F-PORT-NO-JUMP` … `J-PICK-AIV-HASH-OR-SAMPLE`。  
-批处理 `*_vf.hpp`：**参照实现**，非本树源码。
-
----
-
-## 2. 实验台账（每刀一行）
-
-| TASK | 结果 | 砖块 Δ% | e2e Δ% | 机制结论（一句） | 图谱节点 |
-|------|------|--------:|-------:|------------------|----------|
-| R1-E00 | — | — | — | （待开） | — |
+在 950PR 上，用 **ML-KEM-768 · aiv-ntt · Encaps · MI=1 · 单 AIV** 当例子，相对改前 ΣTD 先冲 **约 10%**（关键热段/砖块约 **20%**）。  
+不预先绑死只走 RegTensor：可以先剖面再最小改动（路线 B），也可以上 VF（路线 R），或收窄标量/Pipe 壳（路线 H）。  
+默认入口是 **B00 → B01**。成功或手段用尽都要刷本库与图谱。
 
 ---
 
-## 3. 证伪 / 禁复验（滚动）
+## 验收与禁令（短）
 
-| ID | 内容 | 来源 |
-|----|------|------|
-| X0 | 纯标量 SHA3 微优化当 R1 期望 e2e 大涨 | SHA3 R4 史 |
-| X1 | sed LocalTensor→RegTensor | T-stable-on-950 |
-| X2 | 用批处理 ops/s 证明单用例成功 | K-950-REJECT-MIX-METRICS |
+| 要 | 不要 |
+|----|------|
+| MI=1 **ΣTD** 前后比；砖块 + e2e 双看 | 用批处理 ops/s 或满核 56 证明单用例成功 |
+| 功能对拍 PASS | sed 把 LocalTensor 改成 RegTensor |
+| 失败写进本库，避免同假设烧刀 | 拆 MIX / 首刀整换 Tag5T / merge 批处理树 |
+
+旁注基线（**B00 须重锁**）：lean ΣTD₀ ≈ **835.54 µs**。
 
 ---
 
-## 4. 开放假设
+## 已信的前提（开刀前）
 
-| ID | 假设 | 状态 |
-|----|------|------|
-| H1 | Keccak VF 砖块可达 ≥30% | open |
-| H2 | 砖块收益可穿透 Encaps-768 e2e ≥15% | open |
-| H3 | 若 H2 假，basemul VF 可补占比 | open |
+- 950 stable-port 单核与 910 同级：换芯片本身不加速单用例；要变快得改编程模型或改热路径。  
+- RegTensor/VF 吃的是 **AIV 寄存器 SIMD**，不是给 Cube Tag5T「加点料」。  
+- 批处理树上的 VF 积木可当**只读参照**，不可 merge 进 probe-stable。  
+- 历史上纯标量拧 SHA3，e2e 几乎不涨——所以不能把「外壳微优化」当成主路径指望 10%。
+
+---
+
+## 路线怎么理解
+
+| 路线 | 一句话 |
+|------|--------|
+| **B** | 先看清谁最慢，再对那堵墙做最小改动；够了就收，不够再交给 R/H。 |
+| **R** | 哈希/采样等积木用 VF 重写并对拍，再挂回 Encaps。 |
+| **H** | 单 AIV 里多余的标量等待、PipeBarrier、控制流壳；不碰 CrossCore 拆墙。 |
+
+---
+
+## 实验台账
+
+只记结论与分支含义；细节在当日 qa / FEEDBACK。
+
+| 刀 | 做了什么 | 结果（人话） | 对下一刀的含义 |
+|----|----------|--------------|----------------|
+| B00 | （未开） | — | 开卡后第一刀：锁 ΣTD₀ + 热段排序 |
+
+占刀计数：0 / 8（B00、收官不占刀）。
+
+---
+
+## 已证伪 / 禁复验
+
+| 条目 | 为何不再试 |
+|------|------------|
+| 指望纯标量 SHA3 微优化扛起 e2e≥10% | R4 类经验：砖块几乎不动则 e2e 持平 |
+| sed RegTensor；ops/s / 满核结案；拆 MIX；首刀 Tag5T 整换 | 战役禁令 + 平台 KB |
+
+（上机后在此追加本战役自己证伪的条目。）
+
+---
+
+## 仍开放的判断
+
+| 判断 | 状态 |
+|------|------|
+| 瓶颈画像后，非 VF 手段能否让某热段 ≥20% | 待 B00/B01 |
+| Keccak VF 砖块 ≥20% 且能穿透 e2e≥10% | 待路线 R |
+| 收窄 scalar/Pipe 壳对 e2e 是否有几个点的贡献 | 待路线 H |
+
+---
+
+## 导演下一刀提示（刷新时改写）
+
+- 列表权威分支见实验列表；**尚未开刀**。  
+- 950PR 可达后：发 **B00**（不要跳过 B 直接 R01）。  
+- 排刀前必须先读：**本库最新版** + **图谱节点 status**；FEEDBACK 落盘后先刷新二者，再 CONTINUE/RETARGET。

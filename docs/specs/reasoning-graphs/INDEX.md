@@ -30,8 +30,8 @@
 
 | 图 | 说明 |
 |----|------|
-| [rg-950-regtensor-single-op](rg-950-regtensor-single-op.yaml) · [viz](rg-950-regtensor-single-op.viz.html) | **RegTensor 如何加速单用例 MI=1**：R1 试点序（哈希/采样优先，缓 Tag5T 整换） |
-| 实验过程 | [`docs/notes/rg-950-regtensor-single-op-实验过程设计.md`](../../notes/rg-950-regtensor-single-op-实验过程设计.md) · 战役 KB [`…-kb.md`](../../notes/rg-950-regtensor-single-op-kb.md) |
+| [rg-950-regtensor-single-op](rg-950-regtensor-single-op.yaml) · [viz](rg-950-regtensor-single-op.viz.html) | **单用例 MI=1 加速推理**：Encaps-768 例子；B/R/H 多路线；缓 Tag5T 整换 |
+| 实验列表 · 过程 · KB | [`…实验列表.md`](../../notes/rg-950-regtensor-single-op-实验列表.md) · [`…实验过程设计.md`](../../notes/rg-950-regtensor-single-op-实验过程设计.md) · [`…-kb.md`](../../notes/rg-950-regtensor-single-op-kb.md)（每刀刷新 KB+本图） |
 
 ## 平台优化知识库（RG 之上的推理主链）
 

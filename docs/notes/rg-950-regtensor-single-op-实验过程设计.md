@@ -3,14 +3,15 @@
 | 项 | 内容 |
 |----|------|
 | **战役** | `rg-950-regtensor-single-op` |
-| **状态** | **规划已定 · 待用户确认 TARGET_% 并开 950PR 后开刀**（本文件不下发上机刀） |
-| **平台** | Ascend950PR · `ascend950-tests/probe-stable-ops-950` |
+| **状态** | **例子+列表已定 · 待开 950PR 后从 B00 开刀** |
+| **平台** | Ascend950PR · 单 AIV · Encaps-768 aiv-ntt |
+| **实验列表** | [`rg-950-regtensor-single-op-实验列表.md`](rg-950-regtensor-single-op-实验列表.md)（**权威：目标%与分支**） |
 | **推理图** | [`docs/specs/reasoning-graphs/rg-950-regtensor-single-op.yaml`](../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml) |
 | **平台 KB** | [`kb-pqc-opt-950PR.md`](kb-pqc-opt-950PR.md) |
-| **战役 KB** | [`rg-950-regtensor-single-op-kb.md`](rg-950-regtensor-single-op-kb.md)（开刀前建骨架） |
-| **实验导演** | Cursor subagent（Experimental Director）；resume 用当轮 Agent ID |
-| **上机执行** | 主控 Agent（本会话） |
-| **刷新** | 2026-11-09 · 与导演共创定稿 |
+| **战役 KB** | [`rg-950-regtensor-single-op-kb.md`](rg-950-regtensor-single-op-kb.md) |
+| **实验导演** | Experimental Director subagent（`bc-1b48aba0-b268-5bf4-82f8-f16eddacb8ad`） |
+| **上机执行** | 主控 Agent；步骤经导演认可后再上机 |
+| **刷新** | 2026-11-09 · 目标改为 10%；多路线 B/R/H |
 
 ---
 
@@ -18,41 +19,43 @@
 
 | 项 | 默认值 | 理由 |
 |----|--------|------|
-| **TARGET_E2E_PCT** | **15%** | stable-port 无代差 + SHA3 R4 e2e≈持平 → 50% 虚高；15% 约等于「一砖穿透」量级 |
-| **TARGET_BRICK_PCT** | **30%** | 孤立 VF 砖块相对同段标量；低于此不值得强行挂 e2e |
-| **N_MAX** | **8** | 含失败刀；不含 Phase0 纯测；留 RETARGET 预算 |
-| **载体** | **KEM Encaps-768 · aiv-ntt · MI=1** | lean 表 ΣTD₀≈**835.54 µs**（P0 重锁定） |
-| **首刀积木** | **Keccak/SHAKE permute VF** | 先原子核可归因；SampleNTT XOF 整包作刀2 |
+| **TARGET_E2E_PCT** | **10%** | 用户给定「不高不低」；相对 stable-port 同算子 ΣTD |
+| **TARGET_BRICK_PCT** | **20%** | 约 2× e2e，给挂接损耗留余量 |
+| **N_MAX** | **8** | 含失败刀；B00/P3 不占刀 |
+| **载体** | **Encaps-768 · aiv-ntt · MI=1 · 单 AIV** | ΣTD₀≈835.54 µs（B00 重锁） |
+| **入口** | **路线 B · B00→B01** | 先瓶颈再决定是否上 RegTensor（路线 R） |
 | **主口径** | MI=1 **ΣTD** | 禁 ops/s、禁满核 56、禁 Host wall 结案 |
-| **STOP_SUCCESS** | e2e≥15% ∧ 砖块≥30% ∧ 对拍 PASS ∧ 未破禁令 | 双看 |
-| **STOP_EXHAUSTED** | 刀尽或手段穷尽仍未达标 | **仍刷新** KB/RG |
+| **STOP_SUCCESS** | e2e≥10% ∧ 砖块≥20% ∧ 对拍 PASS ∧ 未破禁令 | 双看 |
+| **STOP_EXHAUSTED** | 刀尽或 B/R/H 分支用尽 | **仍刷新** KB/RG |
 
-> **开 Phase1 前**：用户需对 TARGET_E2E_PCT（默认 15%）一句确认或改数。改数则重锁契约，不静默开刀。
+> 目标%已按用户意见定为 **10%**。开刀条件：950PR 可达；从 **B00** 开始（勿跳过 B 直接 R）。
 
 ---
 
 ## 1. 总流程（推理 ↔ 实验闭环）
 
 ```text
-定目标% ──► 沉淀 KB + RG 推理路径 ──► 导演排实验队列
-                │
-                ▼
-        ┌──► 导演下发 TASK ──► 主控上机（编/对拍/量 ΣTD）
+定目标% + 例子 ──► KB（人话精炼）+ RG ──► 实验列表（分支）
+                      │
+                      ▼
+        ┌──► 导演读最新 KB + 图谱 ──► 发 TASK
         │         │
         │         ▼
-        │      FEEDBACK（机读）
+        │      主控写步骤 → 导演认可 → 上机 → FEEDBACK
         │         │
         │         ▼
-        │      导演分析：CONTINUE / RETARGET / STOP_*
+        │      刷新战役 KB + RG（失败优先；人话、短）
         │         │
-        │         ├── STOP_SUCCESS ──► 刷新 KB/RG/纪要 ──► 收官
-        │         ├── STOP_EXHAUSTED ──► 刷新 KB/RG/纪要 ──► 中止
-        │         └── CONTINUE/RETARGET ──► 回写图谱节点 ──┘
+        │         ▼
+        │      导演再读最新 KB/RG → CONTINUE / RETARGET / STOP_*
+        │         │
+        │         ├── STOP_* ──► 再刷一遍 KB/RG/纪要 ──► 收官
+        │         └── CONTINUE/RETARGET ──┘
         │
-        └── 达成或中止前：上机实验不停；禁止空转规划
+        └── 未刷新 KB/RG：禁止发下一刀
 ```
 
-与用户所述一致：**图谱不是纯推理**——每刀实验后回溯，改 deps/status，再推下一路径。
+**图谱与知识库跟着实验走**，不是开局推完就冻住。每刀后改节点 status/deps，再用新状态排下一路径。
 
 ---
 
@@ -62,25 +65,32 @@
 
 | 角色 | 做 | 不做 |
 |------|----|------|
-| **实验导演（subagent）** | 定目标/队列；发 `TASK`；读 `FEEDBACK`；裁决 CONTINUE/RETARGET/STOP_*；规定 KB/RG 回写 | 不上机改 NPU 树（除非主控委托） |
-| **主控 Agent** | 收 TASK → 实现/上机/对拍/msprof → 回 FEEDBACK；落盘 KB/RG/qa | 不擅自改 TARGET/N_MAX/载体；不用 ops/s 结案 |
-| **用户** | 确认目标%；开/关 950PR；稀缺机时裁决 | — |
+| **实验导演（subagent）** | 读最新 KB/RG；发 `TASK`；收 `FEEDBACK` 后**亲自刷新或审定** KB+图谱；再据此排下一刀 / STOP | 不上机改 NPU（除非委托）；不凭过期 KB 排刀 |
+| **主控 Agent** | 写步骤→导演认可→上机→FEEDBACK；可代写 KB/RG 草稿供导演审定 | 不擅自改 TARGET/N_MAX/载体；不用 ops/s 结案 |
+| **用户** | 开/关 950PR；稀缺机时裁决 | — |
 
 ### 2.2 节奏（强制）
 
 ```text
-导演 TASK → 主控执行 → FEEDBACK → 导演裁决 → (下一 TASK | STOP_*)
+读 KB/RG → TASK → 步骤认可 → 上机 → FEEDBACK → 刷新 KB/RG → 再读 → 下一刀|STOP
 ```
 
-- **一刀一 TASK_ID**；未收齐 FEEDBACK 不得发下一刀。  
+- **一刀一 TASK_ID**；未 FEEDBACK、未刷完 KB/RG，不得发下一刀。  
 - 同轮禁止并行多路 NPU 傻等整表（fail-fast）。
 
-### 2.3 `TASK` 机读模板
+### 2.3 知识库写法（给人与 Agent）
+
+- **人话、短句、少层级**：写「现在知道什么 / 试过什么 / 下一刀该信什么」。  
+- **精炼**：不复制过程设计长文；不堆与平台 KB 重复的公理。  
+- **失败优先**：证伪条目比成功口号更重要。  
+- **每刀一行台账** + 必要时改「仍开放的判断」「导演下一刀提示」。
+
+### 2.4 `TASK` 机读模板
 
 ```yaml
 TASK:
-  id: "R1-E0N"                 # R1-E01 … R1-E08；P0 用 R1-E00
-  phase: "P0|P1|P2|P3"
+  id: "B00|B01|R01|…"          # 以实验列表 ID 为准
+  route: "B|R|H|P3"
   intent: "<一句话假设>"
   carrier:
     tree: "ascend950-tests/probe-stable-ops-950"
@@ -88,7 +98,7 @@ TASK:
     op: "kem-encaps"
     param: "768"
     MI: 1
-  brick: "keccak-vf|samplentt-xof|basemul-vf|measure-only|other"
+  brick: "profile|keccak-vf|samplentt-xof|basemul-vf|scalar-pipe|other"
   change_scope: "<允许改的路径>"
   forbid: ["sed-port", "mix-handshake-break", "ops/s-verdict", "merge-batch-tree", "tag5t-full-replace"]
   measure:
@@ -97,18 +107,18 @@ TASK:
     compare_to: "BASELINE_E2E|BASELINE_BRICK|<prior TASK>"
   accept:
     functional: "liboqs_or_golden_PASS"
-    brick_pct_min: 30            # P1 强制；P0/P2 可空
-    e2e_pct_min: null            # P2/P3 用 15
+    brick_pct_min: 20            # 改码刀默认；B00 可空
+    e2e_pct_min: null            # 冲 e2e 的刀用 10
   budget: {knife_index: N, n_max: 8}
   cannbot: "sync_audit|api_bp|skip"
-  kb_rg_writeback: true
+  kb_rg_writeback: true          # 本刀结束后必须 true
 ```
 
-### 2.4 `FEEDBACK` 机读模板
+### 2.5 `FEEDBACK` 机读模板
 
 ```yaml
 FEEDBACK:
-  task_id: "R1-E0N"
+  task_id: "B00|B01|…"
   result: "PASS|FAIL|BLOCKED|INVALID"
   functional: "PASS|FAIL|SKIP"
   metrics:
@@ -120,6 +130,7 @@ FEEDBACK:
     brick_delta_pct: <float|null>
   evidence: {stamp: "...", log_paths: [], npu_host: "..."}
   hypotheses: {supported: [], falsified: []}
+  kb_rg_refreshed: true          # 导演确认已刷新后才可排下一刀
   side_effects: []
   cannbot_status: "ran|skipped_missing_thirdparty|n/a"
   director_ask: "CONTINUE候选|RETARGET建议|STOP申请|无"
@@ -145,20 +156,19 @@ FEEDBACK:
 \text{STOP\_SUCCESS}\iff
 \begin{cases}
 \text{functional PASS}\\
-\Delta\%_{brick}\ge 30\\
-\Delta\%_{e2e}\ge 15\\
+\Delta\%_{brick}\ge 20\\
+\Delta\%_{e2e}\ge 10\\
 \text{forbid 未破}
 \end{cases}
 \]
 
-拉伸目标 20% e2e：**只记录，不作硬门禁**。
+更高收益只记录，不作硬门禁。权威目标%以**实验列表**为准。
 
-### 3.3 为何默认 15% 不是 50%
+### 3.3 为何是 10% 而不是 50%
 
-1. 950 移植相对 910 **无单核代差**（中位≈1×）。  
-2. SHA3 **R4 标量**优化 e2e≈持平 →「动哈希外壳」≠ e2e。  
-3. Encaps-768 aiv ≈835 µs；单砖即使 −40%，若哈希占比 ~40%，e2e 约 −16% → **15% 是一砖穿透量级**。  
-4. 50% 需多砖或换算法映射（Tag5T 整换已缓）。
+1. 用户要求先不高不低；列表已钉 **10% / 20%**。  
+2. stable-port 无单核代差；纯标量拧哈希对 e2e 帮助有限。  
+3. 一砖在热路径上有足够占比时，10% e2e 可穿透；50% 需多砖或换映射（Tag5T 整换已缓）。
 
 ---
 
@@ -166,42 +176,33 @@ FEEDBACK:
 
 | 资产 | 路径 |
 |------|------|
+| 实验列表（目标%·分支权威） | `docs/notes/rg-950-regtensor-single-op-实验列表.md` |
 | 过程设计（本文） | `docs/notes/rg-950-regtensor-single-op-实验过程设计.md` |
-| 战役 KB | `docs/notes/rg-950-regtensor-single-op-kb.md` |
+| 战役 KB（人话） | `docs/notes/rg-950-regtensor-single-op-kb.md` |
 | 推理图 | `docs/specs/reasoning-graphs/rg-950-regtensor-single-op.yaml` |
-| 平台 KB | `docs/notes/kb-pqc-opt-950PR.md` + yaml |
-| 日纪要 | `qa/YYYY-MM/YYYY-MM-DD-RegTensor单用例-*.md` |
+| 平台 KB | `docs/notes/kb-pqc-opt-950PR.md` |
+| 日纪要 | `qa/YYYY-MM/YYYY-MM-DD-Encaps单用例-*.md` |
 | 批处理 VF | **只读参照**，禁止 merge |
 
-**每刀强制**：FEEDBACK 同轮写 KB 一条（失败优先）+ RG 节点 status/deps；STOP_* 也必须刷图谱与 KB。
+**每刀强制**：同轮刷新战役 KB（台账一行 + 开放判断/下一刀提示）+ RG 节点 status/deps；STOP_* 同样刷新。导演排下一刀前必须重读二者。
 
 ---
 
-## 5. 相位与初始队列
+## 5. 相位与入口
 
 ### 5.1 相位
 
 | Phase | 内容 | 占 N_MAX？ |
 |-------|------|-----------|
-| **P0** | 重锁 ΣTD₀ / brick₀；骨架 KB/RG；功能 spot | **否** |
-| **P1** | 砖块 VF ≥30% | 是 |
-| **P2** | 挂接 e2e，冲 ≥15% | 是 |
-| **P3** | STOP_SUCCESS 或 STOP_EXHAUSTED + 收官回写 | — |
+| **B00 / 剖面** | 重锁 ΣTD₀；热段排序 | **否** |
+| **改码刀** | B01… / R… / H…；砖块≥20% 或书面切路 | 是（≤8） |
+| **冲 e2e** | 挂接或第二热段，冲 ≥10% | 计入上栏 |
+| **P3** | STOP_SUCCESS / STOP_EXHAUSTED + 收官回写 | — |
 
-### 5.2 预排队列（可被导演回溯改）
+### 5.2 入口与权威队列
 
-| 刀 | ID | Phase | 假设 |
-|----|-----|-------|------|
-| — | R1-E00 | P0 | 基线可复现；锁定数字 |
-| 1 | R1-E01 | P1 | Keccak/SHAKE permute VF ≥30% |
-| 2 | R1-E02 | P1 | 该核挂进 SampleNTT XOF 仍正确且砖块不塌 |
-| 3 | R1-E03 | P2 | 挂 Encaps-768 热路径，e2e 可见正收益 |
-| 4 | R1-E04 | P1/P2 | e2e 不足则收紧 XOF 编排（仍 VF，不碰 Tag5T） |
-| 5 | R1-E05 | P1 | basemul VF 砖块 ≥30%（第二候选） |
-| 6 | R1-E06 | P2 | 双砖挂接冲 15% |
-| 7–8 | R1-E07/08 | RETARGET | 按 FEEDBACK 改路径；用尽则 EXHAUSTED |
-
-**首刀选 Keccak VF 而非 SampleNTT 整包**：原子核可归因；整包易把 rej/布局/GM 与 VF 混因（导演裁决）。
+**权威分支与刀号见实验列表**（B00→B01→… / R / H）。过程设计不另维护第二套刀序。  
+开卡第一刀：**B00**。是否上 RegTensor 由 B00/B01 归因决定，不预设跳过 B。
 
 ---
 
@@ -238,36 +239,39 @@ FEEDBACK:
 | 条件 | 裁决 |
 |------|------|
 | 功能 FAIL / hang | RETARGET 缩 scope 或 BLOCKED→用户 |
-| P1 brick≥30% ∧ PASS | CONTINUE |
-| P1 brick∈[15,30) | 再强化一轮；再低则 RETARGET 换积木 |
-| P1 brick&lt;15% | RETARGET → basemul；keccak falsified |
-| P2 e2e≥15% ∧ brick 仍≥30% | **STOP_SUCCESS** |
-| P2 e2e∈[8,15) | CONTINUE 叠砖；近 N_MAX 则评估放弃 stretch |
-| P2 e2e&lt;8% 且砖块已够 | RETARGET（占比失败） |
-| 刀序≥N_MAX 或手段空 | **STOP_EXHAUSTED** |
-| 有人提 sed/拆握手/ops/s 结案 | **拒绝** + KB 红旗 |
+| 改码刀 brick≥20% ∧ PASS | 按列表分支 CONTINUE（或已 e2e≥10%→STOP_SUCCESS） |
+| brick∈[10,20) | 允许同墙再收紧一轮（如 B01b/R01b）；再低则切路 |
+| brick&lt;10% 且非「书面须 VF」 | RETARGET 换手段/换墙 |
+| e2e≥10% ∧ brick≥20% ∧ PASS | **STOP_SUCCESS** |
+| e2e∈[5,10) 且砖块已够 | CONTINUE 叠第二热段或挂接；近 N_MAX 评估 |
+| e2e&lt;5% 且砖块已够 | RETARGET（占比失败） |
+| 刀序≥N_MAX 或 B/R/H 分支空 | **STOP_EXHAUSTED** |
+| 未刷新 KB/RG 就要发下一刀 | **拒绝** |
+| sed / 拆握手 / ops/s 结案 | **拒绝** + KB 红旗 |
+
+决策前：**重读战役 KB「台账 / 证伪 / 开放判断 / 下一刀提示」与 RG active 节点**。
 
 ---
 
 ## 9. 待命检查单（开刀前）
 
-- [ ] 用户确认 TARGET_E2E_PCT（默认 **15%**）或给出改数  
-- [ ] 用户开 950PR（HiDevLab / 可达 SSH）  
-- [ ] 战役 KB 骨架已建；RG 已挂战役节点  
+- [x] TARGET 10% / 砖块 20%（实验列表已钉）  
+- [ ] 950PR 可达（HiDevLab / SSH）  
+- [x] 战役 KB 人话骨架；RG 已有  
 - [ ] cannbot-skills 恢复或显式 skipped  
-- [ ] 导演 subagent 可 resume；主控与导演对齐「下一刀 = R1-E00」  
+- [x] 导演可 resume；首刀对齐 **B00**  
 
-**确认并开卡后**：主控拉起导演 → 导演发 R1-E00 → 上机不停，直至 STOP_SUCCESS 或 STOP_EXHAUSTED。
+**开卡后**：导演读 KB/RG → 发 B00 → 闭环至 STOP_*；每刀必刷 KB/RG。
 
 ---
 
 ## 10. 与旧经验的对齐
 
-| SHA3/Encrypt 经验 | 本战役落地 |
-|-------------------|------------|
-| 先目标再实验 | §0 契约 + 用户确认 % |
-| KB + RG 挂知识点 | §4；失败优先 |
-| cannbot 设计/门禁 | §6 |
+| 经验 | 本战役落地 |
+|------|------------|
+| 先例子+目标再实验 | 列表 Encaps-768 · 10% |
+| 每刀刷 KB+RG 再排刀 | §1 / §2.2 / §4 |
+| KB 人话精炼 | §2.3；战役 KB 正文 |
+| cannbot 门禁 | §6 |
 | 一刀一反馈 | TASK/FEEDBACK |
-| 达标或手段尽收官 | STOP_* + 刷新图谱 |
-| R4 e2e 不涨的教训 | 砖块+e2e 双门禁；目标%保守 |
+| R4 e2e 不涨 | 双门禁；先 B 再决定是否 R |

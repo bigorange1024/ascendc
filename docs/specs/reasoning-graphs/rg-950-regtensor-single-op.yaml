@@ -3,12 +3,12 @@
 # 校验：python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml docs/specs/reasoning-graphs/rg-950-regtensor-single-op.yaml
 version: 1
 title: Ascend950 · RegTensor 加速单用例（MI=1 ΣTD）· 推理图
-updated: '2026-11-07'
+updated: '2026-11-09'
 review:
-  last_reviewed: '2026-11-07'
+  last_reviewed: '2026-11-09'
   note: >-
-    沿 opt-knowledge 950 分叉公理做有界推理：目标=单用例设备端变快。
-    结论是 R1 试点序与禁区，不是已测通的 ΣTD 数字。
+    目标改为 Encaps-768 单 AIV e2e≥10%/砖块≥20%；入口 B00 剖面，RegTensor 为路线 R 非唯一路径。
+    每刀实验后刷新本图 status/deps，并与战役 KB 同步；导演据此排下一刀。
 config:
   required_fields: [domain]
   id_prefix_by_kind:
