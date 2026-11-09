@@ -14,6 +14,7 @@ set(VERIFY_NTT "aiv" CACHE STRING "NTT backend: aiv|scalar")
 # VERIFY_EXP：单核 SIM 优化矩阵（见 docs/notes/...单核优化SIM矩阵.md）
 set(VERIFY_EXP "baseline" CACHE STRING
     "baseline|pw_v2b|pw_v2a|pack_w1|chknorm|expanda_pre|combo")
+set(S65VFY_PROBE_CUT "0" CACHE STRING "S65VFY-B01 early-exit probe 0=full 1..3=phase")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type" FORCE)
 endif()

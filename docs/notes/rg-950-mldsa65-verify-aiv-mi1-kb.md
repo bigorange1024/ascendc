@@ -1,23 +1,13 @@
 # ML-DSA-65 Verify 单 AIV 加速 · 战役知识库
 
-**刷新**：2026-11-09 · **S65VFY-B00 完成 → B01**
+**刷新**：2026-11-09 · **S65VFY-B01 PASS（ExpandA 墙 54.7%）**
 
 ---
 
 ## 现在在做什么
 
-Sign/KeyGen-65 已 EXHAUST。本战役：**ML-DSA-65 · Verify · aiv-ntt · MI=1**。  
-**ΣTD₀=1734.140 µs**（史注≈1734.2）。下一刀 **S65VFY-B01** 切开选墙。
-
----
-
-## 大战序
-
-| 序 | 状态 |
-|----|------|
-| Sign-65 / KeyGen-65 | **EXHAUST** |
-| **Verify-65** | **B00→B01** |
-| 44 → 87 | 排队 |
+**ΣTD₀=1734.140 µs**。B01：最大墙 **ExpandA_matvec≈948µs（54.7%）**；unpack+μ 26.1%。  
+与 Sign/KG 同构 ExpandA 墙；已知 SHAKE-VF/Â-GM 死路禁盲复用。
 
 ---
 
@@ -25,6 +15,7 @@ Sign/KeyGen-65 已 EXHAUST。本战役：**ML-DSA-65 · Verify · aiv-ntt · MI=
 
 | 刀 | 结果 |
 |----|------|
-| **S65VFY-B00** | ΣTD₀=**1734.140**；VERIFY PASS（accept）；Tfull 1733.5/1734.7/1734.1 |
+| B00 | ΣTD₀=1734.140 |
+| **B01** | ExpandA_matvec **54.7%** · unpack_μ 26.1% · rest 14.8% · chal 4.4% |
 
-证据：`runs/s65vfy-b00-20261109T/`。
+证据：`runs/s65vfy-b00-*`、`runs/s65vfy-b01-probe-*`。

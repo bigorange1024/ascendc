@@ -404,6 +404,11 @@ __aicore__ inline void PolyPointwiseMontgomery(int32_t c[kN], const int32_t a[kN
  * @param mlen   消息长度
  * @param ops    NTT 后端（scalar 默认可空）
  */
+// S65VFY-B01：0=生产；1=unpack+μ后；2=challenge+NTT(z)后；3=ExpandA·matvec后
+#ifndef S65VFY_PROBE_CUT
+#define S65VFY_PROBE_CUT 0
+#endif
+
 __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm, GM_ADDR okGm,
                                       GM_ADDR wsGm, uint32_t mlen, VerifyNttOps &ops)
 {
@@ -462,6 +467,10 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         ShakeFinalize(st);
         ShakeSqueeze(st, mu, kCrhBytes);
     }
+#if S65VFY_PROBE_CUT == 1
+    WriteOk(okGm, 0, ops);
+    return; // S65VFY-B01：unpack+‖z‖+μ 后
+#endif
 
     // 5) c ← SampleInBall(c̃)；NTT(c)
     PolyChallenge(cp, ctilde);
@@ -473,6 +482,10 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         NttInPlace(ops, poly);
         CopyLocalToGm(zGm + i * kN, poly);
     }
+#if S65VFY_PROBE_CUT == 2
+    WriteOk(okGm, 0, ops);
+    return; // S65VFY-B01：challenge+NTT(z) 后
+#endif
 
     // w = A·ẑ（ExpandA on-the-fly 或 E7 预计算）
     __gm__ int32_t *ahatGm = ws + kWsAhat;
@@ -527,6 +540,10 @@ __aicore__ inline void VerifyInternal(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR msgGm
         }
         CopyLocalToGm(wGm + row * kN, acc);
     }
+#if S65VFY_PROBE_CUT == 3
+    WriteOk(okGm, 0, ops);
+    return; // S65VFY-B01：ExpandA·matvec 后
+#endif
 
     // t1 <<= D；NTT(t1)；w -= c⊙t1（Montgomery 点积）
     for (int i = 0; i < kK; ++i) {
