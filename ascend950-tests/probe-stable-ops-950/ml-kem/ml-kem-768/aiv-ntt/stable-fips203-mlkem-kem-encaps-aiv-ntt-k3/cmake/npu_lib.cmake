@@ -17,3 +17,7 @@ ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE ${TEST_ROOT}
 ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
 )
+# B01 相位探针：cmake -DB01_PROBE_CUT=1..5；默认 0=生产路径
+if(DEFINED B01_PROBE_CUT)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE B01_PROBE_CUT=${B01_PROBE_CUT})
+endif()

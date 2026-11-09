@@ -24,6 +24,11 @@
 #include "fips203_device_sha3.hpp"
 #include "f203_byte_codec/byte_decode12_vec.hpp"
 
+// B01 相位探针（可关）：未定义或 0 = 完整生产路径；1..5 = 早退后测 ΣTD 差分。
+#ifndef B01_PROBE_CUT
+#define B01_PROBE_CUT 0
+#endif
+
 using namespace AscendC;
 using namespace aiv_kem;
 
@@ -209,6 +214,10 @@ public:
                 }
                 PipeBarrier<PIPE_ALL>();
             }
+#if B01_PROBE_CUT == 1
+            PipeBarrier<PIPE_ALL>();
+            return; // B01：FO+CBD 后早退
+#endif
 
             // —— SampleNTT(Â)×9：ρ=ek[1152:1184]；种子 ρ‖j‖p（与 FIPS/liboqs 一致）——
             uint8_t rho[32];
@@ -251,6 +260,10 @@ public:
                     PipeBarrier<PIPE_ALL>();
                 }
             }
+#if B01_PROBE_CUT == 2
+            PipeBarrier<PIPE_ALL>();
+            return; // B01：SampleNTT 后早退
+#endif
 
             // —— ByteDecode₁₂(t̂)×4：ek[0:1152] ——
             const __gm__ uint8_t *ekGmBase = (__gm__ uint8_t *)ekGm;
@@ -261,6 +274,10 @@ public:
                 PipeBarrier<PIPE_ALL>();
             }
         }
+#if B01_PROBE_CUT == 3
+        PipeBarrier<PIPE_ALL>();
+        return; // B01：ByteDecode 后早退
+#endif
 
         // —— 行 16：ŷ ← NTT(r)（k=3 串行，同 launch；r 已由设备 CBD 写入）——
         for (int j = 0; j < K; ++j) {
@@ -271,6 +288,10 @@ public:
             DataCopy(yHatG[j * N], data, N);
             PipeBarrier<PIPE_ALL>();
         }
+#if B01_PROBE_CUT == 4
+        PipeBarrier<PIPE_ALL>();
+        return; // B01：FwdNtt(y) 后早退
+#endif
 
         // —— 行 17：û ← Âᵀ ∘ ŷ；INTT；+e₁；Compress₁₀+ByteEncode ——
         // 950PR Fix-D1：Ascend950 上 BasemulAdd/InvNtt/Duplicate 首用冷路径会使仅 û[0]
@@ -313,6 +334,10 @@ public:
             // —— 5) 输出 c；K←K̄（DEVICE_FO） ——
             PackCompressU(cG, p, acc, spare, tBuf.Get<int32_t>());
         }
+#if B01_PROBE_CUT == 5
+        PipeBarrier<PIPE_ALL>();
+        return; // B01：û pack 后早退（v 段 = Tfull−T5）
+#endif
 
         // —— 行 18–19：v ← INTT(⟨t̂,ŷ⟩)+e₂+μ(m)；Compress₄+ByteEncode ——
         Duplicate(acc, 0, N);

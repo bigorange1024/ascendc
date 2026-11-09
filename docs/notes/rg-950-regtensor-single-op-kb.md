@@ -1,20 +1,18 @@
 # Encaps-768 单 AIV 加速 · 战役知识库
 
-> **读法**：用人话写清「现在知道什么、试过什么、下一步该信什么」。每刀实验后由导演刷新本库与配套图谱，再据此排下一刀。  
+> **读法**：人话写清「现在知道什么、试过什么、下一步该信什么」。每刀后导演刷新本库与图谱再排刀。  
 > **列表**：[`rg-950-regtensor-single-op-实验列表.md`](rg-950-regtensor-single-op-实验列表.md)  
-> **过程**：[`rg-950-regtensor-single-op-实验过程设计.md`](rg-950-regtensor-single-op-实验过程设计.md)  
-> **图谱**：[`../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml`](../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml)  
-> **平台背景**：[`kb-pqc-opt-950PR.md`](kb-pqc-opt-950PR.md)（本库不重复平台公理）
+> **图谱**：[`../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml`](../specs/reasoning-graphs/rg-950-regtensor-single-op.yaml)
 
-**刷新**：2026-11-09 · 开刀前骨架（尚无上机刀）
+**刷新**：2026-11-09 · **B01 完成**（切开 + 书面切路；未报 brick≥20%）
 
 ---
 
 ## 现在在做什么
 
-在 950PR 上，用 **ML-KEM-768 · aiv-ntt · Encaps · MI=1 · 单 AIV** 当例子，相对改前 ΣTD 先冲 **约 10%**（关键热段/砖块约 **20%**）。  
-不预先绑死只走 RegTensor：可以先剖面再最小改动（路线 B），也可以上 VF（路线 R），或收窄标量/Pipe 壳（路线 H）。  
-默认入口是 **B00 → B01**。成功或手段用尽都要刷本库与图谱。
+例子：Encaps-768 · aiv-ntt · MI=1 · 单 AIV。目标 e2e≥**10%** / 砖块≥**20%**。  
+**ΣTD₀=834.602 µs**（B00）。B01 已切开算法段；最大墙是 **û 路径（basemul+INTT+pack）≈53%**，哈希合计≈30%。  
+本刀**无**达标的非 VF 真改动 → 书面 **need_VF**（导演应切 R，优先对准 û/basemul，其次哈希）。
 
 ---
 
@@ -22,68 +20,59 @@
 
 | 要 | 不要 |
 |----|------|
-| MI=1 **ΣTD** 前后比；砖块 + e2e 双看 | 用批处理 ops/s 或满核 56 证明单用例成功 |
-| 功能对拍 PASS | sed 把 LocalTensor 改成 RegTensor |
-| 失败写进本库，避免同假设烧刀 | 拆 MIX / 首刀整换 Tag5T / merge 批处理树 |
-
-旁注基线（**B00 须重锁**）：lean ΣTD₀ ≈ **835.54 µs**。
-
----
-
-## 已信的前提（开刀前）
-
-- 950 stable-port 单核与 910 同级：换芯片本身不加速单用例；要变快得改编程模型或改热路径。  
-- RegTensor/VF 吃的是 **AIV 寄存器 SIMD**，不是给 Cube Tag5T「加点料」。  
-- 批处理树上的 VF 积木可当**只读参照**，不可 merge 进 probe-stable。  
-- 历史上纯标量拧 SHA3，e2e 几乎不涨——所以不能把「外壳微优化」当成主路径指望 10%。
-
----
-
-## 路线怎么理解
-
-| 路线 | 一句话 |
-|------|--------|
-| **B** | 先看清谁最慢，再对那堵墙做最小改动；够了就收，不够再交给 R/H。 |
-| **R** | 哈希/采样等积木用 VF 重写并对拍，再挂回 Encaps。 |
-| **H** | 单 AIV 里多余的标量等待、PipeBarrier、控制流壳；不碰 CrossCore 拆墙。 |
+| MI=1 ΣTD；砖块+e2e 双看 | ops/s / 满核冒充；探针差分冒充 brick≥20% |
+| CUT=0 且 VERIFY=1 才谈 e2e | sed；拆 MIX；首刀 Tag5T；merge 批处理 |
 
 ---
 
 ## 实验台账
 
-只记结论与分支含义；细节在当日 qa / FEEDBACK。
+| 刀 | 做了什么 | 结果（人话） | 对下一刀 |
+|----|----------|--------------|----------|
+| B00 | lean smoke | ΣTD₀=834.602；scalar_ratio≈96%；算法段当时不可分 | → B01 |
+| **B01** | `B01_PROBE_CUT` 早退差分 + CUT=0 VERIFY PASS | 见下表；**书面 need_VF**（û 最大）；未做非 VF 真改动 | → 导演切 **R03**（basemul）或 **R01**（哈希） |
 
-| 刀 | 做了什么 | 结果（人话） | 对下一刀的含义 |
-|----|----------|--------------|----------------|
-| B00 | （未开） | — | 开卡后第一刀：锁 ΣTD₀ + 热段排序 |
+占刀：1 / 8。
 
-占刀计数：0 / 8（B00、收官不占刀）。
+### B01 切开表（µs；Tfull=835.035，CUT=0 VERIFY=1）
+
+| 段 | Δ | µs |占 Tfull |
+|----|---|-----:|--------:|
+| FO+CBD（含 init 壳；无独立 launch 壳） | ≈T1 | 87.8 | 10.5% |
+| SampleNTT×9 | T2−T1 | 162.8 | 19.5% |
+| ByteDecode₁₂ | T3−T2 | 4.7 | 0.6% |
+| FwdNtt(y)×3 | T4−T3 | 12.8 | 1.5% |
+| **û：basemul+INTT+pack（含 Fix-D1 预热）** | **T5−T4** | **441.4** | **52.9%** |
+| v：basemul+INTT+μ+pack | Tfull−T5 | 125.6 | 15.0% |
+
+归并：哈希（FO+Sample）≈**30%**；NTT/basemul/pack（Fwd+û+v）≈**69%**（pack 未从算术拆净）；纯 ByteDecode 可忽略。
+
+证据：`runs/b01-probe-20261109T/` · `/opt/cursor/artifacts/b01-probe-20261109T/`。
 
 ---
 
 ## 已证伪 / 禁复验
 
-| 条目 | 为何不再试 |
-|------|------------|
-| 指望纯标量 SHA3 微优化扛起 e2e≥10% | R4 类经验：砖块几乎不动则 e2e 持平 |
-| sed RegTensor；ops/s / 满核结案；拆 MIX；首刀 Tag5T 整换 | 战役禁令 + 平台 KB |
-
-（上机后在此追加本战役自己证伪的条目。）
+| 条目 | 为何 |
+|------|------|
+| 「最大算法墙一定是哈希/SampleNTT」 | B01：û 路径 52.9% > 哈希 30% |
+| 探针差分 = brick≥20% | 导演钉死：不算 |
+| 指望不切开就上 R01 | B00/B01 已证明必须先归因 |
 
 ---
 
-## 仍开放的判断
+## 仍开放
 
 | 判断 | 状态 |
 |------|------|
-| 瓶颈画像后，非 VF 手段能否让某热段 ≥20% | 待 B00/B01 |
-| Keccak VF 砖块 ≥20% 且能穿透 e2e≥10% | 待路线 R |
-| 收窄 scalar/Pipe 壳对 e2e 是否有几个点的贡献 | 待路线 H |
+| û 内 Fix-D1 预热 vs 真 basemul/INTT/pack 各多少 | 未再切；非 VF 难动（去预热会错 û[0]） |
+| basemul VF 砖块能否 ≥20% 并穿透 e2e≥10% | 待 R03 |
+| Keccak VF 对 30% 哈希墙的穿透 | 待 R01（次优先） |
 
 ---
 
-## 导演下一刀提示（刷新时改写）
+## 导演下一刀提示
 
-- 列表权威分支见实验列表；**尚未开刀**。  
-- 950PR 可达后：发 **B00**（不要跳过 B 直接 R01）。  
-- 排刀前必须先读：**本库最新版** + **图谱节点 status**；FEEDBACK 落盘后先刷新二者，再 CONTINUE/RETARGET。
+- B01 `alt_accept`：**need_VF**；最大墙 **û/basemul**，不是哈希。  
+- 列表字面 B01→R01；**建议 RETARGET → R03**（basemul VF），R01 作第二候选。  
+- 生产路径：远端/源码 `B01_PROBE_CUT=0`。

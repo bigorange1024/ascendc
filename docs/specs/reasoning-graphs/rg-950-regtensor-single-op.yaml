@@ -234,12 +234,79 @@ nodes:
   targets: [Q-SINGLE-OP-REGTENSOR]
 
 # ─── 仍开放（需实验）───
+- id: F-B00-SIGMATD0
+  domain: bottleneck
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Encaps-768 aiv MI=1 ΣTD₀ 已锁
+  statement: >-
+    950PR lean smoke（stamp perf-lean-20261109T081142Z）ΣTD₀=834.602 µs；
+    liboqs c/K max=0 PASS；旁注史 835.54 µs 仅对照。
+  deps: [F-METRIC-MI1]
+  status: verified
+  evidence: ascend950-tests/probe-stable-ops-950/runs/perf-lean-20261109T081142Z；docs/notes/rg-950-regtensor-single-op-kb.md
+
+- id: F-B00-SCALAR-DOMINATES
+  domain: bottleneck
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: 融合核 aiv_encaps 上 scalar 占绝对主导
+  statement: >-
+    同跑次 op_summary：单 Op aiv_encaps；aiv_scalar_ratio≈0.963，aiv_vec_ratio≈0.019；
+    算法四段（哈希/NTT·basemul/codec/壳）在 msprof Op 级不可分。
+  deps: [F-B00-SIGMATD0]
+  status: verified
+  evidence: op_summary_20261109081218.csv；KB B00 热段表
+
+- id: J-B00-NEXT-OPEN-WALL
+  domain: bottleneck
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: B01 必须切开算法墙或书面切 R/H
+  statement: >-
+    HW 最大墙是 scalar 壳；若不能用最小改动切开哈希 vs 算术占比，
+    应书面「非 RegTensor 不够」转 R01，或认定壳可收转 H01——不可空烧刀。
+  deps: [F-B00-SCALAR-DOMINATES, F-BOTTLE-HASH-R4-FLAT]
+  status: verified
+  evidence: B01 FEEDBACK；docs/notes/rg-950-regtensor-single-op-kb.md
+  targets: [Q-HASH-OR-SAMPLE-FIRST]
+
+- id: F-B01-SEGMENT-SPLIT
+  domain: bottleneck
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: B01 早退差分锁定 û 路径为最大墙
+  statement: >-
+    B01_PROBE_CUT 差分（Tfull=835.035µs，CUT=0 VERIFY PASS）：
+    û(basemul+INTT+pack) Δ≈441µs≈52.9%；哈希 FO+Sample≈30%；ByteDecode≈0.6%。
+    书面 need_VF；探针差分不算 brick≥20%。
+  deps: [F-B00-SIGMATD0, J-B00-NEXT-OPEN-WALL]
+  status: verified
+  evidence: runs/b01-probe-20261109T/results.csv
+
+- id: J-B01-NEED-VF-BASEMUL
+  domain: pilot
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: 下一刀应对准 û/basemul VF，而非默认先 Keccak
+  statement: >-
+    最大可归因算法墙在 û 的 basemul/INTT/pack；非 VF 最小改动未做且 Fix-D1 预热不可妄删。
+    故 RETARGET 优先 R03 basemul VF；R01 哈希为第二候选（墙≈30%）。
+  deps: [F-B01-SEGMENT-SPLIT, J-SECOND-BASEMUL-AIV]
+  status: unverified
+  targets: [Q-HASH-OR-SAMPLE-FIRST]
+
 - id: Q-HASH-OR-SAMPLE-FIRST
   domain: pilot
   kind: question
   title: 第一积木具体选 Keccak VF 还是 SampleNTT XOF？
   statement: 两者都在 AIV 哈希墙附近；需用目标算子的段级画像（或现有 Alg.7/KeyGen prep 占比）二选一开工。
-  deps: [J-PICK-AIV-HASH-OR-SAMPLE]
+  deps: [J-PICK-AIV-HASH-OR-SAMPLE, J-B00-NEXT-OPEN-WALL]
   status: open
 
 - id: Q-MI1-VS-BATCH-WIN
@@ -251,6 +318,14 @@ nodes:
   status: open
 
 changelog:
+  - date: '2026-11-09'
+    change: >-
+      B01：早退差分证 û≈53% > 哈希≈30%；F-B01-SEGMENT-SPLIT；
+      J-B01-NEED-VF-BASEMUL 建议下一刀 R03 优先于 R01。
+  - date: '2026-11-09'
+    change: >-
+      B00 上机：锁 ΣTD₀=834.602µs；记 F-B00-SCALAR-DOMINATES（scalar≈96%）；
+      打开 J-B00-NEXT-OPEN-WALL 约束 B01/切路。
   - date: '2026-11-07'
     change: >-
       首版：用 950 KB 前提 + 910 瓶颈证据推出 RegTensor 单用例 R1 试点序；
