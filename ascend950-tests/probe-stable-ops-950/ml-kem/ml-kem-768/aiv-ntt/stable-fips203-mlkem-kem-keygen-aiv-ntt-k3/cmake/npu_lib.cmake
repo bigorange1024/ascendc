@@ -11,9 +11,16 @@ ascendc_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
 ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE ${TEST_ROOT}
     ${TEST_ROOT}/include
     ${TEST_ROOT}/generated
+    ${TEST_ROOT}/vf
     ${REPO_ROOT}/library/shared
     ${REPO_ROOT}/library/shared/keccak_f1600_kernel)
 
 ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
 )
+if(DEFINED K01_PROBE_CUT)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE K01_PROBE_CUT=${K01_PROBE_CUT})
+endif()
+if(DEFINED K_R_U_BASEMUL_VF)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE K_R_U_BASEMUL_VF=${K_R_U_BASEMUL_VF})
+endif()
