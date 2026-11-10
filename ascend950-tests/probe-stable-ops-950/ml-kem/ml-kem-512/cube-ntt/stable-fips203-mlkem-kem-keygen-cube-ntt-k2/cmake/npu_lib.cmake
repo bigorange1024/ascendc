@@ -23,3 +23,7 @@ ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     F203_CBD_BLOCK_DIM=${F203_CBD_BLOCK_DIM}
     F203_SE_VECTOR_V3=1
 )
+if(DEFINED C_K512_H_DUAL_AIV_SAMPLE_NTT)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
+        C_K512_H_DUAL_AIV_SAMPLE_NTT=${C_K512_H_DUAL_AIV_SAMPLE_NTT})
+endif()
