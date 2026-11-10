@@ -30,12 +30,14 @@ nodes:
   domain: process
   kind: inference
   derivation: defeasible
+  basis: doc
   title: Cube 与多核必须分账
   statement: >-
     Cube 单实例验收 MI=1 ΣTD；多核满核验收 ops/s（+η旁注）；
     禁与单 AIV 表混结案（K-950-METRIC-SPLIT / REJECT-MIX-METRICS）。
   deps: [F-AIV-MI1-DONE]
   status: verified
+  evidence: docs/notes/kb-pqc-opt-950PR.md
 
 - id: D-TWO-CAMPAIGNS
   domain: deliver
