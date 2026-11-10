@@ -141,8 +141,30 @@ nodes:
   status: verified
   evidence: runs/c-e768-h01-20261110T/
 
+- id: F-CUBE-D768-B00
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Cube Decaps-768 B00 ΣTD₀≈711.1µs
+  statement: C-D768-B00 MI=1 VERIFY PASS。
+  deps: [F-CUBE-PHASE0-WALL]
+  status: verified
+  evidence: docs/notes/evidence-950-cube-mc/c-d768-b00-summary.txt
+
+- id: F-CUBE-K768-B00
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Cube KeyGen-768 B00 ΣTD₀≈435.7µs
+  statement: C-K768-B00 MI=1 VERIFY PASS。
+  deps: [F-CUBE-PHASE0-WALL]
+  status: verified
+  evidence: docs/notes/evidence-950-cube-mc/c-k768-b00-summary.txt
+
 changelog:
   - date: '2026-11-10'
     change: 初稿；导演+主控共创；未上机。
   - date: '2026-11-10'
-    change: 上机后刷新；Cube B01/B02/H01 + Multicore E/D/K B01 入账。
+    change: 上机后刷新；Cube Encaps B01/B02/H01 + Decaps/KeyGen B00 + Multicore E/D/K B01 入账。

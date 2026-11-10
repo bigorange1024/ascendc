@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **状态** | **已开卡** · Cube B00–B02 + H01 FAIL_NO_GAIN · 多核 E/D/K 768 B00+B01 全 KEEP_R_U |
+| **状态** | **已开卡** · Cube Encaps B00–H01 + Decaps/KeyGen B00 · 多核 E/D/K 768 B00+B01 全 KEEP_R_U |
 | **前置** | 单 AIV MI=1 大战序 **STOP_SUCCESS**（KEM×9 P3-S；DSA×9 EXHAUST） |
 | **导演** | Experimental Director（`bc-1b48aba0-b268-5bf4-82f8-f16eddacb8ad`） |
 | **单 AIV 收官** | [`rg-950-pqc-mi1-战役INDEX.md`](rg-950-pqc-mi1-战役INDEX.md) · [`rg-950-pqc-mi1-日报-2026-11-09.md`](rg-950-pqc-mi1-日报-2026-11-09.md) |
