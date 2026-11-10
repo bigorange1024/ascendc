@@ -1,13 +1,13 @@
 # 多核 / 满核加速 · 战役知识库
 
-**刷新**：2026-11-10 · **KEM-768 FULLCHIP_BASELINE**（E/D/K B00+B01 全 KEEP_R_U）
+**刷新**：2026-11-10 · 768 FULLCHIP_BASELINE · Encaps-512 B00 入账
 
 ---
 
 ## 现在在做什么
 
-主口径 **ops/s**（N=56）。768 满核主线：**书面 FULLCHIP_BASELINE** —— R_U 为算力杠杆、非 Sync 饱和；生产宏保持开。  
-下一：扩参短波（512/1024）或 `M-E768-H` 壳刀 / DSA shard（须新 ExpandA 假设）。
+主口径 **ops/s**（N=56）。768 主线已 **FULLCHIP_BASELINE**；扩参 Encaps-512 B00 已锁。  
+下一：M-E512-B01 R_U 对照 / Decaps·KeyGen-512 短波。
 
 ---
 
@@ -15,12 +15,10 @@
 
 | 刀 | 结果 |
 |----|------|
-| **M-E768-B00** | ops/s₀=**96478.7** |
-| **M-E768-B01** | R_U **+41.5%** → **KEEP_R_U** |
-| **M-D768-B00** | ops/s₀=**72784.4** |
-| **M-D768-B01** | R_U **+38.7%** → **KEEP_R_U** |
-| **M-K768-B00** | ops/s₀=**180923.6** |
-| **M-K768-B01** | R_U **+60.4%** → **KEEP_R_U** |
-| **FULLCHIP_BASELINE(768)** | 三算子 B00+B01 齐；无新 H 假设前主线收口 |
+| **M-E768-B01** | R_U **+41.5%** KEEP |
+| **M-D768-B01** | R_U **+38.7%** KEEP |
+| **M-K768-B01** | R_U **+60.4%** KEEP |
+| **FULLCHIP_BASELINE(768)** | 三算子齐 |
+| **M-E512-B00** | ops/s₀=**139858.4**（TD≈400.4；R_U=1）VERIFY PASS |
 
-证据：`docs/notes/evidence-950-cube-mc/` · 远端 `runs/m-*-20261110T/`。
+证据：`docs/notes/evidence-950-cube-mc/`。

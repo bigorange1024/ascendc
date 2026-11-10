@@ -1,0 +1,7 @@
+TASK=M-E512-B00
+N=56
+ops_s_0=139858.393
+SigmaTD_us_median=400.405
+runs=[401.08, 400.297, 400.405]
+R_U=1
+metric=MULTICORE_OPS
