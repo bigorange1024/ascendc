@@ -1,0 +1,7 @@
+TASK=C-D512-B00+H01
+B00_SigmaTD_us=487.263
+H01_SigmaTD_us=459.807
+e2e_gain_pct=5.63
+verdict=KEEP_PARTIAL
+keep=KEEP_DUAL
+metric=CUBE_SIGMA_TD

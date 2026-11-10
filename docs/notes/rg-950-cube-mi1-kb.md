@@ -1,26 +1,22 @@
 # Cube MI=1 加速 · 战役知识库
 
-**刷新**：2026-11-10 · **KEM-768×3 P3-S** · **Encaps-512 P3-S**
+**刷新**：2026-11-10 · 768×3 P3-S · Encaps-512 P3-S · Decaps-512 KEEP_PARTIAL
 
 ---
 
 ## 现在在做什么
 
-Cube · MI=1 · ΣTD。768 三算子与 Encaps-512 均 **P3-S**（双 AIV SampleNTT）。  
-下一：Decaps/KeyGen-512 同构短波 → 1024 → 或 DSA-cube。
+Cube · MI=1 · ΣTD。双 AIV SampleNTT 为跨参主杠杆。  
+下一：KeyGen-512 / 1024 短波；Decaps-512 已 KEEP_DUAL（+5.6%，未满 10%）。
 
 ---
 
-## 实验台账
+## 实验台账（摘要）
 
 | 刀 | 结果 |
 |----|------|
-| **C-E768-H02** | e2e **+22.6%** → **P3-S KEEP_DUAL** |
-| **C-D768-H01** | e2e **+12.5%** → **P3-S KEEP_DUAL** |
-| **C-K768-H01** | e2e **+21.5%** → **P3-S KEEP_DUAL** |
-| **C-E512-B00** | ΣTD₀=**272.764 µs** |
-| **C-E512-H01** | 双 AIV：e2e **+11.5%**（273→242） → **P3-S KEEP_DUAL** |
+| **C-E/D/K768 H** | **P3-S** +22.6% / +12.5% / +21.5% |
+| **C-E512-B00/H01** | ΣTD₀=272.8；H01 **P3-S +11.5%** |
+| **C-D512-B00/H01** | B00=487.3；H01=459.8（**+5.6% KEEP_PARTIAL KEEP_DUAL**） |
 
 证据：`docs/notes/evidence-950-cube-mc/`。
-
-**关键**：FO/G 后 SyncAll + 双 AIV 分行 SampleNTT 可跨参数组复用。
