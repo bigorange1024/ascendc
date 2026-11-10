@@ -1,0 +1,12 @@
+TASK=C-E768-H01
+e2e_batch0=420.499
+e2e_batch1=423.572
+e2e_gain_pct=-0.73
+sntt_cut6_batch0=203.632
+sntt_cut6_batch1=214.083
+approx_SampleNTT_batch0=142.579
+approx_SampleNTT_batch1=153.030
+brick_gain_pct=-7.33
+verdict=FAIL_NO_GAIN
+metric=CUBE_SIGMA_TD
+B00_ref=420.446

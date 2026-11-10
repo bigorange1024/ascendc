@@ -1,0 +1,10 @@
+TASK=C-E768-B02
+cuts_us={0: 420.06, 1: 259.993, 5: 61.053, 6: 203.643}
+phase0_subsplits_us={'FO': 61.053, 'SampleNTT': 142.59, 'CBD': 56.349999999999994, 'phase0_total': 259.993, 'e2e': 420.06}
+ranked_phase0=[('SampleNTT', 142.59), ('FO', 61.053), ('CBD', 56.349999999999994)]
+dominant=SampleNTT
+dominant_share_of_phase0=0.548
+phase0_share_of_e2e=0.619
+written_cut=phase0_samplentt_wall
+next_hint=H_or_hash_opt_on_SampleNTT
+metric=CUBE_SIGMA_TD
