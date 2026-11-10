@@ -9,6 +9,10 @@
 #include "enc_prep_phase.hpp"
 #include "enc_compute_phase.hpp"
 
+#ifndef C_E1024_H_DUAL_AIV_SAMPLE_NTT
+#define C_E1024_H_DUAL_AIV_SAMPLE_NTT 1
+#endif
+
 namespace {
 constexpr uint32_t kEkBytes = 1568U;
 constexpr uint32_t kCipherBytes = 1568U;
@@ -62,17 +66,34 @@ extern "C" __global__ __aicore__ void enc_fused_1(
 
     const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
 
-    // -------- Phase0：仅 active 且 AIV0 做 FO+Prep；全体仍须到达 SyncAll --------
+#if C_E1024_H_DUAL_AIV_SAMPLE_NTT == 1
+    // k=4：AIV0 rows0..1 + CBD；AIV1 rows2..3
+    if (active && !AIC && subBlockID == 0) {
+        enc_fo_init::EncFoInitPhaseBody(ekI, mI, kI, rhoI, rI, tPubI);
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+    AscendC::SyncAll();
+    if (active && !AIC) {
+        if (subBlockID == 0) {
+            EncPrepSampleNttRows(aHatI, rhoI, k, n, q, 0U, 2U);
+            EncPrepCbdOnly(yI, e1I, e2I, rI, k, n, q, nonce0);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        } else if (subBlockID == 1) {
+            EncPrepSampleNttRows(aHatI, rhoI, k, n, q, 2U, 4U);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        }
+    }
+    AscendC::SyncAll();
+#else
     if (active && !AIC && subBlockID == 0) {
         enc_fo_init::EncFoInitPhaseBody(ekI, mI, kI, rhoI, rI, tPubI);
         AscendC::PipeBarrier<PIPE_ALL>();
         EncPrepPhaseBody(aHatI, yI, e1I, e2I, rhoI, rI, k, n, q, nonce0);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
-    // 全体核必须到达（含 inactive）；禁止此前 return
     AscendC::SyncAll();
+#endif
 
-    // -------- Phase1+：仅 active 跑 compute --------
     if (active) {
         enc_compute_phase::EncComputePhaseBody(cI, yI, aHatI, tPubI, gammas, e1I, e2I, mI,
                                                wsNttI, wsInttI, scratchI, tiling);

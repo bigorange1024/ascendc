@@ -127,7 +127,8 @@ else
         -DSOC_VERSION=${SOC_VERSION} \
         -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
         -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
-        -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
+        -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH} \
+        -DC_K1024_H_DUAL_AIV_SAMPLE_NTT="${C_K1024_H_DUAL_AIV_SAMPLE_NTT:-1}"
     # AscendC SIM deep-path .o.d workaround（bisheng 不自动建绝对路径 OBJECT 目录）
     if [ "${RUN_MODE}" = "sim" ]; then
         _nest_pp="${CURRENT_DIR}/build/ascendc_kernels_sim_preprocess-prefix/src/ascendc_kernels_sim_preprocess-build"

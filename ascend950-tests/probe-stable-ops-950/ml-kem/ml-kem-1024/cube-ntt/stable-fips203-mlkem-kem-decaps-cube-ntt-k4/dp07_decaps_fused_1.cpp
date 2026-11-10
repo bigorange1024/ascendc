@@ -15,6 +15,10 @@
 #include "enc_compute_phase.hpp"
 #include "decaps_fo_tail_phase.hpp"
 
+#ifndef C_D1024_H_DUAL_AIV_SAMPLE_NTT
+#define C_D1024_H_DUAL_AIV_SAMPLE_NTT 1
+#endif
+
 namespace {
 constexpr uint32_t kSharedBytes = 32U;
 constexpr uint32_t kMsgBytes = 32U;
@@ -70,7 +74,24 @@ extern "C" __global__ __aicore__ void dp07_decaps_fused_1(
     // Decrypt CrossCore 结束后全局屏障（全体核；含 inactive）
     AscendC::SyncAll();
 
-    // -------- PhaseG：AIV0 G+Decode+Prep；仅 active 实例写 GM --------
+#if C_D1024_H_DUAL_AIV_SAMPLE_NTT == 1
+    if (active && !AIC && subBlockID == 0) {
+        decaps_g_decode::DecapsGDecodePhaseBody(dkI, mPrimeI, kPrimeI, rI, rhoI, tPubI);
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+    AscendC::SyncAll();
+    if (active && !AIC) {
+        if (subBlockID == 0) {
+            EncPrepSampleNttRows(aHatI, rhoI, k, n, q, 0U, 2U);
+            EncPrepCbdOnly(yI, e1I, e2I, rI, k, n, q, nonce0);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        } else if (subBlockID == 1) {
+            EncPrepSampleNttRows(aHatI, rhoI, k, n, q, 2U, 4U);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        }
+    }
+    AscendC::SyncAll();
+#else
     if (active && !AIC && subBlockID == 0) {
         decaps_g_decode::DecapsGDecodePhaseBody(dkI, mPrimeI, kPrimeI, rI, rhoI, tPubI);
         AscendC::PipeBarrier<PIPE_ALL>();
@@ -78,6 +99,7 @@ extern "C" __global__ __aicore__ void dp07_decaps_fused_1(
         AscendC::PipeBarrier<PIPE_ALL>();
     }
     AscendC::SyncAll();
+#endif
 
     // -------- PhaseE：Re-Encrypt（全体进入；内部 SyncAll 无条件）--------
     enc_compute_phase::EncComputePhaseBody(cPrimeI, yI, aHatI, tPubI, gammas, e1I, e2I, mPrimeI,

@@ -20,3 +20,7 @@ ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE
 ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
 )
+if(DEFINED C_D1024_H_DUAL_AIV_SAMPLE_NTT)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
+        C_D1024_H_DUAL_AIV_SAMPLE_NTT=${C_D1024_H_DUAL_AIV_SAMPLE_NTT})
+endif()
