@@ -1,0 +1,70 @@
+# Ascend950 · Cube / Multicore follow-on plan (pre-run)
+version: 1
+title: Ascend950 · Cube MI=1 + Multicore plan skeleton
+updated: '2026-11-10'
+review:
+  last_reviewed: '2026-11-10'
+  note: 计划共创稿；单 AIV STOP_SUCCESS 后平行战役；未上机
+config:
+  required_fields: [domain]
+  id_prefix_by_kind: {fact: F, inference: J, decision: D, question: Q}
+  domain_pattern: ^(goals|kem|dsa|metric|deliver|tech|process)$
+  fact_provenance_values: [observation, measurement, doc, env-api]
+  inference_derivation_values: [deductive, defeasible]
+  decision_by_values: [human, agent]
+nodes:
+- id: F-AIV-MI1-DONE
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: 单 AIV MI=1 大战序已收官
+  statement: >-
+    KEM 512/768/1024×3 P3-S（Barrett packed basemul VF）；
+    DSA 44/65/87×3 EXHAUST（ExpandA / Sign-44 chal_z_hint）。
+  deps: []
+  status: verified
+  evidence: docs/notes/rg-950-pqc-mi1-战役INDEX.md
+
+- id: J-FORK-CUBE-MC
+  domain: process
+  kind: inference
+  derivation: defeasible
+  title: Cube 与多核必须分账
+  statement: >-
+    Cube 单实例验收 MI=1 ΣTD；多核满核验收 ops/s（+η旁注）；
+    禁与单 AIV 表混结案（K-950-METRIC-SPLIT / REJECT-MIX-METRICS）。
+  deps: [F-AIV-MI1-DONE]
+  status: active
+
+- id: D-TWO-CAMPAIGNS
+  domain: deliver
+  kind: decision
+  by: agent
+  title: 开 rg-950-cube-mi1 与 rg-950-multicore
+  statement: >-
+    首刀 C-E768-B00；多核首刀 M-E768-B00（N=56）；
+    KEM 先于 DSA；DSA R 刀须新 ExpandA/墙假设。
+  deps: [J-FORK-CUBE-MC]
+  status: active
+  evidence: docs/notes/rg-950-cube-multicore-实验计划.md
+
+- id: Q-CUBE-WALL-EQ-AIV
+  domain: kem
+  kind: question
+  title: Cube Encaps 主墙是否仍是 û/basemul？
+  statement: 开卡后 C-E768-B01 回答；勿假设 ≡ aiv。
+  deps: [D-TWO-CAMPAIGNS]
+  status: open
+
+- id: Q-MC-BOUND-BY-SYNC
+  domain: kem
+  kind: question
+  title: 满核 ops/s 是否被同步/调度限制多于单核算力？
+  statement: M-E768-B01 对照 N=1 / 关 R_U 回答。
+  deps: [D-TWO-CAMPAIGNS]
+  status: open
+
+changelog:
+  - date: '2026-11-10'
+    change: 初稿；导演+主控共创；未上机。

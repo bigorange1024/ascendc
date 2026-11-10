@@ -32,6 +32,8 @@
 |----|------|
 | [rg-950-regtensor-single-op](rg-950-regtensor-single-op.yaml) · [viz](rg-950-regtensor-single-op.viz.html) | **单用例 MI=1 加速推理**：Encaps-768 例子；B/R/H 多路线；缓 Tag5T 整换 |
 | 实验列表 · 过程 · KB | [`…实验列表.md`](../../notes/rg-950-regtensor-single-op-实验列表.md) · [`…实验过程设计.md`](../../notes/rg-950-regtensor-single-op-实验过程设计.md) · [`…-kb.md`](../../notes/rg-950-regtensor-single-op-kb.md)（每刀刷新 KB+本图） |
+| [rg-950-cube-multicore-plan](rg-950-cube-multicore-plan.yaml) | **Cube MI=1 + 多核** 后续计划骨架（未上机） |
+| Cube/多核实验计划 | [`rg-950-cube-multicore-实验计划.md`](../../notes/rg-950-cube-multicore-实验计划.md) |
 
 ## 平台优化知识库（RG 之上的推理主链）
 
