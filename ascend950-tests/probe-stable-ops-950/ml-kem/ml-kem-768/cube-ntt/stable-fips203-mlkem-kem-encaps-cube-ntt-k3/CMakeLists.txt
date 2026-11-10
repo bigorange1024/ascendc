@@ -14,6 +14,7 @@ set(SOC_VERSION "Ascend950PR_9599" CACHE STRING "system on chip type")
 set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory"
 )
+set(C_E768_PROBE_CUT "0" CACHE STRING "C-E768-B01 early-exit probe 0=full 1=phase0 2=ntt_y 3=matvec 4=intt_u")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type Release/Debug (default Debug)" FORCE)
 endif()

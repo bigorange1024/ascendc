@@ -9,6 +9,10 @@
 #ifndef ENC_COMPUTE_PHASE_HPP
 #define ENC_COMPUTE_PHASE_HPP
 
+#ifndef C_E768_PROBE_CUT
+#define C_E768_PROBE_CUT 0
+#endif
+
 /**
  * 【注释补强 · 2026-09-19】 stable 交付副本
  * 路径：examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k3/enc_compute_phase.hpp
@@ -247,6 +251,9 @@ __aicore__ inline void EncComputePhaseBody(GM_ADDR c_out, GM_ADDR y_in, GM_ADDR 
     // -------- Phase NTT(y)→ŷ --------
     enc_mmad_phase::RunCannNttPhase(sHat, y_in, ws_ntt, tiling);
     AscendC::SyncAll();
+#if C_E768_PROBE_CUT == 2
+    return;
+#endif
 
     // -------- Phase Matvec + Dot（仅 AIV0）--------
     if (!AIC && subBlockID == 0) {
@@ -254,10 +261,16 @@ __aicore__ inline void EncComputePhaseBody(GM_ADDR c_out, GM_ADDR y_in, GM_ADDR 
         EncDotRealImpl(vHat, t_pub, sHat, gammas, k, n, q);
     }
     AscendC::SyncAll();
+#if C_E768_PROBE_CUT == 3
+    return;
+#endif
 
     // -------- Phase INTT(û)→u --------
     enc_mmad_phase::RunCannNttPhase(uOut, uHat, ws_intt, tiling);
     AscendC::SyncAll();
+#if C_E768_PROBE_CUT == 4
+    return;
+#endif
 
     // -------- Phase pad v̂ --------
     if (!AIC && subBlockID == 0) {

@@ -9,6 +9,12 @@
 #include "enc_prep_phase.hpp"
 #include "enc_compute_phase.hpp"
 
+// C-E768-B01：早退探针（全体仍过 SyncAll；禁在 SyncAll 前 return）
+// 0=全路径；1=仅 Phase0(FO+Prep)；2=至 NTT(y)；3=至 Matvec+Dot；4=至 INTT(u)
+#ifndef C_E768_PROBE_CUT
+#define C_E768_PROBE_CUT 0
+#endif
+
 namespace {
 constexpr uint32_t kEkBytes = 1184U;
 constexpr uint32_t kCipherBytes = 1088U;
@@ -72,9 +78,14 @@ extern "C" __global__ __aicore__ void enc_fused_1(
     // 全体核必须到达（含 inactive）；禁止此前 return
     AscendC::SyncAll();
 
-    // -------- Phase1+：仅 active 跑 compute --------
+#if C_E768_PROBE_CUT == 1
+    // CUT=1：仅 FO+Prep；后续 compute 跳过（已过 SyncAll）
+    return;
+#else
+    // -------- Phase1+：仅 active 跑 compute（CUT=2..4 在 EncComputePhaseBody 内早退）--------
     if (active) {
         enc_compute_phase::EncComputePhaseBody(cI, yI, aHatI, tPubI, gammas, e1I, e2I, mI,
                                                wsNttI, wsInttI, scratchI, tiling);
     }
+#endif
 }
