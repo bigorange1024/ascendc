@@ -1,0 +1,7 @@
+TASK=M-D1024
+ops_s_R_U0=36699.051
+ops_s_R_U1=53604.47
+gain_pct=46.07
+verdict=KEEP_R_U
+metric=MULTICORE_OPS
+N=56

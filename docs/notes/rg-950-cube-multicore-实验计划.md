@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **状态** | **Cube KEM-768×3 P3-S**（双 AIV SampleNTT）· **多核 768 FULLCHIP_BASELINE** |
+| **状态** | **EXIT** · Cube KEM 512/768/1024 双 AIV 收口 · 多核 KEM 512/768/1024 FULLCHIP · DSA-cube/shard 书面 EXHAUST |
 | **前置** | 单 AIV MI=1 大战序 **STOP_SUCCESS**（KEM×9 P3-S；DSA×9 EXHAUST） |
 | **导演** | Experimental Director（`bc-1b48aba0-b268-5bf4-82f8-f16eddacb8ad`） |
 | **单 AIV 收官** | [`rg-950-pqc-mi1-战役INDEX.md`](rg-950-pqc-mi1-战役INDEX.md) · [`rg-950-pqc-mi1-日报-2026-11-09.md`](rg-950-pqc-mi1-日报-2026-11-09.md) |
