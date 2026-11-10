@@ -15,9 +15,12 @@
 
 - **载体**：`stable-fips204-mldsa-sign-cube-ntt-65` · flags `S65_DEV_EXPANDA=1` + `S65_EXPANDA_DUAL_AIV=1`
 - **行分片**：AIV0 `rows[0,3)` / AIV1 `rows[3,6)` · 各 15 poly · **+1 SyncAll**（拒采环外）
-- **对照基线**：**B00d 设备单 AIV**（非 Host-Â B00）
+- **对照基线**：**B00d 设备单 AIV**（唯一合法优化对照）
 - **3×msprof H1**：2009.291 / 2011.099 / 2008.958 µs（noisy 0.11%）
-- **相对 Host-Â**：H1(2009) 仍 **慢于** B00(1607)；生产默认是否翻设备 ExpandA → 仅 Director+用户确认（流程 §5）
+- **用户硬约束（反复强调 · 必须遵守）**：
+  1. **全部计算必须在 NPU 端到端完成**
+  2. **I/O 仅算法标准输入/输出**（sk / msg / rnd → sig 等）
+  3. **Â 是密钥路径中间量：严禁 Host 读入/写出 Â**（禁 `A_expand.bin` H2D 当生产路径；B00 Host-Â 只可作历史探针/份额估计，**不得**当生产默认或结案对照）
 - **工程债（已修进 dual 路径）**：
   1. attempt1：unpack 后 ρ 只 flush 1 word → peer 读毒；改为整 workspace flush + 分片 Â flush
   2. attempt2：AIV1 半区全对，AIV0 末 poly coeff 254–255 仍 `0xA5`；`SignExpandARows` 标量 GM drain + SyncAll 后 lead `SignExpandAOnePoly(2,4)` 修补（**不**新增 SyncAll；时序略偏保守 ≈1/30 ExpandA）

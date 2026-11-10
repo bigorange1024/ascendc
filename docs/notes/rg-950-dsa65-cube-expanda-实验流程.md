@@ -12,11 +12,12 @@
 
 1. 单 AIV ExpandA 微优化（SHAKE VF / Â 缓存 / pointwise）已 **EXHAUST**，本战役 **禁止重开**。
 2. 多 AIV / cube **切 ExpandA** 已上机验证：**H1=P3-S**（双 AIV 行分片 vs B00d）。
-3. 首选载体当前生产默认仍是 **Host 预扩 `A_expand.bin`**。  
-   → 并行收益对照基线是 **`B00d`（设备 ExpandA 单 AIV）**，不能直接对 Host-Â 的 B00 谈「并行收益」。
+3. **用户硬约束**：全部计算 NPU 端到端；I/O 仅算法标准输入输出；**Â 为中间量，严禁 Host 读入/写出**。  
+   → Host 预扩 `A_expand.bin` **不是**生产路径；B00 Host-Â 仅历史探针。  
+   → **唯一合法优化对照 = B00d（设备 ExpandA 单 AIV）**。
 4. 65 矩阵 **K×L=6×5=30 poly**；首刀行分片 AIV0 `rows[0,3)` / AIV1 `rows[3,6)`。
 5. KEEP：**≥5% e2e vs B00d + VERIFY**；P3-S：**≥10% ∧ brick≥40%** → **H1 已满足**。
-6. H1 ΣTD(2009µs) **仍高于** Host-Â B00(1607µs)；**生产默认是否翻设备 ExpandA** 另批（§5）。
+6. ~~不得~~再用「H1 是否快于 Host-Â B00」决定是否采用设备 ExpandA——设备 ExpandA **本来就是**要求路径。
 
 ---
 
@@ -73,8 +74,8 @@
 | **FAIL_NO_GAIN** | 段优但 e2e<3% | 未触发 |
 | **BLOCKED** | Sync 挂死 / 卡异常 / 写出通路红且修不动 | attempt1 曾 BLOCKED，已修 |
 
-生产默认是否翻成设备 ExpandA：仅当 `ΣTD(H1) ≤ ΣTD(B00_hostA)` **且用户确认**。  
-（当前 H1 > B00_hostA → **默认保持 Host-Â**，除非另有产品决策。）
+**作废旧条**：`ΣTD(H1)≤ΣTD(B00_hostA) 才翻设备 ExpandA` —— 与用户硬约束冲突，已作废。  
+生产/结案路径 = **NPU 端到端设备 ExpandA**（H1 已对 B00d 证明加速）；Host-Â 禁止作为默认或否决依据。
 
 ---
 
