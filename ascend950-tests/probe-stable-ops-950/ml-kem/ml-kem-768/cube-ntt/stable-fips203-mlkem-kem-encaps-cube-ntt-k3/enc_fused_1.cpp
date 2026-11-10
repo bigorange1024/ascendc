@@ -9,8 +9,9 @@
 #include "enc_prep_phase.hpp"
 #include "enc_compute_phase.hpp"
 
-// C-E768-B01：早退探针（全体仍过 SyncAll；禁在 SyncAll 前 return）
+// C-E768-B01/B02：早退探针（全体仍过 SyncAll；禁在 SyncAll 前 return）
 // 0=全路径；1=仅 Phase0(FO+Prep)；2=至 NTT(y)；3=至 Matvec+Dot；4=至 INTT(u)
+// B02 Phase0 细切：5=仅 FO；6=FO+SampleNTT（Prep 内早退，跳过 CBD）
 #ifndef C_E768_PROBE_CUT
 #define C_E768_PROBE_CUT 0
 #endif
@@ -68,18 +69,21 @@ extern "C" __global__ __aicore__ void enc_fused_1(
 
     const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
 
-    // -------- Phase0：仅 active 且 AIV0 做 FO+Prep；全体仍须到达 SyncAll --------
+    // -------- Phase0：仅 active 且 AIV0 做 FO(+Prep)；全体仍须到达 SyncAll --------
     if (active && !AIC && subBlockID == 0) {
         enc_fo_init::EncFoInitPhaseBody(ekI, mI, kI, rhoI, rI, tPubI);
         AscendC::PipeBarrier<PIPE_ALL>();
+#if C_E768_PROBE_CUT != 5
+        // CUT=5：仅 FO；跳过 Prep（SampleNTT+CBD）
         EncPrepPhaseBody(aHatI, yI, e1I, e2I, rhoI, rI, k, n, q, nonce0);
         AscendC::PipeBarrier<PIPE_ALL>();
+#endif
     }
     // 全体核必须到达（含 inactive）；禁止此前 return
     AscendC::SyncAll();
 
-#if C_E768_PROBE_CUT == 1
-    // CUT=1：仅 FO+Prep；后续 compute 跳过（已过 SyncAll）
+#if (C_E768_PROBE_CUT == 1) || (C_E768_PROBE_CUT == 5) || (C_E768_PROBE_CUT == 6)
+    // CUT=1/5/6：Phase0 早退族；后续 compute 跳过（已过 SyncAll）
     return;
 #else
     // -------- Phase1+：仅 active 跑 compute（CUT=2..4 在 EncComputePhaseBody 内早退）--------

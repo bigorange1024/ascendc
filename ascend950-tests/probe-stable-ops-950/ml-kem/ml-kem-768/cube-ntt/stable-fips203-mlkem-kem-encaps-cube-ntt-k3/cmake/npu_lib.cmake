@@ -22,3 +22,6 @@ ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
 if(DEFINED C_E768_PROBE_CUT)
     ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE C_E768_PROBE_CUT=${C_E768_PROBE_CUT})
 endif()
+if(DEFINED C_E768_H_SAMPLE_NTT_BATCH)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE C_E768_H_SAMPLE_NTT_BATCH=${C_E768_H_SAMPLE_NTT_BATCH})
+endif()

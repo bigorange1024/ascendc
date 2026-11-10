@@ -2,7 +2,7 @@
 
 **刷新**：2026-11-10 · 单 AIV 大战序 **STOP_SUCCESS**；后续见 Cube/多核计划。  
 **日报**：[`rg-950-pqc-mi1-日报-2026-11-09.md`](rg-950-pqc-mi1-日报-2026-11-09.md)  
-**后续计划**：[`rg-950-cube-multicore-实验计划.md`](rg-950-cube-multicore-实验计划.md)（cube MI=1 · 多核 ops/s；**未开卡**）
+**后续计划**：[`rg-950-cube-multicore-实验计划.md`](rg-950-cube-multicore-实验计划.md)（cube MI=1 · 多核 ops/s；**已开卡** · 见 [`rg-950-cube-mi1-kb.md`](rg-950-cube-mi1-kb.md) / [`rg-950-multicore-kb.md`](rg-950-multicore-kb.md)）
 
 目标：e2e≥**10%** / brick≥**20%** · MI=1。
 

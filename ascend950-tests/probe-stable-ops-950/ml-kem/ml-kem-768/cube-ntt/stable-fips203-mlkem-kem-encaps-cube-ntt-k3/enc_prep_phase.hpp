@@ -8,6 +8,14 @@
 #ifndef ENC_PREP_PHASE_HPP
 #define ENC_PREP_PHASE_HPP
 
+#ifndef C_E768_PROBE_CUT
+#define C_E768_PROBE_CUT 0
+#endif
+// C-E768-H01：SampleNTT 按行 batch=k（对齐 CBD）；0=串行单 poly（基线）
+#ifndef C_E768_H_SAMPLE_NTT_BATCH
+#define C_E768_H_SAMPLE_NTT_BATCH 0
+#endif
+
 /**
  * 【注释补强 · 2026-09-19】 stable 交付副本
  * 路径：examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k3/enc_prep_phase.hpp
@@ -187,14 +195,22 @@ __aicore__ inline void EncPrepPhaseBody(GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR e1
 
     const uint32_t rhoUb = ShakeXofUb::CeilAlign32(enc_sample_ns::kRhoBytes);
     const uint32_t rUb = ShakeXofUb::CeilAlign32(enc_cbd_ns::kRBytes);
-    // shake 行：SampleNTT 单行 34B 对齐；CBD 最多 k 行
-    const uint32_t shakeBytes = maxCbdPolys * enc_cbd_ns::kMsgRowBytes;
+    // shake 行：SampleNTT 按行 batch=k 与 CBD 最多 k 行取大
+    const uint32_t shakeRowBytes = (enc_sample_ns::kMsgRowBytes > enc_cbd_ns::kMsgRowBytes)
+                                       ? enc_sample_ns::kMsgRowBytes
+                                       : enc_cbd_ns::kMsgRowBytes;
+    const uint32_t shakeBytes = maxCbdPolys * shakeRowBytes;
     const uint32_t lenBytes =
         ShakeXofUb::CeilAlign32(maxCbdPolys * static_cast<uint32_t>(sizeof(uint32_t)));
-    // XOF 672B（SampleNTT）与 PRF k×128B（CBD）取大
+    // XOF：H01 batch 时 k×672B；串行仍 672B；与 PRF k×128B 取大
+#if C_E768_H_SAMPLE_NTT_BATCH == 1
+    const uint32_t sampleXofBytes = maxCbdPolys * enc_sample_ns::kXofBytes;
+#else
+    const uint32_t sampleXofBytes = enc_sample_ns::kXofBytes;
+#endif
     const uint32_t xofOrPrfBytes =
-        (enc_sample_ns::kXofBytes > maxCbdPolys * enc_cbd_ns::kPrfBytes)
-            ? enc_sample_ns::kXofBytes
+        (sampleXofBytes > maxCbdPolys * enc_cbd_ns::kPrfBytes)
+            ? sampleXofBytes
             : (maxCbdPolys * enc_cbd_ns::kPrfBytes);
     const uint32_t polyOrOutBytes = maxCbdElems * static_cast<uint32_t>(sizeof(int32_t));
 
@@ -228,7 +244,46 @@ __aicore__ inline void EncPrepPhaseBody(GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR e1
         rStack[i] = rLocal.GetValue(i);
     }
 
-    // -------- SampleNTT(ρ)→Â（单 poly 串行，控 UB）--------
+    // -------- SampleNTT(ρ)→Â --------
+#if C_E768_H_SAMPLE_NTT_BATCH == 1
+    // H01：按行 batch=k（一次 SHAKE 出整行 k 个 XOF，再拒样写 GM）
+    {
+        ShakeGeneralTilingData shakeTiling;
+        ShakeXofUb::FillShakeTilingUb(shakeTiling, kk, enc_sample_ns::kMsgRowBytes,
+                                     enc_sample_ns::kXofBytes, enc_sample_ns::kShake128Rate);
+        const uint32_t xBytesRow = kk * enc_sample_ns::kMsgRowBytes;
+        for (uint32_t rowI = 0; rowI < kk; ++rowI) {
+            for (uint32_t z = 0; z < xBytesRow; ++z) {
+                xUb.SetValue(z, static_cast<uint8_t>(0));
+            }
+            AscendC::PipeBarrier<PIPE_ALL>();
+            for (uint32_t colJ = 0; colJ < kk; ++colJ) {
+                uint8_t prefix33[33];
+                for (uint32_t b = 0; b < enc_sample_ns::kRhoBytes; ++b) {
+                    prefix33[b] = rhoStack[b];
+                }
+                prefix33[32] = static_cast<uint8_t>(colJ);
+                ShakeXofUb::FillShakeRowUb(prefix33, 33U, static_cast<uint8_t>(rowI), xUb,
+                                          colJ * enc_sample_ns::kMsgRowBytes);
+                lenUb.SetValue(colJ, enc_sample_ns::kMsgLen);
+            }
+            AscendC::PipeBarrier<PIPE_ALL>();
+            ShakeXofUb::RunKernelShakeGeneralUb(xUb, lenUb, yUb, staging, &shakeTiling);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            for (uint32_t colJ = 0; colJ < kk; ++colJ) {
+                enc_sample_ns::SampleNttOnePolyFromXof(polyOrOut, colJ * nn, yUb,
+                                                      colJ * enc_sample_ns::kXofBytes, q);
+            }
+            AscendC::PipeBarrier<PIPE_ALL>();
+            for (uint32_t colJ = 0; colJ < kk; ++colJ) {
+                const uint32_t gmOff = (rowI * kk + colJ) * nn;
+                AscendC::DataCopy(gmAHat[gmOff], polyOrOut[colJ * nn], nn);
+                AscendC::PipeBarrier<PIPE_ALL>();
+            }
+        }
+    }
+#else
+    // 基线：单 poly 串行（控 UB）
     {
         ShakeGeneralTilingData shakeTiling;
         ShakeXofUb::FillShakeTilingUb(shakeTiling, /*batch=*/1U, enc_sample_ns::kMsgRowBytes,
@@ -263,6 +318,12 @@ __aicore__ inline void EncPrepPhaseBody(GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR e1
             }
         }
     }
+#endif
+
+#if C_E768_PROBE_CUT == 6
+    // C-E768-B02：FO+SampleNTT 后早退（跳过 CBD）；外层 SyncAll 仍由 caller 保证
+    return;
+#endif
 
     // -------- Prep CBD(r)→y / e1 / e2 --------
     EncPrepCbdPolysOnBuf(y_out, kk, nonce0, q, nn, rStack, xUb, lenUb, yUb, staging, polyOrOut);
