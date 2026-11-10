@@ -1,0 +1,11 @@
+TASK=C-S65-A-B00
+e2e_run0=1608.006
+e2e_run1=1606.015
+e2e_run2=1606.83
+e2e_median=1606.83
+noisy_pct=0.12
+verify=PASS
+metric=CUBE_SIGMA_TD
+MULTI_INST=1
+note=host_A_expand_baseline
+baseline_ref=self

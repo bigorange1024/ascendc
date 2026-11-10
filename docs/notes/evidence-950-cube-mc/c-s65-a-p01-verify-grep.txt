@@ -1,0 +1,18 @@
+===== CUT=0 VERIFY=1 =====
+SOC=Ascend950PR_9599 RUN_MODE=npu MULTI_INST=1 RUN_ITERS=1 SIGN_NTT=aiv S65_R_U_POINTWISE_VF=0 S65_R_UB_EXPAND_VF=0 S65_A_CACHE=0 CANN=/usr/local/Ascend/cann-9.1.0 DEVICE=0
+gen_data: ML-DSA-65 tg10 tcId=136 mlen=4846 MULTI_INST=1 RUN_ITERS=1 mode=correctness rnd_bytes=32
+[MULTI_INST] N=1 blockDim=1
+[PASS] Sign sig MULTI_INST=1 RUN_ITERS=1 max=0 (ML-DSA-65 σ=3309)
+[SUCCESS] stable-fips204-mldsa-sign-aiv-ntt-65 (npu MULTI_INST=1 RUN_ITERS=1 SIGN_NTT=aiv)
+===== CUT=4 VERIFY=0 =====
+SOC=Ascend950PR_9599 RUN_MODE=npu MULTI_INST=1 RUN_ITERS=1 SIGN_NTT=aiv S65_R_U_POINTWISE_VF=0 S65_R_UB_EXPAND_VF=0 S65_A_CACHE=0 CANN=/usr/local/Ascend/cann-9.1.0 DEVICE=0
+gen_data: ML-DSA-65 tg10 tcId=136 mlen=4846 MULTI_INST=1 RUN_ITERS=1 mode=correctness rnd_bytes=32
+[MULTI_INST] N=1 blockDim=1
+[INFO] DSA_SIGN_VERIFY=0 skip local verify (liboqs roundtrip 外层对拍)
+[SUCCESS] stable-fips204-mldsa-sign-aiv-ntt-65 (npu MULTI_INST=1 RUN_ITERS=1 SIGN_NTT=aiv)
+===== CUT=5 VERIFY=0 =====
+SOC=Ascend950PR_9599 RUN_MODE=npu MULTI_INST=1 RUN_ITERS=1 SIGN_NTT=aiv S65_R_U_POINTWISE_VF=0 S65_R_UB_EXPAND_VF=0 S65_A_CACHE=0 CANN=/usr/local/Ascend/cann-9.1.0 DEVICE=0
+gen_data: ML-DSA-65 tg10 tcId=136 mlen=4846 MULTI_INST=1 RUN_ITERS=1 mode=correctness rnd_bytes=32
+[MULTI_INST] N=1 blockDim=1
+[INFO] DSA_SIGN_VERIFY=0 skip local verify (liboqs roundtrip 外层对拍)
+[SUCCESS] stable-fips204-mldsa-sign-aiv-ntt-65 (npu MULTI_INST=1 RUN_ITERS=1 SIGN_NTT=aiv)

@@ -78,6 +78,7 @@
 | **C-E512/C-E1024…** | B/R | 参数组短波 | 同 aiv 扩参模式 | 下一参数/算子 | EXHAUST |
 | **C-DSA65-B00** | B | Sign-65 cube MI=1 | 锁 ΣTD₀；墙是否仍 ExpandA | C-DSA65-B01 | BLOCKED |
 | **C-DSA65-B01** | B | 细切 | **新** ExpandA/矩阵假设 **或** 书面 EXHAUST | R-new / 转 44·87 | **禁**盲复用 aiv 死路 |
+| **C-S65-A-*** | R | 双 AIV 行分片 ExpandA（B00→P01→B00d→H1） | 对 B00d e2e≥10% ∧ brick≥40% | **H1=P3-S（+15.41%）** · 见 `rg-950-dsa65-cube-expanda-kb.md` · 停等 Director | 禁重开单 AIV VF/缓存 |
 
 ---
 

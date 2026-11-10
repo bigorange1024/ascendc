@@ -1,0 +1,22 @@
+TASK=C-S65-A-P01
+carrier_aiv=ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/aiv-ntt/stable-fips204-mldsa-sign-aiv-ntt-65
+carrier_cube_ref=ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65
+soc=Ascend950PR_9599  cann=9.1.0  device=0
+metric=CUBE_SIGMA_TD  MULTI_INST=1  RUN_ITERS=1  SIGN_NTT=aiv
+flags_zeroed=S65_R_U_POINTWISE_VF=0,S65_R_UB_EXPAND_VF=0,S65_A_CACHE=0
+cut0_run0=2135.622 cut0_run1=2135.618 cut0_run2=2134.557 cut0_median=2135.618 cut0_noisy_pct=0.05 cut0_n_launch=1 cut0_verify=PASS
+cut4_run0=575.608 cut4_run1=573.981 cut4_run2=574.839 cut4_median=574.839 cut4_noisy_pct=0.28 cut4_n_launch=1 cut4_verify=N-A(DSA_SIGN_VERIFY=0)
+cut5_run0=1534.822 cut5_run1=1534.028 cut5_run2=1535.087 cut5_median=1534.822 cut5_noisy_pct=0.07 cut5_n_launch=1 cut5_verify=N-A(DSA_SIGN_VERIFY=0)
+cut0_drift_vs_kb_pct=0.08
+brick_expanda_mul_us=959.983
+S_aiv_pct=44.95
+S_cube_hi_pct=37.40
+S_cube_lo_pct=23.00
+pre_gate=PASS_PRE_GATE
+cube_diag_src=runs/c-s65-a-b00-20261110T/op_summary
+block_num=16  mix_block_num=32  cube_utilization_pct=52.589  aic_mac_ratio=0.0  aiv_vec_ratio=0.002  aiv_scalar_ratio=0.039
+msprof_cmd=msprof --application=./ascendc_kernels_bbit --output=prof_npu/cut{CUT}_run{i} --export=on
+stray_dump_in_case_root=NONE
+kernel_writes=0
+note=aiv_CUT4/5_brick; cube_lo uses 0.5*brick SHAKE-only projection vs B00 host-A
+baseline_ref=c-s65-a-b00 (1606.83)

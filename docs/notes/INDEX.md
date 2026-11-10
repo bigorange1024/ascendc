@@ -22,6 +22,17 @@
 |------|------|
 | [Encrypt-实机无卡死-知识库.md](Encrypt-实机无卡死-知识库.md) | **探索期知识库**；停既有 l18 debug；收官包 → [`research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/`](../research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md) |
 
+## 950PR 战役台账（Cube / ExpandA）
+
+| 文件 | 说明 |
+|------|------|
+| [rg-950-pqc-mi1-战役INDEX.md](rg-950-pqc-mi1-战役INDEX.md) | 单 AIV MI=1 大战序 INDEX（KEM P3-S · DSA EXHAUST） |
+| [rg-950-cube-mi1-kb.md](rg-950-cube-mi1-kb.md) | Cube MI=1 KB（KEM 双 AIV EXIT；链到 ExpandA） |
+| [rg-950-dsa65-cube-expanda-kb.md](rg-950-dsa65-cube-expanda-kb.md) | **DSA-65 双 AIV ExpandA** · **H1=P3-S**（2026-11-11） |
+| [rg-950-dsa65-cube-expanda-实验流程.md](rg-950-dsa65-cube-expanda-实验流程.md) | ExpandA 战役流程 / 门禁 / 停点 |
+| [rg-950-cube-multicore-实验计划.md](rg-950-cube-multicore-实验计划.md) | Cube + 多核实验计划 |
+| [`evidence-950-cube-mc/`](evidence-950-cube-mc/) | 上机证据（含 `c-s65-a-h1-*`） |
+
 ## ML-DSA / F204
 
 | 文件 | 说明 |

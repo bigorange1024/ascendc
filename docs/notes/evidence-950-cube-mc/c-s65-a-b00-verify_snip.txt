@@ -1,0 +1,2 @@
+gen_data: ACVP tg10 tcId=136 mlen=4846 sk=4032 sig_golden=3309 rnd=0 A_expand=30720 MULTI_INST=1
+[SUCCESS] stable-fips204-mldsa-sign-cube-ntt-65 (npu)

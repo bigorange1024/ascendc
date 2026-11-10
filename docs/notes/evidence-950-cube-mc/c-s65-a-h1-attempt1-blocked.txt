@@ -1,0 +1,7 @@
+TASK=C-S65-A-H1 attempt1
+verdict=BLOCKED
+h1_verify=FAIL sig mismatch @byte0
+a_compare=FAIL first mismatch off=15352 (row=2,col=4,coeff=254) half=AIV0_rows[0,3) device=0xA5A5A5A5 poison
+root_cause_hyp=ρ flush was FlushGmInt32Entire(ws,1) — peer never saw ρ; also dual full-Â DCCI
+fix=flush full workspace after unpack; per-AIV slice-only Â flush
+lean=reuse hosta+deva; only rebuild dual

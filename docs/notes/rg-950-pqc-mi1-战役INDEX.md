@@ -1,8 +1,9 @@
 # 950PR 单用例 MI=1 加速 · 大战序 INDEX
 
-**刷新**：2026-11-10 · 单 AIV 大战序 **STOP_SUCCESS**；后续见 Cube/多核计划。  
+**刷新**：2026-11-11 · 单 AIV 大战序 **STOP_SUCCESS**；Cube KEM **EXIT**；DSA-65 **双 AIV ExpandA H1=P3-S**（待 Director FEEDBACK）。  
 **日报**：[`rg-950-pqc-mi1-日报-2026-11-09.md`](rg-950-pqc-mi1-日报-2026-11-09.md)  
-**后续计划**：[`rg-950-cube-multicore-实验计划.md`](rg-950-cube-multicore-实验计划.md)（cube MI=1 · 多核 ops/s；**已开卡** · 见 [`rg-950-cube-mi1-kb.md`](rg-950-cube-mi1-kb.md) / [`rg-950-multicore-kb.md`](rg-950-multicore-kb.md)）
+**后续计划**：[`rg-950-cube-multicore-实验计划.md`](rg-950-cube-multicore-实验计划.md)（cube MI=1 · 多核 ops/s；见 [`rg-950-cube-mi1-kb.md`](rg-950-cube-mi1-kb.md) / [`rg-950-multicore-kb.md`](rg-950-multicore-kb.md)）  
+**DSA ExpandA 新战役**：[`rg-950-dsa65-cube-expanda-kb.md`](rg-950-dsa65-cube-expanda-kb.md) · 流程 [`rg-950-dsa65-cube-expanda-实验流程.md`](rg-950-dsa65-cube-expanda-实验流程.md)
 
 目标：e2e≥**10%** / brick≥**20%** · MI=1。
 

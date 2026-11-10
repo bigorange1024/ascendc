@@ -1,0 +1,20 @@
+TASK=C-S65-A-B00d
+carrier=ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65
+soc=Ascend950PR_9599  cann=9.1.0  device=0
+metric=CUBE_SIGMA_TD  MULTI_INST=1  flag=S65_DEV_EXPANDA  default_kept=0
+poison=0xA5  a_bytes=30720  a_compare=PASS  a_first_mismatch=n-a
+cpu_twin=SKIPPED_by_user_NPU_only
+b00r_run0=1606.107 b00r_run1=1603.799 b00r_run2=1606.663 b00r_median=1606.107 b00r_noisy_pct=0.18 b00r_verify=PASS
+deva_run0=2378.123 deva_run1=2373.957 deva_run2=2375.273 deva_median=2375.273 deva_noisy_pct=0.18 deva_verify=PASS
+n_launch_b00r=1  n_launch_deva=1  kappa_obs=1
+regression_pct=-0.045
+delta_expanda_us=769.166
+S_dev_pct=32.38
+H1_ceiling_pct=16.19
+p01_consistency=0.801
+verdict=GO_H1
+files_touched=vendor/cube_ntt/ntt.cpp,include/dsa_gm_sign.hpp,main.cpp,CMakeLists.txt,cmake/npu_lib.cmake,cmake/cpu_lib.cmake,run.sh,scripts/verify_a_expand.py
+msprof_cmd=msprof --application=./ascendc_kernels_bbit --output=prof_npu/<b00r|deva>_run{i} --export=on
+stray_dump_in_case_root=NONE
+note=NPU-only per user; cpu twin skipped; H1 baseline=deva_median
+baseline_ref=c-s65-a-b00 (1606.83) / c-s65-a-p01 (brick=959.983)
