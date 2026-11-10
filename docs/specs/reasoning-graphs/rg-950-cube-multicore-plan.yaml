@@ -35,7 +35,7 @@ nodes:
     Cube 单实例验收 MI=1 ΣTD；多核满核验收 ops/s（+η旁注）；
     禁与单 AIV 表混结案（K-950-METRIC-SPLIT / REJECT-MIX-METRICS）。
   deps: [F-AIV-MI1-DONE]
-  status: active
+  status: verified
 
 - id: D-TWO-CAMPAIGNS
   domain: deliver
