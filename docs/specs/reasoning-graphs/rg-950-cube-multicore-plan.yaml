@@ -30,7 +30,7 @@ nodes:
   domain: process
   kind: inference
   derivation: defeasible
-  basis: doc
+  basis: spec
   title: Cube 与多核必须分账
   statement: >-
     Cube 单实例验收 MI=1 ΣTD；多核满核验收 ops/s（+η旁注）；
