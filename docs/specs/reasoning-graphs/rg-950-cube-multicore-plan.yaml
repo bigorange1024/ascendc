@@ -163,8 +163,32 @@ nodes:
   status: verified
   evidence: docs/notes/evidence-950-cube-mc/c-k768-b00-summary.txt
 
+- id: F-CUBE-KEM768-P3S
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Cube KEM-768×3 P3-S via dual-AIV SampleNTT
+  statement: >-
+    Encaps +22.6% / Decaps +12.5% / KeyGen +21.5% e2e vs B00；
+    KEEP 双 AIV SampleNTT；禁单 AIV SHAKE batch。
+  deps: [F-CUBE-H01-BATCH-FAIL, F-CUBE-D768-B00, F-CUBE-K768-B00]
+  status: verified
+  evidence: docs/notes/rg-950-cube-mi1-kb.md
+
+- id: F-MC-FULLCHIP-768
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Multicore KEM-768 FULLCHIP_BASELINE
+  statement: E/D/K B00+B01 全 KEEP_R_U；非 Sync 饱和；主线收口待扩参/H/DSA。
+  deps: [F-MC-KEM768-RU-KEEP]
+  status: verified
+  evidence: docs/notes/rg-950-multicore-kb.md
+
 changelog:
   - date: '2026-11-10'
     change: 初稿；导演+主控共创；未上机。
   - date: '2026-11-10'
-    change: 上机后刷新；Cube Encaps B01/B02/H01 + Decaps/KeyGen B00 + Multicore E/D/K B01 入账。
+    change: Cube KEM-768×3 P3-S + Multicore 768 FULLCHIP_BASELINE。

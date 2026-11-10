@@ -1,0 +1,11 @@
+TASK=C-E768-H02
+e2e_dual0=420.068
+e2e_dual1=325.211
+e2e_gain_pct=22.58
+phase0_dual0=259.407
+phase0_dual1=164.403
+phase0_gain_pct=36.62
+verdict=P3-S
+keep=KEEP_DUAL
+metric=CUBE_SIGMA_TD
+B00_ref=420.446

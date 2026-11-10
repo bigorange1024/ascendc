@@ -15,6 +15,10 @@
 #ifndef C_E768_PROBE_CUT
 #define C_E768_PROBE_CUT 0
 #endif
+// C-E768-H02：FO 后 SyncAll，双 AIV 分行 SampleNTT（AIV0: row0+CBD；AIV1: rows1..k-1）
+#ifndef C_E768_H_DUAL_AIV_SAMPLE_NTT
+#define C_E768_H_DUAL_AIV_SAMPLE_NTT 1
+#endif
 
 namespace {
 constexpr uint32_t kEkBytes = 1184U;
@@ -69,7 +73,43 @@ extern "C" __global__ __aicore__ void enc_fused_1(
 
     const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
 
-    // -------- Phase0：仅 active 且 AIV0 做 FO(+Prep)；全体仍须到达 SyncAll --------
+#if C_E768_H_DUAL_AIV_SAMPLE_NTT == 1
+    // -------- H02 Phase0：FO(AIV0) → SyncAll → 双 AIV SampleNTT + AIV0 CBD → SyncAll --------
+    if (active && !AIC && subBlockID == 0) {
+        enc_fo_init::EncFoInitPhaseBody(ekI, mI, kI, rhoI, rI, tPubI);
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+    AscendC::SyncAll();  // ρ/r 跨核可见；全体（含 inactive/AIC）必须到达
+#if C_E768_PROBE_CUT == 5
+    return;
+#else
+    if (active && !AIC) {
+        if (subBlockID == 0) {
+            // AIV0：1 行 SampleNTT + 全部 CBD（负载：哈希行少、CBD 全包）
+            EncPrepSampleNttRows(aHatI, rhoI, k, n, q, /*rowLo=*/0U, /*rowHi=*/1U);
+#if C_E768_PROBE_CUT != 6
+            EncPrepCbdOnly(yI, e1I, e2I, rI, k, n, q, nonce0);
+#endif
+            AscendC::PipeBarrier<PIPE_ALL>();
+        } else if (subBlockID == 1) {
+            // AIV1：其余行 SampleNTT（k=3 → rows 1..2）
+            EncPrepSampleNttRows(aHatI, rhoI, k, n, q, /*rowLo=*/1U,
+                                 /*rowHi=*/static_cast<uint32_t>(k));
+            AscendC::PipeBarrier<PIPE_ALL>();
+        }
+    }
+    AscendC::SyncAll();
+#if (C_E768_PROBE_CUT == 1) || (C_E768_PROBE_CUT == 6)
+    return;
+#else
+    if (active) {
+        enc_compute_phase::EncComputePhaseBody(cI, yI, aHatI, tPubI, gammas, e1I, e2I, mI,
+                                               wsNttI, wsInttI, scratchI, tiling);
+    }
+#endif
+#endif
+#else
+    // -------- 基线 Phase0：仅 active 且 AIV0 做 FO(+Prep)；全体仍须到达 SyncAll --------
     if (active && !AIC && subBlockID == 0) {
         enc_fo_init::EncFoInitPhaseBody(ekI, mI, kI, rhoI, rI, tPubI);
         AscendC::PipeBarrier<PIPE_ALL>();
@@ -91,5 +131,6 @@ extern "C" __global__ __aicore__ void enc_fused_1(
         enc_compute_phase::EncComputePhaseBody(cI, yI, aHatI, tPubI, gammas, e1I, e2I, mI,
                                                wsNttI, wsInttI, scratchI, tiling);
     }
+#endif
 #endif
 }

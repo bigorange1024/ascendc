@@ -1,0 +1,9 @@
+TASK=C-D768-H01
+e2e_dual0=709.757
+e2e_dual1=621.97
+e2e_gain_vs_serial_pct=12.37
+e2e_gain_vs_B00_pct=12.53
+B00_ref=711.103
+verdict=P3-S
+keep=KEEP_DUAL
+metric=CUBE_SIGMA_TD

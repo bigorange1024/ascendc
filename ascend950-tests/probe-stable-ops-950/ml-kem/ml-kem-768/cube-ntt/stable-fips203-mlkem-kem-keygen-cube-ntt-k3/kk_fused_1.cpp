@@ -7,6 +7,11 @@
 #include "kg_compute_phase.hpp"
 #include "kem_tail_device.hpp"
 
+// C-K768-H01：G 后 SyncAll，双 AIV 显式分片 SampleNTT（0..4 / 5..8，共 9 poly）
+#ifndef C_K768_H_DUAL_AIV_SAMPLE_NTT
+#define C_K768_H_DUAL_AIV_SAMPLE_NTT 1
+#endif
+
 namespace {
 constexpr uint32_t kDzBytes = 64U;
 constexpr uint32_t kEkBytes = 1184U;
@@ -55,11 +60,39 @@ extern "C" __global__ __aicore__ void kk_fused_1(
     GM_ADDR lenI = len_ws + u * kLenBytes;
     const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
 
+#if C_K768_H_DUAL_AIV_SAMPLE_NTT == 1
+    // AIV0 栈上 σ 可跨 SyncAll；AIV1 从 GM 读 ρ
+    uint8_t rhoStack[kg_prep_phase::kRhoBytes];
+    uint8_t sigmaStack[kg_prep_phase::kRhoBytes];
+    if (active && !AIC && subBlockID == 0) {
+        kg_prep_phase::KgHashGWriteRho(dzI, rhoI, rhoStack, sigmaStack);
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+    AscendC::SyncAll();
+    if (active && !AIC) {
+        if (subBlockID == 0) {
+            kg_prep_phase::BuildAHatFromRhoPolyRange(
+                rhoStack, reinterpret_cast<__gm__ int32_t *>(aHatI), /*polyBegin=*/0U,
+                /*polyEnd=*/5U);
+            kg_prep_phase::KgCbdScatterFromSigma(sigmaStack, sI, eI, prfI, srcI, shake_tiling);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        } else if (subBlockID == 1) {
+            uint8_t rhoAiv1[kg_prep_phase::kRhoBytes];
+            kg_prep_phase::KgLoadRhoFromGm(rhoI, rhoAiv1);
+            kg_prep_phase::BuildAHatFromRhoPolyRange(
+                rhoAiv1, reinterpret_cast<__gm__ int32_t *>(aHatI), /*polyBegin=*/5U,
+                /*polyEnd=*/9U);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        }
+    }
+    AscendC::SyncAll();
+#else
     if (active && !AIC && subBlockID == 0) {
         kg_prep_phase::KgPrepPhaseBody(dzI, aHatI, sI, eI, rhoI, prfI, srcI, xI, lenI, shake_tiling);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
     AscendC::SyncAll();
+#endif
     if (active) {
         kg_compute_phase::KgComputePhaseBody(ekI, dkI, aHatI, sI, eI, rhoI, sNttI, eNttI, tHatI,
                                              gammas, wsI, tiling);

@@ -132,7 +132,8 @@ else
         -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
         -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH} \
         -DC_E768_PROBE_CUT="${C_E768_PROBE_CUT:-0}" \
-        -DC_E768_H_SAMPLE_NTT_BATCH="${C_E768_H_SAMPLE_NTT_BATCH:-0}"
+        -DC_E768_H_SAMPLE_NTT_BATCH="${C_E768_H_SAMPLE_NTT_BATCH:-0}" \
+        -DC_E768_H_DUAL_AIV_SAMPLE_NTT="${C_E768_H_DUAL_AIV_SAMPLE_NTT:-0}"
     cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
     cmake --install build
     rm -f "${BIN_NAME}"
