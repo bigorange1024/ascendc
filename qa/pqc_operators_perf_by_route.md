@@ -158,7 +158,8 @@
 | 87 | Sign | **3778.8** | **265** |
 | 87 | Verify | **2840.1** | **352** |
 
-读数：Sign/Verify 为 **2026-11-11 设备 ExpandA** 重测（旧 Host-Â 数字作废）；KeyGen 仍 2026-10。满核 N=20 见 `_910B3.md` §6 Cube。**禁止**横比 AIV/Cube 满核 op/s（核数不同）。
+读数：Sign/Verify 为 **2026-11-11 设备 ExpandA** 重测（旧 Host-Â 数字作废）；KeyGen 仍 2026-10。  
+**单核对比表3 AIV**：ExpandA 计入墙后，Cube Sign/Verify **全面慢于** 同参数 AIV（44 Sign 仅慢 ~1%；Verify / 65·87 Sign 约慢 **15%–48%**）。旧表「Cube 多数更快」是 Host-Â 捷径假象。满核 N=20 见 `_910B3.md` §6 Cube。**禁止**横比 AIV/Cube 满核 op/s（核数不同）。
 
 ---
 

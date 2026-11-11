@@ -226,7 +226,8 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 | 87 | Sign | 3096.3 | **3778.8** | 323 | **265** | 3641 | **4506** |
 | 87 | Verify | 2382.6 | **2840.1** | 420 | **352** | 2909 | **3507** |
 
-读数：Cube Sign/Verify 已含 **设备 ExpandA**（禁 Host `A_expand`）；相对旧 Host-Â 捷径表 ΣTD 升高属预期。KeyGen / AIV 未改。比算子快慢请看 **ΣTD**。
+读数：Cube Sign/Verify 已含 **设备 ExpandA**（禁 Host `A_expand`）；相对旧 Host-Â 捷径表 ΣTD 升高属预期。KeyGen / AIV 未改。  
+**单核 Cube vs AIV（同参数）**：ExpandA 后 Cube **全面慢于** AIV — 44 Sign +1.0%、44 Verify +25.3%、65 Sign +15.4%、65 Verify +23.9%、87 Sign +22.0%、87 Verify +19.2%。旧结论「Cube Sign/Verify 多数更快」作废。比算子快慢请看 **ΣTD**。
 
 ---
 
