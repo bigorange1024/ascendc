@@ -19,7 +19,7 @@
 
 > §2/§4/§7 标题虽写「fullchip」，**实际是 910 核数档的多实例**，**不是** 950 真满核。脚本默认已改为 `FULLCHIP_AIV_N=56` / `FULLCHIP_CUBE_N=28` / `SLH_SHARD_N=56`，**待重测后换表**。
 
-> **Cube Sign/Verify（§3/§4）**：旧数字在 Host-Â 捷径下采集，设备 ExpandA 后**作废待刷**。入口：`bash scripts/ascend950/mldsa_cube_sign_verify_remeasure_950pr.sh`（lean mode `dsa-cube-sv`；计划 [`F204-950PR`](../docs/notes/F204-ML-DSA-cube-ExpandA-950PR重测计划.md)）。AIV / KeyGen 本波不重测。
+> **Cube Sign/Verify（§3/§4）**：已按设备 ExpandA 重测刷表（stamp `20261111T111507Z` · HiDevLab 950PR · `dsa-cube-sv`；reject×3 PASS）。满核 Cube 行改为 **N=28**（真 AIC 数）。AIV / KeyGen 本波未动。
 
 **vs 910B3（ΣTD，同 N / 同口径；ratio = 950/910，>1 更慢）**
 
@@ -153,6 +153,8 @@
 
 ## 3. ML-DSA · MI=1（ΣTD）
 
+> Cube Sign/Verify ExpandA 后 vs 旧 Host-Â（同 N=1）：ΣTD 约 **+16% / +48% / +48% / +64% / +65% / +92%**（44s/44v/65s/65v/87s/87v）。相对同表 AIV Sign/Verify：Cube 全面变慢（与 910B3 同叙事）。
+
 | 算法族 | 实现路径 | 参数集 | 算子 | 并行实例数 N（MULTI_INST） | 主口径 ΣTD（µs，msprof Task Duration 求和） | 旁注 T_io（µs，Host 端到端） | 吞吐 ops/s（= N / 主口径秒） | 相对 N=1 的加速比 η |
 |---|---|---|---|---:|---:|---:|---:|---:|
 | dsa | aiv | 44 | keygen | 1 | 848.84 | 1360.0 | 1178 | 1.000 |
@@ -165,16 +167,18 @@
 | dsa | aiv | 87 | sign | 1 | 3202.1 | 3684.0 | 312 | 1.000 |
 | dsa | aiv | 87 | verify | 1 | 2618.6 | 3122.0 | 382 | 1.000 |
 | dsa | cube | 44 | keygen | 1 | 981.64 | 1403.0 | 1019 | 1.000 |
-| dsa | cube | 44 | sign | 1 | 2664.5 | 3087.0 | 375 | 1.000 |
-| dsa | cube | 44 | verify | 1 | 855.66 | 1257.0 | 1169 | 1.000 |
+| dsa | cube | 44 | sign | 1 | 3087.2 | 3579 | 324 | 1.000 |
+| dsa | cube | 44 | verify | 1 | 1267.4 | 1650 | 789 | 1.000 |
 | dsa | cube | 65 | keygen | 1 | 1579.4 | 2041.0 | 633 | 1.000 |
-| dsa | cube | 65 | sign | 1 | 1608.7 | 2071.0 | 622 | 1.000 |
-| dsa | cube | 65 | verify | 1 | 1225.1 | 1686.0 | 816 | 1.000 |
+| dsa | cube | 65 | sign | 1 | 2383.7 | 3259 | 420 | 1.000 |
+| dsa | cube | 65 | verify | 1 | 2003.6 | 2411 | 499 | 1.000 |
 | dsa | cube | 87 | keygen | 1 | 2555.8 | 2981.0 | 391 | 1.000 |
-| dsa | cube | 87 | sign | 1 | 2213.6 | 2663.0 | 452 | 1.000 |
-| dsa | cube | 87 | verify | 1 | 1548.5 | 2024.0 | 646 | 1.000 |
+| dsa | cube | 87 | sign | 1 | 3649.2 | 4458 | 274 | 1.000 |
+| dsa | cube | 87 | verify | 1 | 2965.5 | 3458 | 337 | 1.000 |
 
-## 4. ML-DSA · 多实例（ΣTD · **N=40/20，非 950 真满核**）
+## 4. ML-DSA · 多实例（ΣTD）
+
+> AIV 行仍为历史 **N=40**（欠填；待 `FULLCHIP_AIV_N=56` 重测）。Cube **Sign/Verify** 已刷 **N=28**（950 真 AIC）；Cube KeyGen 仍为旧 N=20。
 
 | 算法族 | 实现路径 | 参数集 | 算子 | 并行实例数 N（MULTI_INST） | 主口径 ΣTD（µs，msprof Task Duration 求和） | 旁注 T_io（µs，Host 端到端） | 吞吐 ops/s（= N / 主口径秒） | 相对 N=1 的加速比 η |
 |---|---|---|---|---:|---:|---:|---:|---:|
@@ -188,14 +192,14 @@
 | dsa | aiv | 87 | sign | 40 | 3197.5 | 3708.0 | 12510 | — |
 | dsa | aiv | 87 | verify | 40 | 2613.7 | 3650.0 | 15304 | — |
 | dsa | cube | 44 | keygen | 20 | 1043.9 | 1587.0 | 19158 | — |
-| dsa | cube | 44 | sign | 20 | 2911.8 | 3759.0 | 6869 | — |
-| dsa | cube | 44 | verify | 20 | 933.22 | 1404.0 | 21431 | — |
+| dsa | cube | 44 | sign | 28 | 3379.2 | 4024 | 8286 | — |
+| dsa | cube | 44 | verify | 28 | 1375.8 | 2005 | 20351 | — |
 | dsa | cube | 65 | keygen | 20 | 1645.0 | 2226.0 | 12158 | — |
-| dsa | cube | 65 | sign | 20 | 1740.8 | 2234.0 | 11489 | — |
-| dsa | cube | 65 | verify | 20 | 1299.3 | 1771.0 | 15392 | — |
+| dsa | cube | 65 | sign | 28 | 2550.1 | 3631 | 10980 | — |
+| dsa | cube | 65 | verify | 28 | 2105.3 | 2605 | 13300 | — |
 | dsa | cube | 87 | keygen | 20 | 2626.1 | 3075.0 | 7616 | — |
-| dsa | cube | 87 | sign | 20 | 2345.6 | 3052.0 | 8527 | — |
-| dsa | cube | 87 | verify | 20 | 1612.4 | 2093.0 | 12404 | — |
+| dsa | cube | 87 | sign | 28 | 3841.5 | 5478 | 7289 | — |
+| dsa | cube | 87 | verify | 28 | 3099.5 | 5853 | 9034 | — |
 
 ## 5. ML-DSA aiv-ntt-shard（T_pipe @16）
 

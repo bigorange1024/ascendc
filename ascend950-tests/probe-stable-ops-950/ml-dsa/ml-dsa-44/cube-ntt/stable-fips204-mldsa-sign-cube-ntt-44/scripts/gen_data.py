@@ -25,7 +25,7 @@ N = 256
 Q = 8380417
 K = 4
 L = 4
-MULTI_INST_MAX = 20
+MULTI_INST_MAX = 28
 
 
 

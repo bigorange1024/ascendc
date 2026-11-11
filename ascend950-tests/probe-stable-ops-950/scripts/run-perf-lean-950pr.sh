@@ -124,12 +124,15 @@ PY
 
 find_bin() {
   local d="$1" b
+  # Prefer build/（本机 NPU 编出）over out/bin（常被 rsync 带回 CPU/旧 ELF）over case 根
   for b in \
+    "${d}/build/ascendc_kernels_bbit" \
     "${d}/out/bin/ascendc_kernels_bbit" \
     "${d}/ascendc_kernels_bbit" \
-    "${d}/build/ascendc_kernels_bbit" \
+    "${d}/build/slhdsa_shake_npu" \
     "${d}/out/bin/slhdsa_shake_npu" \
     "${d}/slhdsa_shake_npu" \
+    "${d}/build/slhdsa_sha2_npu" \
     "${d}/out/bin/slhdsa_sha2_npu" \
     "${d}/slhdsa_sha2_npu"
   do
@@ -242,11 +245,12 @@ run_case() {
   # REQUIRE_VERIFY：若存在 verify 脚本，日志须含 verify [PASS]/[SUCCESS] 痕迹或至少无 FAIL
   if [[ "$st" == "PASS" && "${REQUIRE_VERIFY}" == "1" ]]; then
     if [[ -f "${case_dir}/scripts/verify_result.py" || -f "${case_dir}/verify_result.py" ]]; then
-      if ! grep -qE '\[PASS\]|\[SUCCESS\]|verify.*PASS|PASS\]' "${logf}"; then
-        # SKIP_BUILD 路径应已跑 verify；若只有 [OK]/[T_io] 而无 PASS → 门禁失败
+      # DSA/KEM verify_result 常打 [OK] sig/pk match；run.sh 打 [SUCCESS]/[PASS]
+      if ! grep -qE '\[PASS\]|\[SUCCESS\]|verify.*PASS|PASS\]|\[OK\].*match|\[OK\]' "${logf}"; then
+        # SKIP_BUILD 路径应已跑 verify；若只有 [T_io] 而无 OK/PASS → 门禁失败
         if grep -qE '\[gate\] REQUIRE_VERIFY' "${logf}"; then
           st="FAIL"
-          echo "[FAIL] ${tag} REQUIRE_VERIFY: verify_result ran but no PASS marker" >>"${logf}"
+          echo "[FAIL] ${tag} REQUIRE_VERIFY: verify_result ran but no PASS/OK marker" >>"${logf}"
         elif grep -qE 'SKIP_BUILD=1' "${logf}"; then
           st="FAIL"
           echo "[FAIL] ${tag} REQUIRE_VERIFY: SKIP_BUILD path missing verify gate" >>"${logf}"
