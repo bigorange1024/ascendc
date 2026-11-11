@@ -205,60 +205,62 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 
 读数：AIV/Cube η≈**0.86–0.99**（ΣTD）。Cube KeyGen 满核 ΣTD 已用 910B3 lean 刷新（相对旧 09-29 戳略升）。
 
-## 5. ML-DSA · 真机单实例耗时与吞吐（stable · **ΣTD 主栏** · 2026-10-26/28）
+## 5. ML-DSA · 真机单实例耗时与吞吐（stable · **ΣTD 主栏** · 2026-10-26/28 · Cube SV 2026-11-11）
 
 > 路径 `examples/stable/ml-dsa/ml-dsa-{44,65,87}/{aiv,cube}-ntt/`。平台 Ascend910B3（CANNLab）；每次 **1** 实例 · `launches=1`（Cube N=1 为 bat16 单例路径）。  
 > **算子性能主口径 = ΣTD（µs）**；吞吐 = `round(10⁶/ΣTD)`。  
 > **T_io 保留**（同次采集，旁列）：input 已在 NPU → 标准输出 D2H。  
-> stamp `f203204_tio_20261026T044130Z` · tip `2a466984` · **18/18 PASS**（单例）。  
-> TSV：[`artifacts-f203204-tio-mldsa_aiv_results.tsv`](2026-10/artifacts-f203204-tio-mldsa_aiv_results.tsv) · [`…_mldsa_cube_results.tsv`](2026-10/artifacts-f203204-tio-mldsa_cube_results.tsv)。
+> AIV / Cube KeyGen：stamp `f203204_tio_20261026T044130Z` · tip `2a466984`。  
+> **Cube Sign/Verify**：**2026-11-11** 设备 ExpandA 后重测 · stamp `mldsa_cube_sv_remeasure_20261111T052734Z` · **12/12 PASS**（另 Verify reject 3/3）。  
+> TSV：AIV [`artifacts-f203204-tio-mldsa_aiv_results.tsv`](2026-10/artifacts-f203204-tio-mldsa_aiv_results.tsv) · Cube SV [`2026-11/2026-11-11-mldsa-cube-sv-expanda-910B3-results.tsv`](2026-11/2026-11-11-mldsa-cube-sv-expanda-910B3-results.tsv)。
 
 | 参数组 | 算子 | AIV ΣTD（µs） | Cube ΣTD（µs） | AIV 吞吐（op/s） | Cube 吞吐（op/s） | AIV T_io（µs） | Cube T_io（µs） |
 |--------|------|-------------:|---------------:|-----------------:|------------------:|---------------:|----------------:|
 | 44 | KeyGen | 777.0 | 874.3 | 1287 | 1144 | 1286 | 1533 |
-| 44 | Sign | 3198.8 | 2841.5 | 313 | 352 | 3730 | 3536 |
-| 44 | Verify | 974.9 | 823.4 | 1026 | 1214 | 1562 | 1489 |
+| 44 | Sign | 3198.8 | **3232.4** | 313 | **309** | 3730 | **3905** |
+| 44 | Verify | 974.9 | **1221.8** | 1026 | **818** | 1562 | **1929** |
 | 65 | KeyGen | 1334.8 | 1438.6 | 749 | 695 | 1887 | 2139 |
-| 65 | Sign | 2078.8 | 1632.9 | 481 | 612 | 2605 | 2309 |
-| 65 | Verify | 1579.2 | 1204.4 | 633 | 830 | 2128 | 1866 |
+| 65 | Sign | 2078.8 | **2398.5** | 481 | **417** | 2605 | **3108** |
+| 65 | Verify | 1579.2 | **1956.2** | 633 | **511** | 2128 | **2616** |
 | 87 | KeyGen | 2177.6 | 2226.5 | 459 | 449 | 2770 | 2926 |
-| 87 | Sign | 3096.3 | 2350.4 | 323 | 425 | 3641 | 3011 |
-| 87 | Verify | 2382.6 | 1460.0 | 420 | 685 | 2909 | 2085 |
+| 87 | Sign | 3096.3 | **3778.8** | 323 | **265** | 3641 | **4506** |
+| 87 | Verify | 2382.6 | **2840.1** | 420 | **352** | 2909 | **3507** |
 
-读数：同算子 **T_io − ΣTD ≈ 0.5–0.7 ms**（Host launch/sync/D2H）；小算子（KeyGen/Verify）上可占 T_io 三成以上。比算子快慢请看 **ΣTD**。Cube 在 Sign/Verify 多数更快；KeyGen 略慢于 AIV。
+读数：Cube Sign/Verify 已含 **设备 ExpandA**（禁 Host `A_expand`）；相对旧 Host-Â 捷径表 ΣTD 升高属预期。KeyGen / AIV 未改。比算子快慢请看 **ΣTD**。
 
 ---
 
-## 6. ML-DSA · 真机满核多实例（KeyGen / Sign / Verify · **ΣTD 主栏** · 2026-10-26/28）
+## 6. ML-DSA · 真机满核多实例（KeyGen / Sign / Verify · **ΣTD 主栏** · 2026-10-26/28 · Cube SV 2026-11-11）
 
 > 每个 AI Core / AIV 上跑 **1 份完整算子**；AIV 满核 **40** 路，Cube 满核 **20** 路。  
 > **算子性能主口径 = ΣTD**；η = ΣTD(N=1)/ΣTD(N满)；满核吞吐 = `round(N/(ΣTD×10⁻⁶))`。**禁止**横比 AIV/Cube 满核 op/s（核数不同）。**禁** host wall。  
 > **T_io 保留**于 TSV `tio_us`（正确性窗仍打 `[T_io]`）。  
-> AIV：`scripts/hidevlab/mldsa_aiv_fullchip_taskdur.sh` · Cube：`scripts/hidevlab/mldsa_stable_cube_fullchip_taskdur.sh` · stamp `f203204_tio_20261026T044130Z` · **36/36 PASS**（含 N=1）。  
-> TSV：[`artifacts-f203204-tio-mldsa_aiv_results.tsv`](2026-10/artifacts-f203204-tio-mldsa_aiv_results.tsv) · [`…_mldsa_cube_results.tsv`](2026-10/artifacts-f203204-tio-mldsa_cube_results.tsv)。
+> AIV / Cube KeyGen：`mldsa_*_fullchip_taskdur.sh` · stamp `f203204_tio_20261026T044130Z`。  
+> **Cube Sign/Verify**：stamp `mldsa_cube_sv_remeasure_20261111T052734Z`（设备 ExpandA）· **12/12 PASS**。  
+> TSV：AIV [`artifacts-f203204-tio-mldsa_aiv_results.tsv`](2026-10/artifacts-f203204-tio-mldsa_aiv_results.tsv) · Cube SV [`2026-11/2026-11-11-mldsa-cube-sv-expanda-910B3-results.tsv`](2026-11/2026-11-11-mldsa-cube-sv-expanda-910B3-results.tsv)。
 
 | 参数组 | 算子 | 路线 | 同时实例数 | 单实例 ΣTD（µs） | 满核 ΣTD（µs） | 并行效率 | 满核吞吐（op/s） |
 |--------|------|------|----------:|-----------------:|---------------:|---------:|-----------------:|
 | 44 | KeyGen | AIV | 40 | 777.0 | 784.7 | 0.9901 | 50974 |
 | 44 | KeyGen | Cube | 20 | 874.3 | 944.1 | 0.9261 | 21185 |
 | 44 | Sign | AIV | 40 | 3198.8 | 3213.1 | 0.9955 | 12449 |
-| 44 | Sign | Cube | 20 | 2841.5 | 3510.9 | 0.8093 | 5697 |
+| 44 | Sign | Cube | 20 | **3232.4** | **3940.1** | **0.8204** | **5076** |
 | 44 | Verify | AIV | 40 | 974.9 | 982.3 | 0.9925 | 40722 |
-| 44 | Verify | Cube | 20 | 823.4 | 907.0 | 0.9079 | 22052 |
+| 44 | Verify | Cube | 20 | **1221.8** | **1311.2** | **0.9319** | **15254** |
 | 65 | KeyGen | AIV | 40 | 1334.8 | 1344.8 | 0.9925 | 29744 |
 | 65 | KeyGen | Cube | 20 | 1438.6 | 1498.7 | 0.9599 | 13345 |
 | 65 | Sign | AIV | 40 | 2078.8 | 2092.7 | 0.9934 | 19114 |
-| 65 | Sign | Cube | 20 | 1632.9 | 1855.4 | 0.8801 | 10779 |
+| 65 | Sign | Cube | 20 | **2398.5** | **2664.4** | **0.9002** | **7506** |
 | 65 | Verify | AIV | 40 | 1579.2 | 1591.4 | 0.9923 | 25135 |
-| 65 | Verify | Cube | 20 | 1204.4 | 1296.8 | 0.9288 | 15423 |
+| 65 | Verify | Cube | 20 | **1956.2** | **2041.2** | **0.9583** | **9798** |
 | 87 | KeyGen | AIV | 40 | 2177.6 | 2192.6 | 0.9932 | 18243 |
 | 87 | KeyGen | Cube | 20 | 2226.5 | 2294.6 | 0.9703 | 8716 |
 | 87 | Sign | AIV | 40 | 3096.3 | 3115.1 | 0.9940 | 12841 |
-| 87 | Sign | Cube | 20 | 2350.4 | 2593.1 | 0.9064 | 7713 |
+| 87 | Sign | Cube | 20 | **3778.8** | **4009.1** | **0.9426** | **4989** |
 | 87 | Verify | AIV | 40 | 2382.6 | 2389.1 | 0.9973 | 16742 |
-| 87 | Verify | Cube | 20 | 1460.0 | 1552.8 | 0.9402 | 12880 |
+| 87 | Verify | Cube | 20 | **2840.1** | **2948.1** | **0.9634** | **6784** |
 
-读数：AIV η≈**0.99–1.00**（ΣTD）、满核吞吐约 **1.2万–5.1万** op/s；Cube η≈**0.81–0.97**、满核吞吐约 **0.57万–2.2万** op/s（Sign 略低：拒采环 + SyncAll）。相对曾用 T_io 主栏，绝对值回升（去掉 ~0.5 ms Host 税），并行叙事不变。正确性均为 PASS。
+读数：AIV η≈**0.99–1.00**（ΣTD）。Cube Sign/Verify（含设备 ExpandA）η≈**0.82–0.96**、满核吞吐约 **0.50万–1.5万** op/s。KeyGen Cube 仍为 2026-10 stamp。正确性均为 PASS。
 
 ## 7. SLH-DSA-SHAKE · N 核每核 K 用例 + CPU↔NPU（六参数 E2E · AIV）
 

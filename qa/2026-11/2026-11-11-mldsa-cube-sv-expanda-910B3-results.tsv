@@ -1,0 +1,13 @@
+ps	op	N	status	tio_us	launches	task_dur_us	eta_vs_N1	ops_per_s	log
+44	sign	1	PASS	3905	1	3232.445	1.0000	256	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_44_sign_mi1.log
+44	verify	1	PASS	1929	1	1221.845	1.0000	518	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_44_verify_mi1.log
+65	sign	1	PASS	3108	1	2398.508	1.0000	322	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_65_sign_mi1.log
+65	verify	1	PASS	2616	1	1956.159	1.0000	382	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_65_verify_mi1.log
+87	sign	1	PASS	4506	1	3778.776	1.0000	222	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_87_sign_mi1.log
+87	verify	1	PASS	3507	1	2840.077	1.0000	285	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_87_verify_mi1.log
+44	sign	20	PASS	4647	1	3940.099	0.8403	4304	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_44_sign_mi20.log
+44	verify	20	PASS	1947	1	1311.166	0.9908	10272	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_44_verify_mi20.log
+65	sign	20	PASS	3410	1	2664.433	0.9114	5865	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_65_sign_mi20.log
+65	verify	20	PASS	2758	1	2041.201	0.9485	7252	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_65_verify_mi20.log
+87	sign	20	PASS	4721	1	4009.060	0.9545	4236	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_87_sign_mi20.log
+87	verify	20	PASS	3602	1	2948.059	0.9736	5552	/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z/cube_fullchip/stable_cube_87_verify_mi20.log

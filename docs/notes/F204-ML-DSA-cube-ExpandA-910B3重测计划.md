@@ -32,3 +32,10 @@ bash scripts/cannlab/sync_then_run_from_agent.sh dsa-cube-sv
 ## 预期
 
 设备 ExpandA 计入墙后，Cube Sign/Verify ΣTD **相对旧 Host-Â 表升高属正常**；正确性须 PASS。
+
+## 结果（2026-11-11 · DONE）
+
+- **OUT**：`/mnt/workspace/mldsa_cube_sv_remeasure_20261111T052734Z`
+- **正确性**：reject 3/3 + Sign/Verify N=1/20 = **12/12 PASS**
+- **写回**：`qa/pqc_operators_perf_910B3.md` §5/§6 · `qa/pqc_operators_perf_by_route.md` §4 · TSV [`qa/2026-11/2026-11-11-mldsa-cube-sv-expanda-910B3-results.tsv`](../qa/2026-11/2026-11-11-mldsa-cube-sv-expanda-910B3-results.tsv)
+- **机时**：测完 **不用了**（禁 keepalive）
