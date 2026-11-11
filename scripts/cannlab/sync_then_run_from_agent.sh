@@ -14,6 +14,7 @@
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-mi       # 仅 DSA MULTI_INST
 #   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-shard    # 多核单用例分片 T_io
 #   bash scripts/cannlab/sync_then_run_from_agent.sh remasure-910b3  # F203/F204 作废清单重测（须 910B3）
+#   bash scripts/cannlab/sync_then_run_from_agent.sh dsa-cube-sv     # Cube Sign/Verify ExpandA 后 §5/§6 重测
 #   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip
 #   bash scripts/cannlab/sync_then_run_from_agent.sh fullchip-ae-cube
 #   SKIP_SYNC=1 POLL=0 bash ...
@@ -258,8 +259,33 @@ echo "NO_KEEPALIVE"
 exit "${rc}"
 PL
     ;;
+  dsa-cube-sv|cube-sv|dsa-cube-sign-verify)
+    JOB_NAME="str_dsa_cube_sv"
+    cat >"${PAYLOAD}" <<'PL'
+#!/usr/bin/env bash
+# Cube Sign/Verify · device ExpandA 后 910B3 正确性+§5/§6 性能重测（不含 KeyGen/AIV）
+set -uo pipefail
+cd /mnt/workspace/ascendc
+export ROOT=/mnt/workspace/ascendc
+export SOC_VERSION=Ascend910B3 ASCEND_DEVICE_ID=0 CANNLAB=1
+export PS_LIST="${PS_LIST:-44 65 87}"
+export OPS="${OPS:-sign verify}"
+export NS_CUBE="${NS_CUBE:-1 20}"
+export FULLCHIP_N="${FULLCHIP_N:-20}"
+export OUT_ROOT="${OUT_ROOT:-/mnt/workspace/mldsa_cube_sv_remeasure_$(date -u +%Y%m%dT%H%M%SZ)}"
+chmod +x scripts/cannlab/mldsa_cube_sign_verify_remeasure_910b3.sh \
+  scripts/hidevlab/mldsa_stable_cube_fullchip_taskdur.sh \
+  scripts/cannlab/parse_tio_from_log.py
+bash scripts/cannlab/mldsa_cube_sign_verify_remeasure_910b3.sh
+rc=$?
+pkill -f 'agent_link_keepalive' 2>/dev/null || true
+echo "DSA_CUBE_SV_REMEASURE_DONE rc=${rc} OUT_ROOT=${OUT_ROOT}"
+echo "NO_KEEPALIVE"
+exit "${rc}"
+PL
+    ;;
   *)
-    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-mi|dsa-shard|remeasure-910b3|fullchip|fullchip-ae-cube)" >&2
+    echo "[sync-then-run] unknown JOB=${JOB} (dsa-then-kem|dsa-mi|dsa-shard|remeasure-910b3|dsa-cube-sv|fullchip|fullchip-ae-cube)" >&2
     rm -f "${PAYLOAD}"
     exit 3
     ;;

@@ -51,6 +51,7 @@
 | [F204-ML-DSA-cube-Verify-工程教训.md](F204-ML-DSA-cube-Verify-工程教训.md) | Verify cube 相位机 / inline / γ 双叉 / Host Â |
 | [F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md](F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md) | 单用例 SIM tick：cube vs aiv（KeyGen/Sign/Verify） |
 | [F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md](F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md) | ≥10/8 真机：同向量清单 · 采集序 · cube NPU 开闸债 |
+| [F204-ML-DSA-cube-ExpandA-910B3重测计划.md](F204-ML-DSA-cube-ExpandA-910B3重测计划.md) | 设备 ExpandA 后 Cube Sign/Verify §5/§6 910B3 重测（`dsa-cube-sv`） |
 | [F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md](F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md) | DSA cube-ntt 战役：1 MIX=1 用例；算子序 KeyGen→Sign→Verify；**W4 Stop** |
 | [F204-ML-DSA-cube-KeyGen-实现过程分析.md](F204-ML-DSA-cube-KeyGen-实现过程分析.md) | KeyGen cube Expand：调用点 / tile 饱腹 / **CUBE-INTT Missing** |
 | [F204-ML-DSA-cube-INTT-探针设计.md](F204-ML-DSA-cube-INTT-探针设计.md) | W1：`C-DSA-CUBE-INTT` · **仿 NTT 换 LUT** |
