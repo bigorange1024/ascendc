@@ -9,7 +9,7 @@
 Cube KEM 三参数组双 AIV SampleNTT 已完成（8/9 P3-S；Decaps-512 KEEP_PARTIAL）→ **EXIT**。  
 DSA-cube 旧结案 `EXHAUST_NO_NEW_EXPANDA`（单 AIV 微优化死路，见 `evidence-950-cube-mc/c-dsa-cube-exhaust.md`）**仍然有效**。  
 **新假设已上机**：双 AIV 行分片 ExpandA → 战役 [`rg-950-dsa65-cube-expanda-kb.md`](rg-950-dsa65-cube-expanda-kb.md) · **C-S65-A-H1 = P3-S（e2e +15.41% vs B00d）**。  
-停等 Director：是否 H2 / 扩 44·87；生产默认仍 Host-Â（H1 仍慢于 B00 Host-Â）。
+**生产路径**：Cube Sign/Verify 已统一 **设备 ExpandA**（禁 Host-Â）；950 lean 重测 **DONE**（[`F204-950PR`](F204-ML-DSA-cube-ExpandA-950PR重测计划.md) · stamp `20261111T111507Z` · N=28）。停等 Director：是否 H2 / 扩优化刀。
 
 ---
 

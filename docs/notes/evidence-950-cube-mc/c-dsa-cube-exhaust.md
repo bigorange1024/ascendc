@@ -15,4 +15,5 @@
 
 ## 退出条件
 - 单 AIV ExpandA 微优化：仍按本文件 EXHAUST。  
-- 多 AIV ExpandA：见 C-S65-A KB；生产 Host-Â 默认是否翻旗另批。
+- 多 AIV ExpandA：见 C-S65-A KB。  
+- **生产**：Cube Sign/Verify（44/65/87）已统一设备 ExpandA；950/910 lean 重测 DONE（F204）。

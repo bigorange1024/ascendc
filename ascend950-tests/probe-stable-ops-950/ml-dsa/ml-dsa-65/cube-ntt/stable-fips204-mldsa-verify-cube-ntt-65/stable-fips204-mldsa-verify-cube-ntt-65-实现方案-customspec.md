@@ -52,7 +52,7 @@ lead: Host A_expand · UseHint → w1Encode → H≟c̃ → ok
 
 - Cube 叶子：**KeyGen-like plain inline**（禁 `ASCENDC_NOINLINE` 墙 → SIM SyncAll 挂死）
 - 相位墙：`SyncAll` + lead flush + 全 AIV `FlushAivEntireDataCache` / DCCI（按探针）
-- ExpandA：Sign/Verify **Host** `A_expand.bin`（禁设备每轮 SHAKE ExpandA 拖死）
+- ExpandA：Sign/Verify **设备** `SignExpandA`/`VerExpandA`（禁 Host `A_expand.bin` 生产路径）
 - 自包含：源码落本目录；唯一外部依赖 `library/shared/`；**禁**链 `ascendc-tests/` / aiv-ntt / 其它 examples
 - 写码阶段从探针 **一次性 vendor** cube_ntt 后切断外链
 
@@ -143,7 +143,7 @@ lead: Host A_expand · UseHint → w1Encode → H≟c̃ → ok
 | 相位墙 / 跨核可见 | `SyncAll` + DCCI | 100% | lead flush 后全 AIV DCCI |
 | Expand* / H / SHAKE | shared keccak | 标量 | 非矢量 API |
 | Power2Round / Decompose / Pack / UseHint 等业务 | 栈标量 + Local+`DataCopy` | 标量缺口 | 与探针 STATUS 一致；写码阶段可局部向量化但不得改 I/O |
-| Host `A_expand.bin`（Sign/Verify） | Host 预展开 | — | 禁设备每轮 SHAKE ExpandA |
+| 设备 ExpandA（Sign/Verify） | NPU 端到端 | — | 禁 Host `A_expand.bin` |
 
 **主路径结论**：Cube NTT/INTT + digit/Barrett 为 **100% 计算 API 覆盖**；哈希与部分 FIPS 舍入/打包为 **显式标量缺口**（与探针一致）。
 

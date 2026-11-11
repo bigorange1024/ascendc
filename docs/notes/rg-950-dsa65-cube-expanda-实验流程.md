@@ -103,4 +103,4 @@ KB：`docs/notes/rg-950-dsa65-cube-expanda-kb.md`
 ## 8. 用户动作
 
 H1 已收口；**服务器可关**。  
-下一动作等 Director：FEEDBACK / H2 / 扩参 / 或结案保持 Host-Â 生产默认。
+生产默认已翻为 **设备 ExpandA**（全参 Cube Sign/Verify）；950/910 lean 重测已 DONE。下一动作等 Director：FEEDBACK / H2 / 扩参优化。

@@ -2,6 +2,8 @@
 
 | 日 | 纪要 |
 |----|------|
+| 11 | [950PR Cube SV · ExpandA 重测](2026-11-11-HiDevLab-950PR-Cube-SV-ExpandA重测.md) | **DONE** · N=28 · 12/12 · PERF lean §3/§4 |
+| 11 | [910B3 Cube SV · ExpandA 重测](2026-11-11-CANNLab-910B3-Cube-SV-ExpandA重测.md) | **DONE** · §5/§6 + by-route |
 | 06 | [950PR 门禁上板闭环 · dsa-shard9 + lean verify](2026-11-06-950PR门禁上板闭环-dsa-shard9与lean-verify.md) | **GATE** · 真分片 9/9 · lean verify 45/45 · 表 [`PERF-950PR-probe-stable-ops-lean.md`](../../ascend950-tests/PERF-950PR-probe-stable-ops-lean.md) |
 | 06 | [950PR 跨 launch GM 可见性 · verify/keygen](2026-11-06-950PR跨launch-GM可见性-verify与keygen.md) | **CopyWordsToGm** · a-shard/POLY · 44/65/87 NPU PASS |
 | 05 | [登记自有实现上950](2026-11-05-登记自有实现上950.md) | **T-stable-on-950** · stable≠批处理树 |

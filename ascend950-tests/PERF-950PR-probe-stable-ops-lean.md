@@ -13,11 +13,11 @@
 |---|---:|---:|---|
 | AI Core（AIC） | — | **28** | 见 [`STRUCTURE.md`](STRUCTURE.md) §5 |
 | AIV（Vector） | 满核档 **N=40** | **56**（28×2） | 本表满核档沿用 910B3 默认，只吃满约 **71%** AIV |
-| Cube（AIC 组） | 满核档 **N=20** | **28** | 同上，约 **71%** Cube |
+| Cube（AIC 组） | Sign/Verify 满核 **N=28**；KeyGen 仍 **N=20** | **28** | SV 已真满核；KeyGen 待刷 |
 | DSA aiv-ntt-shard | **N=16** | 设计分片宽（非吃满卡） | 与 910 交付栏一致，**不算**满核误用 |
 | SLH SHARD+图 | **N=35** | 应对齐 ≤56 | 本表仍为 910 习惯值，未吃满 56 AIV |
 
-> §2/§4/§7 标题虽写「fullchip」，**实际是 910 核数档的多实例**，**不是** 950 真满核。脚本默认已改为 `FULLCHIP_AIV_N=56` / `FULLCHIP_CUBE_N=28` / `SLH_SHARD_N=56`，**待重测后换表**。
+> §2/§7 与 §4 AIV/KeyGen 仍多为 910 核数档（AIV N=40、Cube KeyGen N=20、SLH N=35），**不是** 950 真满核。脚本默认已是 `FULLCHIP_AIV_N=56` / `FULLCHIP_CUBE_N=28` / `SLH_SHARD_N=56`。**Cube Sign/Verify §4 已按 N=28 刷**；其余满核行待重测换表。
 
 > **Cube Sign/Verify（§3/§4）**：已按设备 ExpandA 重测刷表（stamp `20261111T111507Z` · HiDevLab 950PR · `dsa-cube-sv`；reject×3 PASS）。满核 Cube 行改为 **N=28**（真 AIC 数）。AIV / KeyGen 本波未动。
 
@@ -26,7 +26,7 @@
 | 子集 | 中位 ratio | 读数 |
 |---|---:|---|
 | ML-KEM/PKE · MI=1（36 行） | **0.99** | 多数持平；Cube Decrypt 约 **0.78–0.82**（950 更快） |
-| ML-DSA · MI=1（18 行） | **1.07** | 约慢 **5–15%**；Cube Sign 略快 |
+| ML-DSA · MI=1（18 行） | **~1.1+** | AIV/KeyGen 旧比约慢 5–15%；**Cube SV 含 ExpandA 后相对 910 亦升高**（见 §3 注） |
 | ML-KEM fullchip @N=40/20（18 行 KEM） | **0.95** | 同欠填核数下 ΣTD 略好或持平 |
 | ML-DSA fullchip @N=40/20（18 行） | **1.05** | 约慢 **5%** |
 | SLH-DSA · MI=1（对拍 910 AIV 行） | **~1.04** | SHAKE 约慢 **8–14%**；SHA2 近 1.0 |

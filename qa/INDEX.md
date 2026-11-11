@@ -10,6 +10,12 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-11 — [950PR Cube SV · device ExpandA 重测](2026-11/2026-11-11-HiDevLab-950PR-Cube-SV-ExpandA重测.md)
+**关键字**：`dsa-cube-sv` · N=28 · 12/12 · PERF lean §3/§4
+
+### 2026-11-11 — [910B3 Cube SV · device ExpandA 重测](2026-11/2026-11-11-CANNLab-910B3-Cube-SV-ExpandA重测.md)
+**关键字**：910B3 · ExpandA · by-route §4
+
 ### 2026-11-06 — [950PR 门禁上板闭环 · dsa-shard9 + lean verify](2026-11/2026-11-06-950PR门禁上板闭环-dsa-shard9与lean-verify.md)
 关键字：**GATE_950** · 真分片 9/9 · lean REQUIRE_VERIFY · SLH shard 36/36 · 性能表 [`PERF-950PR-probe-stable-ops-lean.md`](../ascend950-tests/PERF-950PR-probe-stable-ops-lean.md)
 
