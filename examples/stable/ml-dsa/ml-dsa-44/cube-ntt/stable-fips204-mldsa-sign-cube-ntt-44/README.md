@@ -12,5 +12,5 @@ SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```
 
 - `KERNEL_TYPE_MIX_AIC_1_2` · `sig_fused_1` · `blockDim=16`
-- Host `A_expand.bin`；γ₂=/88；σ=2420B
+- 设备 ExpandA；γ₂=/88；σ=2420B
 - 仅 CPU+SIM；禁 NPU 门禁

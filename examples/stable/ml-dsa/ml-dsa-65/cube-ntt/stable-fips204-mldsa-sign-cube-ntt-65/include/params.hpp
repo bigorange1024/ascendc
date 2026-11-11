@@ -85,7 +85,7 @@ constexpr int kWsTmp0 = kWsNonce + 1; // N
 constexpr int kWsTmp1 = kWsTmp0 + kN; // N
 constexpr int kWsTmp2 = kWsTmp1 + kN; // N
 constexpr int kWsTmp3 = kWsTmp2 + kN; // N
-/** ExpandA 矩阵 Â[k][ℓ]（ρ 固定；Host 预填）。 */
+/** ExpandA 矩阵 Â[k][ℓ]（ρ 固定；设备 ExpandA 写入）。 */
 constexpr int kWsA = kWsTmp3 + kN; // K*L*N
 constexpr int kWsAWords = kK * kL * kN;
 constexpr int kWsPolyEnd = kWsA + kWsAWords;
