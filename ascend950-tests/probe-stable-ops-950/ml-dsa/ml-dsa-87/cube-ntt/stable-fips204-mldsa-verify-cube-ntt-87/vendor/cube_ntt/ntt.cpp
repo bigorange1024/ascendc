@@ -2522,6 +2522,10 @@ extern "C" __global__ __aicore__ void ver_fused_1(
     if (leadAiv && userWorkspace != nullptr) {
         mldsa87_cube_verify::VerPrep(pkI, sigI, msgI, verI, mlen);
         AscendC::PipeBarrier<PIPE_ALL>();
+        mldsa87_cube_verify::VerExpandA(verI);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        FlushGmInt32Entire(wsI32 + mldsa87_cube_verify::kWsA, mldsa87_cube_verify::kWsAWords);
+        AscendC::PipeBarrier<PIPE_ALL>();
     }
     AscendC::SyncAll();
 
@@ -2546,7 +2550,7 @@ extern "C" __global__ __aicore__ void ver_fused_1(
     AscendC::SyncAll();
 
 #if VER_FUSE_DIAG == 0 || VER_FUSE_DIAG == 4
-    // Host Â 已预填；设备不 ExpandA
+    // Â 已由设备 VerExpandA 写入 kWsA
     AscendC::SyncAll();
 
 #if VER_FUSE_DIAG == 4

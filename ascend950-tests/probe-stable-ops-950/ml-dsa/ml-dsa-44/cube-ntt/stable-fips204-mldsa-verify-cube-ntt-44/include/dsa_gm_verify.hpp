@@ -206,6 +206,72 @@ __aicore__ ASCENDC_NOINLINE void PolyChallengeGm(__gm__ int32_t *cGm, const uint
     }
 }
 
+
+__aicore__ inline unsigned RejUniform(int32_t *a, unsigned len, const uint8_t *buf, unsigned buflen)
+{
+    unsigned ctr = 0, pos = 0;
+    while (ctr < len && pos + 3 <= buflen) {
+        uint32_t t = buf[pos] | (static_cast<uint32_t>(buf[pos + 1]) << 8) |
+                     (static_cast<uint32_t>(buf[pos + 2]) << 16);
+        pos += 3;
+        t &= 0x7FFFFFu;
+        if (t < static_cast<uint32_t>(kQ)) {
+            a[ctr++] = static_cast<int32_t>(t);
+        }
+    }
+    return ctr;
+}
+
+/** ExpandA 单列 → GM。 */
+__aicore__ ASCENDC_NOINLINE void PolyUniformGm(__gm__ int32_t *dstGm, const uint8_t rho[32],
+                                               uint16_t nonce)
+{
+    uint8_t ext[34];
+    for (int i = 0; i < 32; ++i) {
+        ext[i] = rho[i];
+    }
+    ext[32] = static_cast<uint8_t>(nonce & 0xffU);
+    ext[33] = static_cast<uint8_t>(nonce >> 8);
+
+    ShakeState st;
+    Shake128InitAbsorb(st, ext, 34);
+
+    int32_t chunk[64];
+    unsigned ctr = 0;
+    uint8_t buf[kShake128Rate];
+    while (ctr < static_cast<unsigned>(kN)) {
+        ShakeSqueeze(st, buf, kShake128Rate);
+        const unsigned want = static_cast<unsigned>(kN) - ctr;
+        const unsigned nTake = want < 64U ? want : 64U;
+        const unsigned got = RejUniform(chunk, nTake, buf, kShake128Rate);
+        for (unsigned i = 0; i < got; ++i) {
+            dstGm[ctr + i] = chunk[i];
+        }
+        ctr += got;
+    }
+}
+
+/**
+ * 设备 ExpandA：Â[row][jj] → kWsA（ρ 来自 pk，VerPrep 已写入）。
+ * 生产路径禁止 Host 灌 Â。
+ */
+__aicore__ ASCENDC_NOINLINE void VerExpandA(GM_ADDR wsGm)
+{
+    __gm__ int32_t *ws = reinterpret_cast<__gm__ int32_t *>(wsGm);
+    __gm__ uint8_t *wsBytes = reinterpret_cast<__gm__ uint8_t *>(wsGm);
+    __gm__ int32_t *aGm = ws + kWsA;
+    uint8_t rho[32];
+    for (int i = 0; i < 32; ++i) {
+        rho[i] = wsBytes[kWsRhoOff + i];
+    }
+    for (int row = 0; row < kK; ++row) {
+        for (int jj = 0; jj < kL; ++jj) {
+            const uint16_t aNonce = static_cast<uint16_t>((row << 8) + jj);
+            PolyUniformGm(aGm + (row * kL + jj) * kN, rho, aNonce);
+        }
+    }
+}
+
 /**
  * Phase0 lead：UnpackPk / UnpackSig / ‖z‖∞ / μ / SampleInBall / t1<<=D。
  * @return 经 kWsCtrl：0=继续；1=早拒（malformed 或范数失败）。
@@ -352,7 +418,7 @@ __aicore__ ASCENDC_NOINLINE void VerPrep(GM_ADDR pkGm, GM_ADDR sigGm, GM_ADDR ms
 
 /**
  * lead：w ← Â·ẑ − ĉ⊙t̂1（Montgomery）；逐系数 Reduce32。
- * Â 由 Host 预填 kWsA；ẑ/ĉ/t̂1 已在 GM（CubeNTT 后）。
+ * Â 由设备 VerExpandA 写入 kWsA；ẑ/ĉ/t̂1 已在 GM（CubeNTT 后）。
  */
 __aicore__ ASCENDC_NOINLINE void VerMatvecAzMinusCt(GM_ADDR wsGm)
 {

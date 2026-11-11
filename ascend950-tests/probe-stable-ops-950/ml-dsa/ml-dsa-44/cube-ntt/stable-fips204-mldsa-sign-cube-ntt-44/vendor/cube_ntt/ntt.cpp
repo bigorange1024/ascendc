@@ -2521,6 +2521,10 @@ extern "C" __global__ __aicore__ void sig_fused_1(
     if (leadAiv && userWorkspace != nullptr) {
         mldsa44_cube_sign::SignUnpackSkAndMu(skI, msgI, rndI, sigWsI, mlen);
         AscendC::PipeBarrier<PIPE_ALL>();
+        mldsa44_cube_sign::SignExpandA(sigWsI);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        FlushGmInt32Entire(wsI32 + mldsa44_cube_sign::kWsA, mldsa44_cube_sign::kWsAWords);
+        AscendC::PipeBarrier<PIPE_ALL>();
     }
     AscendC::SyncAll();
 
@@ -2537,7 +2541,7 @@ extern "C" __global__ __aicore__ void sig_fused_1(
                           zI, userWorkspace, layout, &cubeWallIdx, matrix_fwd, twiddle, tilingData);
     AscendC::SyncAll();
 
-    // -------- Â 由 Host 预填 kWsA（A_expand.bin）；设备不再 ExpandA --------
+    // -------- Â 已由设备 SignExpandA 写入 kWsA --------
     AscendC::SyncAll();
 
 #if SIG_FUSE_DIAG == 4

@@ -2514,6 +2514,10 @@ extern "C" __global__ __aicore__ void sig_fused_1(
     if (leadAiv && userWorkspace != nullptr) {
         mldsa65_cube_sign::SignUnpackSkAndMu(skI, msgI, rndI, sigWsI, mlen);
         AscendC::PipeBarrier<PIPE_ALL>();
+        mldsa65_cube_sign::SignExpandA(sigWsI);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        FlushGmInt32Entire(wsI32 + mldsa65_cube_sign::kWsA, mldsa65_cube_sign::kWsAWords);
+        AscendC::PipeBarrier<PIPE_ALL>();
     }
     AscendC::SyncAll();
 
