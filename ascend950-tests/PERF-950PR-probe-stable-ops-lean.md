@@ -19,6 +19,8 @@
 
 > §2/§4/§7 标题虽写「fullchip」，**实际是 910 核数档的多实例**，**不是** 950 真满核。脚本默认已改为 `FULLCHIP_AIV_N=56` / `FULLCHIP_CUBE_N=28` / `SLH_SHARD_N=56`，**待重测后换表**。
 
+> **Cube Sign/Verify（§3/§4）**：旧数字在 Host-Â 捷径下采集，设备 ExpandA 后**作废待刷**。入口：`bash scripts/ascend950/mldsa_cube_sign_verify_remeasure_950pr.sh`（lean mode `dsa-cube-sv`；计划 [`F204-950PR`](../docs/notes/F204-ML-DSA-cube-ExpandA-950PR重测计划.md)）。AIV / KeyGen 本波不重测。
+
 **vs 910B3（ΣTD，同 N / 同口径；ratio = 950/910，>1 更慢）**
 
 | 子集 | 中位 ratio | 读数 |

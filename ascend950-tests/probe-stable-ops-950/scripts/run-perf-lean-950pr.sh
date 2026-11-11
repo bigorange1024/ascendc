@@ -12,6 +12,7 @@
 #   bash scripts/run-perf-lean-950pr.sh smoke        # Encaps-768 aiv MI=1
 #   bash scripts/run-perf-lean-950pr.sh mi1          # 全量 MULTI_INST=1
 #   bash scripts/run-perf-lean-950pr.sh fullchip     # MI=1 已有则只补满核档
+#   bash scripts/run-perf-lean-950pr.sh dsa-cube-sv  # 仅 DSA cube Sign/Verify · MI=1 + 满核 N=FULLCHIP_CUBE_N
 #   bash scripts/run-perf-lean-950pr.sh all          # mi1 + fullchip + shard + slh-shard
 #   ONLY=kem-encaps-aiv-768 bash ... mi1
 #   SKIP_BUILD=1 SKIP_IF_HAVE_TD=0 ...
@@ -401,6 +402,24 @@ build_fullchip_jobs() {
   done
 }
 
+# 仅 Cube Sign/Verify（设备 ExpandA 后重测）；不含 KeyGen/AIV/shard
+build_dsa_cube_sv_jobs() {
+  local param op dir n
+  for param in 44 65 87; do
+    for op in sign verify; do
+      dir="ml-dsa/ml-dsa-${param}/cube-ntt/stable-fips204-mldsa-${op}-cube-ntt-${param}"
+      echo "dsa|cube|${param}|${op}|1|mi1|${dir}|sigma_td"
+    done
+  done
+  n="${FULLCHIP_CUBE_N}"
+  for param in 44 65 87; do
+    for op in sign verify; do
+      dir="ml-dsa/ml-dsa-${param}/cube-ntt/stable-fips204-mldsa-${op}-cube-ntt-${param}"
+      echo "dsa|cube|${param}|${op}|${n}|fullchip|${dir}|sigma_td"
+    done
+  done
+}
+
 build_shard_jobs() {
   local param op suffix dir
   # DSA shard: N=DSA_SHARD_N, primary T_pipe
@@ -434,6 +453,9 @@ select_jobs() {
   fullchip)
     build_mi1_jobs
     build_fullchip_jobs
+    ;;
+  dsa-cube-sv|cube-sv|dsa-cube-sign-verify)
+    build_dsa_cube_sv_jobs
     ;;
   shard) build_shard_jobs ;;
   slh-shard) build_slh_shard_jobs ;;
