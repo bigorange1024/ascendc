@@ -4,6 +4,7 @@
 **平台**：Ascend **910B3 唯一**（本文件与 by-route **禁止**填其它 SoC；950 另册）。2026-11-01 HiDevLab **910B2** 实测**作废**；2026-11-02 CANNLab **910B3 重测已写回**（§4 Cube KeyGen · by-route **§7**/§8）。  
 **刷新**：2026-10-29（表 9 / 7.x/8.x）· 2026-11-02（Cube KeyGen lean 盖章 + 分片 by-route §7/§8；同日旧 incubating 表7 迁 daylog；交付栏命名改回 **§7**）。  
 **范围**：**ML-KEM（含 PKE）**、**ML-DSA**、**SLH-DSA-SHAKE/SHA2** 的 **`examples/stable/`** 顶层算子；§7 **表 7.2** / §8 **表 8.2** = stable `BATCH_INST` 全参数矩阵（stamp `pending_tio_20261026T083702Z`）。KEM/DSA：AIV NTT / Cube NTT；SLH：AIV-only（六参数 × KeyGen/Sign/Verify）。  
+**ML-DSA 单用例选型（2026-11-12）**：**主看 AIV**（先单 AIV §5；多核单用例 / `aiv-ntt-shard` 辅助；**Cube 作对照**）。910B3 与 950PR 同结论 → [`2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md`](2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md)。  
 **ML-DSA 多核单用例分片（`aiv-ntt-shard`）**：数字落在 by-route **[§7](pqc_operators_perf_by_route.md#7-ml-dsa--aiv-ntt-shard-stable)**（stable · `T_pipe`@16 · 2026-11-02 · 18/18；**唯一**分片交付栏）。**旧 incubating 表7已归档** → [`2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md`](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)。**勿**把分片 `T_pipe` 写入本文件 §5/§6（该两节仍为 1-launch ΣTD）。  
 **不含**：积木 / 玩具 / 图测历史 / host `wall_sec`。HashF Bridge 探针已迁出主表，见实验当日日志 [`2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md`](2026-10/2026-10-11-SLH-DSA-HashF-Bridge满核矩阵.md)。  
 **本文件为 Ascend 910B3 现行性能表**（端到端 + KEM/DSA；其它 SoC 另册）。旧全量台账已归档：[`../docs/history/notes/qa-active-metrics-summary-2026-10.md`](../docs/history/notes/qa-active-metrics-summary-2026-10.md)（不再维护）。
@@ -227,7 +228,8 @@ SLH **不能**像 KEM/DSA 一律主栏改 ΣTD，也 **不是**「全部只能 T
 | 87 | Verify | 2382.6 | **2840.1** | 420 | **352** | 2909 | **3507** |
 
 读数：Cube Sign/Verify 已含 **设备 ExpandA**（禁 Host `A_expand`）；相对旧 Host-Â 捷径表 ΣTD 升高属预期。KeyGen / AIV 未改。  
-**单核 Cube vs AIV（同参数）**：ExpandA 后 Cube **全面慢于** AIV — 44 Sign +1.0%、44 Verify +25.3%、65 Sign +15.4%、65 Verify +23.9%、87 Sign +22.0%、87 Verify +19.2%。旧结论「Cube Sign/Verify 多数更快」作废。比算子快慢请看 **ΣTD**。
+**单核 Cube vs AIV（同参数）**：ExpandA 后 Cube **全面慢于** AIV — 44 Sign +1.0%、44 Verify +25.3%、65 Sign +15.4%、65 Verify +23.9%、87 Sign +22.0%、87 Verify +19.2%。旧结论「Cube Sign/Verify 多数更快」作废。比算子快慢请看 **ΣTD**。  
+**选型**：单用例实现 **主看 AIV 列**；Cube 列仅作对照组（2026-11-12）。
 
 ---
 

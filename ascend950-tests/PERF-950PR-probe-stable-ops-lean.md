@@ -19,7 +19,8 @@
 
 > §2/§7 与 §4 AIV/KeyGen 仍多为 910 核数档（AIV N=40、Cube KeyGen N=20、SLH N=35），**不是** 950 真满核。脚本默认已是 `FULLCHIP_AIV_N=56` / `FULLCHIP_CUBE_N=28` / `SLH_SHARD_N=56`。**Cube Sign/Verify §4 已按 N=28 刷**；其余满核行待重测换表。
 
-> **Cube Sign/Verify（§3/§4）**：已按设备 ExpandA 重测刷表（stamp `20261111T111507Z` · HiDevLab 950PR · `dsa-cube-sv`；reject×3 PASS）。满核 Cube 行改为 **N=28**（真 AIC 数）。AIV / KeyGen 本波未动。
+> **Cube Sign/Verify（§3/§4）**：已按设备 ExpandA 重测刷表（stamp `20261111T111507Z` · HiDevLab 950PR · `dsa-cube-sv`；reject×3 PASS）。满核 Cube 行改为 **N=28**（真 AIC 数）。AIV / KeyGen 本波未动。  
+> **选型（2026-11-12）**：ML-DSA 单用例 **主看 AIV**（先 MI=1，多核单用例/shard 辅助；Cube 作对照）。与 910B3 同结论 → [`qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md`](../qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md)。
 
 **vs 910B3（ΣTD，同 N / 同口径；ratio = 950/910，>1 更慢）**
 

@@ -2,6 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
+| 12 | [ML-DSA 单用例主看 AIV · Cube 对照](2026-11-12-MLDSA-单用例主看AIV-Cube对照.md) | **钉** · 单 AIV 主 · shard 辅 · Cube 对照 · 910=950 |
 | 11 | [950PR Cube SV · ExpandA 重测](2026-11-11-HiDevLab-950PR-Cube-SV-ExpandA重测.md) | **DONE** · N=28 · 12/12 · PERF lean §3/§4 |
 | 11 | [910B3 Cube SV · ExpandA 重测](2026-11-11-CANNLab-910B3-Cube-SV-ExpandA重测.md) | **DONE** · §5/§6 + by-route |
 | 06 | [950PR 门禁上板闭环 · dsa-shard9 + lean verify](2026-11-06-950PR门禁上板闭环-dsa-shard9与lean-verify.md) | **GATE** · 真分片 9/9 · lean verify 45/45 · 表 [`PERF-950PR-probe-stable-ops-lean.md`](../../ascend950-tests/PERF-950PR-probe-stable-ops-lean.md) |

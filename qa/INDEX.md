@@ -10,6 +10,9 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-12 — [ML-DSA 单用例主看 AIV · Cube 对照](2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md)
+关键字：**单 AIV 主路径** · shard 辅助 · **Cube 对照组** · 910B3=950PR
+
 ### 2026-11-11 — [950PR Cube SV · device ExpandA 重测](2026-11/2026-11-11-HiDevLab-950PR-Cube-SV-ExpandA重测.md)
 **关键字**：`dsa-cube-sv` · N=28 · 12/12 · PERF lean §3/§4
 
