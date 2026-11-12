@@ -32,7 +32,7 @@
 ```
 lead: VerPrep（Unpack · ‖z‖∞ · μ · SampleInBall · t1<<=D）→ ctrl
 ALL:  早拒同退；CubeNTT(z/c/t1)；INTT(w)
-lead: Host A_expand · UseHint → w1Encode → H≟c̃ → ok
+lead: 设备 ExpandA · UseHint → w1Encode → H≟c̃ → ok
 ```
 
 ## 2. AscendC 实现规划
@@ -52,7 +52,7 @@ lead: Host A_expand · UseHint → w1Encode → H≟c̃ → ok
 
 - Cube 叶子：**KeyGen-like plain inline**（禁 `ASCENDC_NOINLINE` 墙 → SIM SyncAll 挂死）
 - 相位墙：`SyncAll` + lead flush + 全 AIV `FlushAivEntireDataCache` / DCCI（按探针）
-- ExpandA：Sign/Verify **Host** `A_expand.bin`（禁设备每轮 SHAKE ExpandA 拖死）
+- ExpandA：设备侧 `SignExpandA`/`VerExpandA`（禁止 Host 灌 Â）
 - 自包含：源码落本目录；唯一外部依赖 `library/shared/`；**禁**链 `ascendc-tests/` / aiv-ntt / 其它 examples
 - 写码阶段从探针 **一次性 vendor** cube_ntt 后切断外链
 
@@ -143,7 +143,7 @@ lead: Host A_expand · UseHint → w1Encode → H≟c̃ → ok
 | 相位墙 / 跨核可见 | `SyncAll` + DCCI | 100% | lead flush 后全 AIV DCCI |
 | Expand* / H / SHAKE | shared keccak | 标量 | 非矢量 API |
 | Power2Round / Decompose / Pack / UseHint 等业务 | 栈标量 + Local+`DataCopy` | 标量缺口 | 与探针 STATUS 一致；写码阶段可局部向量化但不得改 I/O |
-| Host `A_expand.bin`（Sign/Verify） | Host 预展开 | — | 禁设备每轮 SHAKE ExpandA |
+| 设备 ExpandA | NPU 拒采环外 / VerPrep 后 | — | 禁止 Host 中间 Â I/O |
 
 **主路径结论**：Cube NTT/INTT + digit/Barrett 为 **100% 计算 API 覆盖**；哈希与部分 FIPS 舍入/打包为 **显式标量缺口**（与探针一致）。
 
@@ -184,7 +184,7 @@ AIV0(lead): VerPrep — UnpackPk/Sig；‖z‖∞；μ；SampleInBall；t1<<=D �
 ALL:        读 ctrl；早拒则 WriteOk(1) **同退**（禁部分核进墙）
 ALL:        SyncAll + DCCI
 MIX:        CubeNTT(z) · CubeNTT(c) · CubeNTT(t1)   // 可分墙；poly≤16 无需 Sign-65 式 16+1 拆
-AIV0:       Â·ẑ − ĉ⊙t̂1（Host A_expand；标量 matvec）
+AIV0:       Â·ẑ − ĉ⊙t̂1（设备 Â；标量 matvec）
 ALL:        SyncAll + DCCI
 MIX:        CubeINTT(w)
 AIV0:       UseHint(γ₂) → w1Encode → H(μ‖w1)≟c̃ → ok.bin（0=accept / 1=reject）
@@ -196,7 +196,7 @@ AIV0:       UseHint(γ₂) → w1Encode → H(μ‖w1)≟c̃ → ok.bin（0=acce
 | Unpack / ‖z‖∞ / SampleInBall / t1<<=D | AIV0 | 标量 + SHAKE；`DataCopy` |
 | 早拒广播 | ALL | ctrl 字；全核同序 |
 | NTT(z,c,t1) / INTT(w) | MIX cube | §4.1 |
-| Â·ẑ − ĉ⊙t̂1 | AIV0 | 标量；Host `A_expand.bin` |
+| Â·ẑ − ĉ⊙t̂1 | AIV0 | 标量；设备 kWsA |
 | UseHint / w1Encode / H≟c̃ | AIV0 | 标量；γ₂ **本参数组**（44=/88；65·87=/32） |
 
 **写码要点**：4 墙相位；早拒与通过路径的 `SyncAll` 集合必须一致；accept **与** reject 双向量验收。

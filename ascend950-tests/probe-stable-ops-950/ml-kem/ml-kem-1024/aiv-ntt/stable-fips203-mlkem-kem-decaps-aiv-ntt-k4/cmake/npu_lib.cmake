@@ -10,6 +10,7 @@ include(${ASCENDC_CMAKE_DIR}/ascendc.cmake)
 ascendc_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
 ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE ${TEST_ROOT}
     ${TEST_ROOT}/include
+    ${TEST_ROOT}/vf
     ${TEST_ROOT}/generated
     ${REPO_ROOT}/library/shared
     ${REPO_ROOT}/library/shared/keccak_f1600_kernel)
@@ -17,3 +18,7 @@ ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE ${TEST_ROOT}
 ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
 )
+
+if(DEFINED D_R_U_BASEMUL_VF)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE D_R_U_BASEMUL_VF=${D_R_U_BASEMUL_VF})
+endif()

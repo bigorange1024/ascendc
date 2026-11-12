@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """从 ACVP ML-DSA-sigGen 取 ML-DSA-87 internal·det 首向量（tg8），写设备输入与 golden。
 
-额外：Host 预扩 Â（ρ←sk[0:32]）→ input/A_expand.bin。
 
-写出（MULTI_INST=N 时 sk/msg/rnd/mlen/sig_golden 各复制 N 份；A_expand 单份）：
+写出（MULTI_INST=N 时算法输入/golden 各复制 N 份）：
   同种子×N → 各实例拒采路径一致，SyncAll 对齐。
 """
 from __future__ import annotations
@@ -26,46 +25,10 @@ N = 256
 Q = 8380417
 K = 8
 L = 7
-MULTI_INST_MAX = 20
+MULTI_INST_MAX = 28
 
 
-def rej_uniform(buf: bytes, want: int) -> list[int]:
-    out: list[int] = []
-    pos = 0
-    while len(out) < want and pos + 3 <= len(buf):
-        t = buf[pos] | (buf[pos + 1] << 8) | (buf[pos + 2] << 16)
-        pos += 3
-        t &= 0x7FFFFF
-        if t < Q:
-            out.append(t)
-    return out
 
-
-def poly_uniform(rho: bytes, nonce: int) -> list[int]:
-    """FIPS 204 ExpandA column：SHAKE128(ρ‖nonce) → rej_uniform → N coeffs."""
-    ext = rho + bytes((nonce & 0xFF, (nonce >> 8) & 0xFF))
-    need = 168 * 8
-    raw = hashlib.shake_128(ext).digest(need)
-    coeffs: list[int] = []
-    pos = 0
-    while len(coeffs) < N:
-        if pos + 168 > len(raw):
-            need = len(raw) + 168 * 4
-            raw = hashlib.shake_128(ext).digest(need)
-        coeffs.extend(rej_uniform(raw[pos : pos + 168], N - len(coeffs)))
-        pos += 168
-    return coeffs[:N]
-
-
-def expand_a(rho: bytes) -> bytes:
-    """Â[k][ℓ] 行主序 int32 LE，与设备 kWsA 布局一致。"""
-    out = bytearray()
-    for row in range(K):
-        for jj in range(L):
-            nonce = (row << 8) + jj
-            for c in poly_uniform(rho, nonce):
-                out += struct.pack("<i", c)
-    return bytes(out)
 
 
 def main() -> int:
@@ -115,18 +78,10 @@ def main() -> int:
     (inp / "mlen.bin").write_bytes(struct.pack("<I", mlen) * n_inst)
     (inp / "sig_golden.bin").write_bytes(sig * n_inst)
 
-    rho = sk[:32]
-    a_bin = expand_a(rho)
-    expect = K * L * N * 4
-    if len(a_bin) != expect:
-        print(f"FAIL: A_expand len={len(a_bin)} want={expect}", file=sys.stderr)
-        return 1
-    (inp / "A_expand.bin").write_bytes(a_bin)
-
     print(
         f"gen_data: ACVP tg{tg_id} tcId={tc_id} mlen={mlen} "
         f"sk={SK_BYTES * n_inst} sig_golden={SIG_BYTES * n_inst} rnd=0 "
-        f"A_expand={len(a_bin)} MULTI_INST={n_inst}"
+        f" MULTI_INST={n_inst}"
     )
     return 0
 

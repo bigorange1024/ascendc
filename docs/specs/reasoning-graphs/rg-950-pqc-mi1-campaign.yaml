@@ -1,0 +1,185 @@
+# Ascend950 · 单用例 MI=1 大战序推理图（KEM+DSA 参数组覆盖）
+version: 1
+title: Ascend950 · PQC MI=1 战役序（KEM 768→DSA 65/44/87→KEM 扩参）
+updated: '2026-11-09'
+review:
+  last_reviewed: '2026-11-09'
+  note: 用户锁定 44/87 必做；每刀刷 KB；INDEX 见 docs/notes/rg-950-pqc-mi1-战役INDEX.md
+config:
+  required_fields: [domain]
+  id_prefix_by_kind:
+    fact: F
+    inference: J
+    decision: D
+    question: Q
+  domain_pattern: ^(goals|kem|dsa|metric|deliver)$
+  fact_provenance_values: [observation, measurement, doc, env-api]
+  inference_derivation_values: [deductive, defeasible]
+  decision_by_values: [human, agent]
+
+nodes:
+- id: Q-PQC-MI1-COVERAGE
+  domain: goals
+  kind: question
+  title: 单用例加速要覆盖哪些参数组？
+  statement: KEM 与 ML-DSA 各参数组 MI=1 ΣTD 是否都需实验到达退出态？
+  deps: []
+  status: answered
+  answered_by: D-PARAM-ORDER
+
+- id: F-USER-LOCK-44-87
+  domain: deliver
+  kind: fact
+  provenance: observation
+  basis: experiment
+  title: 用户锁定 DSA 44/87 覆盖
+  statement: 用户要求除 65 外继续 44/87 参数组，并积累 KB+图谱；机时勿空。
+  deps: []
+  status: verified
+
+- id: D-PARAM-ORDER
+  domain: deliver
+  kind: decision
+  by: human
+  title: 参数组与算子覆盖序
+  statement: >-
+    KEM-768 Encaps/Decaps/KeyGen 先 P3-S；再 DSA-65 Sign→KeyGen→Verify；
+    再 DSA-44 同序；再 DSA-87 同序；最后 KEM-512/1024 短波移植。目标仍 10%/20% MI=1 ΣTD。
+  deps: [F-USER-LOCK-44-87]
+  status: active
+  targets: [Q-PQC-MI1-COVERAGE]
+
+- id: F-KEM768-TRIO-DONE
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: KEM-768 三算子均 STOP_SUCCESS
+  statement: Encaps≈+31% · Decaps≈+29% · KeyGen≈+40%；共同资产 Barrett packed basemul VF。
+  deps: [D-PARAM-ORDER]
+  status: verified
+  evidence: docs/notes/rg-950-*-kb.md；runs/*-r-u-*
+
+- id: F-S65-B00-SIGMATD0
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: ML-DSA-65 Sign ΣTD₀ 已锁
+  statement: ΣTD₀=2133.822 µs；VERIFY PASS；aiv_scalar≈0.986。
+  deps: [F-KEM768-TRIO-DONE]
+  status: verified
+  evidence: runs/s65-b00-20261109T/
+
+- id: F-S65-B01-WALL
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: S65-B01 最大墙 matvec 52.5%
+  statement: matvec_ExpandA_Decompose=1120.256 µs（52.5%）；其余 challenge 23.6% · setup 18% · y 5.9%。
+  deps: [F-S65-B00-SIGMATD0]
+  status: verified
+  evidence: runs/s65-b01-probe-20261109T/
+
+- id: J-NEXT-S65-R-U-THEN-44-87
+  domain: dsa
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: 先 S65-R-u，再 65 收官，后 44/87
+  statement: 勿插队 44/87；S65-R-u →（P3-S|续刀）→ KeyGen/Verify → S44-B00。
+  deps: [F-S65-B01-WALL, F-USER-LOCK-44-87]
+  status: verified
+
+- id: F-S65-TRIO-EXHAUST
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: DSA-65 三算子 EXHAUST
+  statement: Sign/KeyGen/Verify 均未达 10%e2e；共享 ExpandA 墙；已转 44。
+  deps: [J-NEXT-S65-R-U-THEN-44-87]
+  status: verified
+
+- id: F-S44-B00-SIGMATD0
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: ML-DSA-44 Sign ΣTD₀ 已锁
+  statement: ΣTD₀=3278.293 µs；VERIFY PASS。
+  deps: [F-S65-TRIO-EXHAUST]
+  status: verified
+  evidence: runs/s44-b00-20261109T/
+
+- id: F-S44-B01-WALL
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: S44-B01 最大墙 chal_z_hint 64.7%
+  statement: >-
+    chal_z_hint=2119.863µs（64.7%）；matvec 18.7%；setup 13.2%；y 3.5%。
+    墙序≠65（65 最大墙 ExpandA）。
+  deps: [F-S44-B00-SIGMATD0]
+  status: verified
+  evidence: runs/s44-b01-probe-20261109T/
+
+- id: F-S44-B02-DUAL-PEAK
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: S44-B02 双峰 z≈w0_cs2
+  statement: w0_cs2≈29.5%e2e · z≈27.5%e2e；hint/challenge 小。
+  deps: [F-S44-B01-WALL]
+  status: verified
+  evidence: runs/s44-b02-probe-20261109T/
+
+- id: F-S44-R-U-NEG
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: S44-R-u pointwise VF 负收益
+  statement: VERIFY PASS；e2e −2.38%；宏默认关。
+  deps: [F-S44-B02-DUAL-PEAK]
+  status: verified
+  evidence: runs/s44-r-u-20261109T/
+
+- id: F-S44-SIGN-EXHAUST
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Sign-44 EXHAUST
+  statement: 未达 10%；R-u 负收益；H_EXHAUST；已转 KeyGen-44。
+  deps: [F-S44-R-U-NEG]
+  status: verified
+
+- id: F-S44KG-B00-SIGMATD0
+  domain: dsa
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: KeyGen-44 ΣTD₀ 已锁
+  statement: ΣTD₀=847.147 µs；粗墙 ExpandA_matvec_INTT_P2R≈68.5%。
+  deps: [F-S44-SIGN-EXHAUST]
+  status: verified
+  evidence: runs/s44kg-b00-20261109T/
+
+- id: J-NEXT-S44-FINE-THEN-87
+  domain: dsa
+  kind: inference
+  derivation: defeasible
+  basis: experiment
+  title: KeyGen-44 → VFY-44 → 87
+  statement: S44KG-B01… → Verify-44 → S87-B00；勿插队 87。
+  deps: [F-S44KG-B00-SIGMATD0, F-USER-LOCK-44-87]
+  status: verified
+
+changelog:
+  - date: '2026-11-09'
+    change: >-
+      Sign-44 EXHAUST；KeyGen-44 B00 入图；下一刀 B01 后 VFY/87。

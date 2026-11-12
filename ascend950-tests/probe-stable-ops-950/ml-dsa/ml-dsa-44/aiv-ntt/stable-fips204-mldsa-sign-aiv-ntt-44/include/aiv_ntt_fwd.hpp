@@ -20,6 +20,13 @@
 
 #include <cstdint>
 
+#ifndef S44_R_U_POINTWISE_VF
+#define S44_R_U_POINTWISE_VF 0
+#endif
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S44_R_U_POINTWISE_VF == 1)
+#include "vf/pointwise_mont_mul_vf.hpp"
+#endif
+
 namespace mldsa44_sign_device {
 
 /**
@@ -50,6 +57,11 @@ public:
         pipe.InitBuffer(sBuf, 512);
         pipe.InitBuffer(diffBuf, 512);
         pipe.InitBuffer(sumBuf, 512);
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S44_R_U_POINTWISE_VF == 1)
+        pipe.InitBuffer(pwABuf, 1024);
+        pipe.InitBuffer(pwBBuf, 1024);
+        pipe.InitBuffer(pwOutBuf, 1024);
+#endif
         pipe.InitBuffer(rootBuf, rootWords * 4);
         pipe.InitBuffer(inttRootBuf, rootWords * 4);
         pipe.InitBuffer(scaleBuf, scaleWords * 4);
@@ -275,6 +287,30 @@ public:
         }
     }
 
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S44_R_U_POINTWISE_VF == 1)
+    /** S44-R-u：out[i]=mont(a[i]·b[i])，对齐标量 PolyPointwiseMontgomery。 */
+    __aicore__ inline void PointwiseMontMul(int32_t out[kN], const int32_t a[kN],
+                                            const int32_t b[kN])
+    {
+        auto ubA = pwABuf.Get<int32_t>();
+        auto ubB = pwBBuf.Get<int32_t>();
+        auto ubOut = pwOutBuf.Get<int32_t>();
+        for (int i = 0; i < kN; ++i) {
+            ubA.SetValue(i, a[i]);
+            ubB.SetValue(i, b[i]);
+        }
+        AscendC::PipeBarrier<PIPE_ALL>();
+        ascend_pqc::s44_r_u_pointwise::PointwiseMontMul(
+            reinterpret_cast<__ubuf__ int32_t *>(ubA.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(ubB.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(ubOut.GetPhyAddr()));
+        AscendC::PipeBarrier<PIPE_ALL>();
+        for (int i = 0; i < kN; ++i) {
+            out[i] = ubOut.GetValue(i);
+        }
+    }
+#endif
+
 private:
     __aicore__ inline void InttRunFromStack(int32_t a[kN], bool preReduce32,
                                            AscendC::LocalTensor<int32_t> &dataOut,
@@ -412,6 +448,9 @@ private:
 
     AscendC::TPipe pipe;
     AscendC::TBuf<AscendC::TPosition::VECCALC> dataBuf, packBuf, tBuf, termBuf, sBuf, diffBuf, sumBuf;
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S44_R_U_POINTWISE_VF == 1)
+    AscendC::TBuf<AscendC::TPosition::VECCALC> pwABuf, pwBBuf, pwOutBuf;
+#endif
     AscendC::TBuf<AscendC::TPosition::VECCALC> rootBuf, inttRootBuf, scaleBuf, mapBuf, inttMapBuf;
     bool ready_ = false;
 };

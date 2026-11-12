@@ -34,7 +34,7 @@ using namespace mldsa65_cube_sign;
 constexpr size_t kMinGm = 1024;
 constexpr size_t kSystemWorkspaceBytes = 16UL * 1024UL * 1024UL;
 constexpr int32_t kBatLaunchBlockDim = 16;
-constexpr uint32_t kMaxMultiInst = 20U;
+constexpr uint32_t kMaxMultiInst = 28U;
 
 uint32_t ParseMultiInst()
 {
@@ -45,7 +45,7 @@ uint32_t ParseMultiInst()
     char *end = nullptr;
     unsigned long v = std::strtoul(e, &end, 10);
     if (end == e || v == 0UL || v > static_cast<unsigned long>(kMaxMultiInst)) {
-        std::printf("[FATAL] MULTI_INST invalid: %s (want 1..%u; cube full-chip ≤20)\n", e, kMaxMultiInst);
+        std::printf("[FATAL] MULTI_INST invalid: %s (want 1..%u; cube full-chip ≤28 (950PR AIC))\n", e, kMaxMultiInst);
         std::exit(9);
     }
     return static_cast<uint32_t>(v);
@@ -106,8 +106,6 @@ int32_t main()
     const size_t cubeWsOne =
         kSystemWorkspaceBytes + static_cast<size_t>(kUserWsSlots) * layout.totalBytes;
     const size_t cubeWsBytes = cubeWsOne * nInst;
-    const size_t aBytes = static_cast<size_t>(kWsAWords) * sizeof(int32_t);
-    const size_t aOff = static_cast<size_t>(kWsA) * sizeof(int32_t);
 
 #ifdef ASCENDC_CPU_DEBUG
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
@@ -163,18 +161,6 @@ int32_t main()
     std::memset(cubeWs, 0, cubeWsBytes);
     std::memset(xBuf, 0, cubeXBytes);
     std::memset(zBuf, 0, cubeZBytes);
-    {
-        std::vector<uint8_t> aOne(aBytes);
-        size_t ars = 0;
-        if (!(ReadFile("./input/A_expand.bin", ars, aOne.data(), aBytes) && ars == aBytes)) {
-            std::printf("FAIL: missing/bad A_expand.bin\n");
-            return 10;
-        }
-        for (uint32_t i = 0; i < nInst; ++i) {
-            std::memcpy(sigWs + static_cast<size_t>(i) * kWorkspaceBytes + aOff, aOne.data(), aBytes);
-        }
-        std::printf("[info] host A_expand loaded %zuB ×%u into sig_ws\n", aBytes, nInst);
-    }
     std::memcpy(tilingBuf, &tiling, tilingBytes);
     std::memcpy(twBuf, twiddle.data(), twBytes);
     std::memcpy(mFwdBuf, matrixFwd.data(), mBytes);
@@ -275,16 +261,6 @@ int32_t main()
     std::memset(sigWsHost, 0, sigWsBytes);
     std::memset(xHost, 0, cubeXBytes);
     std::memset(zHost, 0, cubeZBytes);
-    {
-        std::vector<uint8_t> aOne(aBytes);
-        size_t ars = 0;
-        if (!(ReadFile("./input/A_expand.bin", ars, aOne.data(), aBytes) && ars == aBytes)) {
-            return 10;
-        }
-        for (uint32_t i = 0; i < nInst; ++i) {
-            std::memcpy(sigWsHost + static_cast<size_t>(i) * kWorkspaceBytes + aOff, aOne.data(), aBytes);
-        }
-    }
     std::memcpy(mFwdHost, matrixFwd.data(), mBytes);
     std::memcpy(mInvHost, matrixInv.data(), mBytes);
     std::memcpy(twHost, twiddle.data(), twBytes);

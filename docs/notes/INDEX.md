@@ -22,6 +22,17 @@
 |------|------|
 | [Encrypt-实机无卡死-知识库.md](Encrypt-实机无卡死-知识库.md) | **探索期知识库**；停既有 l18 debug；收官包 → [`research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/`](../research/Encrypt-NPU粘性挂-探索收官-2026-09__br-kem-2launch-sticky-1534/INDEX.md) |
 
+## 950PR 战役台账（Cube / ExpandA）
+
+| 文件 | 说明 |
+|------|------|
+| [rg-950-pqc-mi1-战役INDEX.md](rg-950-pqc-mi1-战役INDEX.md) | 单 AIV MI=1 大战序 INDEX（KEM P3-S · DSA EXHAUST） |
+| [rg-950-cube-mi1-kb.md](rg-950-cube-mi1-kb.md) | Cube MI=1 KB（KEM 双 AIV EXIT；链到 ExpandA） |
+| [rg-950-dsa65-cube-expanda-kb.md](rg-950-dsa65-cube-expanda-kb.md) | **DSA-65 双 AIV ExpandA** · **H1=P3-S**（2026-11-11） |
+| [rg-950-dsa65-cube-expanda-实验流程.md](rg-950-dsa65-cube-expanda-实验流程.md) | ExpandA 战役流程 / 门禁 / 停点 |
+| [rg-950-cube-multicore-实验计划.md](rg-950-cube-multicore-实验计划.md) | Cube + 多核实验计划 |
+| [`evidence-950-cube-mc/`](evidence-950-cube-mc/) | 上机证据（含 `c-s65-a-h1-*`） |
+
 ## ML-DSA / F204
 
 | 文件 | 说明 |
@@ -40,6 +51,9 @@
 | [F204-ML-DSA-cube-Verify-工程教训.md](F204-ML-DSA-cube-Verify-工程教训.md) | Verify cube 相位机 / inline / γ 双叉 / Host Â |
 | [F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md](F204-ML-DSA-cube-vs-aiv-SIM-tick对照.md) | 单用例 SIM tick：cube vs aiv（KeyGen/Sign/Verify） |
 | [F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md](F204-ML-DSA-cube-NPU真机矩阵计划-2026-10-08.md) | ≥10/8 真机：同向量清单 · 采集序 · cube NPU 开闸债 |
+| [F204-ML-DSA-cube-ExpandA-910B3重测计划.md](F204-ML-DSA-cube-ExpandA-910B3重测计划.md) | **DONE** · 910B3 Cube SV ExpandA 重测（`…T052734Z` · 12/12） |
+| [F204-ML-DSA-cube-ExpandA-950PR重测计划.md](F204-ML-DSA-cube-ExpandA-950PR重测计划.md) | **DONE** · 950PR Cube SV ExpandA 重测（`20261111T111507Z` · N=28 · 12/12） |
+| [`qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md`](../../qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md) | **钉** · 单用例 AIV 主 / shard 辅 / Cube 对照（910=950） |
 | [F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md](F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md) | DSA cube-ntt 战役：1 MIX=1 用例；算子序 KeyGen→Sign→Verify；**W4 Stop** |
 | [F204-ML-DSA-cube-KeyGen-实现过程分析.md](F204-ML-DSA-cube-KeyGen-实现过程分析.md) | KeyGen cube Expand：调用点 / tile 饱腹 / **CUBE-INTT Missing** |
 | [F204-ML-DSA-cube-INTT-探针设计.md](F204-ML-DSA-cube-INTT-探针设计.md) | W1：`C-DSA-CUBE-INTT` · **仿 NTT 换 LUT** |
@@ -116,9 +130,15 @@
 | [MIX-Decrypt-Decaps-反卡死拓扑技术总结.md](MIX-Decrypt-Decaps-反卡死拓扑技术总结.md) | **案例附录**（三核拓扑）；写码以工程 KB 为准 |
 | [MIX-Encrypt-Encaps-反卡死拓扑技术总结.md](MIX-Encrypt-Encaps-反卡死拓扑技术总结.md) | **案例附录**（Encrypt/Encaps 拓扑）；写码以工程 KB 为准 |
 | [Encrypt-cannbot-rebuild-kb.md](../history/notes/Encrypt-cannbot-rebuild-kb.md) | **归档指针** → ascendc-engineering-kb |
-| [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程唯一**机读推理 DAG |
+| [`docs/specs/reasoning-graphs/INDEX.md`](../specs/reasoning-graphs/INDEX.md) | **现行主线**：算子×910/950 优化技术推理图（24 张） |
+| [kb-pqc-opt-910B3.md](kb-pqc-opt-910B3.md) | **910B3 PQC 优化知识库**（人读）；机读 [`../specs/opt-knowledge/kb-pqc-opt-910B3.yaml`](../specs/opt-knowledge/kb-pqc-opt-910B3.yaml) |
+| [kb-pqc-opt-950PR.md](kb-pqc-opt-950PR.md) | **950PR PQC 优化知识库**（单核加速推理入口）；机读 [`../specs/opt-knowledge/kb-pqc-opt-950PR.yaml`](../specs/opt-knowledge/kb-pqc-opt-950PR.yaml) |
+| [rg-950-regtensor-single-op-实验列表.md](rg-950-regtensor-single-op-实验列表.md) | **Encaps-768 单 AIV**：目标 10%/砖块 20%；B·R·H 分支列表（权威） |
+| [rg-950-regtensor-single-op-实验过程设计.md](rg-950-regtensor-single-op-实验过程设计.md) | 同上：TASK/FEEDBACK；**每刀刷新 KB+RG 再排刀** |
+| [rg-950-regtensor-single-op-kb.md](rg-950-regtensor-single-op-kb.md) | 战役 KB（人话精炼；失败优先；导演每刀刷新） |
+| [`docs/rg-ascendc-engineering.yaml`](../rg-ascendc-engineering.yaml) | **全工程**机制/反卡死推理 DAG（共享底座） |
 | [`docs/rg-ascendc-engineering.viz.html`](../rg-ascendc-engineering.viz.html) | 可视化（`scripts/rg_viz.py`） |
-| [`docs/rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) | **ML-DSA-87 Sign_internal** 战役 RG（边界+分阶） |
+| [`docs/rg-mldsa87-sign-internal.yaml`](../rg-mldsa87-sign-internal.yaml) | **ML-DSA-87 Sign_internal** 战役 RG（边界+分阶；历史战役） |
 | [`docs/specs/capability-graph/rg-capability-base.yaml`](../specs/capability-graph/rg-capability-base.yaml) | 能力闭包推理底座（含 `D-DSA-NPU-SIGN-INTERNAL`） |
 
 ## AscendC 平台

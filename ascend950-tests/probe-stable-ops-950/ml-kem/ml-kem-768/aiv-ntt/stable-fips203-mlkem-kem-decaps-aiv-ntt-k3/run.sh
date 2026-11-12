@@ -130,7 +130,9 @@ else
         -DSOC_VERSION=${SOC_VERSION} \
         -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
         -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
-        -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH}
+        -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH} \
+        -DD01_PROBE_CUT="${D01_PROBE_CUT:-0}" \
+        -DD_R_U_BASEMUL_VF="${D_R_U_BASEMUL_VF:-1}"
     cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
     cmake --install build
     rm -f "${BIN_NAME}"

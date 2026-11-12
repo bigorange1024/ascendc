@@ -9,6 +9,7 @@ set(RUN_MODE "cpu" CACHE STRING "cpu/sim/npu")
 set(SOC_VERSION "Ascend950PR_9599" CACHE STRING "system on chip type")
 set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory")
+set(S44KG_PROBE_CUT "0" CACHE STRING "S44KG early-exit probe 0=full 1..3=phase")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type" FORCE)
 endif()

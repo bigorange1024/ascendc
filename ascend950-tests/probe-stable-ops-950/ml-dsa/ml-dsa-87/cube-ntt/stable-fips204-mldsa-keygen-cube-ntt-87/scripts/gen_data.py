@@ -15,8 +15,8 @@ SEED, PK, SK = 32, 2592, 4896
 
 def main() -> int:
     n = int(os.environ.get("MULTI_INST", "1"))
-    if not (1 <= n <= 20):
-        print("FAIL: MULTI_INST want 1..20", file=sys.stderr)
+    if not (1 <= n <= 28):
+        print("FAIL: MULTI_INST want 1..28", file=sys.stderr)
         return 2
     if not ACVP.is_file():
         print(f"NEED ACVP: {ACVP}", file=sys.stderr)

@@ -1,0 +1,8 @@
+TASK=M-E512-B01
+ops_s_R_U0=105844.707
+ops_s_R_U1=139562.472
+gain_pct=31.86
+verdict=KEEP_R_U
+metric=MULTICORE_OPS
+N=56
+B00_ref_ops=139858.393

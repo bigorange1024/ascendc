@@ -14,6 +14,7 @@ set(SOC_VERSION "Ascend950PR_9599" CACHE STRING "system on chip type")
 set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory"
 )
+set(C_D1024_H_DUAL_AIV_SAMPLE_NTT "1" CACHE STRING "C-D1024-H01 dual-AIV SampleNTT 0=off 1=on")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type Release/Debug (default Debug)" FORCE)
 endif()

@@ -23,3 +23,6 @@ ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
     VERIFY_EXP_CHKNORM=${VERIFY_EXP_CHKNORM_VAL}
     VERIFY_EXP_EXPANDA_PRE=${VERIFY_EXP_EXPANDA_PRE_VAL}
 )
+if(DEFINED S87VFY_PROBE_CUT)
+    ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE S87VFY_PROBE_CUT=${S87VFY_PROBE_CUT})
+endif()

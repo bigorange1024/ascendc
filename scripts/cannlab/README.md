@@ -25,7 +25,9 @@ bash scripts/cannlab/sync_repo_via_bundle.sh               # 仅同步 tip（未
 | `mldsa_shard_single_inst_npu.sh` | F204 多核单用例分片 · `SHARD_TREE=stable\|incubating` · T_pipe + lean（包装 hidevlab） |
 | `run_mldsa_liboqs_rt_from_agent.sh` | ML-DSA liboqs RT |
 
-`JOB=`：`dsa-then-kem` · `dsa-mi` · `dsa-shard` · `remeasure-910b3` · `fullchip` · `fullchip-ae-cube`。
+`JOB=`：`dsa-then-kem` · `dsa-mi` · `dsa-shard` · `remeasure-910b3` · `dsa-cube-sv` · `fullchip` · `fullchip-ae-cube`。
+
+| `dsa-cube-sv` | Cube **Sign/Verify** ExpandA 后 910B3 正确性 + §5/§6 ΣTD 重测（`mldsa_cube_sign_verify_remeasure_910b3.sh`；默认不含 KeyGen/AIV） |
 
 **`dsa-shard` 注意**：默认测 **stable `aiv-ntt-shard/`**；若树尚未进 git，bundle 之后须 **rsync** 九树（排除 host x86 bins）。脚本内 **npu-smi 须见 910B3**。
 

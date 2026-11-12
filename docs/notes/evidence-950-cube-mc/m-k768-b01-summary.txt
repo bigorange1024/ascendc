@@ -1,0 +1,8 @@
+TASK=M-K768-B01
+ops_s_RU0=112610.801
+ops_s_RU1=180667.890
+R_U_lift_pct=60.44
+B00_ops_s_ref=180923.550
+decision=KEEP_R_U
+metric=MULTICORE_OPS
+note=not_sync_saturated_if_lift_large

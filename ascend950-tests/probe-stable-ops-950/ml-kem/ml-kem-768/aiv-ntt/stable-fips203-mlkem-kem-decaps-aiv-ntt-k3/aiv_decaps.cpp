@@ -24,6 +24,18 @@
 #include "fips203_device_sha3.hpp"
 #include "f203_byte_codec/byte_decode12_vec.hpp"
 
+// D-B01 相位探针：0=生产；1=Decrypt后；2=G+CBD+SampleNTT后；3=Encrypt û pack后；4=c′写完后
+#ifndef D01_PROBE_CUT
+#define D01_PROBE_CUT 0
+#endif
+// D-R-u：Encaps 同构 Barrett packed basemul VF
+#ifndef D_R_U_BASEMUL_VF
+#define D_R_U_BASEMUL_VF 1
+#endif
+#if D_R_U_BASEMUL_VF == 1
+#include "basemul_barrett_pack_vf.hpp"
+#endif
+
 using namespace AscendC;
 using namespace aiv_kem;
 
@@ -255,6 +267,10 @@ public:
             }
             PipeBarrier<PIPE_ALL>();
         }
+#if D01_PROBE_CUT == 1
+        PipeBarrier<PIPE_ALL>();
+        return; // D-B01：Decrypt(m′) 后早退
+#endif
 
         // ========== (2) G(m′‖h) → K′‖r；Encrypt → c′ ==========
         uint8_t kPrime[32];
@@ -313,6 +329,10 @@ public:
                 PipeBarrier<PIPE_ALL>();
             }
         }
+#if D01_PROBE_CUT == 2
+        PipeBarrier<PIPE_ALL>();
+        return; // D-B01：G+CBD+SampleNTT 后早退
+#endif
 
         // Encrypt body → cPrimeG（同 AE-E）
         for (int j = 0; j < K; ++j) {
@@ -344,6 +364,10 @@ public:
             PipeBarrier<PIPE_V>();
             PackCompressU(cPrimeG, p, acc, spare, tBuf.Get<int32_t>());
         }
+#if D01_PROBE_CUT == 3
+        PipeBarrier<PIPE_ALL>();
+        return; // D-B01：Encrypt û pack 后早退
+#endif
         Duplicate(acc, 0, N);
         PipeBarrier<PIPE_V>();
         for (int j = 0; j < K; ++j) {
@@ -376,6 +400,10 @@ public:
         PipeBarrier<PIPE_V>();
         PackCompressV(cPrimeG, acc, spare, tBuf.Get<int32_t>());
         PipeBarrier<PIPE_ALL>();
+#if D01_PROBE_CUT == 4
+        PipeBarrier<PIPE_ALL>();
+        return; // D-B01：c′ 写完后早退（cmov/K 前）
+#endif
 
         // ========== (3) 比对 c vs c′；J(z‖c)；cmov → K ==========
         {
@@ -637,11 +665,17 @@ private:
     __aicore__ inline void BarrettRed128(LocalTensor<int32_t> data)
     {
         PipeBarrier<PIPE_V>();
+        // 与 Encaps B02 同：乘性 Barrett 替代 %=q
+        constexpr int64_t kBarrettM = 329853488LL;
         for (int i = 0; i < 128; ++i) {
             int64_t x = static_cast<int64_t>(data.GetValue(i));
-            x %= kQ;
+            int64_t t = (x * kBarrettM) >> 40;
+            x -= t * static_cast<int64_t>(kQ);
             if (x < 0) {
                 x += kQ;
+            }
+            if (x >= kQ) {
+                x -= kQ;
             }
             data.SetValue(i, static_cast<int32_t>(x));
         }
@@ -666,6 +700,22 @@ private:
         Gather(a1, f, go[0], 0U, 128);
         Gather(b0, g, ge[0], 0U, 128);
         Gather(b1, g, go[0], 0U, 128);
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (D_R_U_BASEMUL_VF == 1)
+        DataCopy(f, a0, 128);
+        DataCopy(f[128], a1, 128);
+        DataCopy(g, b0, 128);
+        DataCopy(g[128], b1, 128);
+        Duplicate(spare, 0, 256);
+        PipeBarrier<PIPE_ALL>();
+        ascend_pqc::r_u_basemul::BaseMulBarrettPackAdd(
+            reinterpret_cast<__ubuf__ int32_t *>(f.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(g.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(gamma.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(spare.GetPhyAddr()));
+        PipeBarrier<PIPE_ALL>();
+        Gather(f, spare, gp[0], 0U, 256);
+        Add(acc, acc, f, 256);
+#else
         Mul(h0, a0, b0, 128);
         BarrettRed128(h0);
         Mul(h1, a1, b1, 128);
@@ -684,6 +734,7 @@ private:
         DataCopy(spare[128], h1, 128);
         Gather(f, spare, gp[0], 0U, 256);
         Add(acc, acc, f, 256);
+#endif
     }
 
     /** Compress₁₀ + ByteEncode₁₀ 写入 c 的第 p 个 320B 块。 */

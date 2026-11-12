@@ -53,7 +53,7 @@ loop: ExpandMask → CubeNTT(y) → Â·ẑ → CubeINTT → Decompose → H→c
 
 - Cube 叶子：**KeyGen-like plain inline**（禁 `ASCENDC_NOINLINE` 墙 → SIM SyncAll 挂死）
 - 相位墙：`SyncAll` + lead flush + 全 AIV `FlushAivEntireDataCache` / DCCI（按探针）
-- ExpandA：Sign/Verify **Host** `A_expand.bin`（禁设备每轮 SHAKE ExpandA 拖死）
+- ExpandA：设备侧 `SignExpandA`/`VerExpandA`（禁止 Host 灌 Â）
 - 自包含：源码落本目录；唯一外部依赖 `library/shared/`；**禁**链 `ascendc-tests/` / aiv-ntt / 其它 examples
 - 写码阶段从探针 **一次性 vendor** cube_ntt 后切断外链
 
@@ -144,7 +144,7 @@ loop: ExpandMask → CubeNTT(y) → Â·ẑ → CubeINTT → Decompose → H→c
 | 相位墙 / 跨核可见 | `SyncAll` + DCCI | 100% | lead flush 后全 AIV DCCI |
 | Expand* / H / SHAKE | shared keccak | 标量 | 非矢量 API |
 | Power2Round / Decompose / Pack / UseHint 等业务 | 栈标量 + Local+`DataCopy` | 标量缺口 | 与探针 STATUS 一致；写码阶段可局部向量化但不得改 I/O |
-| Host `A_expand.bin`（Sign/Verify） | Host 预展开 | — | 禁设备每轮 SHAKE ExpandA |
+| 设备 ExpandA | NPU 拒采环外 / VerPrep 后 | — | 禁止 Host 中间 Â I/O |
 
 **主路径结论**：Cube NTT/INTT + digit/Barrett 为 **100% 计算 API 覆盖**；哈希与部分 FIPS 舍入/打包为 **显式标量缺口**（与探针一致）。
 
@@ -185,7 +185,7 @@ AIV0(lead): UnpackSk → s1,s2,t0；算 μ,ρ'（SHAKE）
 ALL:        SyncAll + DCCI
 MIX:        CubeNTT(s1‖s2‖t0)   // 44/87 可一批 pad16；65：须分墙，禁拼批 16+1
 loop:       // 拒采环在设备内；每轮满 Cube 墙
-  AIV0:     ExpandMask → y；读 Host A_expand
+  AIV0:     ExpandMask → y；设备 ExpandA 后读 kWsA
   ALL:      SyncAll + DCCI
   MIX:      CubeNTT(y)
   AIV0:     Â·ẑ 累加（标量）；Reduce32
@@ -204,7 +204,7 @@ loop:       // 拒采环在设备内；每轮满 Cube 墙
 | UnpackSk / μ / ExpandMask / SampleInBall | AIV0 | SHAKE + 标量；`DataCopy` |
 | 各次 NTT/INTT | MIX cube | §4.1 |
 | Â·ẑ、ĉ⊙ŝ、Decompose、范数、PackSig | AIV0 | 标量算术；γ₂ **本参数组**（禁硬套） |
-| ExpandA | Host `A_expand.bin` | 禁设备每轮 SHAKE ExpandA |
+| ExpandA | 设备 ExpandA | 禁止 Host Â I/O |
 
 **写码要点**：拒采不得导致部分核跳过 `SyncAll`；65 sk 批必须分墙；Decompose γ₂ 与参数卡一致。
 

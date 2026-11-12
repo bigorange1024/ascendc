@@ -3,13 +3,21 @@
  * @brief T23 探针：ML-KEM-1024 AIV_ONLY KEM.KeyGen · **多实例**（每 AIV 一份完整算子）。
  *
  * 与 Ops12 AK-K 同构；差异仅入口：`GetBlockIdx()` 步进 per-instance I/O。
- * Host `blockDim=N`（`MULTI_INST`）；满卡 N≤40（910B3 量级）。禁 Host 串行 ×N。
+ * Host `blockDim=N`（`MULTI_INST`）；满卡 N≤56（Ascend950PR AIV；Host 上限 64）。禁 Host 串行 ×N。
  * 共享 LUT（roots/map/gamma）不分片；dz/workspace/ek/dk 按 bid 步进。
  */
 #include "kernel_operator.h"
 #include "constants.hpp"
 #include "tables.hpp"
 #include "fips203_device_sha3.hpp"
+
+// K1024-R-u：布局对齐 Barrett packed basemul VF（移植自 KeyGen-512；禁 Mont drop-in）
+#ifndef K_R_U_BASEMUL_VF
+#define K_R_U_BASEMUL_VF 1
+#endif
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (K_R_U_BASEMUL_VF == 1)
+#include "vf/basemul_barrett_pack_vf.hpp"
+#endif
 
 using namespace AscendC;
 using namespace aiv_kem;
@@ -412,11 +420,16 @@ private:
     __aicore__ inline void BarrettRed128(LocalTensor<int32_t> data)
     {
         PipeBarrier<PIPE_V>();
+        constexpr int64_t kBarrettM = 329853488LL;
         for (int i = 0; i < 128; ++i) {
             int64_t x = static_cast<int64_t>(data.GetValue(i));
-            x %= kQ;
+            int64_t tt = (x * kBarrettM) >> 40;
+            x -= tt * static_cast<int64_t>(kQ);
             if (x < 0) {
                 x += kQ;
+            }
+            if (x >= kQ) {
+                x -= kQ;
             }
             data.SetValue(i, static_cast<int32_t>(x));
         }
@@ -439,6 +452,22 @@ private:
         Gather(a1, f, go[0], 0U, 128);
         Gather(b0, g, ge[0], 0U, 128);
         Gather(b1, g, go[0], 0U, 128);
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (K_R_U_BASEMUL_VF == 1)
+        DataCopy(f, a0, 128);
+        DataCopy(f[128], a1, 128);
+        DataCopy(g, b0, 128);
+        DataCopy(g[128], b1, 128);
+        Duplicate(spare, 0, 256);
+        PipeBarrier<PIPE_ALL>();
+        ascend_pqc::r_u_basemul::BaseMulBarrettPackAdd(
+            reinterpret_cast<__ubuf__ int32_t *>(f.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(g.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(gamma.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(spare.GetPhyAddr()));
+        PipeBarrier<PIPE_ALL>();
+        Gather(f, spare, gp[0], 0U, 256);
+        Add(acc, acc, f, 256);
+#else
         Mul(h0, a0, b0, 128);
         BarrettRed128(h0);
         Mul(h1, a1, b1, 128);
@@ -457,6 +486,7 @@ private:
         DataCopy(spare[128], h1, 128);
         Gather(f, spare, gp[0], 0U, 256);
         Add(acc, acc, f, 256);
+#endif
     }
 
     /**

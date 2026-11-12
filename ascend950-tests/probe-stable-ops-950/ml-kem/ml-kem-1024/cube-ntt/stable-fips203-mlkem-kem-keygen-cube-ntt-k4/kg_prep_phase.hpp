@@ -114,6 +114,183 @@ __aicore__ inline void BuildSrcFromSigma(const uint8_t sigma[32], GM_ADDR prf_ou
  * @param prfWsGm / srcWsGm / xWsGm / lenWsGm / tilingGm  与 K01 同形工作区
  * 前置：仅 AIV0/subBlock0；无 CrossCore。
  */
+/**
+ * C-K1024-H01：Â ← SampleNTT(ρ) 显式 poly 区间 [polyBegin, polyEnd)（16-poly 0..8/8..16）。
+ * 各 AIV 独占 TPipe；GM 区间不交叠。
+ */
+__aicore__ inline void BuildAHatFromRhoPolyRange(const uint8_t rho[F203Alg7::kRhoBytes],
+                                                 __gm__ int32_t *a_hat_gm, uint32_t polyBegin,
+                                                 uint32_t polyEnd)
+{
+    if (polyBegin >= polyEnd || polyEnd > F203Ahat16::kAHatPolys) {
+        return;
+    }
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> shakeXBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> shakeLenBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> shakeStagingBuf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> xofBuf;
+    AscendC::TQue<AscendC::TPosition::VECOUT, 1> d1Que;
+    AscendC::TQue<AscendC::TPosition::VECOUT, 1> d2Que;
+    AscendC::TQue<AscendC::TPosition::VECOUT, 1> aHatQue;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> scratchBuf;
+
+    constexpr uint32_t kShakeXUbBytes = 64U;
+    constexpr uint32_t kShakeLenUbBytes = 32U;
+    pipe.InitBuffer(shakeXBuf, kShakeXUbBytes);
+    pipe.InitBuffer(shakeLenBuf, kShakeLenUbBytes);
+    pipe.InitBuffer(shakeStagingBuf, F203Alg7::kShakeStagingUbBytes);
+    pipe.InitBuffer(xofBuf, F203Alg7::kXofUbBytes);
+    pipe.InitBuffer(d1Que, 1, F203Ahat16::kD12Bytes);
+    pipe.InitBuffer(d2Que, 1, F203Ahat16::kD12Bytes);
+    pipe.InitBuffer(aHatQue, 1, F203Ahat16::kPolyAHatBytes);
+    pipe.InitBuffer(scratchBuf, F203Alg7::kScratchInt32ElemsActive * sizeof(int32_t));
+
+    AscendC::LocalTensor<uint8_t> xUb = shakeXBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint32_t> lenUb = shakeLenBuf.Get<uint32_t>();
+    AscendC::LocalTensor<uint8_t> stagingUb = shakeStagingBuf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> xofUb = xofBuf.Get<uint8_t>();
+
+    AscendC::GlobalTensor<int32_t> aHatGm;
+    aHatGm.SetGlobalBuffer(a_hat_gm, F203Ahat16::kAHatPolys * F203Ahat16::kKyberN);
+
+    AscendC::LocalTensor<uint8_t> scratchU8 = scratchBuf.Get<uint8_t>();
+    F203Alg7::Alg7RejVecWs rejWs{};
+    AscendC::LocalTensor<int32_t> rejScratch =
+        scratchU8[F203Alg7::kD12WsInt32Active * sizeof(int32_t)].ReinterpretCast<int32_t>();
+    F203Alg7::BindAlg7RejVecWs(rejScratch, rejWs);
+#if !F203_ALG7_XOF_504
+    F203Alg7::InitAlg7InterleaveRomUb(rejWs.idxRom);
+#endif
+    AscendC::PipeBarrier<PIPE_ALL>();
+
+    for (uint32_t polyIdx = polyBegin; polyIdx < polyEnd; ++polyIdx) {
+        uint8_t p = 0U;
+        uint8_t j = 0U;
+        F203Ahat16::PolyIdxToPJUb(polyIdx, p, j);
+        F203Alg7::FillSampleSeedUb(rho, j, p, xUb, lenUb);
+        F203Alg7::RunShake128SampleNttUb(xUb, lenUb, xofUb, stagingUb);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        AscendC::LocalTensor<int32_t> aLocal;
+        F203Ahat16::SampleNttVecOnePolyFromXofUb(xofUb, scratchBuf, d1Que, d2Que, aHatQue, rejWs,
+                                                aLocal);
+        const uint32_t gmOff =
+            F203Ahat16::AHatOffsetUb(static_cast<uint32_t>(p), static_cast<uint32_t>(j));
+        aHatQue.EnQue(aLocal);
+        aLocal = aHatQue.DeQue<int32_t>();
+        AscendC::PipeBarrier<PIPE_ALL>();
+        AscendC::DataCopy(aHatGm[gmOff], aLocal, F203Ahat16::kKyberN);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        aHatQue.FreeTensor(aLocal);
+    }
+}
+
+
+/** C-K1024-H01：d → G → ρ/σ；写 ρ GM；σ 留调用方栈（可跨 SyncAll）。仅 AIV0。 */
+__aicore__ inline void KgHashGWriteRho(GM_ADDR dGm, GM_ADDR rhoGm, uint8_t rhoOut[kRhoBytes],
+                                       uint8_t sigmaOut[kRhoBytes])
+{
+    uint8_t d[kDBytes];
+    {
+        AscendC::TPipe pipeD;
+        AscendC::TQue<AscendC::TPosition::VECIN, 1> qD;
+        pipeD.InitBuffer(qD, 1, kDBytes);
+        AscendC::LocalTensor<uint8_t> dLocal = qD.AllocTensor<uint8_t>();
+        AscendC::GlobalTensor<uint8_t> gmD;
+        gmD.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(dGm), kDBytes);
+        AscendC::DataCopy(dLocal, gmD, kDBytes);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        for (uint32_t i = 0U; i < kDBytes; ++i) {
+            d[i] = dLocal.GetValue(i);
+        }
+        qD.FreeTensor(dLocal);
+    }
+    AscendC::PipeBarrier<PIPE_ALL>();
+    uint8_t gout[64];
+    F203Alg7::HashGFull(d, gout);
+    for (uint32_t i = 0U; i < kRhoBytes; ++i) {
+        rhoOut[i] = gout[i];
+        sigmaOut[i] = gout[32U + i];
+    }
+    AscendC::PipeBarrier<PIPE_ALL>();
+    {
+        AscendC::TPipe pipeRho;
+        AscendC::TQue<AscendC::TPosition::VECOUT, 1> qRho;
+        pipeRho.InitBuffer(qRho, 1, kRhoBytes);
+        AscendC::LocalTensor<uint8_t> row = qRho.AllocTensor<uint8_t>();
+        for (uint32_t i = 0U; i < kRhoBytes; ++i) {
+            row.SetValue(i, rhoOut[i]);
+        }
+        AscendC::PipeBarrier<PIPE_ALL>();
+        qRho.EnQue(row);
+        row = qRho.DeQue<uint8_t>();
+        AscendC::GlobalTensor<uint8_t> gmRho;
+        gmRho.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(rhoGm), kRhoBytes);
+        AscendC::DataCopy(gmRho, row, kRhoBytes);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        qRho.FreeTensor(row);
+    }
+}
+
+/** 从 GM 读 ρ[32] 到栈（AIV1 SampleNTT 用）。 */
+__aicore__ inline void KgLoadRhoFromGm(GM_ADDR rhoGm, uint8_t rhoOut[kRhoBytes])
+{
+    AscendC::TPipe pipeRho;
+    AscendC::TQue<AscendC::TPosition::VECIN, 1> qRho;
+    pipeRho.InitBuffer(qRho, 1, kRhoBytes);
+    AscendC::LocalTensor<uint8_t> row = qRho.AllocTensor<uint8_t>();
+    AscendC::GlobalTensor<uint8_t> gmRho;
+    gmRho.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(rhoGm), kRhoBytes);
+    AscendC::DataCopy(row, gmRho, kRhoBytes);
+    AscendC::PipeBarrier<PIPE_ALL>();
+    for (uint32_t i = 0U; i < kRhoBytes; ++i) {
+        rhoOut[i] = row.GetValue(i);
+    }
+    qRho.FreeTensor(row);
+}
+
+/** σ → PRF+CBD → ŝ/ê。仅 AIV0。 */
+__aicore__ inline void KgCbdScatterFromSigma(const uint8_t sigmaUb[kRhoBytes], GM_ADDR sGm,
+                                             GM_ADDR eGm, GM_ADDR prfWsGm, GM_ADDR srcWsGm,
+                                             GM_ADDR tilingGm)
+{
+    BuildSrcFromSigma(sigmaUb, prfWsGm, srcWsGm, tilingGm);
+    AscendC::PipeBarrier<PIPE_ALL>();
+    AscendC::TPipe pipe;
+    AscendC::TQue<AscendC::TPosition::VECOUT, 1> rowQue;
+    pipe.InitBuffer(rowQue, 1, kPolyN * sizeof(int32_t));
+    AscendC::GlobalTensor<int32_t> gmSrc;
+    AscendC::GlobalTensor<int32_t> gmS;
+    AscendC::GlobalTensor<int32_t> gmE;
+    gmSrc.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(srcWsGm), kSrcRows * kPolyN);
+    gmS.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(sGm), kK * kPolyN);
+    gmE.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(eGm), kK * kPolyN);
+    for (uint32_t r = 0U; r < kK; ++r) {
+        AscendC::LocalTensor<int32_t> row = rowQue.AllocTensor<int32_t>();
+        AscendC::DataCopy(row, gmSrc[r * kPolyN], kPolyN);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        rowQue.EnQue(row);
+        row = rowQue.DeQue<int32_t>();
+        AscendC::DataCopy(gmS[r * kPolyN], row, kPolyN);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        rowQue.FreeTensor(row);
+    }
+    for (uint32_t r = 0U; r < kK; ++r) {
+        AscendC::LocalTensor<int32_t> row = rowQue.AllocTensor<int32_t>();
+        AscendC::DataCopy(row, gmSrc[(kK + r) * kPolyN], kPolyN);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        rowQue.EnQue(row);
+        row = rowQue.DeQue<int32_t>();
+        AscendC::DataCopy(gmE[r * kPolyN], row, kPolyN);
+        AscendC::PipeBarrier<PIPE_ALL>();
+        rowQue.FreeTensor(row);
+    }
+}
+
+/**
+ * Phase0：d[32] → Â / ŝ / ê / ρ（设备 GM）。
+ * 前置：仅 AIV0/subBlock0；无 CrossCore。
+ */
 __aicore__ inline void KgPrepPhaseBody(GM_ADDR dGm, GM_ADDR aHatGm, GM_ADDR sGm, GM_ADDR eGm,
                                        GM_ADDR rhoGm, GM_ADDR prfWsGm, GM_ADDR srcWsGm, GM_ADDR xWsGm,
                                        GM_ADDR lenWsGm, GM_ADDR tilingGm)

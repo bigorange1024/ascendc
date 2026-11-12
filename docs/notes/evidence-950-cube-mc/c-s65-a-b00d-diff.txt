@@ -1,0 +1,283 @@
+ .../CMakeLists.txt                                 |  5 +-
+ .../cmake/cpu_lib.cmake                            |  4 ++
+ .../cmake/npu_lib.cmake                            |  4 ++
+ .../include/dsa_gm_sign.hpp                        |  2 +-
+ .../stable-fips204-mldsa-sign-cube-ntt-65/main.cpp | 58 ++++++++++++++++++++++
+ .../stable-fips204-mldsa-sign-cube-ntt-65/run.sh   | 12 +++--
+ .../vendor/cube_ntt/ntt.cpp                        | 11 ++++
+ 7 files changed, 91 insertions(+), 5 deletions(-)
+====
+diff --git a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/CMakeLists.txt b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/CMakeLists.txt
+index fd924c2f..3213d140 100644
+--- a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/CMakeLists.txt
++++ b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/CMakeLists.txt
+@@ -9,6 +9,8 @@ set(RUN_MODE "cpu" CACHE STRING "cpu/sim/npu")
+ set(SOC_VERSION "Ascend950PR_9599" CACHE STRING "system on chip type")
+ # SIM 挂死二分：0=全量；1=SyncAll；2=Unpack；3=Unpack+1Cube；4=+ExpandA
+ set(SIG_FUSE_DIAG "0" CACHE STRING "sig_fused_1 diagnostic trim level")
++# 实验：设备 ExpandA（拒采环外单 AIV）；默认 0=Host 预扩，非生产默认
++set(S65_DEV_EXPANDA "0" CACHE STRING "device ExpandA on cube sign 0|1")
+ set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
+     CACHE STRING "ASCEND CANN package installation directory")
+ if("${RUN_MODE}" STREQUAL "cpu")
+@@ -48,7 +50,8 @@ target_compile_definitions(ascendc_kernels_bbit PRIVATE
+     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
+     $<$<STREQUAL:${RUN_MODE},cpu>:ASCENDC_CPU_DEBUG>
+     SOC_VERSION="${SOC_VERSION}"
+-    SIG_FUSE_DIAG=${SIG_FUSE_DIAG})
++    SIG_FUSE_DIAG=${SIG_FUSE_DIAG}
++    S65_DEV_EXPANDA=${S65_DEV_EXPANDA})
+ target_link_libraries(ascendc_kernels_bbit PRIVATE
+     $<BUILD_INTERFACE:$<$<OR:$<STREQUAL:${RUN_MODE},npu>,$<STREQUAL:${RUN_MODE},sim>>:host_intf_pub>>
+     $<BUILD_INTERFACE:$<$<STREQUAL:${RUN_MODE},cpu>:ascendcl>>
+diff --git a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/cpu_lib.cmake b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/cpu_lib.cmake
+index 91b1f0f3..794fe658 100644
+--- a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/cpu_lib.cmake
++++ b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/cpu_lib.cmake
+@@ -13,10 +13,14 @@ target_link_libraries(ascendc_kernels_${RUN_MODE} PUBLIC tikicpulib::${SOC_VERSI
+ if(NOT DEFINED SIG_FUSE_DIAG)
+     set(SIG_FUSE_DIAG 0)
+ endif()
++if(NOT DEFINED S65_DEV_EXPANDA)
++    set(S65_DEV_EXPANDA 0)
++endif()
+ target_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
+     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
+     $<$<STREQUAL:${RUN_MODE},cpu>:ASCENDC_CPU_DEBUG>
+     SIG_FUSE_DIAG=${SIG_FUSE_DIAG}
++    S65_DEV_EXPANDA=${S65_DEV_EXPANDA}
+ )
+ target_compile_options(ascendc_kernels_${RUN_MODE} PRIVATE -g -O0 -std=c++17)
+ install(TARGETS ascendc_kernels_${RUN_MODE} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+diff --git a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/npu_lib.cmake b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/npu_lib.cmake
+index ca62e64a..becdfe66 100644
+--- a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/npu_lib.cmake
++++ b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/npu_lib.cmake
+@@ -10,6 +10,9 @@ include(${ASCENDC_CMAKE_DIR}/ascendc.cmake)
+ if(NOT DEFINED SIG_FUSE_DIAG)
+     set(SIG_FUSE_DIAG 0)
+ endif()
++if(NOT DEFINED S65_DEV_EXPANDA)
++    set(S65_DEV_EXPANDA 0)
++endif()
+ 
+ ascendc_library(ascendc_kernels_${RUN_MODE} SHARED ${KERNEL_FILES})
+ ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE
+@@ -21,6 +24,7 @@ ascendc_include_directories(ascendc_kernels_${RUN_MODE} PRIVATE
+ ascendc_compile_definitions(ascendc_kernels_${RUN_MODE} PRIVATE
+     $<$<BOOL:$<IN_LIST:${SOC_VERSION},${CUSTOM_ASCEND310P_LIST}>>:CUSTOM_ASCEND310P>
+     SIG_FUSE_DIAG=${SIG_FUSE_DIAG}
++    S65_DEV_EXPANDA=${S65_DEV_EXPANDA}
+ )
+ 
+ # bisheng MainScalar stack 仅 16/32KiB。Cube 墙必须 inline（noinline 墙 SIM 挂死，
+diff --git a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/include/dsa_gm_sign.hpp b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/include/dsa_gm_sign.hpp
+index 5a432d47..03003759 100644
+--- a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/include/dsa_gm_sign.hpp
++++ b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/include/dsa_gm_sign.hpp
+@@ -303,7 +303,7 @@ __aicore__ ASCENDC_NOINLINE void SignExpandMaskY(GM_ADDR wsGm)
+ /**
+  * 拒采环外 ExpandA：Â[row][jj] → kWsA（行主序 poly）。
+  * ρ 来自 sk，全程不变；SIM 上每轮重 SHAKE 会把 3600s 预算打爆。
+- * 现行 fuse：Host 预填 A_expand.bin，设备侧不再调用本函数（见 ntt.cpp）。
++ * 默认 fuse：Host 预填 A_expand.bin；`S65_DEV_EXPANDA=1` 时由 `sig_fused_1` 在拒采环外调用一次。
+  */
+ __aicore__ ASCENDC_NOINLINE void SignExpandA(GM_ADDR wsGm)
+ {
+diff --git a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/main.cpp b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/main.cpp
+index 1062d231..679aef3b 100644
+--- a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/main.cpp
++++ b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/main.cpp
+@@ -14,6 +14,10 @@
+ #include <vector>
+ #include <chrono>
+ 
++#ifndef S65_DEV_EXPANDA
++#define S65_DEV_EXPANDA 0
++#endif
++
+ #ifndef ASCENDC_CPU_DEBUG
+ #include "acl/acl.h"
+ #include "aclrtlaunch_sig_fused_1.h"
+@@ -170,10 +174,19 @@ int32_t main()
+             std::printf("FAIL: missing/bad A_expand.bin\n");
+             return 10;
+         }
++#if S65_DEV_EXPANDA
++        /* 毒值：若设备 ExpandA 未跑，Â 仍为 0xA5，verify_a_expand 必红（防假绿）。 */
++        for (uint32_t i = 0; i < nInst; ++i) {
++            std::memset(sigWs + static_cast<size_t>(i) * kWorkspaceBytes + aOff, 0xA5, aBytes);
++        }
++        std::printf("[info] S65_DEV_EXPANDA=1 poison Â 0xA5 ×%u (golden A_expand.bin kept on disk)\n",
++                    nInst);
++#else
+         for (uint32_t i = 0; i < nInst; ++i) {
+             std::memcpy(sigWs + static_cast<size_t>(i) * kWorkspaceBytes + aOff, aOne.data(), aBytes);
+         }
+         std::printf("[info] host A_expand loaded %zuB ×%u into sig_ws\n", aBytes, nInst);
++#endif
+     }
+     std::memcpy(tilingBuf, &tiling, tilingBytes);
+     std::memcpy(twBuf, twiddle.data(), twBytes);
+@@ -189,6 +202,18 @@ int32_t main()
+                     static_cast<int>(wsI32[kWsNonce]), static_cast<int>(wsI32[kWsCtrl]));
+     }
+ 
++#if S65_DEV_EXPANDA
++    /* CPU 孪生：设备Â 读回（inst0）供 verify_a_expand.py 对拍 Host golden */
++    {
++        std::vector<uint8_t> aDevBack(aBytes);
++        std::memcpy(aDevBack.data(), sigWs + aOff, aBytes);
++        if (!WriteFile("./output/A_dev.bin", aDevBack.data(), aBytes)) {
++            return 11;
++        }
++        std::printf("[info] wrote output/A_dev.bin %zuB (cpu twin)\n", aBytes);
++    }
++#endif
++
+     // 设备槽 kSigBytesAligned → 落盘紧凑 kSigBytes×N
+     {
+         std::vector<uint8_t> packed(static_cast<size_t>(kSigBytes) * nInst);
+@@ -279,11 +304,22 @@ int32_t main()
+         std::vector<uint8_t> aOne(aBytes);
+         size_t ars = 0;
+         if (!(ReadFile("./input/A_expand.bin", ars, aOne.data(), aBytes) && ars == aBytes)) {
++            std::printf("FAIL: missing/bad A_expand.bin\n");
+             return 10;
+         }
++#if S65_DEV_EXPANDA
++        /* 毒值：设备 ExpandA 未跑则 Â 仍 0xA5 → verify_a_expand 必红。 */
++        for (uint32_t i = 0; i < nInst; ++i) {
++            std::memset(sigWsHost + static_cast<size_t>(i) * kWorkspaceBytes + aOff, 0xA5, aBytes);
++        }
++        std::printf("[info] S65_DEV_EXPANDA=1 poison Â 0xA5 ×%u (golden A_expand.bin kept on disk)\n",
++                    nInst);
++#else
+         for (uint32_t i = 0; i < nInst; ++i) {
+             std::memcpy(sigWsHost + static_cast<size_t>(i) * kWorkspaceBytes + aOff, aOne.data(), aBytes);
+         }
++        std::printf("[info] host A_expand loaded %zuB ×%u into sig_ws\n", aBytes, nInst);
++#endif
+     }
+     std::memcpy(mFwdHost, matrixFwd.data(), mBytes);
+     std::memcpy(mInvHost, matrixInv.data(), mBytes);
+@@ -329,6 +365,28 @@ int32_t main()
+         std::chrono::duration_cast<std::chrono::microseconds>(tIo1 - tIo0).count();
+     std::printf("[T_io] us=%lld launches=%u syncs=%u shard=%u async=%u graph=%u N=%u /* 输入已在NPU→标准输出Host可读；不含构图 */\n",
+                 static_cast<long long>(tioUs), 1u, 1u, 0u, 0u, 0u, nInst);
++#if S65_DEV_EXPANDA
++    /* Â 读回放在 [T_io] 打点之后，不污染 T_io；inst0 对拍 Host golden。 */
++    {
++        std::vector<uint8_t> aDevBack(aBytes);
++        CHECK_ACL(aclrtMemcpy(aDevBack.data(), aBytes, sigWsDev + aOff, aBytes,
++                              ACL_MEMCPY_DEVICE_TO_HOST));
++        if (!WriteFile("./output/A_dev.bin", aDevBack.data(), aBytes)) {
++            return 11;
++        }
++        std::printf("[info] wrote output/A_dev.bin %zuB (npu)\n", aBytes);
++        /* 顺带打 kappa/ctrl diag（与 CPU 孪生同口径；偏移取自 params） */
++        int32_t kappaCtrl[2] = {0, 0};
++        CHECK_ACL(aclrtMemcpy(&kappaCtrl[0], sizeof(int32_t),
++                              sigWsDev + static_cast<size_t>(kWsNonce) * sizeof(int32_t),
++                              sizeof(int32_t), ACL_MEMCPY_DEVICE_TO_HOST));
++        CHECK_ACL(aclrtMemcpy(&kappaCtrl[1], sizeof(int32_t),
++                              sigWsDev + static_cast<size_t>(kWsCtrl) * sizeof(int32_t),
++                              sizeof(int32_t), ACL_MEMCPY_DEVICE_TO_HOST));
++        std::printf("[diag] expand_mask_iters(kappa)=%d ctrl=%d\n",
++                    static_cast<int>(kappaCtrl[0]), static_cast<int>(kappaCtrl[1]));
++    }
++#endif
+     {
+         std::vector<uint8_t> packed(static_cast<size_t>(kSigBytes) * nInst);
+         for (uint32_t i = 0; i < nInst; ++i) {
+diff --git a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/run.sh b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/run.sh
+index 4a4ee28b..80bf701f 100755
+--- a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/run.sh
++++ b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/run.sh
+@@ -10,6 +10,7 @@
+ # 调试（非默认）:
+ #   KERNEL_COMPUTE_BUDGET_SEC=… bash run.sh -r sim …
+ #   SIG_FUSE_DIAG=1|2|3|4 bash run.sh -r sim …   # SIM 挂死二分；非 0 跳过 ACVP verify
++#   S65_DEV_EXPANDA=1 bash run.sh -r npu …  # 实验：设备 ExpandA，非生产默认
+ set -euo pipefail
+ # MULTI_INST：默认 1（blockDim=16 BAT）；N>1 → blockDim=N 串行 BAT（满核≤20）
+ : "${MULTI_INST:=1}"
+@@ -32,6 +33,7 @@ INSTALL_PREFIX="${CURRENT_DIR}/out"
+ SOC_VERSION="Ascend950PR_9599"
+ RUN_MODE="cpu"
+ SIG_FUSE_DIAG="${SIG_FUSE_DIAG:-0}"
++S65_DEV_EXPANDA="${S65_DEV_EXPANDA:-0}"
+ 
+ SHORT=r:,v:,i:,b:,p:
+ LONG=run-mode:,soc-version:,install-path:,build-type:,install-prefix:
+@@ -94,7 +96,7 @@ if [ "${RUN_MODE}" = "sim" ]; then
+ elif [ "${RUN_MODE}" = "cpu" ]; then
+   export LD_LIBRARY_PATH=${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib:${_ASCEND_INSTALL_PATH}/tools/tikicpulib/lib/${SOC_VERSION}:${_ASCEND_INSTALL_PATH}/tools/simulator/${SOC_VERSION}/lib:$LD_LIBRARY_PATH
+ fi
+-echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH}"
++echo "SOC=${SOC_VERSION} RUN_MODE=${RUN_MODE} CANN=${_ASCEND_INSTALL_PATH} S65_DEV_EXPANDA=${S65_DEV_EXPANDA}"
+ 
+ cd "${CURRENT_DIR}"
+ rm -rf build out
+@@ -103,11 +105,12 @@ CMAKE_EXTRA=()
+ if [ "${RUN_MODE}" = "cpu" ]; then
+   CMAKE_EXTRA+=(-DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++)
+ fi
+-echo "[info] SIG_FUSE_DIAG=${SIG_FUSE_DIAG}"
++echo "[info] SIG_FUSE_DIAG=${SIG_FUSE_DIAG} S65_DEV_EXPANDA=${S65_DEV_EXPANDA}"
+ cmake -B build -DRUN_MODE=${RUN_MODE} -DSOC_VERSION=${SOC_VERSION} \
+   -DCMAKE_BUILD_TYPE=${BUILD_TYPE} -DCMAKE_INSTALL_PREFIX=${INSTALL_PREFIX} \
+   -DASCEND_CANN_PACKAGE_PATH=${_ASCEND_INSTALL_PATH} \
+   -DSIG_FUSE_DIAG=${SIG_FUSE_DIAG} \
++  -DS65_DEV_EXPANDA="${S65_DEV_EXPANDA}" \
+   "${CMAKE_EXTRA[@]}"
+ cmake --build build -j"${CMAKE_BUILD_JOBS:-2}"
+ cmake --install build
+@@ -156,5 +159,8 @@ PY
+   echo "[SUCCESS] stable-fips204-mldsa-sign-cube-ntt-65 (${RUN_MODE}) SIG_FUSE_DIAG=${SIG_FUSE_DIAG}"
+ else
+   python3 "${CURRENT_DIR}/scripts/verify_result.py"
+-  echo "[SUCCESS] stable-fips204-mldsa-sign-cube-ntt-65 (${RUN_MODE})"
++  if [ "${S65_DEV_EXPANDA}" = "1" ]; then
++    python3 "${CURRENT_DIR}/scripts/verify_a_expand.py"
++  fi
++  echo "[SUCCESS] stable-fips204-mldsa-sign-cube-ntt-65 (${RUN_MODE}) S65_DEV_EXPANDA=${S65_DEV_EXPANDA}"
+ fi
+diff --git a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/vendor/cube_ntt/ntt.cpp b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/vendor/cube_ntt/ntt.cpp
+index 8805d88b..ff0c1e13 100644
+--- a/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/vendor/cube_ntt/ntt.cpp
++++ b/ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/vendor/cube_ntt/ntt.cpp
+@@ -2429,6 +2429,10 @@ __aicore__ ASCENDC_NOINLINE void DiagWriteMarker(bool leadAiv, GM_ADDR sig, uint
+ #ifndef SIG_FUSE_DIAG
+ #define SIG_FUSE_DIAG 0
+ #endif
++/* S65_DEV_EXPANDA：实验旗。1=拒采环外单 AIV 设备 ExpandA（B00d/H1 对照）；默认 0=Host 预扩 Â。 */
++#ifndef S65_DEV_EXPANDA
++#define S65_DEV_EXPANDA 0
++#endif
+ 
+ /**
+  * ML-DSA-65 Sign_internal · 1-launch MIX fuse · MULTI_INST（禁 aiv-ntt；INTT=换 inverse LUT）。
+@@ -2514,6 +2518,13 @@ extern "C" __global__ __aicore__ void sig_fused_1(
+     if (leadAiv && userWorkspace != nullptr) {
+         mldsa65_cube_sign::SignUnpackSkAndMu(skI, msgI, rndI, sigWsI, mlen);
+         AscendC::PipeBarrier<PIPE_ALL>();
++#if S65_DEV_EXPANDA
++        /* B00d：拒采环外、单 AIV（leadAiv）设备 ExpandA 一次；复用下方既有 SyncAll，不新增。 */
++        mldsa65_cube_sign::SignExpandA(sigWsI);
++        AscendC::PipeBarrier<PIPE_ALL>();
++        FlushGmInt32Entire(wsI32 + mldsa65_cube_sign::kWsA, mldsa65_cube_sign::kWsAWords);
++        AscendC::PipeBarrier<PIPE_ALL>();
++#endif
+     }
+     AscendC::SyncAll();
+ 
+====UNTRACKED====
+ M ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/CMakeLists.txt
+ M ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/cpu_lib.cmake
+ M ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/cmake/npu_lib.cmake
+ M ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/include/dsa_gm_sign.hpp
+ M ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/main.cpp
+ M ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/run.sh
+ M ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/vendor/cube_ntt/ntt.cpp
+?? ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65/scripts/verify_a_expand.py

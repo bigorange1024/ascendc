@@ -10,6 +10,7 @@ set(SOC_VERSION "Ascend950PR_9599" CACHE STRING "system on chip type")
 set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory"
 )
+set(D_R_U_BASEMUL_VF "1" CACHE STRING "D1024-R-u Barrett packed basemul VF 0=off 1=on")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type Release/Debug (default Debug)" FORCE)
 endif()

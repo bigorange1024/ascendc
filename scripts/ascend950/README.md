@@ -10,6 +10,7 @@
 | `collect-950pr-results.py` | 汇总 `run.json` 为可拉回产物 |
 | `host_glibc235_rebind.py` | 将 Host ELF 的 `__isoc23_strtol@GLIBC_2.38` 重绑到 `strtol@2.2.5`（22.04） |
 | `patch-runtime-glibc235.sh` | 对两探针 `runtime.tar.gz` 内 Host 批量重绑并写回 |
+| `mldsa_cube_sign_verify_remeasure_950pr.sh` | 设备 ExpandA 后 Cube Sign/Verify 正确性 + lean ΣTD 重测（`dsa-cube-sv`；写回 PERF lean §3/§4） |
 
 探针树与架构：[`../../ascend950-tests/INDEX.md`](../../ascend950-tests/INDEX.md) · [`../../ascend950-tests/STRUCTURE.md`](../../ascend950-tests/STRUCTURE.md)。
 
@@ -46,4 +47,17 @@ DRY_RUN=1 bash scripts/ascend950/run-correctness-950pr.sh
 DRY_RUN=1 bash scripts/ascend950/run-perf-950pr.sh suite-all
 DRY_RUN=1 bash scripts/ascend950/run-perf-950pr.sh suite-smoke
 PREPARE_ONLY=1 bash scripts/ascend950/run-correctness-950pr.sh kem
+```
+
+## Cube Sign/Verify · ExpandA 后重测（HiDevLab 950PR）
+
+旧 lean PERF 表 Cube Sign/Verify 含 Host-Â 捷径，须整栏刷新（计划：[F204-950PR](../../docs/notes/F204-ML-DSA-cube-ExpandA-950PR重测计划.md)）。
+
+```bash
+# 本机干跑（无卡）
+bash scripts/ascend950/mldsa_cube_sign_verify_remeasure_950pr.sh --check-paths
+
+# 卡上（已 source CANN 9.1）
+SKIP_BUILD=0 bash scripts/ascend950/mldsa_cube_sign_verify_remeasure_950pr.sh
+# 等价：SKIP_BUILD=0 bash ascend950-tests/probe-stable-ops-950/scripts/run-perf-lean-950pr.sh dsa-cube-sv
 ```

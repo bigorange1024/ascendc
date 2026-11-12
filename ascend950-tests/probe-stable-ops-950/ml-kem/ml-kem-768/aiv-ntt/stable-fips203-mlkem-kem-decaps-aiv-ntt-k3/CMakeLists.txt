@@ -7,6 +7,8 @@ set(REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../../..")
 
 set(RUN_MODE "npu" CACHE STRING "cpu/sim/npu")
 set(SOC_VERSION "Ascend950PR_9599" CACHE STRING "system on chip type")
+set(D01_PROBE_CUT "0" CACHE STRING "D-B01 early-exit probe 0=full 1..4=phase")
+set(D_R_U_BASEMUL_VF "1" CACHE STRING "D-R-u Barrett packed basemul VF 0=off 1=on")
 set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory"
 )

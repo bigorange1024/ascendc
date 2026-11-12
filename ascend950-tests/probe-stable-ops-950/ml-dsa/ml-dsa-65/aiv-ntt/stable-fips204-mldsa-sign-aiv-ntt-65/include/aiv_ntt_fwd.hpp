@@ -18,6 +18,19 @@
 #include "vendor/aiv_ntt/generated/constants.hpp"
 #include "vendor/aiv_ntt/include/modular.hpp"
 
+#ifndef S65_R_U_POINTWISE_VF
+#define S65_R_U_POINTWISE_VF 0
+#endif
+#ifndef S65_R_UB_EXPAND_VF
+#define S65_R_UB_EXPAND_VF 0
+#endif
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S65_R_U_POINTWISE_VF == 1)
+#include "vf/pointwise_mont_muladd_vf.hpp"
+#endif
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S65_R_UB_EXPAND_VF == 1)
+#include "vf/expand_shake128_vf.hpp"
+#endif
+
 #include <cstdint>
 
 namespace mldsa65_sign_device {
@@ -50,6 +63,15 @@ public:
         pipe.InitBuffer(sBuf, 512);
         pipe.InitBuffer(diffBuf, 512);
         pipe.InitBuffer(sumBuf, 512);
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S65_R_U_POINTWISE_VF == 1)
+        pipe.InitBuffer(pwABuf, 1024);
+        pipe.InitBuffer(pwBBuf, 1024);
+        pipe.InitBuffer(pwAccBuf, 1024);
+#endif
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S65_R_UB_EXPAND_VF == 1)
+        pipe.InitBuffer(keccakStateBuf, 256); // 64×u32
+        pipe.InitBuffer(keccakTableBuf, ascend_pqc::kKeccakSingleTableWords * 4);
+#endif
         pipe.InitBuffer(rootBuf, rootWords * 4);
         pipe.InitBuffer(inttRootBuf, rootWords * 4);
         pipe.InitBuffer(scaleBuf, scaleWords * 4);
@@ -76,6 +98,13 @@ public:
         AscendC::DataCopy(sf, scaleGm, scaleWords);
         AscendC::DataCopy(imap, inttOffsets, mapWords);
         AscendC::PipeBarrier<PIPE_ALL>();
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S65_R_UB_EXPAND_VF == 1)
+        {
+            auto ktab = keccakTableBuf.Get<uint32_t>();
+            ascend_pqc::s65_r_ub_expand::InitTables(ktab);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        }
+#endif
         ready_ = true;
     }
 
@@ -275,6 +304,79 @@ public:
         }
     }
 
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S65_R_U_POINTWISE_VF == 1)
+    /**
+     * S65-R-u：UB 累加器 += mont(a⊙b)。firstCol 时清零；flush 时写回栈 acc。
+     * 跨列累加器驻留 UB，避免每列 GetValue（对齐 KEM R-u 驻留教训 / 拒 V2 RoundTrip）。
+     */
+    __aicore__ inline void PointwiseMontMulAdd(int32_t acc[kN], const int32_t a[kN],
+                                               const int32_t b[kN], bool firstCol, bool flush)
+    {
+        auto ubA = pwABuf.Get<int32_t>();
+        auto ubB = pwBBuf.Get<int32_t>();
+        auto ubAcc = pwAccBuf.Get<int32_t>();
+        for (int i = 0; i < kN; ++i) {
+            ubA.SetValue(i, a[i]);
+            ubB.SetValue(i, b[i]);
+        }
+        if (firstCol) {
+            AscendC::Duplicate(ubAcc, 0, kN);
+        }
+        AscendC::PipeBarrier<PIPE_ALL>();
+        ascend_pqc::s65_r_u_pointwise::PointwiseMontMulAdd(
+            reinterpret_cast<__ubuf__ int32_t *>(ubA.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(ubB.GetPhyAddr()),
+            reinterpret_cast<__ubuf__ int32_t *>(ubAcc.GetPhyAddr()));
+        AscendC::PipeBarrier<PIPE_ALL>();
+        if (flush) {
+            for (int i = 0; i < kN; ++i) {
+                acc[i] = ubAcc.GetValue(i);
+            }
+        }
+    }
+#endif
+
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S65_R_UB_EXPAND_VF == 1)
+    /**
+     * S65-R-ub：SHAKE128(ρ‖nonce) → rej uniform，对齐标量 PolyUniform。
+     * RejUniform 仍标量；置换 VF + 状态 UB 驻留。
+     */
+    __aicore__ inline void PolyUniformVf(int32_t a[kN], const uint8_t rho[32], uint16_t nonce)
+    {
+        uint8_t ext[34];
+        for (int i = 0; i < 32; ++i) {
+            ext[i] = rho[i];
+        }
+        ext[32] = static_cast<uint8_t>(nonce & 0xffU);
+        ext[33] = static_cast<uint8_t>(nonce >> 8);
+
+        auto st = keccakStateBuf.Get<uint32_t>();
+        auto tab = keccakTableBuf.Get<uint32_t>();
+        ascend_pqc::s65_r_ub_expand::Shake128AbsorbFinalize(st, tab, ext, 34);
+
+        uint8_t buf[ascend_pqc::s65_r_ub_expand::kShake128Rate];
+        unsigned ctr = 0;
+        bool first = true;
+        while (ctr < static_cast<unsigned>(kN)) {
+            ascend_pqc::s65_r_ub_expand::Shake128SqueezeRate(buf, st, tab, first);
+            first = false;
+            // RejUniform 在 dsa_gm_sign.hpp；此处内联同构逻辑避免循环依赖。
+            unsigned off = 0;
+            while (off + 3U <= ascend_pqc::s65_r_ub_expand::kShake128Rate &&
+                   ctr < static_cast<unsigned>(kN)) {
+                uint32_t t = static_cast<uint32_t>(buf[off]) |
+                             (static_cast<uint32_t>(buf[off + 1U]) << 8) |
+                             (static_cast<uint32_t>(buf[off + 2U]) << 16);
+                off += 3U;
+                t &= 0x7FFFFFu;
+                if (t < static_cast<uint32_t>(kQ)) {
+                    a[ctr++] = static_cast<int32_t>(t);
+                }
+            }
+        }
+    }
+#endif
+
 private:
     __aicore__ inline void InttRunFromStack(int32_t a[kN], bool preReduce32,
                                            AscendC::LocalTensor<int32_t> &dataOut,
@@ -412,6 +514,12 @@ private:
 
     AscendC::TPipe pipe;
     AscendC::TBuf<AscendC::TPosition::VECCALC> dataBuf, packBuf, tBuf, termBuf, sBuf, diffBuf, sumBuf;
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S65_R_U_POINTWISE_VF == 1)
+    AscendC::TBuf<AscendC::TPosition::VECCALC> pwABuf, pwBBuf, pwAccBuf;
+#endif
+#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510) && (S65_R_UB_EXPAND_VF == 1)
+    AscendC::TBuf<AscendC::TPosition::VECCALC> keccakStateBuf, keccakTableBuf;
+#endif
     AscendC::TBuf<AscendC::TPosition::VECCALC> rootBuf, inttRootBuf, scaleBuf, mapBuf, inttMapBuf;
     bool ready_ = false;
 };

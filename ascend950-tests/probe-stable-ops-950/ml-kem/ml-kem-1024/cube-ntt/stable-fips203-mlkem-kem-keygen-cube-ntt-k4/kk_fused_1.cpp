@@ -1,6 +1,6 @@
 /**
  * T23 · cube-ntt 多实例：blockDim=N → N 个 AIC 各跑 1 份完整 KEM.KeyGen。
- * 与 Ops12 KK07 同构；差异：GetBlockIdx 步进 per-instance I/O；满卡 N≤20。
+ * 与 Ops12 KK07 同构；差异：GetBlockIdx 步进 per-instance I/O；满卡 N≤28（Ascend950PR AIC）。
  * 禁在 SyncAll 前 return（否则空核早退 → 死锁）。
  */
 #include "kernel_operator.h"
@@ -8,6 +8,10 @@
 #include "kg_prep_phase.hpp"
 #include "kg_compute_phase.hpp"
 #include "kem_tail_device.hpp"
+
+#ifndef C_K1024_H_DUAL_AIV_SAMPLE_NTT
+#define C_K1024_H_DUAL_AIV_SAMPLE_NTT 1
+#endif
 
 namespace {
 constexpr uint32_t kDzBytes = 64U;
@@ -60,13 +64,38 @@ extern "C" __global__ __aicore__ void kk_fused_1(
 
     const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
 
+#if C_K1024_H_DUAL_AIV_SAMPLE_NTT == 1
+    // 16 poly：AIV0 [0,8)+CBD；AIV1 [8,16)
+    uint8_t rhoStack[kg_prep_phase::kRhoBytes];
+    uint8_t sigmaStack[kg_prep_phase::kRhoBytes];
+    if (active && !AIC && subBlockID == 0) {
+        kg_prep_phase::KgHashGWriteRho(dzI, rhoI, rhoStack, sigmaStack);
+        AscendC::PipeBarrier<PIPE_ALL>();
+    }
+    AscendC::SyncAll();
+    if (active && !AIC) {
+        if (subBlockID == 0) {
+            kg_prep_phase::BuildAHatFromRhoPolyRange(
+                rhoStack, reinterpret_cast<__gm__ int32_t *>(aHatI), 0U, 8U);
+            kg_prep_phase::KgCbdScatterFromSigma(sigmaStack, sI, eI, prfI, srcI, shake_tiling);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        } else if (subBlockID == 1) {
+            uint8_t rhoAiv1[kg_prep_phase::kRhoBytes];
+            kg_prep_phase::KgLoadRhoFromGm(rhoI, rhoAiv1);
+            kg_prep_phase::BuildAHatFromRhoPolyRange(
+                rhoAiv1, reinterpret_cast<__gm__ int32_t *>(aHatI), 8U, 16U);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        }
+    }
+    AscendC::SyncAll();
+#else
     if (active && !AIC && subBlockID == 0) {
         kg_prep_phase::KgPrepPhaseBody(dzI, aHatI, sI, eI, rhoI, prfI, srcI, xI, lenI,
                                        shake_tiling);
         AscendC::PipeBarrier<PIPE_ALL>();
     }
-    // 全体核必须到达（含 inactive）；禁止此前 return
     AscendC::SyncAll();
+#endif
 
     if (active) {
         kg_compute_phase::KgComputePhaseBody(ekI, dkI, aHatI, sI, eI, rhoI, sNttI, eNttI, tHatI,

@@ -45,7 +45,7 @@
 | `stable_ops12_*` | Ops12 真机 taskdur / RT |
 | `run_mldsa_liboqs_rt_from_agent.sh` · `incubating_mldsa_liboqs_rt_npu.sh` | ML-DSA liboqs RT 上机 |
 
-`JOB=`：`dsa-then-kem`（默认）· `dsa-mi` · `dsa-shard` · `remeasure-910b3` · `fullchip` · `fullchip-ae-cube`。
+`JOB=`：`dsa-then-kem`（默认）· `dsa-mi` · `dsa-shard` · `remeasure-910b3` · `dsa-cube-sv` · `fullchip` · `fullchip-ae-cube`。
 
 ## hidevlab/ 活跃面
 

@@ -1,0 +1,6 @@
+N=56
+ops_s_0=180923.550
+SigmaTD_us_median=309.523
+runs=[309.511, 310.954, 309.523]
+K_R_U=1
+metric=MULTICORE_OPS

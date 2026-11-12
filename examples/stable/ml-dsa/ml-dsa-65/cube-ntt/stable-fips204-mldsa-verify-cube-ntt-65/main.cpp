@@ -107,8 +107,6 @@ int32_t main()
     const size_t cubeWsOne =
         kSystemWorkspaceBytes + static_cast<size_t>(kUserWsSlots) * layout.totalBytes;
     const size_t cubeWsBytes = cubeWsOne * nInst;
-    const size_t aBytes = static_cast<size_t>(kWsAWords) * sizeof(int32_t);
-    const size_t aOff = static_cast<size_t>(kWsA) * sizeof(int32_t);
 
 #ifdef ASCENDC_CPU_DEBUG
     AscendC::SetKernelMode(KernelMode::MIX_MODE);
@@ -165,25 +163,6 @@ int32_t main()
     std::memset(cubeWs, 0, cubeWsBytes);
     std::memset(xBuf, 0, cubeXBytes);
     std::memset(zBuf, 0, cubeZBytes);
-    // Host Â（A_expand.bin）→ 每实例 ver_ws[kWsA]；文件可为 1 份或 ×N
-    {
-        std::vector<uint8_t> aOne(aBytes);
-        size_t ars = 0;
-        if (!(ReadFile("./input/A_expand.bin", ars, aOne.data(), aBytes) && ars == aBytes)) {
-            // 尝试 ×N 整文件中的首槽
-            std::vector<uint8_t> aAll(aBytes * nInst);
-            if (!(ReadFile("./input/A_expand.bin", ars, aAll.data(), aBytes * nInst) &&
-                  ars == aBytes * nInst)) {
-                std::printf("FAIL: missing/bad A_expand.bin\n");
-                return 10;
-            }
-            std::memcpy(aOne.data(), aAll.data(), aBytes);
-        }
-        for (uint32_t i = 0; i < nInst; ++i) {
-            std::memcpy(verWs + static_cast<size_t>(i) * kWorkspaceBytes + aOff, aOne.data(), aBytes);
-        }
-        std::printf("[info] host A_expand loaded %zuB ×%u into ver_ws\n", aBytes, nInst);
-    }
     std::memcpy(tilingBuf, &tiling, tilingBytes);
     std::memcpy(twBuf, twiddle.data(), twBytes);
     std::memcpy(mFwdBuf, matrixFwd.data(), mBytes);
@@ -284,16 +263,6 @@ int32_t main()
     std::memset(verWsHost, 0, verWsBytes);
     std::memset(xHost, 0, cubeXBytes);
     std::memset(zHost, 0, cubeZBytes);
-    {
-        std::vector<uint8_t> aOne(aBytes);
-        size_t ars = 0;
-        if (!(ReadFile("./input/A_expand.bin", ars, aOne.data(), aBytes) && ars == aBytes)) {
-            return 10;
-        }
-        for (uint32_t i = 0; i < nInst; ++i) {
-            std::memcpy(verWsHost + static_cast<size_t>(i) * kWorkspaceBytes + aOff, aOne.data(), aBytes);
-        }
-    }
     std::memcpy(tilingHost, &tiling, tilingBytes);
     std::memcpy(twHost, twiddle.data(), twBytes);
     std::memcpy(mFwdHost, matrixFwd.data(), mBytes);

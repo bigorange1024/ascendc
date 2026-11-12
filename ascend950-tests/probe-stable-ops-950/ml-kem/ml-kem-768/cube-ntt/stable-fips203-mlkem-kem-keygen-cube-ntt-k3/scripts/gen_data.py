@@ -86,8 +86,8 @@ def gen_gammas() -> np.ndarray:
 
 
 def main() -> int:
-    if MULTI_INST < 1 or MULTI_INST > 32:
-        raise SystemExit(f"MULTI_INST out of range: {MULTI_INST}")
+    if MULTI_INST < 1 or MULTI_INST > 28:
+        raise SystemExit(f"MULTI_INST out of range: {MULTI_INST} (cube ≤28 on Ascend950PR)")
     base = int(os.environ.get("SEED_D", str(SEED_D_DEFAULT)))
     ref = _require_liboqs_ref()
 

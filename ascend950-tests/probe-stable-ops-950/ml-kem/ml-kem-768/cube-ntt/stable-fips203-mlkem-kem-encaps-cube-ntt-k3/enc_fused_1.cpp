@@ -9,6 +9,17 @@
 #include "enc_prep_phase.hpp"
 #include "enc_compute_phase.hpp"
 
+// C-E768-B01/B02：早退探针（全体仍过 SyncAll；禁在 SyncAll 前 return）
+// 0=全路径；1=仅 Phase0(FO+Prep)；2=至 NTT(y)；3=至 Matvec+Dot；4=至 INTT(u)
+// B02 Phase0 细切：5=仅 FO；6=FO+SampleNTT（Prep 内早退，跳过 CBD）
+#ifndef C_E768_PROBE_CUT
+#define C_E768_PROBE_CUT 0
+#endif
+// C-E768-H02：FO 后 SyncAll，双 AIV 分行 SampleNTT（AIV0: row0+CBD；AIV1: rows1..k-1）
+#ifndef C_E768_H_DUAL_AIV_SAMPLE_NTT
+#define C_E768_H_DUAL_AIV_SAMPLE_NTT 1
+#endif
+
 namespace {
 constexpr uint32_t kEkBytes = 1184U;
 constexpr uint32_t kCipherBytes = 1088U;
@@ -62,19 +73,64 @@ extern "C" __global__ __aicore__ void enc_fused_1(
 
     const int32_t subBlockID = static_cast<int32_t>(AscendC::GetSubBlockIdx());
 
-    // -------- Phase0：仅 active 且 AIV0 做 FO+Prep；全体仍须到达 SyncAll --------
+#if C_E768_H_DUAL_AIV_SAMPLE_NTT == 1
+    // -------- H02 Phase0：FO(AIV0) → SyncAll → 双 AIV SampleNTT + AIV0 CBD → SyncAll --------
     if (active && !AIC && subBlockID == 0) {
         enc_fo_init::EncFoInitPhaseBody(ekI, mI, kI, rhoI, rI, tPubI);
         AscendC::PipeBarrier<PIPE_ALL>();
-        EncPrepPhaseBody(aHatI, yI, e1I, e2I, rhoI, rI, k, n, q, nonce0);
-        AscendC::PipeBarrier<PIPE_ALL>();
     }
-    // 全体核必须到达（含 inactive）；禁止此前 return
+    AscendC::SyncAll();  // ρ/r 跨核可见；全体（含 inactive/AIC）必须到达
+#if C_E768_PROBE_CUT == 5
+    return;
+#else
+    if (active && !AIC) {
+        if (subBlockID == 0) {
+            // AIV0：1 行 SampleNTT + 全部 CBD（负载：哈希行少、CBD 全包）
+            EncPrepSampleNttRows(aHatI, rhoI, k, n, q, /*rowLo=*/0U, /*rowHi=*/1U);
+#if C_E768_PROBE_CUT != 6
+            EncPrepCbdOnly(yI, e1I, e2I, rI, k, n, q, nonce0);
+#endif
+            AscendC::PipeBarrier<PIPE_ALL>();
+        } else if (subBlockID == 1) {
+            // AIV1：其余行 SampleNTT（k=3 → rows 1..2）
+            EncPrepSampleNttRows(aHatI, rhoI, k, n, q, /*rowLo=*/1U,
+                                 /*rowHi=*/static_cast<uint32_t>(k));
+            AscendC::PipeBarrier<PIPE_ALL>();
+        }
+    }
     AscendC::SyncAll();
-
-    // -------- Phase1+：仅 active 跑 compute --------
+#if (C_E768_PROBE_CUT == 1) || (C_E768_PROBE_CUT == 6)
+    return;
+#else
     if (active) {
         enc_compute_phase::EncComputePhaseBody(cI, yI, aHatI, tPubI, gammas, e1I, e2I, mI,
                                                wsNttI, wsInttI, scratchI, tiling);
     }
+#endif
+#endif
+#else
+    // -------- 基线 Phase0：仅 active 且 AIV0 做 FO(+Prep)；全体仍须到达 SyncAll --------
+    if (active && !AIC && subBlockID == 0) {
+        enc_fo_init::EncFoInitPhaseBody(ekI, mI, kI, rhoI, rI, tPubI);
+        AscendC::PipeBarrier<PIPE_ALL>();
+#if C_E768_PROBE_CUT != 5
+        // CUT=5：仅 FO；跳过 Prep（SampleNTT+CBD）
+        EncPrepPhaseBody(aHatI, yI, e1I, e2I, rhoI, rI, k, n, q, nonce0);
+        AscendC::PipeBarrier<PIPE_ALL>();
+#endif
+    }
+    // 全体核必须到达（含 inactive）；禁止此前 return
+    AscendC::SyncAll();
+
+#if (C_E768_PROBE_CUT == 1) || (C_E768_PROBE_CUT == 5) || (C_E768_PROBE_CUT == 6)
+    // CUT=1/5/6：Phase0 早退族；后续 compute 跳过（已过 SyncAll）
+    return;
+#else
+    // -------- Phase1+：仅 active 跑 compute（CUT=2..4 在 EncComputePhaseBody 内早退）--------
+    if (active) {
+        enc_compute_phase::EncComputePhaseBody(cI, yI, aHatI, tPubI, gammas, e1I, e2I, mI,
+                                               wsNttI, wsInttI, scratchI, tiling);
+    }
+#endif
+#endif
 }

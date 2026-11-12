@@ -11,6 +11,10 @@ set(ASCEND_CANN_PACKAGE_PATH "/usr/local/Ascend/ascend-toolkit/latest"
     CACHE STRING "ASCEND CANN package installation directory")
 # SIGN_NTT：aiv=嵌 C-DSA-AIV-NTT Gather 正向（S4 默认）；scalar=S3 对照
 set(SIGN_NTT "aiv" CACHE STRING "NTT backend: aiv|scalar")
+set(S65_PROBE_CUT "0" CACHE STRING "S65 probe 0=full 1..8=phase")
+set(S65_R_U_POINTWISE_VF "0" CACHE STRING "S65-R-u pointwise Mont MulAdd VF 0|1")
+set(S65_R_UB_EXPAND_VF "0" CACHE STRING "S65-R-ub ExpandA SHAKE128 VF 0|1")
+set(S65_A_CACHE "0" CACHE STRING "S65-B03 cache ExpandA outside reject loop 0|1")
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type" FORCE)
 endif()

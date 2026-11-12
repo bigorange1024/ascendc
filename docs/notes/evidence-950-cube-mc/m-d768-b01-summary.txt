@@ -1,0 +1,7 @@
+TASK=M-D768-B01
+ops_s_RU0=52483.304
+ops_s_RU1=72767.626
+R_U_lift_pct=38.65
+B00_ops_s_ref=72784.4
+decision=KEEP_R_U
+metric=MULTICORE_OPS

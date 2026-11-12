@@ -1,0 +1,656 @@
+version: 1
+title: ML-KEM · KEM KeyGen · Ascend950 · 优化技术推理图
+updated: '2026-11-07'
+review:
+  last_reviewed: '2026-11-07'
+  note: >-
+    优化实现技术推理图（Ascend950PR）。强制分叉：stable-port（无 RegTensor，单核≈910）vs batch-vf（RegTensor/independent_batch）。
+config:
+  required_fields:
+  - domain
+  id_prefix_by_kind:
+    fact: F
+    inference: J
+    decision: D
+    question: Q
+  domain_pattern: >-
+    ^(goals|route|sync|ub-fuse|microkernel|hash|host-orch|batch-vf|topology|reject|metric|platform|deliver)$
+  fact_provenance_values:
+  - observation
+  - measurement
+  - doc
+  - env-api
+  inference_derivation_values:
+  - deductive
+  - defeasible
+  decision_by_values:
+  - human
+  - agent
+nodes:
+- id: Q-OPT-STACK
+  domain: goals
+  kind: question
+  title: 本算子靠哪些可迁移优化技术站得住？
+  statement: 相对「堆实测数字」，哪些实现技术形成可复用推理链，足以指导写码与选型？（平台特化见同图其它 Q）
+  deps: []
+  status: answered
+  answered_by: J-OPT-STACK-CLOSED
+- id: F-DUAL-ROUTE
+  domain: route
+  kind: fact
+  title: Ops12 双路线：cube-ntt MIX 与 aiv-ntt
+  statement: stable ML-KEM 每参数组交付 cube-ntt（MIX AIC+AIV）与 aiv-ntt（纯 AIV）两条正交实现；I/O 可对齐，核体不可互抄。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-ML-KEM-优化方法.tex；examples/stable/ml-kem/
+- id: F-TAG5T-CUBE
+  domain: route
+  kind: fact
+  title: Cube 线 NTT = Tag5T / 2s1e poly-batch
+  statement: cube-ntt 变换段采用 Tag5T/2s1e：Encode、int8 MMAD、RouteA 与 mod；S1–S3 禁 Gather；完整 poly 驻留单 AIV。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/MLKEM-NTT-实现总结.md
+- id: F-AIV-BUTTERFLY
+  domain: route
+  kind: fact
+  title: AIV 线 NTT = 向量蝶形 / Gather 路径
+  statement: aiv-ntt 在 Vector 核上完成蝶形；无 Cube MMAD、无 CrossCore 变换握手。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/ML-KEM-优化技术与性能瓶颈概况.md §2.5
+- id: F-SHORT-CROSSCORE
+  domain: sync
+  kind: fact
+  title: 短 CrossCore：可达 Wait↔Set；禁 SoftSync / flag 5·7
+  statement: MIX 只允许已验证短 flag（常用 1/3/4）；自造 SoftSync 与 flag 5/7 在本仓复现挂死；AIC 在 Wait 中禁 SyncAll。
+  deps: []
+  status: verified
+  provenance: observation
+  basis: experiment
+  evidence: docs/rg-ascendc-engineering.yaml；docs/notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md
+- id: F-PIPE-NARROW
+  domain: sync
+  kind: fact
+  title: PipeBarrier 收窄到真实依赖窗
+  statement: 过宽 PipeBarrier 制造虚假低 tick 与多余串行；KeyGen prep 等路径已把屏障收窄到真实生产者-消费者窗。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-KeyGen-prep-Pipe细同步技术总结.md
+- id: F-UB-RESIDE
+  domain: ub-fuse
+  kind: fact
+  title: NTT↔内积 UB 驻留：中间态不落 GM
+  statement: 行级内积与相邻 NTT/INTT 同驻 UB；lazy mod；避免每段 GM 往返。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-2s1e-NTT内积UB融合技术总结.md
+- id: F-1LAUNCH-DEVICE
+  domain: ub-fuse
+  kind: fact
+  title: 生产路径目标：设备全链 + 少 Host launch
+  statement: Ops12 生产契约趋向 1-launch：ρ/t̂/r 等在设备内生成或解码；Host 预喂中间态会造成假绿。
+  deps: []
+  status: verified
+  provenance: observation
+  basis: experiment
+  evidence: docs/rg-ascendc-engineering.yaml D-DEVICE-FULL-IO-CONTRACT
+- id: F-SAMPLENTT-VEC
+  domain: microkernel
+  kind: fact
+  title: SampleNTT：672B XOF + 向量 rejection
+  statement: 单 poly SampleNTT 以 SHAKE 出流为主瓶颈；rej 走向量路径；正确性优先于极限 unroll。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-Alg7-SampleNTT-单poly技术总结.md
+- id: F-CBD-ETA2
+  domain: microkernel
+  kind: fact
+  title: CBD η=2：双 AIV + MTE2 热路径
+  statement: η=2 CBD 经 SWAR/LUT 演进到双 AIV 协作 + MTE2 搬移，是 prep 段可迁移微内核。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-CBD-eta2-性能优化技术总结.md
+- id: F-BYTEENC-PF
+  domain: microkernel
+  kind: fact
+  title: ByteEncode₁₂ 向量 + prefetch
+  statement: 12-bit 编码走向量散射/prefetch；编码段与全链路均可复用同一开关族。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-ByteEncode12-prefetch技术总结.md
+- id: F-COMPRESS-INT
+  domain: microkernel
+  kind: fact
+  title: Compress/Decompress 统一整数舍入
+  statement: 压缩用统一整数舍入常数（如 2^37/q 系），向量路径与 liboqs 定点对齐。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-Compress-Decompress-统一整数舍入技术总结.md
+- id: F-SHAKE-INLINE
+  domain: hash
+  kind: fact
+  title: 双 AIV SHAKE ProcessInline（local blockIdx）
+  statement: 内嵌 SHAKE 必须用本 AIV 的 local blockIdx；误用外层 idx 会导致 Â 分片错误。
+  deps: []
+  status: verified
+  provenance: observation
+  basis: experiment
+  evidence: docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md
+- id: F-KECCAK-FAST
+  domain: hash
+  kind: fact
+  title: Keccak PermuteFast / R4 标量挤出
+  statement: 共享库 Keccak 走 PermuteFast 与 R4 标量快路径；改善哈希内核，不自动等于 e2e 主导段变快。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/ML-KEM-优化技术与性能瓶颈概况.md §2.4
+- id: F-MULTI-INST-910
+  domain: topology
+  kind: fact
+  title: 910B 满核：每核一完整算子实例
+  statement: 契约：每 AI Core / AIV 上跑 1 份完整算子；AIV 上限 40、Cube 上限 20；禁止单核批量×N。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/ML-KEM-满卡多实例吞吐模型.md
+- id: F-ETA-DEF
+  domain: metric
+  kind: fact
+  title: 并行效率 η 定义为 ΣTD(N=1)/ΣTD(N)
+  statement: 满核读数用 η 衡量并行效率；与主口径 ΣTD 配套，不是独立优化旋钮。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/ML-KEM-满卡多实例吞吐模型.md
+- id: F-REJECT-MATMUL-NTT
+  domain: route
+  kind: fact
+  title: 废弃：NTT 内宽表 Matmul+Gather
+  statement: Matmul<> 宽表/Gather NTT 路线已废弃；不得再作优化起点。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/NTT-Matmul路线废弃说明.md
+- id: F-REJECT-LIMBSPLIT
+  domain: route
+  kind: fact
+  title: 禁止 limbsplit / 零垫凑 k
+  statement: 参数组必须真几何；禁止 pad-to-4/8 或 limb 面对半冒充并行。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/specs/fips203-mlkem768-parameter-card.md
+- id: F-METRIC-SIGMATD
+  domain: metric
+  kind: fact
+  title: 算子性能主口径 = ΣTD（非 Host wall）
+  statement: 1-launch 路径主栏为 msprof Task Duration 求和；T_io 仅旁注；禁 wall 冒充算力。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: qa/pqc_operators_perf_910B3.md
+- id: J-ROUTE-PICK
+  domain: route
+  kind: inference
+  title: 同正确性下按算子成本画像选型路线
+  statement: cube-ntt 与 aiv-ntt 成本画像不同：前者常利好 KeyGen/Encrypt/Encaps/Decaps，后者常使 Decrypt 更短。选型跟画像。
+  deps:
+  - F-DUAL-ROUTE
+  - F-TAG5T-CUBE
+  - F-AIV-BUTTERFLY
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-OPT-STACK
+  evidence: docs/notes/ML-KEM-优化技术与性能瓶颈概况.md §2.5
+- id: J-FUSE-NEEDS-SYNC
+  domain: ub-fuse
+  kind: inference
+  title: UB 融合收益以短 CrossCore / 窄 Pipe 为前提
+  statement: 中间态不落 GM 只有在 MIX 握手可达且屏障不过宽时才可兑现；否则融合扩大挂死面。
+  deps:
+  - F-UB-RESIDE
+  - F-SHORT-CROSSCORE
+  - F-PIPE-NARROW
+  status: verified
+  derivation: deductive
+  basis: stated
+  evidence: docs/notes/MIX-Encrypt-Encaps-反卡死拓扑技术总结.md
+- id: J-HASH-NOT-AUTO-E2E
+  domain: hash
+  kind: inference
+  title: 哈希微优化 ≠ 自动 e2e 跃迁
+  statement: PermuteFast/R4 改善共享哈希路径；若哈希非主导段，e2e 主口径可近似持平。优化叙事必须落到主导段技术。
+  deps:
+  - F-KECCAK-FAST
+  - F-METRIC-SIGMATD
+  status: verified
+  derivation: defeasible
+  basis: experiment
+  evidence: docs/notes/ML-KEM-优化技术与性能瓶颈概况.md §2.4
+- id: J-OPT-STACK-CLOSED
+  domain: deliver
+  kind: inference
+  title: 910 优化栈 = 双路线 + UB融合 + 微内核 + 短同步 + 满核实例模型
+  statement: 可迁移能力由路线/融合/微内核/同步/拓扑组成；拒绝路径与假口径从栈中显式剔除。
+  deps:
+  - J-ROUTE-PICK
+  - J-FUSE-NEEDS-SYNC
+  - F-SAMPLENTT-VEC
+  - F-CBD-ETA2
+  - F-BYTEENC-PF
+  - F-COMPRESS-INT
+  - F-SHAKE-INLINE
+  - J-HASH-NOT-AUTO-E2E
+  - F-1LAUNCH-DEVICE
+  - F-MULTI-INST-910
+  - F-ETA-DEF
+  - F-REJECT-MATMUL-NTT
+  - F-REJECT-LIMBSPLIT
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-OPT-STACK
+- id: D-KEEP-DUAL-ROUTE
+  domain: route
+  kind: decision
+  title: 交付保留双路线；业务按算子选型
+  statement: Ops12 双路线并存；推荐 Decrypt 偏 aiv、Encaps/KeyGen 偏 cube，但不删另一线。
+  deps:
+  - J-ROUTE-PICK
+  status: active
+  by: human
+  targets:
+  - Q-OPT-STACK
+- id: D-BAN-REJECTED-PATHS
+  domain: route
+  kind: decision
+  title: 生产禁 Matmul-NTT / limbsplit / SoftSync
+  statement: 废弃与禁止项不得重回生产热路径；新优化只能叠在已验证栈上。
+  deps:
+  - F-REJECT-MATMUL-NTT
+  - F-REJECT-LIMBSPLIT
+  - F-SHORT-CROSSCORE
+  status: active
+  by: human
+- id: F-KG-PREP-SPLIT
+  domain: ub-fuse
+  kind: fact
+  title: KeyGen = prep(Â+CBD) + compute(NTT/编码)
+  statement: prep/compute 切分使双 AIV 采样与后续变换可独立优化。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md
+- id: F-KG-STAY-NTT
+  domain: ub-fuse
+  kind: fact
+  title: KeyGen 保持 NTT 域：不对 Â 做 INTT
+  statement: 公钥多项式以 NTT 域交出；避免无意义 INTT↔NTT 往返。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/rg-ascendc-engineering.yaml
+- id: F-KG-A-DUAL
+  domain: microkernel
+  kind: fact
+  title: Â 采样双 AIV 8+8 分片
+  statement: Matrix Â 行/块在双 AIV 间划分；依赖 ProcessInline 的正确 blockIdx。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-KeyGen-prep双AIV与SHAKE内嵌技术总结.md
+- id: J-KG-PREP-TECH
+  domain: microkernel
+  kind: inference
+  title: prep 加速链：双 AIV Â + CBD η2 + 窄 Pipe + Inline SHAKE
+  statement: KeyGen 前半段瓶颈在采样/哈希，应用微内核组合而非先融 Cube。
+  deps:
+  - F-KG-PREP-SPLIT
+  - F-KG-A-DUAL
+  - F-CBD-ETA2
+  - F-SHAKE-INLINE
+  - F-PIPE-NARROW
+  status: verified
+  derivation: deductive
+  basis: stated
+- id: J-KG-COMPUTE-TECH
+  domain: ub-fuse
+  kind: inference
+  title: compute 链：Tag5T/aiv NTT + ByteEncode + NTT 域驻留
+  statement: 变换与编码叠在 UB/路线栈上；保持 NTT 域减少往返。
+  deps:
+  - F-KG-STAY-NTT
+  - F-TAG5T-CUBE
+  - F-AIV-BUTTERFLY
+  - F-BYTEENC-PF
+  - J-FUSE-NEEDS-SYNC
+  status: verified
+  derivation: deductive
+  basis: stated
+- id: Q-OP
+  domain: goals
+  kind: question
+  title: KEM KeyGen 相对 PKE KeyGen 多哪些优化点？
+  statement: H(ek)/dk 尾如何内嵌而不破坏 prep/compute 切分？
+  deps: []
+  status: answered
+  answered_by: J-OP-CLOSED
+- id: F-KEMKG-TAIL
+  domain: hash
+  kind: fact
+  title: KEM KeyGen 尾：H(ek) 与 dk 拼装在设备内
+  statement: 相对 PKE KeyGen，多哈希与秘密拼装；应嵌在同一 launch，避免 Host 拼 dk。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-KEM-Alg19-KeyGen设备全链技术总结.md
+- id: J-KEMKG
+  domain: deliver
+  kind: inference
+  title: KEM KeyGen = PKE KeyGen 链 ⊕ 设备内 FO/哈希尾
+  statement: prep/compute 技术全继承；额外优化点在尾部哈希与写回编排，不在重新发明 NTT。
+  deps:
+  - F-KEMKG-TAIL
+  - F-KECCAK-FAST
+  - F-KG-PREP-SPLIT
+  - F-KG-STAY-NTT
+  - J-KG-PREP-TECH
+  - J-KG-COMPUTE-TECH
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-OP
+- id: J-OP-CLOSED
+  domain: deliver
+  kind: inference
+  title: 实施顺序：先稳 PKE KeyGen 链，再内嵌 KEM 尾
+  statement: 禁止 Host 冒充 H(ek)；双路线与满核实例模型不变。
+  deps:
+  - J-KEMKG
+  - J-OPT-STACK-CLOSED
+  - F-1LAUNCH-DEVICE
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-OP
+- id: D-OP
+  domain: deliver
+  kind: decision
+  title: KEM KeyGen：设备全链 1-launch；复用 PKE prep 微内核
+  statement: 尾部哈希走共享 Keccak；不新开 Host 段。
+  deps:
+  - J-OP-CLOSED
+  status: active
+  by: human
+  targets:
+  - Q-OP
+- id: Q-950-OPT-FORK
+  domain: goals
+  kind: question
+  title: 950 上优化栈应走稳定移植还是 RegTensor 重写？
+  statement: 在 Ascend950PR 上，同一算子的性能跃迁来自「核数/适配」还是「RegTensor VF 新编程模型」？二者如何分叉进图谱？
+  deps: []
+  status: answered
+  answered_by: J-950-TWO-PATHS
+- id: F-950-TOPO
+  domain: topology
+  kind: fact
+  title: 950PR 拓扑：28 AIC / 56 AIV
+  statement: 真机满核契约：Cube MULTI_INST≤28、AIV≤56；禁止沿用 910 的 20/40 规划满核。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: ascend950-tests/STRUCTURE.md；ascend950-tests/PERF-950PR-probe-stable-ops-lean.md
+- id: F-950-STABLE-NO-REG
+  domain: platform
+  kind: fact
+  title: stable 移植树零 RegTensor
+  statement: >-
+    probe-stable-ops-950 / examples/stable 热路径仍为 LocalTensor+DataCopy+Tag5T；无 RegTensor/__simd_vf__。
+  deps: []
+  status: verified
+  provenance: observation
+  basis: experiment
+  evidence: docs/notes/T-stable-on-950-适配与RegTensor评估.md
+- id: F-950-PORT-PARITY
+  domain: platform
+  kind: fact
+  title: 无 RegTensor 时 MI=1 与 910 大体同级
+  statement: 同口径 ΣTD：KEM/PKE 中位≈0.99×910，DSA≈1.07×，SLH≈1.04×——说明当前 stable 代码上 950 未因 SoC 自动变快。
+  deps: []
+  status: verified
+  provenance: measurement
+  basis: experiment
+  evidence: ascend950-tests/PERF-950PR-probe-stable-ops-lean.md
+- id: F-950-GM-GATE
+  domain: sync
+  kind: fact
+  title: 跨 launch GM 可见性需 GATE_950 / CopyWordsToGm 纪律
+  statement: 950 上 DSA 等跨 Host-launch 路径须显式保证 GM 可见；属适配层，不是 RegTensor。
+  deps: []
+  status: verified
+  provenance: observation
+  basis: experiment
+  evidence: ascend950-tests/probe-stable-ops-950/STATUS.md
+- id: F-950-BATCH-HOST
+  domain: host-orch
+  kind: fact
+  title: 批处理路径：Host + independent_batch
+  statement: ascend950-tests 批处理树以 Host 编排 + independent_batch 一次 API 吃 B 请求；口径为 Host ops/s，与 ΣTD 分表。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: ascend950-tests/INDEX.md；docs/notes/F203-ML-KEM-优化方法.tex §950
+- id: F-950-REGTENSOR
+  domain: batch-vf
+  kind: fact
+  title: RegTensor + __simd_vf__ 仅在批处理热路径
+  statement: 950 批处理核用 RegTensor / __simd_callee__（__NPU_ARCH__==3510）；寄存器蝶形 NTT，不替换 Tag5T Cube 生产栈。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/T-stable-on-950-适配与RegTensor评估.md；ascend950-tests batch *_vf.hpp
+- id: F-950-TILE
+  domain: batch-vf
+  kind: fact
+  title: 请求分核 tiling：bid / InputStride / OutputStride
+  statement: 批处理把 B 请求切到多核：每核处理 tile；布局与 910 MULTI_INST「每核一完整算子」不同。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F203-ML-KEM-优化方法.tex §950
+- id: F-950-METRIC-SPLIT
+  domain: metric
+  kind: fact
+  title: 950 双口径隔离：stable=ΣTD；batch=ops/s
+  statement: 禁止把批处理 ops/s 填入 910 by-route 或 stable lean 表；禁止用 Host wall 冒充 ΣTD。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: ascend950-tests/PERF-950PR-probe-stable-ops-lean.md
+- id: J-950-PORT-NO-SPEEDUP
+  domain: platform
+  kind: inference
+  title: 只做适配、不做 RegTensor 时，单核吞吐不应指望跃迁
+  statement: 无 RegTensor 的 stable 移植加上 MI=1 同级读数，说明「性能没有变化」是预期结论。
+  deps:
+  - F-950-STABLE-NO-REG
+  - F-950-PORT-PARITY
+  - F-950-GM-GATE
+  status: verified
+  derivation: defeasible
+  basis: experiment
+  evidence: ascend950-tests/PERF-950PR-probe-stable-ops-lean.md
+- id: J-950-VF-IS-REWRITE
+  domain: batch-vf
+  kind: inference
+  title: RegTensor 提速 = 换编程模型，不是机械替换 LocalTensor
+  statement: VF/寄存器 SIMD 与 UB 融合+Tag5T 是不同热路径；不能对 stable 做类型名替换式快改。
+  deps:
+  - F-950-REGTENSOR
+  - F-950-STABLE-NO-REG
+  - F-950-BATCH-HOST
+  status: verified
+  derivation: deductive
+  basis: stated
+  evidence: docs/notes/T-stable-on-950-适配与RegTensor评估.md
+- id: J-950-TWO-PATHS
+  domain: deliver
+  kind: inference
+  title: 950 图谱必须分叉：stable-port vs batch-vf
+  statement: 满核吞吐可吃 56/28 拓扑；单核跃迁只可能来自 batch-vf。两路径技术点禁止焊成一个节点。
+  deps:
+  - J-950-PORT-NO-SPEEDUP
+  - J-950-VF-IS-REWRITE
+  - F-950-TOPO
+  - F-950-METRIC-SPLIT
+  - F-950-TILE
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-950-OPT-FORK
+- id: D-950-KEEP-FORK
+  domain: deliver
+  kind: decision
+  title: 文档与实现隔离：R0 移植 / R1+ VF 分列
+  statement: R0=stable 上 950 跑通；RegTensor 单独立项。性能表与 RG 均按叉路记账。
+  deps:
+  - J-950-TWO-PATHS
+  status: active
+  by: human
+  targets:
+  - Q-950-OPT-FORK
+- id: D-950-FULLCHIP-N
+  domain: topology
+  kind: decision
+  title: 满核规划只用 56 AIV / 28 Cube
+  statement: mc950/fullchip 脚本与文档禁止默认 40/20/35（除非显式 ALLOW_910_N）。
+  deps:
+  - F-950-TOPO
+  status: active
+  by: human
+- id: Q-OP-950
+  domain: goals
+  kind: question
+  title: KEM KeyGen 在 950 上优化从哪条叉路来？
+  statement: 稳定移植能否改变 KEM KeyGen 单核画像？RegTensor 批处理是否另算？
+  deps: []
+  status: answered
+  answered_by: J-OP-950
+- id: F-OP-950-INHERIT
+  domain: platform
+  kind: fact
+  title: stable KEM KeyGen 继承 910 同款优化技术栈
+  statement: LocalTensor/Tag5T/UB/短 CrossCore/微内核均保留；950 侧新增的是 SOC/GM/核数适配。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/T-stable-on-950-适配与RegTensor评估.md
+- id: F-OP-950-SAME-STACK
+  domain: platform
+  kind: fact
+  title: KEM KeyGen 的 stable-port 热路径与 910 技术点同构
+  statement: 未引入 RegTensor/VF 时，本算子可引用的优化技术集合与 910 图一致。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/T-stable-on-950-适配与RegTensor评估.md
+- id: J-OP-950-PORT
+  domain: platform
+  kind: inference
+  title: KEM KeyGen 走 stable-port 时适用「单核无代差」结论
+  statement: F-OP-950-SAME-STACK 落在 J-950-PORT-NO-SPEEDUP 的前提内；「性能没有变化」是技术结论。
+  deps:
+  - F-OP-950-INHERIT
+  - F-OP-950-SAME-STACK
+  - J-950-PORT-NO-SPEEDUP
+  status: verified
+  derivation: deductive
+  basis: stated
+  evidence: ascend950-tests/PERF-950PR-probe-stable-ops-lean.md
+- id: J-OP-950-VF
+  domain: batch-vf
+  kind: inference
+  title: 若要 KEM KeyGen 单核/批量跃迁，必须走 batch-vf 叉路
+  statement: independent_batch + RegTensor tiling/VF 与 stable 核分列；指标改 ops/s。
+  deps:
+  - J-950-VF-IS-REWRITE
+  - F-950-BATCH-HOST
+  - F-950-TILE
+  status: verified
+  derivation: deductive
+  basis: stated
+- id: J-OP-950
+  domain: deliver
+  kind: inference
+  title: KEM KeyGen@950：移植链回答「能跑且同级」；VF 链回答「如何变快」
+  statement: 满核吞吐可读 56/28；勿把满核增益误读成单核算法优化成功。
+  deps:
+  - J-OP-950-PORT
+  - J-OP-950-VF
+  - J-950-TWO-PATHS
+  - F-950-TOPO
+  status: verified
+  derivation: deductive
+  basis: stated
+  targets:
+  - Q-OP-950
+  - Q-950-OPT-FORK
+- id: D-OP-950
+  domain: deliver
+  kind: decision
+  title: KEM KeyGen：R0 维持 910 技术栈；RegTensor 单独立项
+  statement: RG/PERF/目录三者一致分叉；禁止把 batch ops/s 写入本算子 stable 结论。
+  deps:
+  - J-OP-950
+  - D-950-KEEP-FORK
+  status: active
+  by: human
+  targets:
+  - Q-OP-950
+changelog:
+- date: '2026-11-07'
+  change: 按算子×平台重绘：重心=优化实现技术推理链；少放纯实验结果节点；950 显式分叉 stable-port / batch-vf。

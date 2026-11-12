@@ -1,0 +1,51 @@
+# Ascend950 · ML-KEM-1024 Decaps MI=1
+version: 1
+title: Ascend950 · ML-KEM-1024 Decaps aiv-ntt MI=1
+updated: '2026-11-09'
+review:
+  last_reviewed: '2026-11-09'
+  note: D1024-R-u Barrett VF P3-S e2e+32.61%；转 KeyGen-1024
+config:
+  required_fields: [domain]
+  id_prefix_by_kind: {fact: F, inference: J, decision: D, question: Q}
+  domain_pattern: ^(goals|kem|metric|deliver|tech)$
+  fact_provenance_values: [observation, measurement, doc, env-api]
+  inference_derivation_values: [deductive, defeasible]
+  decision_by_values: [human, agent]
+nodes:
+- id: F-D1024-B00
+  domain: metric
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: ΣTD₀ 已锁
+  statement: ΣTD₀=1541.102 µs；VERIFY PASS；史注≈1542.6。
+  deps: []
+  status: verified
+  evidence: runs/d1024-b00-20261109T/
+
+- id: F-D1024-R-U-PASS
+  domain: tech
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Barrett packed basemul VF 达标
+  statement: >-
+    VERIFY PASS；Tfull≈1038.479µs；e2e +32.61% vs ΣTD₀；
+    D_R_U_BASEMUL_VF 默认=1。移植自 Encaps-1024 / Decaps-512（非 Mont）。
+  deps: [F-D1024-B00]
+  status: verified
+  evidence: runs/d1024-r-u-20261109T/
+
+- id: D-D1024-P3S
+  domain: deliver
+  kind: decision
+  by: agent
+  title: Decaps-1024 STOP_SUCCESS → KeyGen-1024
+  statement: e2e≥10% 已达；转 K1024-B00。
+  deps: [F-D1024-R-U-PASS]
+  status: active
+
+changelog:
+  - date: '2026-11-09'
+    change: B00+R-u P3-S；默认开 D_R_U。

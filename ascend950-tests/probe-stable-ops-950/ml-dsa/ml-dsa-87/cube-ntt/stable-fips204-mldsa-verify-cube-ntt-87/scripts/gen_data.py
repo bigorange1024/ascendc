@@ -5,17 +5,14 @@
 `VERIFY_TC=reject` / `--reject` 取首个 reject；
 `VERIFY_TC=<tcId>` 按 tcId 选取。
 
-额外：Host 预扩 Â（ρ←pk[0:32]）→ input/A_expand.bin（承 Sign cube：禁设备 ExpandA）。
 
 写出（MULTI_INST=N 时各复制 N 份）：
   input/{pk,sig,msg,mlen}.bin
   input/expect_ok.bin  — 4B LE×N：0=accept，1=reject
-  input/A_expand.bin   — 单份 Â（Host 灌入每实例 ver_ws）
 """
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import pathlib
@@ -31,47 +28,12 @@ PK_BYTES = 2592
 SIG_BYTES = 4627
 PARAM_SET = "ML-DSA-87"
 N = 256
-Q = 8380417
 K = 8
 L = 7
-MULTI_INST_MAX = 20
+MULTI_INST_MAX = 28
 
 
-def rej_uniform(buf: bytes, want: int) -> list[int]:
-    out: list[int] = []
-    pos = 0
-    while len(out) < want and pos + 3 <= len(buf):
-        t = buf[pos] | (buf[pos + 1] << 8) | (buf[pos + 2] << 16)
-        pos += 3
-        t &= 0x7FFFFF
-        if t < Q:
-            out.append(t)
-    return out
 
-
-def poly_uniform(rho: bytes, nonce: int) -> list[int]:
-    ext = rho + bytes((nonce & 0xFF, (nonce >> 8) & 0xFF))
-    need = 168 * 8
-    raw = hashlib.shake_128(ext).digest(need)
-    coeffs: list[int] = []
-    pos = 0
-    while len(coeffs) < N:
-        if pos + 168 > len(raw):
-            need = len(raw) + 168 * 4
-            raw = hashlib.shake_128(ext).digest(need)
-        coeffs.extend(rej_uniform(raw[pos : pos + 168], N - len(coeffs)))
-        pos += 168
-    return coeffs[:N]
-
-
-def expand_a(rho: bytes) -> bytes:
-    out = bytearray()
-    for row in range(K):
-        for jj in range(L):
-            nonce = (row << 8) + jj
-            for c in poly_uniform(rho, nonce):
-                out += struct.pack("<i", c)
-    return bytes(out)
 
 
 def _pick_mode(argv_mode: str | None) -> str:
@@ -96,18 +58,10 @@ def _write_bins(
     (inp / "mlen.bin").write_bytes(struct.pack("<I", mlen) * n_inst)
     (inp / "expect_ok.bin").write_bytes(struct.pack("<I", expect_ok) * n_inst)
 
-    rho = pk[:32]
-    a_bin = expand_a(rho)
-    expect = K * L * N * 4
-    if len(a_bin) != expect:
-        print(f"FAIL: A_expand len={len(a_bin)} want={expect}", file=sys.stderr)
-        return 1
-    (inp / "A_expand.bin").write_bytes(a_bin)
-
     print(
         f"gen_data: ACVP tg{tg_id} tcId={tc_id} mode={mode} "
         f"passed={expect_ok == 0} expect_ok={expect_ok} mlen={mlen} "
-        f"pk={PK_BYTES * n_inst} sig={SIG_BYTES * n_inst} A_expand={len(a_bin)} MULTI_INST={n_inst}"
+        f"pk={PK_BYTES * n_inst} sig={SIG_BYTES * n_inst} MULTI_INST={n_inst}"
     )
     return 0
 

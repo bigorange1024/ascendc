@@ -1,0 +1,21 @@
+TASK=C-S65-A-H1
+carrier=ascend950-tests/probe-stable-ops-950/ml-dsa/ml-dsa-65/cube-ntt/stable-fips204-mldsa-sign-cube-ntt-65
+soc=Ascend950PR_9599  cann=9.1.0  device=0
+metric=CUBE_SIGMA_TD  MULTI_INST=1  run_mode=npu_only  cpu_twin=SKIPPED_by_user  sim=SKIPPED_by_user
+flags=S65_DEV_EXPANDA,S65_EXPANDA_DUAL_AIV  defaults_kept=0,0  cmake_interlock=PRESENT
+row_split=AIV0[0,3)/AIV1[3,6)  polys_per_aiv=15  new_syncall_count=1  syncall_in_reject_loop=0
+hosta_run0=1607.612 hosta_run1=1605.780 hosta_run2=1608.063 hosta_median=1607.612 hosta_noisy_pct=0.14 hosta_verify=PASS
+deva_run0=2378.123 deva_run1=2373.957 deva_run2=2375.273 deva_median=2375.273 deva_noisy_pct=0.18 deva_verify=PASS  deva_a_compare=PASS
+h1_run0=2009.291 h1_run1=2011.099 h1_run2=2008.958 h1_median=2009.291 h1_noisy_pct=0.11 h1_verify=PASS  h1_a_compare=PASS
+h1_a_first_mismatch=n-a
+n_launch_hosta=1 n_launch_deva=1 n_launch_h1=1  kappa_obs=1
+regression_pct=0.094   devA_drift_pct=0.000
+brick_single_us=767.661  brick_dual_us=401.679  brick_reduction_pct=47.67  split_efficiency=0.953
+e2e_gain_pct=15.41
+h1_cube_utilization_pct=53.513  h1_aiv_vec_ratio=0.002  h1_aiv_scalar_ratio=0.044  h1_block_num=16  h1_mix_block_num=32
+verdict=P3-S
+files_touched=include/dsa_gm_sign.hpp,vendor/cube_ntt/ntt.cpp,CMakeLists.txt,cmake/npu_lib.cmake,cmake/cpu_lib.cmake,run.sh,scripts/verify_a_expand.py
+msprof_cmd=msprof --application=./ascendc_kernels_bbit --output=prof_npu/h1_run{i} --export=on
+stray_dump_in_case_root=NONE
+note=LEAN: reuse hosta(this-session)+deva(B00d); only rebuilt H1 dual; skip redundant 2x cube bisheng
+baseline_ref=c-s65-a-b00d (2375.273) / c-s65-a-b00 (1606.83)

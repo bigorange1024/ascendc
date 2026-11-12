@@ -2,12 +2,14 @@
 
 **定位**：每个实现路线 **一张表**；**各路线代码均保留**（stable + incubating shard **代码树**不删、不并线；**旧 incubating 表7已归档**，本文件 **§7** = stable `aiv-ntt-shard`）。  
 **详细源表**：[`pqc_operators_perf_910B3.md`](pqc_operators_perf_910B3.md)（**只认 Ascend 910B3**）。  
-**刷新**：2026-11-02 — CANNLab **910B3** 重测填满 §8；同日晚 **stable `aiv-ntt-shard`** §7 18/18；同日旧 incubating 表7 迁 daylog（[`2026-11-02-MLDSA-incubating-a-shard-表7归档.md`](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)）；同日再将交付栏命名由「7s」改为 **§7 / 表7**；**禁止填 910B2**（作废对照见 [`2026-11-02-HiDevLab-910B2实测作废…`](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md) · 重测篇 [`2026-11-02-CANNLab-910B3重测-…`](2026-11/2026-11-02-CANNLab-910B3重测-F203204作废清单.md) · stable 篇见目录决策纪要文末）。
+**刷新**：2026-11-02 — CANNLab **910B3** 重测填满 §8；同日晚 **stable `aiv-ntt-shard`** §7 18/18；同日旧 incubating 表7 迁 daylog（[`2026-11-02-MLDSA-incubating-a-shard-表7归档.md`](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)）；同日再将交付栏命名由「7s」改为 **§7 / 表7**；**禁止填 910B2**（作废对照见 [`2026-11-02-HiDevLab-910B2实测作废…`](2026-11/2026-11-02-HiDevLab-910B2实测作废与910B3重测准备.md) · 重测篇 [`2026-11-02-CANNLab-910B3重测-…`](2026-11/2026-11-02-CANNLab-910B3重测-F203204作废清单.md) · stable 篇见目录决策纪要文末）。  
+**选型（2026-11-12 钉）**：ML-DSA **单用例主看 AIV**（先单 AIV，多核单用例辅助，Cube 作对照）；910B3 与 950PR 同结论 → [`2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md`](2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md)。
 
 **怎么用**
 
 | 用途 | 去哪 |
 |------|------|
+| ML-DSA 单用例「先看哪」 | **§3 AIV-NTT**（主）；§7 shard（辅）；§4 Cube（对照） |
 | 找「跑哪棵树 / 开哪些 flag」 | 各节 **代码用例** |
 | 比算子本体快慢（1-launch） | **ΣTD**（须 910B3） |
 | 比多-launch / 预构造图端到端（掐 D2H） | **`T_pipe`**（须 910B3） |
@@ -27,8 +29,8 @@
 |---|------|------|--------|
 | 1 | [ML-KEM · AIV-NTT](#1-ml-kem--aiv-ntt-stable) | stable | ΣTD |
 | 2 | [ML-KEM · Cube-NTT](#2-ml-kem--cube-ntt-stable) | stable | ΣTD |
-| 3 | [ML-DSA · AIV-NTT](#3-ml-dsa--aiv-ntt-stable) | stable | ΣTD |
-| 4 | [ML-DSA · Cube-NTT](#4-ml-dsa--cube-ntt-stable) | stable | ΣTD |
+| 3 | [ML-DSA · AIV-NTT](#3-ml-dsa--aiv-ntt-stable) | stable · **单用例主路径** | ΣTD |
+| 4 | [ML-DSA · Cube-NTT](#4-ml-dsa--cube-ntt-stable) | stable · **对照组** | ΣTD |
 | 5 | [SLH-DSA · SHAKE](#5-slh-dsa--shake-stable) | stable | 现行多核=`T_pipe`；单核=ΣTD |
 | 6 | [SLH-DSA · SHA2](#6-slh-dsa--sha2-stable) | stable | 同上 |
 | 7 | [ML-DSA · aiv-ntt-shard](#7-ml-dsa--aiv-ntt-shard-stable) | **stable** | `T_pipe`（推荐 N=16；**DSA 分片唯一交付栏**） |
@@ -116,6 +118,8 @@
 
 ## 3. ML-DSA · AIV-NTT（stable）
 
+> **单用例主路径**（2026-11-12）：先看本表 MI=1；满核每核单用例 / shard 见 §7 作辅助。Cube 见 §4 对照。
+
 **代码用例**（`MULTI_INST=1` · **无** `DSA_*_SHARD`）
 
 路径：`examples/stable/ml-dsa/ml-dsa-{44,65,87}/aiv-ntt/stable-fips204-mldsa-{keygen,sign,verify}-aiv-ntt-{ps}`
@@ -140,6 +144,8 @@
 
 ## 4. ML-DSA · Cube-NTT（stable）
 
+> **对照组**（2026-11-12）：代码与表保留；**不作** ML-DSA 单用例默认实现。主路径回 §3。
+
 **代码用例**（`MULTI_INST=1`）
 
 路径：`examples/stable/ml-dsa/ml-dsa-{44,65,87}/cube-ntt/stable-fips204-mldsa-{keygen,sign,verify}-cube-ntt-{ps}`
@@ -149,16 +155,17 @@
 | 参数组 | 算子 | ΣTD（µs） | 吞吐（op/s） |
 |--------|------|----------:|-------------:|
 | 44 | KeyGen | 874.3 | 1144 |
-| 44 | Sign | 2841.5 | 352 |
-| 44 | Verify | 823.4 | 1214 |
+| 44 | Sign | **3232.4** | **309** |
+| 44 | Verify | **1221.8** | **818** |
 | 65 | KeyGen | 1438.6 | 695 |
-| 65 | Sign | 1632.9 | 612 |
-| 65 | Verify | 1204.4 | 830 |
+| 65 | Sign | **2398.5** | **417** |
+| 65 | Verify | **1956.2** | **511** |
 | 87 | KeyGen | 2226.5 | 449 |
-| 87 | Sign | 2350.4 | 425 |
-| 87 | Verify | 1460.0 | 685 |
+| 87 | Sign | **3778.8** | **265** |
+| 87 | Verify | **2840.1** | **352** |
 
-读数：Sign/Verify 多数 **Cube 快于 AIV**；KeyGen 略慢。满核 N=20 见 `_910B3.md` §6 Cube。**禁止**横比 AIV/Cube 满核 op/s（核数不同）。
+读数：Sign/Verify 为 **2026-11-11 设备 ExpandA** 重测（旧 Host-Â 数字作废）；KeyGen 仍 2026-10。  
+**单核对比表3 AIV**：ExpandA 计入墙后，Cube Sign/Verify **全面慢于** 同参数 AIV（44 Sign 仅慢 ~1%；Verify / 65·87 Sign 约慢 **15%–48%**）。旧表「Cube 多数更快」是 Host-Â 捷径假象。满核 N=20 见 `_910B3.md` §6 Cube。**禁止**横比 AIV/Cube 满核 op/s（核数不同）。
 
 ---
 
@@ -237,9 +244,9 @@
 
 ## 7. ML-DSA · aiv-ntt-shard（stable）
 
-> **DSA 分片唯一交付主栏**。路径与 incubating **分树**（不并进既有 `aiv-ntt/`）。主口径 = **`T_pipe`**（多-launch）；推荐 **N=16**。  
+> **DSA 分片唯一交付主栏**；相对单用例选型则为 **辅助**（先看 §3 单 AIV）。路径与 incubating **分树**（不并进既有 `aiv-ntt/`）。主口径 = **`T_pipe`**（多-launch）；推荐 **N=16**。  
 > **表 7**：CANNLab **910B3** · 2026-11-02 · **18/18 PASS** · `SHARD_TREE=stable` · stamp `mldsa_shard_si_20261102T062402Z` · tip `4c54a3f5`。  
-> 取证：[`/opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/`](file:///opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/) · 纪要 [`2026-11-02-MLDSA-stable多核单用例目录决策.md`](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)。  
+> 取证：[`/opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/`](file:///opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/) · 纪要 [`2026-11-02-MLDSA-stable多核单用例目录决策.md`](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md) · 选型 [`2026-11-12-MLDSA-单用例主看AIV-Cube对照.md`](2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md)。  
 > **旧 incubating 表7已归档** → [`2026-11-02-MLDSA-incubating-a-shard-表7归档.md`](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；两树数字接近属预期（同源晋级）。
 
 **代码用例**

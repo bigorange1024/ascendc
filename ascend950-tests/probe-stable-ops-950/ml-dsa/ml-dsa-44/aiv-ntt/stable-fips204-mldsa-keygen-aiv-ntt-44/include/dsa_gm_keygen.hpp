@@ -287,12 +287,21 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
         PolyUniformEta(poly, rhoprime, static_cast<uint16_t>(kL + i));
         CopyLocalToGm(s2 + i * kN, poly);
     }
+#ifndef S44KG_PROBE_CUT
+#define S44KG_PROBE_CUT 0
+#endif
+#if S44KG_PROBE_CUT == 1
+    return; // S44KG-B00/B01：seed expand + Sample s1/s2 后
+#endif
 
     for (int i = 0; i < kL; ++i) {
         CopyGmToLocal(poly, s1 + i * kN);
         NttInPlace(ops, poly);
         CopyLocalToGm(s1hat + i * kN, poly);
     }
+#if S44KG_PROBE_CUT == 2
+    return; // S44KG-B00/B01：NTT(s1) 后
+#endif
 
     for (int i = 0; i < kK; ++i) {
         int32_t aPoly[kN];
@@ -311,6 +320,10 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
                 acc[c] = acc[c] + prod;
             }
         }
+#if S44KG_PROBE_CUT == 4
+        CopyLocalToGm(tGm + i * kN, acc); // 探针：跳过 INTT+Power2Round
+        continue;
+#endif
         Reduce32ThenInvNtt(ops, acc);
         {
             int32_t s2Local[kN];
@@ -328,6 +341,12 @@ __aicore__ inline void KeyGenInternal(GM_ADDR seedGm, GM_ADDR pkGm, GM_ADDR skGm
             CopyLocalToGm(t0Gm + i * kN, t0Local);
         }
     }
+#if S44KG_PROBE_CUT == 4
+    return; // S44KG-B01：ExpandA·mul 后（无 INTT/P2R）
+#endif
+#if S44KG_PROBE_CUT == 3
+    return; // S44KG-B00/B01：ExpandA·matvec·INTT·Power2Round 后
+#endif
 
     // tr=H(pk)：本地拼完整 pk，吸收后经 UB→GM DataCopy 落盘。
     // 背景：MULTI_INST≥2 曾现 sk 对 / pk 错——失败核恰好丢 1×32B；

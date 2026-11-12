@@ -233,7 +233,8 @@ prep（采样/表）与带 Cube 的 NTT/内积/编码 **切开**；KEM 尾（H(e
 | Encrypt/Decrypt 拓扑案例附录 | `MIX-*-反卡死拓扑技术总结.md`（**以本文决策为准**；文中刀号仅附录） |
 
 **战役运营（非知识）**：`graph-tests/history/launch-reduce-ops/`（活跃）· `graph-tests/{encrypt,decrypt,keygen}-rebuild-ops/` · `AGENT_HANDOFF.md` · 当日 `qa/`。  
-**分算子旧 KB**：`*-cannbot-rebuild-kb.md` 仅为指针，勿双源维护。
+**分算子旧 KB**：`*-cannbot-rebuild-kb.md` 仅为指针，勿双源维护。  
+**平台优化推理（非本文）**：[`kb-pqc-opt-910B3.md`](kb-pqc-opt-910B3.md) · [`kb-pqc-opt-950PR.md`](kb-pqc-opt-950PR.md) — 本文只提供同步硬禁与 ΣTD 契约作优化前提。
 
 ---
 

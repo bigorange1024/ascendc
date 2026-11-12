@@ -8,6 +8,14 @@
 #ifndef ENC_PREP_PHASE_HPP
 #define ENC_PREP_PHASE_HPP
 
+#ifndef C_E768_PROBE_CUT
+#define C_E768_PROBE_CUT 0
+#endif
+// C-E768-H01：SampleNTT 按行 batch=k（对齐 CBD）；0=串行单 poly（基线）
+#ifndef C_E768_H_SAMPLE_NTT_BATCH
+#define C_E768_H_SAMPLE_NTT_BATCH 0
+#endif
+
 /**
  * 【注释补强 · 2026-09-19】 stable 交付副本
  * 路径：examples/stable/ml-kem/ml-kem-768/cube-ntt/stable-fips203-mlkem-kem-encaps-cube-ntt-k3/enc_prep_phase.hpp
@@ -145,9 +153,150 @@ __aicore__ inline void EncPrepCbdPolysOnBuf(
         enc_cbd_ns::SamplePolyCbdEta2Row(polyOrOut, row * nn, yUb, row * enc_cbd_ns::kPrfBytes, q);
     }
     AscendC::PipeBarrier<PIPE_ALL>();
-    AscendC::// —— DataCopy：GM↔UB；随后须 Que/PipeBarrier，禁 MTE2 后立刻 Scalar GetValue ——
-    DataCopy(gmOut, polyOrOut, nPolys * nn);
+    // DataCopy：GM↔UB；随后须 Que/PipeBarrier，禁 MTE2 后立刻 Scalar GetValue
+    AscendC::DataCopy(gmOut, polyOrOut, nPolys * nn);
     AscendC::PipeBarrier<PIPE_ALL>();
+}
+
+/**
+ * C-E768-H02：仅 SampleNTT 行区间 [rowLo, rowHi) → Â（各 AIV 独占 TPipe/UB；GM 行不交叠）。
+ * 调用前须 FO 已写 ρ 且跨核可见（FO 后 SyncAll）。
+ */
+__aicore__ inline void EncPrepSampleNttRows(GM_ADDR a_hat, GM_ADDR rho, int32_t k, int32_t n,
+                                            int32_t q, uint32_t rowLo, uint32_t rowHi)
+{
+    if (k != 3 || n != 256 || q != enc_sample_ns::kQ) {
+        return;
+    }
+    const uint32_t kk = static_cast<uint32_t>(k);
+    const uint32_t nn = static_cast<uint32_t>(n);
+    if (rowLo >= rowHi || rowHi > kk) {
+        return;
+    }
+    const uint32_t aHatElems = kk * kk * nn;
+
+    AscendC::GlobalTensor<int32_t> gmAHat;
+    AscendC::GlobalTensor<uint8_t> gmRho;
+    gmAHat.SetGlobalBuffer(reinterpret_cast<__gm__ int32_t *>(a_hat), aHatElems);
+    gmRho.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(rho), enc_sample_ns::kRhoBytes);
+
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufRho;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufShake;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufLen;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufXof;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufStaging;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufPoly;
+
+    const uint32_t rhoUb = ShakeXofUb::CeilAlign32(enc_sample_ns::kRhoBytes);
+    const uint32_t shakeBytes = enc_sample_ns::kMsgRowBytes;
+    const uint32_t lenBytes = ShakeXofUb::CeilAlign32(static_cast<uint32_t>(sizeof(uint32_t)));
+    pipe.InitBuffer(bufRho, rhoUb);
+    pipe.InitBuffer(bufShake, shakeBytes);
+    pipe.InitBuffer(bufLen, lenBytes);
+    pipe.InitBuffer(bufXof, enc_sample_ns::kXofBytes);
+    pipe.InitBuffer(bufStaging, ShakeXofKernel::SHAKE_XOF_STAGING_BYTES);
+    pipe.InitBuffer(bufPoly, nn * static_cast<uint32_t>(sizeof(int32_t)));
+
+    AscendC::LocalTensor<uint8_t> rhoLocal = bufRho.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> xUb = bufShake.Get<uint8_t>();
+    AscendC::LocalTensor<uint32_t> lenUb = bufLen.Get<uint32_t>();
+    AscendC::LocalTensor<uint8_t> yUb = bufXof.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> staging = bufStaging.Get<uint8_t>();
+    AscendC::LocalTensor<int32_t> polyOrOut = bufPoly.Get<int32_t>();
+
+    AscendC::DataCopy(rhoLocal, gmRho, rhoUb);
+    AscendC::PipeBarrier<PIPE_ALL>();
+    uint8_t rhoStack[enc_sample_ns::kRhoBytes];
+    for (uint32_t i = 0; i < enc_sample_ns::kRhoBytes; ++i) {
+        rhoStack[i] = rhoLocal.GetValue(i);
+    }
+
+    ShakeGeneralTilingData shakeTiling;
+    ShakeXofUb::FillShakeTilingUb(shakeTiling, /*batch=*/1U, enc_sample_ns::kMsgRowBytes,
+                                 enc_sample_ns::kXofBytes, enc_sample_ns::kShake128Rate);
+    const uint32_t xBytesOne = enc_sample_ns::kMsgRowBytes;
+    for (uint32_t rowI = rowLo; rowI < rowHi; ++rowI) {
+        for (uint32_t colJ = 0; colJ < kk; ++colJ) {
+            for (uint32_t z = 0; z < xBytesOne; ++z) {
+                xUb.SetValue(z, static_cast<uint8_t>(0));
+            }
+            AscendC::PipeBarrier<PIPE_ALL>();
+            uint8_t prefix33[33];
+            for (uint32_t b = 0; b < enc_sample_ns::kRhoBytes; ++b) {
+                prefix33[b] = rhoStack[b];
+            }
+            prefix33[32] = static_cast<uint8_t>(colJ);
+            ShakeXofUb::FillShakeRowUb(prefix33, 33U, static_cast<uint8_t>(rowI), xUb, 0U);
+            lenUb.SetValue(0, enc_sample_ns::kMsgLen);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            ShakeXofUb::RunKernelShakeGeneralUb(xUb, lenUb, yUb, staging, &shakeTiling);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            enc_sample_ns::SampleNttOnePolyFromXof(polyOrOut, 0U, yUb, 0U, q);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            const uint32_t gmOff = (rowI * kk + colJ) * nn;
+            AscendC::DataCopy(gmAHat[gmOff], polyOrOut, nn);
+            AscendC::PipeBarrier<PIPE_ALL>();
+        }
+    }
+}
+
+/**
+ * C-E768-H02：仅 CBD(y/e1/e2)。仅 AIV0；须 FO 已写 r。
+ */
+__aicore__ inline void EncPrepCbdOnly(GM_ADDR y_out, GM_ADDR e1_out, GM_ADDR e2_out, GM_ADDR r,
+                                      int32_t k, int32_t n, int32_t q, int32_t nonce0)
+{
+    if (k != 3 || n != 256 || q != enc_sample_ns::kQ) {
+        return;
+    }
+    const uint32_t kk = static_cast<uint32_t>(k);
+    const uint32_t nn = static_cast<uint32_t>(n);
+    const uint32_t maxCbdPolys = kk;
+    const uint32_t maxCbdElems = maxCbdPolys * nn;
+
+    AscendC::GlobalTensor<uint8_t> gmR;
+    gmR.SetGlobalBuffer(reinterpret_cast<__gm__ uint8_t *>(r), enc_cbd_ns::kRBytes);
+
+    AscendC::TPipe pipe;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufR;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufShake;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufLen;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufPrf;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufStaging;
+    AscendC::TBuf<AscendC::TPosition::VECCALC> bufPolyOrOut;
+
+    const uint32_t rUb = ShakeXofUb::CeilAlign32(enc_cbd_ns::kRBytes);
+    const uint32_t shakeBytes = maxCbdPolys * enc_cbd_ns::kMsgRowBytes;
+    const uint32_t lenBytes =
+        ShakeXofUb::CeilAlign32(maxCbdPolys * static_cast<uint32_t>(sizeof(uint32_t)));
+    const uint32_t prfBytes = maxCbdPolys * enc_cbd_ns::kPrfBytes;
+    pipe.InitBuffer(bufR, rUb);
+    pipe.InitBuffer(bufShake, shakeBytes);
+    pipe.InitBuffer(bufLen, lenBytes);
+    pipe.InitBuffer(bufPrf, prfBytes);
+    pipe.InitBuffer(bufStaging, ShakeXofKernel::SHAKE_XOF_STAGING_BYTES);
+    pipe.InitBuffer(bufPolyOrOut, maxCbdElems * static_cast<uint32_t>(sizeof(int32_t)));
+
+    AscendC::LocalTensor<uint8_t> rLocal = bufR.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> xUb = bufShake.Get<uint8_t>();
+    AscendC::LocalTensor<uint32_t> lenUb = bufLen.Get<uint32_t>();
+    AscendC::LocalTensor<uint8_t> yUb = bufPrf.Get<uint8_t>();
+    AscendC::LocalTensor<uint8_t> staging = bufStaging.Get<uint8_t>();
+    AscendC::LocalTensor<int32_t> polyOrOut = bufPolyOrOut.Get<int32_t>();
+
+    AscendC::DataCopy(rLocal, gmR, rUb);
+    AscendC::PipeBarrier<PIPE_ALL>();
+    uint8_t rStack[enc_cbd_ns::kRBytes];
+    for (uint32_t i = 0; i < enc_cbd_ns::kRBytes; ++i) {
+        rStack[i] = rLocal.GetValue(i);
+    }
+
+    EncPrepCbdPolysOnBuf(y_out, kk, nonce0, q, nn, rStack, xUb, lenUb, yUb, staging, polyOrOut);
+    EncPrepCbdPolysOnBuf(e1_out, kk, nonce0 + k, q, nn, rStack, xUb, lenUb, yUb, staging,
+                         polyOrOut);
+    EncPrepCbdPolysOnBuf(e2_out, 1U, nonce0 + 2 * k, q, nn, rStack, xUb, lenUb, yUb, staging,
+                         polyOrOut);
 }
 
 /**
@@ -187,14 +336,22 @@ __aicore__ inline void EncPrepPhaseBody(GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR e1
 
     const uint32_t rhoUb = ShakeXofUb::CeilAlign32(enc_sample_ns::kRhoBytes);
     const uint32_t rUb = ShakeXofUb::CeilAlign32(enc_cbd_ns::kRBytes);
-    // shake 行：SampleNTT 单行 34B 对齐；CBD 最多 k 行
-    const uint32_t shakeBytes = maxCbdPolys * enc_cbd_ns::kMsgRowBytes;
+    // shake 行：SampleNTT 按行 batch=k 与 CBD 最多 k 行取大
+    const uint32_t shakeRowBytes = (enc_sample_ns::kMsgRowBytes > enc_cbd_ns::kMsgRowBytes)
+                                       ? enc_sample_ns::kMsgRowBytes
+                                       : enc_cbd_ns::kMsgRowBytes;
+    const uint32_t shakeBytes = maxCbdPolys * shakeRowBytes;
     const uint32_t lenBytes =
         ShakeXofUb::CeilAlign32(maxCbdPolys * static_cast<uint32_t>(sizeof(uint32_t)));
-    // XOF 672B（SampleNTT）与 PRF k×128B（CBD）取大
+    // XOF：H01 batch 时 k×672B；串行仍 672B；与 PRF k×128B 取大
+#if C_E768_H_SAMPLE_NTT_BATCH == 1
+    const uint32_t sampleXofBytes = maxCbdPolys * enc_sample_ns::kXofBytes;
+#else
+    const uint32_t sampleXofBytes = enc_sample_ns::kXofBytes;
+#endif
     const uint32_t xofOrPrfBytes =
-        (enc_sample_ns::kXofBytes > maxCbdPolys * enc_cbd_ns::kPrfBytes)
-            ? enc_sample_ns::kXofBytes
+        (sampleXofBytes > maxCbdPolys * enc_cbd_ns::kPrfBytes)
+            ? sampleXofBytes
             : (maxCbdPolys * enc_cbd_ns::kPrfBytes);
     const uint32_t polyOrOutBytes = maxCbdElems * static_cast<uint32_t>(sizeof(int32_t));
 
@@ -228,7 +385,46 @@ __aicore__ inline void EncPrepPhaseBody(GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR e1
         rStack[i] = rLocal.GetValue(i);
     }
 
-    // -------- SampleNTT(ρ)→Â（单 poly 串行，控 UB）--------
+    // -------- SampleNTT(ρ)→Â --------
+#if C_E768_H_SAMPLE_NTT_BATCH == 1
+    // H01：按行 batch=k（一次 SHAKE 出整行 k 个 XOF，再拒样写 GM）
+    {
+        ShakeGeneralTilingData shakeTiling;
+        ShakeXofUb::FillShakeTilingUb(shakeTiling, kk, enc_sample_ns::kMsgRowBytes,
+                                     enc_sample_ns::kXofBytes, enc_sample_ns::kShake128Rate);
+        const uint32_t xBytesRow = kk * enc_sample_ns::kMsgRowBytes;
+        for (uint32_t rowI = 0; rowI < kk; ++rowI) {
+            for (uint32_t z = 0; z < xBytesRow; ++z) {
+                xUb.SetValue(z, static_cast<uint8_t>(0));
+            }
+            AscendC::PipeBarrier<PIPE_ALL>();
+            for (uint32_t colJ = 0; colJ < kk; ++colJ) {
+                uint8_t prefix33[33];
+                for (uint32_t b = 0; b < enc_sample_ns::kRhoBytes; ++b) {
+                    prefix33[b] = rhoStack[b];
+                }
+                prefix33[32] = static_cast<uint8_t>(colJ);
+                ShakeXofUb::FillShakeRowUb(prefix33, 33U, static_cast<uint8_t>(rowI), xUb,
+                                          colJ * enc_sample_ns::kMsgRowBytes);
+                lenUb.SetValue(colJ, enc_sample_ns::kMsgLen);
+            }
+            AscendC::PipeBarrier<PIPE_ALL>();
+            ShakeXofUb::RunKernelShakeGeneralUb(xUb, lenUb, yUb, staging, &shakeTiling);
+            AscendC::PipeBarrier<PIPE_ALL>();
+            for (uint32_t colJ = 0; colJ < kk; ++colJ) {
+                enc_sample_ns::SampleNttOnePolyFromXof(polyOrOut, colJ * nn, yUb,
+                                                      colJ * enc_sample_ns::kXofBytes, q);
+            }
+            AscendC::PipeBarrier<PIPE_ALL>();
+            for (uint32_t colJ = 0; colJ < kk; ++colJ) {
+                const uint32_t gmOff = (rowI * kk + colJ) * nn;
+                AscendC::DataCopy(gmAHat[gmOff], polyOrOut[colJ * nn], nn);
+                AscendC::PipeBarrier<PIPE_ALL>();
+            }
+        }
+    }
+#else
+    // 基线：单 poly 串行（控 UB）
     {
         ShakeGeneralTilingData shakeTiling;
         ShakeXofUb::FillShakeTilingUb(shakeTiling, /*batch=*/1U, enc_sample_ns::kMsgRowBytes,
@@ -263,6 +459,12 @@ __aicore__ inline void EncPrepPhaseBody(GM_ADDR a_hat, GM_ADDR y_out, GM_ADDR e1
             }
         }
     }
+#endif
+
+#if C_E768_PROBE_CUT == 6
+    // C-E768-B02：FO+SampleNTT 后早退（跳过 CBD）；外层 SyncAll 仍由 caller 保证
+    return;
+#endif
 
     // -------- Prep CBD(r)→y / e1 / e2 --------
     EncPrepCbdPolysOnBuf(y_out, kk, nonce0, q, nn, rStack, xUb, lenUb, yUb, staging, polyOrOut);

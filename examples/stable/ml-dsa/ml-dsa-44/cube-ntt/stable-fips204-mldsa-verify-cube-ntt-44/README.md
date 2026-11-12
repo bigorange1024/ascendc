@@ -8,4 +8,4 @@ bash run.sh -r cpu -v Ascend910B4
 SIM_DIRECT=1 bash run.sh -r sim -v Ascend910B4
 ```
 
-须 **accept + reject** 双向量；γ₂ UseHint /88；Host `A_expand.bin`。
+须 **accept + reject** 双向量；γ₂ UseHint /88；设备 ExpandA。

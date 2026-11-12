@@ -1,0 +1,15 @@
+lean=1 reuse_hosta=session reuse_deva=B00d only_build=h1_dual
+===== H1 dual ONLY =====
+SOC=Ascend950PR_9599 RUN_MODE=npu CANN=/usr/local/Ascend/cann-9.1.0 S65_DEV_EXPANDA=1 S65_EXPANDA_DUAL_AIV=1
+[info] SIG_FUSE_DIAG=0 S65_DEV_EXPANDA=1 S65_EXPANDA_DUAL_AIV=1
+gen_data: ACVP tg10 tcId=136 mlen=4846 sk=4032 sig_golden=3309 rnd=0 A_expand=30720 MULTI_INST=1
+[info] S65_DEV_EXPANDA=1 poison Â 0xA5 ×1 (golden A_expand.bin kept on disk)
+[info] wrote output/A_dev.bin 30720B (npu)
+[diag] expand_mask_iters(kappa)=1 ctrl=0
+[OK] cube-sign-65 MULTI_INST=1 finished
+[wall_sec] 7.417
+[kernel-run-timeout] wall_sec=7.417 budget=3600s rc=0 bin=ascendc_kernels_bbit
+[OK] sig match 3309B × MULTI_INST=1
+[OK] A_expand byte-match 30720B (K=6 L=5 N=256)
+[SUCCESS] stable-fips204-mldsa-sign-cube-ntt-65 (npu) S65_DEV_EXPANDA=1 S65_EXPANDA_DUAL_AIV=1
+[OK] A_expand byte-match 30720B (K=6 L=5 N=256)

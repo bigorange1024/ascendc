@@ -331,7 +331,7 @@ __aicore__ ASCENDC_NOINLINE void SignExpandMaskY(GM_ADDR wsGm)
 /**
  * 拒采环外 ExpandA：Â[row][jj] → kWsA（行主序 poly）。
  * ρ 来自 sk，全程不变；SIM 上每轮重 SHAKE 会把 3600s 预算打爆。
- * 现行 fuse：Host 预填 A_expand.bin，设备侧不再调用本函数（见 ntt.cpp）。
+ * 生产路径：sig_fused_1 在 Unpack 后调用本函数；禁止 Host 灌 Â。
  */
 __aicore__ ASCENDC_NOINLINE void SignExpandA(GM_ADDR wsGm)
 {

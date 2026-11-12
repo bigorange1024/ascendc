@@ -11,10 +11,13 @@
 #   bash scripts/run-perf-lean-950pr.sh              # 默认 all
 #   bash scripts/run-perf-lean-950pr.sh smoke        # Encaps-768 aiv MI=1
 #   bash scripts/run-perf-lean-950pr.sh mi1          # 全量 MULTI_INST=1
-#   bash scripts/run-perf-lean-950pr.sh fullchip     # MI=1 已有则只补满核档
+#   bash scripts/run-perf-lean-950pr.sh fullchip     # MI=1 + 真满核（AIV56/Cube28）
+#   bash scripts/run-perf-lean-950pr.sh mc950        # 仅真满核：fullchip(KEM/DSA/SLH) + SLH shard@56
+#   bash scripts/run-perf-lean-950pr.sh dsa-cube-sv  # 仅 DSA cube Sign/Verify · MI=1 + 满核 N=FULLCHIP_CUBE_N
 #   bash scripts/run-perf-lean-950pr.sh all          # mi1 + fullchip + shard + slh-shard
+#   LIST_ONLY=1 bash ... mc950                       # 只打印 job 表，不上板
 #   ONLY=kem-encaps-aiv-768 bash ... mi1
-#   SKIP_BUILD=1 SKIP_IF_HAVE_TD=0 ...
+#   SKIP_BUILD=0 ...                                 # mc950 默认强制重编（cube cap 28）
 set -euo pipefail
 
 PROBE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,10 +27,20 @@ SOC_VERSION="${SOC_VERSION:-Ascend950PR_9599}"
 ASCEND_DEVICE_ID="${ASCEND_DEVICE_ID:-0}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="${OUT:-${PROBE_ROOT}/runs/perf-lean-${STAMP}}"
-SKIP_BUILD="${SKIP_BUILD:-1}"
+# mc950：必须重编（Host kMaxMultiInst 已从 20→28）；其它 mode 仍默认可 SKIP_BUILD
+# 用 case 匹配（避免 [[ == ]] 在部分环境下对 MODE 误判）；未显式传 SKIP_BUILD 时才填默认
+case "${MODE}" in
+mc950)
+  : "${SKIP_BUILD:=0}"
+  ;;
+*)
+  : "${SKIP_BUILD:=1}"
+  ;;
+esac
 # SKIP_BUILD 直跑二进制时默认强制跑 verify_result.py（禁止仅凭 [OK]/[T_io] 记 PASS）
 REQUIRE_VERIFY="${REQUIRE_VERIFY:-1}"
 RESUME="${RESUME:-0}"
+LIST_ONLY="${LIST_ONLY:-0}"
 BUDGET_CASE="${BUDGET_CASE:-900}"
 BUDGET_PROF="${BUDGET_PROF:-900}"
 # 950PR 拓扑：28 AIC / 56 AIV（MIX 1AIC+2AIV）。勿再默认 910B3 的 40/20。
@@ -37,65 +50,96 @@ FULLCHIP_CUBE_N="${FULLCHIP_CUBE_N:-28}"
 DSA_SHARD_N="${DSA_SHARD_N:-16}"   # 单用例分片宽（非吃满卡）；与 910 交付栏一致
 SLH_SHARD_N="${SLH_SHARD_N:-56}"   # SHARD+图吃满可用 AIV；旧表曾用 35
 
+# 拒绝用 910B3 核数套 950 满核安排（对照实验须显式 ALLOW_910_N=1）
+if [[ "${ALLOW_910_N:-0}" != "1" ]]; then
+  if [[ "${FULLCHIP_AIV_N}" == "40" || "${FULLCHIP_CUBE_N}" == "20" || "${SLH_SHARD_N}" == "35" ]]; then
+    echo "[FATAL] refusing 910B3-era N (AIV=${FULLCHIP_AIV_N} CUBE=${FULLCHIP_CUBE_N} SLH_SHARD=${SLH_SHARD_N})." >&2
+    echo "        950PR defaults: FULLCHIP_AIV_N=56 FULLCHIP_CUBE_N=28 SLH_SHARD_N=56" >&2
+    echo "        override with ALLOW_910_N=1 only for explicit underfill对照." >&2
+    exit 4
+  fi
+fi
+case "${MODE}" in
+mc950)
+  if [[ "${FULLCHIP_AIV_N}" -ne 56 || "${FULLCHIP_CUBE_N}" -ne 28 || "${SLH_SHARD_N}" -ne 56 ]]; then
+    if [[ "${ALLOW_UNDERFILL:-0}" != "1" ]]; then
+      echo "[FATAL] mc950 requires AIV=56 CUBE=28 SLH_SHARD=56 (got ${FULLCHIP_AIV_N}/${FULLCHIP_CUBE_N}/${SLH_SHARD_N})." >&2
+      echo "        set ALLOW_UNDERFILL=1 to override." >&2
+      exit 4
+    fi
+  fi
+  if [[ "${SKIP_BUILD}" == "1" && "${ALLOW_STALE_BIN:-0}" != "1" ]]; then
+    echo "[FATAL] mc950 needs SKIP_BUILD=0 (cube Host cap raised 20→28). ALLOW_STALE_BIN=1 to force." >&2
+    exit 4
+  fi
+  ;;
+esac
+
 export ASCEND_DEVICE_ID PYTHONPATH="${PYTHONPATH:-}" CMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH:-}"
 export ASCENDC_TRACK=ascend950 ASCENDC_CASE_SUPPORTS_NPU=1
 export ASCEND91_SET_ENV="${ASCEND91_SET_ENV:-/usr/local/Ascend/cann/set_env.sh}"
 export PATH="/usr/local/Ascend/cann-9.1.0/tools/profiler/bin:${ASCEND_HOME_PATH:-}/tools/profiler/bin:${PATH}"
 
-set +u
-# shellcheck source=/dev/null
-source "${REPO_ROOT}/scripts/ascend950/use-cann91.sh"
-set -u
-
-mkdir -p "${OUT}/lean" "${OUT}/logs"
 TSV="${OUT}/results.tsv"
 SUMMARY="${OUT}/SUMMARY.md"
 LIVE="${OUT}/live.txt"
 declare -A SKIP_TAGS=()
-if [[ "${RESUME}" == "1" && -f "${TSV}" ]]; then
-  # 续跑：只保留已 PASS 行（FAIL/METRIC_FAIL 会重跑）；LIVE 追加
-  local_tmp="${TSV}.passkeep"
-  {
-    head -1 "${TSV}"
-    awk -F'\t' 'NR>1 && $7=="PASS"' "${TSV}"
-  } >"${local_tmp}"
-  mv "${local_tmp}" "${TSV}"
-  while IFS=$'\t' read -r family route param op n mode_tag status _rest; do
-    [[ "${family}" == "family" ]] && continue
-    SKIP_TAGS["${family}_${route}_${param}_${op}_N${n}_${mode_tag}"]=1
-  done <"${TSV}"
-  log_resume_note=1
-else
-  : >"${LIVE}"
-  echo -e "family\troute\tparam\top\tN\tmode_tag\tstatus\tprimary\tprimary_us\ttio_us\ttpipe_us\tsigma_td_us\tops_per_s\teta\tlog" >"${TSV}"
-  log_resume_note=0
+log_resume_note=0
+
+if [[ "${LIST_ONLY}" != "1" ]]; then
+  set +u
+  # shellcheck source=/dev/null
+  source "${REPO_ROOT}/scripts/ascend950/use-cann91.sh"
+  set -u
+
+  mkdir -p "${OUT}/lean" "${OUT}/logs"
+  if [[ "${RESUME}" == "1" && -f "${TSV}" ]]; then
+    # 续跑：只保留已 PASS 行（FAIL/METRIC_FAIL 会重跑）；LIVE 追加
+    local_tmp="${TSV}.passkeep"
+    {
+      head -1 "${TSV}"
+      awk -F'\t' 'NR>1 && $7=="PASS"' "${TSV}"
+    } >"${local_tmp}"
+    mv "${local_tmp}" "${TSV}"
+    while IFS=$'\t' read -r family route param op n mode_tag status _rest; do
+      [[ "${family}" == "family" ]] && continue
+      SKIP_TAGS["${family}_${route}_${param}_${op}_N${n}_${mode_tag}"]=1
+    done <"${TSV}"
+    log_resume_note=1
+  else
+    : >"${LIVE}"
+    echo -e "family\troute\tparam\top\tN\tmode_tag\tstatus\tprimary\tprimary_us\ttio_us\ttpipe_us\tsigma_td_us\tops_per_s\teta\tlog" >"${TSV}"
+    log_resume_note=0
+  fi
 fi
 
 log() { printf '%s\n' "$*" | tee -a "${LIVE}"; }
 
-if ! command -v msprof >/dev/null 2>&1; then
-  echo "[FATAL] msprof not on PATH (need CANN profiler bin)" >&2
-  exit 3
-fi
+if [[ "${LIST_ONLY}" != "1" ]]; then
+  if ! command -v msprof >/dev/null 2>&1; then
+    echo "[FATAL] msprof not on PATH (need CANN profiler bin)" >&2
+    exit 3
+  fi
 
-if [[ "${log_resume_note}" == "1" ]]; then
-  {
-    echo
-    echo "## Resume ${STAMP}"
-    echo "- RESUME=1 SKIP_BUILD=${SKIP_BUILD} skip_pass=${#SKIP_TAGS[@]}"
-    echo "- mode=${MODE}"
-  } >>"${SUMMARY}"
-  log "[resume] out=${OUT} skip_pass=${#SKIP_TAGS[@]} SKIP_BUILD=${SKIP_BUILD}"
-else
-  {
-    echo "# probe-stable-ops-950 · Ascend950PR lean perf"
-    echo "- stamp: ${STAMP}"
-    echo "- SOC=${SOC_VERSION} mode=${MODE}"
-    echo "- 口径：KEM/DSA 1-launch/**满核每核单用例** 主栏=**ΣTD**；DSA shard / SLH SHARD+图 主栏=**T_pipe**；T_io 旁注"
-    echo "- FULLCHIP_AIV_N=${FULLCHIP_AIV_N} FULLCHIP_CUBE_N=${FULLCHIP_CUBE_N} DSA_SHARD_N=${DSA_SHARD_N} SLH_SHARD_N=${SLH_SHARD_N}"
-    echo "- msprof=$(command -v msprof)"
-    echo
-  } >"${SUMMARY}"
+  if [[ "${log_resume_note}" == "1" ]]; then
+    {
+      echo
+      echo "## Resume ${STAMP}"
+      echo "- RESUME=1 SKIP_BUILD=${SKIP_BUILD} skip_pass=${#SKIP_TAGS[@]}"
+      echo "- mode=${MODE}"
+    } >>"${SUMMARY}"
+    log "[resume] out=${OUT} skip_pass=${#SKIP_TAGS[@]} SKIP_BUILD=${SKIP_BUILD}"
+  else
+    {
+      echo "# probe-stable-ops-950 · Ascend950PR lean perf"
+      echo "- stamp: ${STAMP}"
+      echo "- SOC=${SOC_VERSION} mode=${MODE}"
+      echo "- 口径：KEM/DSA 1-launch/**满核每核单用例** 主栏=**ΣTD**；DSA shard / SLH SHARD+图 主栏=**T_pipe**；T_io 旁注"
+      echo "- FULLCHIP_AIV_N=${FULLCHIP_AIV_N} FULLCHIP_CUBE_N=${FULLCHIP_CUBE_N} DSA_SHARD_N=${DSA_SHARD_N} SLH_SHARD_N=${SLH_SHARD_N}"
+      echo "- msprof=$(command -v msprof)"
+      echo
+    } >"${SUMMARY}"
+  fi
 fi
 
 extract_taskdur() {
@@ -123,12 +167,15 @@ PY
 
 find_bin() {
   local d="$1" b
+  # Prefer build/（本机 NPU 编出）over out/bin（常被 rsync 带回 CPU/旧 ELF）over case 根
   for b in \
+    "${d}/build/ascendc_kernels_bbit" \
     "${d}/out/bin/ascendc_kernels_bbit" \
     "${d}/ascendc_kernels_bbit" \
-    "${d}/build/ascendc_kernels_bbit" \
+    "${d}/build/slhdsa_shake_npu" \
     "${d}/out/bin/slhdsa_shake_npu" \
     "${d}/slhdsa_shake_npu" \
+    "${d}/build/slhdsa_sha2_npu" \
     "${d}/out/bin/slhdsa_sha2_npu" \
     "${d}/slhdsa_sha2_npu"
   do
@@ -241,11 +288,12 @@ run_case() {
   # REQUIRE_VERIFY：若存在 verify 脚本，日志须含 verify [PASS]/[SUCCESS] 痕迹或至少无 FAIL
   if [[ "$st" == "PASS" && "${REQUIRE_VERIFY}" == "1" ]]; then
     if [[ -f "${case_dir}/scripts/verify_result.py" || -f "${case_dir}/verify_result.py" ]]; then
-      if ! grep -qE '\[PASS\]|\[SUCCESS\]|verify.*PASS|PASS\]' "${logf}"; then
-        # SKIP_BUILD 路径应已跑 verify；若只有 [OK]/[T_io] 而无 PASS → 门禁失败
+      # DSA/KEM verify_result 常打 [OK] sig/pk match；run.sh 打 [SUCCESS]/[PASS]
+      if ! grep -qE '\[PASS\]|\[SUCCESS\]|verify.*PASS|PASS\]|\[OK\].*match|\[OK\]' "${logf}"; then
+        # SKIP_BUILD 路径应已跑 verify；若只有 [T_io] 而无 OK/PASS → 门禁失败
         if grep -qE '\[gate\] REQUIRE_VERIFY' "${logf}"; then
           st="FAIL"
-          echo "[FAIL] ${tag} REQUIRE_VERIFY: verify_result ran but no PASS marker" >>"${logf}"
+          echo "[FAIL] ${tag} REQUIRE_VERIFY: verify_result ran but no PASS/OK marker" >>"${logf}"
         elif grep -qE 'SKIP_BUILD=1' "${logf}"; then
           st="FAIL"
           echo "[FAIL] ${tag} REQUIRE_VERIFY: SKIP_BUILD path missing verify gate" >>"${logf}"
@@ -367,6 +415,8 @@ build_mi1_jobs() {
 }
 
 build_fullchip_jobs() {
+  # 仅调度真正支持 MULTI_INST 的 1-launch 满核用例。
+  # PKE（aiv/cube）Host 无 ParseMultiInst：旧表 N=40/20 实为 N=1 假标，不再排入 fullchip。
   local param ks route op rshort dir n
   for param_k in "512:k2" "768:k3" "1024:k4"; do
     param="${param_k%%:*}"; ks="${param_k##*:}"
@@ -374,7 +424,7 @@ build_fullchip_jobs() {
       rshort="${route%-ntt}"
       n="${FULLCHIP_AIV_N}"
       [[ "$route" == cube-ntt ]] && n="${FULLCHIP_CUBE_N}"
-      for op in pke-keygen pke-encrypt pke-decrypt kem-keygen kem-encaps kem-decaps; do
+      for op in kem-keygen kem-encaps kem-decaps; do
         dir="ml-kem/ml-kem-${param}/${route}/stable-fips203-mlkem-${op}-${route}-${ks}"
         echo "kem|${rshort}|${param}|${op}|${n}|fullchip|${dir}|sigma_td"
       done
@@ -397,6 +447,24 @@ build_fullchip_jobs() {
         dir="slh-dsa/${hash}/slh-dsa-${hash}-${param}/aiv/stable-fips205-slhdsa-${op}-aiv-${param}"
         echo "slh-${hash}|aiv|${param}|${op}|${FULLCHIP_AIV_N}|fullchip|${dir}|sigma_td"
       done
+    done
+  done
+}
+
+# 仅 Cube Sign/Verify（设备 ExpandA 后重测）；不含 KeyGen/AIV/shard
+build_dsa_cube_sv_jobs() {
+  local param op dir n
+  for param in 44 65 87; do
+    for op in sign verify; do
+      dir="ml-dsa/ml-dsa-${param}/cube-ntt/stable-fips204-mldsa-${op}-cube-ntt-${param}"
+      echo "dsa|cube|${param}|${op}|1|mi1|${dir}|sigma_td"
+    done
+  done
+  n="${FULLCHIP_CUBE_N}"
+  for param in 44 65 87; do
+    for op in sign verify; do
+      dir="ml-dsa/ml-dsa-${param}/cube-ntt/stable-fips204-mldsa-${op}-cube-ntt-${param}"
+      echo "dsa|cube|${param}|${op}|${n}|fullchip|${dir}|sigma_td"
     done
   done
 }
@@ -435,6 +503,19 @@ select_jobs() {
     build_mi1_jobs
     build_fullchip_jobs
     ;;
+  fullchip-only)
+    # 仅真满核 1-launch（无 mi1）；PKE 已剔除
+    build_fullchip_jobs
+    ;;
+  mc950)
+    # 950PR 真满核重测：KEM/DSA/SLH MULTI_INST=56|28 + SLH SHARD+图 N=56
+    # 不含 mi1（单核已测）；不含 DSA shard（N=16 设计宽，非满核）
+    build_fullchip_jobs
+    build_slh_shard_jobs
+    ;;
+  dsa-cube-sv|cube-sv|dsa-cube-sign-verify)
+    build_dsa_cube_sv_jobs
+    ;;
   shard) build_shard_jobs ;;
   slh-shard) build_slh_shard_jobs ;;
   all)
@@ -445,6 +526,7 @@ select_jobs() {
     ;;
   *)
     echo "unknown mode: ${MODE}" >&2
+    echo "want: smoke|mi1|fullchip|fullchip-only|mc950|dsa-cube-sv|shard|slh-shard|all" >&2
     exit 2
     ;;
   esac
@@ -461,9 +543,17 @@ if [[ -n "${ONLY:-}" ]]; then
   JOBS=("${filtered[@]}")
 fi
 
+if [[ "${LIST_ONLY}" == "1" ]]; then
+  printf '# LIST_ONLY mode=%s jobs=%d AIV=%s CUBE=%s SLH_SHARD=%s DSA_SHARD=%s SKIP_BUILD=%s\n' \
+    "${MODE}" "${#JOBS[@]}" "${FULLCHIP_AIV_N}" "${FULLCHIP_CUBE_N}" "${SLH_SHARD_N}" "${DSA_SHARD_N}" "${SKIP_BUILD}"
+  printf 'family|route|param|op|N|mode_tag|rel|primary\n'
+  printf '%s\n' "${JOBS[@]}"
+  exit 0
+fi
+
 # 流程债：含 shard 的 mode 跑前静态门禁（与 failfast lint 同源）
 case "${MODE}" in
-shard | slh-shard | all | fullchip)
+shard | slh-shard | all | fullchip | fullchip-only | mc950)
   log "[gate] cross-launch GM static check"
   set +e
   python3 "${PROBE_ROOT}/scripts/check_cross_launch_gm_950.py" | tee -a "${LIVE}"
@@ -476,7 +566,7 @@ shard | slh-shard | all | fullchip)
   ;;
 esac
 
-log "[start] mode=${MODE} jobs=${#JOBS[@]} SOC=${SOC_VERSION} REQUIRE_VERIFY=${REQUIRE_VERIFY} out=${OUT} resume_skip=${#SKIP_TAGS[@]}"
+log "[start] mode=${MODE} jobs=${#JOBS[@]} SOC=${SOC_VERSION} REQUIRE_VERIFY=${REQUIRE_VERIFY} out=${OUT} resume_skip=${#SKIP_TAGS[@]} AIV=${FULLCHIP_AIV_N} CUBE=${FULLCHIP_CUBE_N} SLH_SHARD=${SLH_SHARD_N}"
 pass=0
 fail=0
 skip=0

@@ -1,0 +1,194 @@
+# Ascend950 · Cube / Multicore follow-on plan (pre-run)
+version: 1
+title: Ascend950 · Cube MI=1 + Multicore plan skeleton
+updated: '2026-11-10'
+review:
+  last_reviewed: '2026-11-10'
+  note: 计划共创稿；单 AIV STOP_SUCCESS 后平行战役；未上机
+config:
+  required_fields: [domain]
+  id_prefix_by_kind: {fact: F, inference: J, decision: D, question: Q}
+  domain_pattern: ^(goals|kem|dsa|metric|deliver|tech|process)$
+  fact_provenance_values: [observation, measurement, doc, env-api]
+  inference_derivation_values: [deductive, defeasible]
+  decision_by_values: [human, agent]
+nodes:
+- id: F-AIV-MI1-DONE
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: 单 AIV MI=1 大战序已收官
+  statement: >-
+    KEM 512/768/1024×3 P3-S（Barrett packed basemul VF）；
+    DSA 44/65/87×3 EXHAUST（ExpandA / Sign-44 chal_z_hint）。
+  deps: []
+  status: verified
+  evidence: docs/notes/rg-950-pqc-mi1-战役INDEX.md
+
+- id: J-FORK-CUBE-MC
+  domain: process
+  kind: inference
+  derivation: defeasible
+  basis: spec
+  title: Cube 与多核必须分账
+  statement: >-
+    Cube 单实例验收 MI=1 ΣTD；多核满核验收 ops/s（+η旁注）；
+    禁与单 AIV 表混结案（K-950-METRIC-SPLIT / REJECT-MIX-METRICS）。
+  deps: [F-AIV-MI1-DONE]
+  status: verified
+  evidence: docs/notes/kb-pqc-opt-950PR.md
+
+- id: D-TWO-CAMPAIGNS
+  domain: deliver
+  kind: decision
+  by: agent
+  title: 开 rg-950-cube-mi1 与 rg-950-multicore
+  statement: >-
+    首刀 C-E768-B00；多核首刀 M-E768-B00（N=56）；
+    KEM 先于 DSA；DSA R 刀须新 ExpandA/墙假设。
+  deps: [J-FORK-CUBE-MC]
+  status: active
+  evidence: docs/notes/rg-950-cube-multicore-实验计划.md
+
+- id: Q-CUBE-WALL-EQ-AIV
+  domain: kem
+  kind: question
+  title: Cube Encaps 主墙是否仍是 û/basemul？
+  statement: 开卡后 C-E768-B01 回答；勿假设 ≡ aiv。
+  deps: [D-TWO-CAMPAIGNS]
+  status: resolved
+  evidence: docs/notes/rg-950-cube-mi1-kb.md
+
+- id: F-CUBE-PHASE0-WALL
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Cube Encaps-768 主墙 = Phase0（非 basemul）
+  statement: >-
+    C-E768-B01：Phase0≈259.6µs（~61.7% e2e）；matvec 仅 ~61µs。
+    墙序 ≠ aiv；禁 blind-port R_U。
+  deps: [Q-CUBE-WALL-EQ-AIV]
+  status: verified
+  evidence: runs/c-e768-b01-20261110T/
+
+- id: F-CUBE-SAMPLE-NTT-WALL
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Phase0 内墙 = SampleNTT
+  statement: >-
+    C-E768-B02：FO 61.1 / SampleNTT 142.6（~54.8% phase0）/ CBD 56.3。
+    下一刀优先 SampleNTT/XOF/H。
+  deps: [F-CUBE-PHASE0-WALL]
+  status: verified
+  evidence: runs/c-e768-b02-20261110T/
+
+- id: Q-MC-BOUND-BY-SYNC
+  domain: kem
+  kind: question
+  title: 满核 ops/s 是否被同步/调度限制多于单核算力？
+  statement: M-E768-B01 对照 N=1 / 关 R_U 回答。
+  deps: [D-TWO-CAMPAIGNS]
+  status: resolved
+  evidence: docs/notes/rg-950-multicore-kb.md
+
+- id: F-MC-RU-LIFT
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: 满核 Encaps R_U 抬升 +41.5%（非同步饱和）
+  statement: M-E768-B01 N=56 关→开 R_U：68192→96520 ops/s；KEEP_R_U。
+  deps: [Q-MC-BOUND-BY-SYNC]
+  status: verified
+  evidence: runs/m-e768-b01-20261110T/
+
+- id: F-MC-K768-B00
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: KeyGen-768 满核 B00 ops/s₀≈180924
+  statement: M-K768-B00 N=56 K_R_U=1 VERIFY PASS；ΣTD≈309.5µs。
+  deps: [F-MC-RU-LIFT]
+  status: verified
+  evidence: runs/m-k768-b00-20261110T/
+
+- id: F-MC-KEM768-RU-KEEP
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: KEM-768 满核三算子 R_U 全 KEEP
+  statement: >-
+    Encaps +41.5% / Decaps +38.7% / KeyGen +60.4%；非同步饱和；生产宏保持开。
+  deps: [F-MC-RU-LIFT, F-MC-K768-B00]
+  status: verified
+  evidence: docs/notes/rg-950-multicore-kb.md
+
+- id: F-CUBE-H01-BATCH-FAIL
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: SampleNTT 按行 batch 无 e2e 收益
+  statement: >-
+    C-E768-H01 VERIFY PASS 但 e2e −0.73%、SampleNTT 段 −7.3%；KEEP serial。
+  deps: [F-CUBE-SAMPLE-NTT-WALL]
+  status: verified
+  evidence: runs/c-e768-h01-20261110T/
+
+- id: F-CUBE-D768-B00
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Cube Decaps-768 B00 ΣTD₀≈711.1µs
+  statement: C-D768-B00 MI=1 VERIFY PASS。
+  deps: [F-CUBE-PHASE0-WALL]
+  status: verified
+  evidence: docs/notes/evidence-950-cube-mc/c-d768-b00-summary.txt
+
+- id: F-CUBE-K768-B00
+  domain: kem
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Cube KeyGen-768 B00 ΣTD₀≈435.7µs
+  statement: C-K768-B00 MI=1 VERIFY PASS。
+  deps: [F-CUBE-PHASE0-WALL]
+  status: verified
+  evidence: docs/notes/evidence-950-cube-mc/c-k768-b00-summary.txt
+
+- id: F-CUBE-KEM768-P3S
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Cube KEM-768×3 P3-S via dual-AIV SampleNTT
+  statement: >-
+    Encaps +22.6% / Decaps +12.5% / KeyGen +21.5% e2e vs B00；
+    KEEP 双 AIV SampleNTT；禁单 AIV SHAKE batch。
+  deps: [F-CUBE-H01-BATCH-FAIL, F-CUBE-D768-B00, F-CUBE-K768-B00]
+  status: verified
+  evidence: docs/notes/rg-950-cube-mi1-kb.md
+
+- id: F-MC-FULLCHIP-768
+  domain: deliver
+  kind: fact
+  provenance: measurement
+  basis: experiment
+  title: Multicore KEM-768 FULLCHIP_BASELINE
+  statement: E/D/K B00+B01 全 KEEP_R_U；非 Sync 饱和；主线收口待扩参/H/DSA。
+  deps: [F-MC-KEM768-RU-KEEP]
+  status: verified
+  evidence: docs/notes/rg-950-multicore-kb.md
+
+changelog:
+  - date: '2026-11-10'
+    change: 初稿；导演+主控共创；未上机。
+  - date: '2026-11-10'
+    change: Cube KEM-768×3 P3-S + Multicore 768 FULLCHIP_BASELINE。
