@@ -1,6 +1,6 @@
 /**
  * T23 · cube-ntt 多实例：blockDim=N → N 个 AIC 各跑 1 份完整 KEM.KeyGen。
- * 与 Ops12 KK07 同构；差异：GetBlockIdx 步进 per-instance I/O；满卡 N≤20。
+ * 与 Ops12 KK07 同构；差异：GetBlockIdx 步进 per-instance I/O；满卡 N≤28（Ascend950PR AIC）。
  * 禁在 SyncAll 前 return（否则空核早退 → 死锁）。
  */
 #include "kernel_operator.h"

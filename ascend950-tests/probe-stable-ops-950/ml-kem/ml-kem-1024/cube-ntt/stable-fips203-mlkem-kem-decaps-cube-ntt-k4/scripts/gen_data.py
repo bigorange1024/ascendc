@@ -96,8 +96,8 @@ def _one_fixture(seed_d: int, fix: Path) -> tuple[bytes, bytes, bytes]:
 
 
 def main() -> int:
-    if MULTI_INST < 1 or MULTI_INST > 32:
-        raise SystemExit(f"MULTI_INST out of range: {MULTI_INST}")
+    if MULTI_INST < 1 or MULTI_INST > 28:
+        raise SystemExit(f"MULTI_INST out of range: {MULTI_INST} (cube ≤28 on Ascend950PR)")
     if bench != K:
         raise SystemExit(f"NTT_BENCH must be {K}, got {bench}")
 

@@ -3,7 +3,7 @@
  * @brief T23 探针：ML-KEM-1024 AIV_ONLY KEM.KeyGen · **多实例**（每 AIV 一份完整算子）。
  *
  * 与 Ops12 AK-K 同构；差异仅入口：`GetBlockIdx()` 步进 per-instance I/O。
- * Host `blockDim=N`（`MULTI_INST`）；满卡 N≤40（910B3 量级）。禁 Host 串行 ×N。
+ * Host `blockDim=N`（`MULTI_INST`）；满卡 N≤56（Ascend950PR AIV；Host 上限 64）。禁 Host 串行 ×N。
  * 共享 LUT（roots/map/gamma）不分片；dz/workspace/ek/dk 按 bid 步进。
  */
 #include "kernel_operator.h"
