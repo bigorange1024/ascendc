@@ -198,26 +198,36 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 
 
 
+
 \subsection{单核 AIV：优化方案}
 \label{sec:aiv}
 %------------------------------------------------------------------------------
 
-单核 AIV 路径（\texttt{aiv-ntt}）的方案是：\textbf{一核跑完整一份算子}，\textbf{一次 Host launch
-跑完设备侧全链}；中间态以 UB 为权威缓冲，GM 只承担输入与最终输出。优化点见表~\ref{tab:910-aiv-opts}，
-端到端数据流见图~\ref{fig:910-aiv-e2e}。各点的落地做法与伪代码见随后各小节。
+单核 AIV 路径（\texttt{aiv-ntt}）面向 Ops12 单实例时延。方案边界固定如下：
+
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{并行边界}：一个 AIV 核绑定一份完整算子（$\mathtt{blockDim}=1$ 的单实例形态）；
+  \item \textbf{启动边界}：设备侧全链只接受 \textbf{一次} Host launch（\texttt{KERNEL\_TYPE\_AIV\_ONLY}）；
+  \item \textbf{存储边界}：采样之后到压缩之前的权威中间态驻留 UB \texttt{LocalTensor}；
+        GM 只保留输入（$ek,m,r$ 等）与最终输出（密文 / 共享密钥），以及对拍用的可选 dump。
+\end{itemize}
+
+在此边界下，方案拆成五个互相衔接的优化点（表~\ref{tab:910-aiv-opts}）。
+总数据流见图~\ref{fig:910-aiv-e2e}：Host 备薄输入 $\to$ 单 launch 进入 AIV $\to$
+O4 采样 $\to$ O2 正变换 $\to$ O3 域内乘加（$\hat y$ 不落 GM）$\to$ 逆变换加噪 $\to$ O5 压缩写回。
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{@{}p{1.5cm}p{3.6cm}p{5.6cm}@{}}
+\begin{tabular}{@{}p{1.2cm}p{3.3cm}p{8.0cm}@{}}
 \toprule
-编号 & 优化点 & 做法 \\
+编号 & 优化点 & 方案摘要 \\
 \midrule
-O1 & 1-launch 设备全链 & 单 AIV kernel 内串起采样$\to$NTT$\to$内积$\to$INTT$\to$压缩 \\
-O2 & Gather 向量 NTT/INTT & 半长 128 向量 Montgomery 蝶形；层间布局 \texttt{Gather} \\
-O3 & NTT 域内积 UB 驻留 & $\hat y$/累加器留 UB；\texttt{BasemulAdd} 偶奇 Gather \\
-O4 & 设备侧 SampleNTT & 核内 SHAKE + 672B 拒绝采样；Host 不预喂 $\hat A$ \\
-O5 & 压缩/编码同核收尾 & Compress/ByteEncode 接在 INTT 之后一次写回 \\
+O1 & 1-launch 设备全链 & 把采样、变换、内积、压缩收进同一 AIV kernel；取消段间 Host 同步 \\
+O2 & Gather 向量 NTT/INTT & 7 层半长-128 向量 Montgomery 蝶形；层间用布局表 \texttt{Gather} 重排 \\
+O3 & NTT 域内积 UB 驻留 & $\hat y$ 与行累加器留 UB；偶/奇 Gather 做 paired basemul 后直接 INTT \\
+O4 & 设备侧 SampleNTT & 核内 SHAKE128 + 672\,B rej 展开 $\hat A$；Host 不预生成矩阵 \\
+O5 & 压缩/编码同核收尾 & INTT 后立即 Compress/ByteEncode，密文一次写 GM \\
 \bottomrule
 \end{tabular}
 \caption{单核 AIV 优化方案要点}
@@ -248,11 +258,32 @@ O5 & 压缩/编码同核收尾 & Compress/ByteEncode 接在 INTT 之后一次写
 \label{fig:910-aiv-e2e}
 \end{figure}
 
+
 \subsubsection{O1：1-launch 全链}
 
-Host 只准备 $ek,m,r$（Encaps 则含消息）并启动一次 \texttt{KERNEL\_TYPE\_AIV\_ONLY}；
-设备内按图~\ref{fig:910-aiv-e2e} 依次完成采样、\textsc{FwdNtt}、行内积、\textsc{InvNtt}、压缩。
-Encaps 的 FO 与共享密钥写出放在同核头/尾，不另开 launch。
+\paragraph{方案目标}
+设备侧从读入公钥/种子到写出密文（Encaps 含共享密钥）只经历一次 kernel 启动与一次设备同步，
+不再按「NTT / 内积 / 打包」切开多次 Host API。
+
+\paragraph{Host 侧职责}
+\begin{enumerate}[leftmargin=1.8em]
+  \item 分配并填充本实例输入：$ek=\mathrm{ByteEncode}_{12}(\hat t)\|\rho$，消息 $m$，随机性 $r$（Encaps 路径按标准准备消息与 FO 输入）；
+  \item 分配输出缓冲（$c$，以及 Encaps 的 $K$）；
+  \item 以 \texttt{KERNEL\_TYPE\_AIV\_ONLY}、$\mathtt{blockDim}=1$ 调用 \texttt{aclrtLaunchKernel}，再 \texttt{Synchronize}；
+  \item \textbf{不}在 Host 预生成 $\hat A$ 或 $\hat y$，\textbf{不}在段间插入二次 launch。
+\end{enumerate}
+
+\paragraph{Device 侧编排}
+同一 AIV kernel 内按固定顺序执行（与图~\ref{fig:910-aiv-e2e} 一致）：
+\begin{enumerate}[leftmargin=1.8em]
+  \item 解码 $ek$ 得 $(\hat t,\rho)$；
+  \item O4：按 $(\rho,j,i)$ 采样全部 $\hat A[i,j]$，并由 $r$ 做 CBD 得 $r',e_1,e_2$；
+  \item O2：$\hat y\leftarrow\textsc{FwdNtt}(r')$（结果留 UB）；
+  \item O3：对每个行下标做 $\hat A[p,{:}]\cdot\hat y$ 的域内积，INTT 后加 $e_1$ 得 $u$；对 $\hat t$ 与 $\hat y$ 同类内积得 $v$ 并加 $e_2$ 与消息项；
+  \item O5：$\textsc{Compress}$ 得到 $c_1\|c_2$ 写回 GM。
+\end{enumerate}
+Encaps 把 $(K,r)\leftarrow\mathrm{G}(\mathrm{H}(ek)\|m)$（或标准 FO 等价形式）放在同核头部，
+共享密钥与密文在同核尾部写出，仍不增加 launch。图~\ref{fig:910-o1-launch} 对比分段启动与本方案编排。
 
 \begin{figure}[H]
 \centering
@@ -297,15 +328,34 @@ Encaps 的 FO 与共享密钥写出放在同核头/尾，不另开 launch。
 \end{algosteps}
 \end{algo}
 
-\noindent Encaps 在同 launch 内先算 $(K,r)\leftarrow\mathrm{G}(\mathrm{H}(ek)\|m)$（或标准 FO 等价形式），再调用算法~\ref{alg:910-aiv}；共享密钥写出与 Encrypt 同核完成。
-
 \subsubsection{O2：Gather 向量 NTT/INTT}
 
-一层蝶形用半长 128 的向量 \texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub}
-做 Montgomery 运算；层间用预计算布局图 \texttt{Gather} 对齐下一层车道。
-\texttt{data} 与 \texttt{spare} 交替作读源与写宿（标志 $\mathit{useSpare}$），避免原地覆盖；
-这是同 Pipe 内的双工作区，不是流水线 double buffer。
-末层再 \texttt{Gather}，并以 \textsc{BarrettCanonical} 收到 $[0,q)$。
+\paragraph{方案目标}
+在单 AIV 上把长度 $N=256$ 的正/逆变换做成向量主路径：每一层蝶形吃满半长 128 的向量指令，
+层与层之间用预计算布局表做 \texttt{Gather}，使下一层车道上的操作数已经对齐。
+
+\paragraph{缓冲与表}
+\begin{itemize}[leftmargin=1.6em]
+  \item 工作区：UB 上两块 \texttt{LocalTensor}——\texttt{data[256]} 与 \texttt{spare[256]}；
+  \item 根表：\texttt{rt[7$\times$128]}（逆变换用 \texttt{irt}），按 stage 提供半长向量的 $\zeta$；
+  \item 布局图：\texttt{map[7$\times$256]}（逆变换 \texttt{imap}），元素为字节偏移，供 \texttt{Gather} 使用。
+\end{itemize}
+\texttt{data}/\texttt{spare} 由标志 $\mathit{useSpare}$ 切换读源与写宿，避免原地 Gather 覆盖未读完系数。
+这是同 Pipe 内的算法双工作区，不是 \texttt{TQue} 深度 2 那类流水线 double buffer。
+
+\paragraph{正变换流程}
+\begin{enumerate}[leftmargin=1.8em]
+  \item $stage=0$：直接在 \texttt{data} 的低/高半上做 \textsc{Butterfly}（无需 Gather）；
+  \item $stage=1..6$：按 $\mathit{useSpare}$ 选定 $(\texttt{src},\texttt{dst})$，
+        $\texttt{Gather}(\texttt{dst},\texttt{src},\texttt{map}[(stage-1)\cdot 256],0,256)$，
+        再对 $\texttt{dst}$ 与 $\texttt{dst[128]}$ 做 \textsc{Butterfly}，并翻转 $\mathit{useSpare}$；
+  \item 末次 $\texttt{Gather}(\cdot,\texttt{map}[6\cdot 256])$ 收到 bit-rev 偶奇对序；
+  \item 对当前缓冲做 \textsc{BarrettCanonical}，必要时 \texttt{DataCopy} 回 \texttt{data}。
+\end{enumerate}
+\textsc{Butterfly} 本身是半长 128 的向量 Montgomery：先 $\texttt{Mul}$ 乘根，再经
+\texttt{Muls}/\texttt{Shift*}/\texttt{Sub} 完成约化，最后 $\texttt{Sub}/\texttt{Add}$ 写回一对半向量。
+逆变换对称：先按 \texttt{imap} Gather，再 $stage=6..0$ 做含 $\times 2^{-1}$ 的逆蝶形与层间 Gather，
+末同样 Barrett；不另开整 poly 标量扫系数遍。流程见图~\ref{fig:910-o2-ntt}。
 
 \begin{figure}[H]
 \centering
@@ -401,19 +451,42 @@ Encaps 的 FO 与共享密钥写出放在同核头/尾，不另开 launch。
 再 $stage=6..0$ 做半长向量逆蝶形（含 $\times 2^{-1}$ 与 Mont）；层间同样用 \texttt{data}/\texttt{spare} 交替
 $\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$，末 $\textsc{BarrettCanonical}$；\textbf{无}独立 $N$-pass 标量扫系数。
 
+
 \subsubsection{O3：NTT 域内积 UB 驻留}
 
-\textsc{FwdNtt} 得到的 $\hat y$ 留在生产者 UB。对每一行 $p$，在 UB 上调用
-$\textsc{BasemulAdd}$（偶/奇 \texttt{Gather} + 向量乘加）累加，再
-\textsc{BarrettCanonical} 与 \textsc{InvNtt}。权威中间态不落 GM；对拍 dump 可选且不进热路径。
+\paragraph{方案目标}
+Encrypt 行 18 一类「NTT 域矩阵--向量积」与后续 INTT 共用同一张 UB 地图：
+\textsc{FwdNtt} 写出的 $\hat y$ 不落 GM，内积累加器也不以「写 GM$\to$MTE 读回」为权威路径。
+
+\paragraph{行内积组织}
+对每个行下标 $p=0..k-1$：
+\begin{enumerate}[leftmargin=1.8em]
+  \item 在 UB 清零累加器 \texttt{acc[256]}；
+  \item 对列 $j=0..k-1$ 调用 $\textsc{BasemulAdd}(\texttt{acc},\hat A[p,j],\hat y[j],\ldots)$，
+        在块内完成 paired 乘加与约简，并累加到 \texttt{acc}；
+  \item $\textsc{BarrettCanonical}(\texttt{acc})$ 后作为该行 $\hat u[p]$；
+  \item 整行向量就绪后 $\textsc{InvNtt}$，再在系数域加上 $e_1$（$v$ 路径则对 $\hat t$ 与 $\hat y$ 做同类内积，
+        加 $e_2$ 与 $\textsc{Decompress}_1(m)$）。
+\end{enumerate}
+
+\paragraph{BasemulAdd 数据通路}
+一次 $\textsc{BasemulAdd}(f,g)$ 在 UB 内完成：
+\begin{enumerate}[leftmargin=1.8em]
+  \item 用偶/奇图 \texttt{ge},\texttt{go} 把 $f,g$ Gather 成四条半长向量 $a_0,a_1,b_0,b_1$；
+  \item 向量计算 $c_0\leftarrow a_0b_0+\gamma\odot(a_1b_1)$、$c_1\leftarrow a_0b_1+a_1b_0$，每步后 \textsc{BarrettRed128}；
+  \item 将 $(c_0\|c_1)$ 写入临时 \texttt{spare}，再用打包图 \texttt{gp} Gather 回自然序；
+  \item $\texttt{Add}$ 累加进 \texttt{acc}。
+\end{enumerate}
+整段可与 O2 共用同一 UB 池；对拍若需要，仅在段末可选 dump，不参与热路径。流程见图~\ref{fig:910-o3-ub}。
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=0.45cm and 0.55cm]
   \node[hw] (u1) {$\hat y$ 留在 UB};
-  \node[alg, right=of u1] (u2) {BasemulAdd\\偶奇 Gather};
-  \node[hw, right=of u2] (u3) {InvNtt\\同 UB 地图};
-  \draw[arr] (u1) -- (u2); \draw[arr] (u2) -- (u3);
+  \node[alg, right=of u1] (u2) {按行 BasemulAdd\\偶奇 Gather};
+  \node[hw, right=of u2] (u3) {Barrett\\+ InvNtt};
+  \node[alg, right=of u3] (u4) {加 $e_1$/$e_2$};
+  \draw[arr] (u1) -- (u2); \draw[arr] (u2) -- (u3); \draw[arr] (u3) -- (u4);
 \end{tikzpicture}
 \caption{O3：内积与 INTT 的 UB 驻留流程}
 \label{fig:910-o3-ub}
@@ -449,14 +522,24 @@ $\textsc{BasemulAdd}$（偶/奇 \texttt{Gather} + 向量乘加）累加，再
 \end{algosteps}
 \end{algo}
 
-\noindent Encrypt 行 18：对每个行 $p$，令 $\texttt{acc}\leftarrow 0$；对 $j=0..k-1$ 依次
-$\textsc{BasemulAdd}(\texttt{acc},\hat A[p,j],\hat y[j],\ldots)$；再
-$\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots)$，加 $e_1$。整段可驻留同一 UB 地图。
-
 \subsubsection{O4：设备侧 SampleNTT}
 
-$\hat A$ 在核内由 $\rho$ 展开：SHAKE128 吸收 $\rho\|j\|i$，按固定 672\,B 策略挤出并拒绝采样。
-Host 不预喂 $\hat A$。内嵌 XOF 使用本地 $\mathrm{blockIdx}=0$，不借用外层 block 跨步。
+\paragraph{方案目标}
+矩阵 $\hat A$ 与噪声多项式在设备核内由种子展开，Host 只下发短种子/公钥字节，避免大块 $\hat A$ 的 H2D。
+
+\paragraph{单 poly 采样}
+对每个下标 $(i,j)$（FIPS 约定吸收 $\rho\|j\|i$）：
+\begin{enumerate}[leftmargin=1.8em]
+  \item $\mathrm{SHAKE128.Init}$；吸收 $\rho\|j\|i$；Finalize；
+  \item 按本实现固定策略挤出 672\,B（不足则继续 Squeeze）；
+  \item 每 3 字节解析两个 12-bit 候选 $d_1,d_2$，保留 $<q$ 者写入系数，直到凑满 $N=256$。
+\end{enumerate}
+CBD 噪声由同一核内的 PRF/CBD 例程生成，写入 UB，供随后 O2/O3 使用。
+
+\paragraph{与 O1 的衔接}
+SampleNTT 作为 O1 kernel 的前置段就地执行；若 KeyGen prep 用双 AIV 分片填 $\hat A$，
+内嵌 SHAKE 必须把本地 $\mathrm{blockIdx}$ 固定为 0、$\mathrm{blockNum}$ 为 1，
+禁止误用外层 block 下标做跨步，否则分片会漏吸/错吸。XOF 与 O2 蝶形分属不同热点，实现上分模块，但不拆 launch。
 
 \begin{algo}{SampleNTT（单 poly；FIPS Alg.\,7）\label{alg:910-samplentt}}
 \KwIn{$\rho\in\{0,1\}^{32}$；下标 $(j,i)$；$q=3329$；$N=256$}
@@ -484,14 +567,50 @@ Host 不预喂 $\hat A$。内嵌 XOF 使用本地 $\mathrm{blockIdx}=0$，不借
 \end{algosteps}
 \end{algo}
 
+
+\subsubsection{O5：压缩与编码同核收尾}
+
+\paragraph{方案目标}
+系数域的 $u,v$ 一经 INTT 与加噪就绪，立即在同一 AIV 上做 $\textsc{Compress}_{d_u}/\textsc{Compress}_{d_v}$
+（及所需 ByteEncode），把 $c=c_1\|c_2$ 一次写回 GM；Encaps 同时写出 $K$。
+
+\paragraph{做法}
+\begin{enumerate}[leftmargin=1.8em]
+  \item 输入是 O3 产出的 UB 上时域多项式（已加 $e_1$/$e_2$/消息项）；
+  \item 按参数组位宽 $d_u,d_v$ 做向量或选型后的压缩核；
+  \item 打包为密文字节串，\texttt{DataCopy} 到输出 GlobalTensor；
+  \item 不再为「只压缩」单独 launch，也不把未压缩多项式整段刷回 Host。
+\end{enumerate}
+O5 与 O1 的边界一致：压缩是全链尾部的设备步骤，而不是 Host 后处理。
+
 %------------------------------------------------------------------------------
+
 \subsection{满核多实例：优化方案}
 \label{sec:fullchip}
 %------------------------------------------------------------------------------
 
-卡级方案是：Host \textbf{一次} \texttt{aclrtLaunchKernel}（$\mathrm{blockDim}=N$）；
-每个 block 用 \texttt{GetBlockIdx} 取独立 I/O 条带，调用与单实例同构的 \textsc{RunOneInstance}。
-不在 Host 侧循环 launch $N$ 次；算子内双 AIV 分片与满核多实例不共用同一套 \texttt{blockIdx} 语义。
+\paragraph{方案目标}
+在单实例方案（§\ref{sec:aiv}）已经 1-launch、UB 驻留的前提下，把卡级吞吐做成
+「$N$ 个互相独立的完整算子实例」，而不是把单个实例再切碎到多个核上协作。
+
+\paragraph{Host 编排}
+\begin{enumerate}[leftmargin=1.8em]
+  \item 为 $b=0..N-1$ 准备互不重叠的输入/输出条带（可用基址 + 步长 $S_{\mathrm{in}},S_{\mathrm{out}}$）；
+  \item 只读 LUT（根表、Gather 图等）可一份共享；
+  \item \textbf{一次} \texttt{aclrtLaunchKernel}，令 $\mathrm{blockDim}=N$，然后同步；
+  \item 用墙钟测 $T_N$，报告 $\eta=T_1/T_N$ 与卡级 $\mathrm{op/s}=N/(T_N\cdot 10^{-6})$。
+\end{enumerate}
+
+\paragraph{Device 映射}
+每个 block 读取 $\mathrm{bid}=\texttt{GetBlockIdx()}$；若 $\mathrm{bid}\ge N$ 则直接返回；
+否则指针平移到本实例条带，调用与 $\mathtt{MULTI\_INST}=1$ \textbf{同构}的 \textsc{RunOneInstance}
+（内部仍是 O1--O5）。约束：
+\begin{itemize}[leftmargin=1.6em]
+  \item 禁止 Host \texttt{for} 循环 launch $N$ 次；
+  \item 满核多实例的 \texttt{blockIdx} 表示「第几个算子实例」，
+        与算子内部双 AIV 分片（如 KeyGen prep）的 block 语义分开，不可混用同一套下标约定。
+\end{itemize}
+图~\ref{fig:910-fullchip-flow} 给出映射关系。
 
 \begin{figure}[H]
 \centering
@@ -526,13 +645,30 @@ Host 不预喂 $\hat A$。内嵌 XOF 使用本地 $\mathrm{blockIdx}=0$，不借
 \end{algo}
 
 %------------------------------------------------------------------------------
+
 \subsection{Cube 对照：优化方案}
 \label{sec:cube}
 %------------------------------------------------------------------------------
 
-Cube 路线按算子与 AIV 对照选用：Stage2 用 AIC \texttt{MMAD} 做固定形状 int8 乘，
-AIV 负责 limb 编码与合并取模；并行单位为\textbf{整 poly}。
-KeyGen prep 采用双 AIV 填充 $\hat A$，SHAKE 内嵌时强制本地 $\mathrm{blockIdx}=0$。
+\paragraph{方案角色}
+Cube 路线（\texttt{cube-ntt}）与 AIV 路线并存，按算子对照选用：写密文类算子常偏 Cube，
+Decrypt 可偏 AIV。下文只描述 Cube 侧方案本身。
+
+\paragraph{Tag5T / 2s1e NTT}
+一次 MIX launch 绑定 $1\times\mathrm{AIC}+2\times\mathrm{AIV}$，把变换拆成三阶段（图~\ref{fig:910-cube-flow}）：
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Stage1（双 AIV）}：按\textbf{整 poly}划分行集；将系数编码为 limb 平面写入（编码用算术移位，不用按位与凑 63）；
+  \item \textbf{SoftSync} 后 \textbf{Stage2（AIC）}：对编码平面做两次 int8 \texttt{MMAD}（与 LUT $M_0,M_1$）；
+  \item \textbf{SoftSync} 后 \textbf{Stage3（AIV）}：在单 AIV 内 merge 高低 limb 并 \texttt{RouteA\_mod} 回到 $\mathbb{Z}_q$。
+\end{enumerate}
+约束：并行单位必须是整 poly；禁止用 Gather 把半个 poly 拼回的做法。
+
+\paragraph{KeyGen prep}
+$\mathrm{blockDim}=2$ 时，两 AIV 按 poly 线性下标对半划分填 $\hat A$；每个 $(i,j)$ 仍走 SampleNTT。
+内嵌 SHAKE 时强制本地 $\mathrm{blockIdx}=0$、$\mathrm{blockNum}=1$。若后续 CBD 仅 AIV0 执行，AIV1 需
+\texttt{PipeBarrier} 后再返回。路由上 Decrypt 默认可选 \texttt{aiv-ntt}，其余可选 \texttt{cube-ntt}，
+最终以实测 $\Sigma\mathrm{TD}$ 为准。
+
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=0.4cm and 0.55cm]
