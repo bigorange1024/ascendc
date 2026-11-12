@@ -82,7 +82,8 @@
 | `K-910-OP-ROUTE-PICK` | Decrypt 常偏 aiv；Encaps/KeyGen 常偏 cube |
 | `K-910-OP-ENCAPS-VIA-ENCRYPT` | aiv Encaps 优化挂 Encrypt 变换段 |
 | `K-910-OP-KEYGEN-PREP` | KeyGen 先 prep 微内核，compute 驻留 NTT 域 |
-| `K-910-OP-DSA` | bat16 + 满墙拒采；shard→T_pipe |
+| `K-910-OP-DSA` | bat16 + 满墙拒采；shard→T_pipe；Cube SV **设备 ExpandA** |
+| `K-910-OP-DSA-AIV-FIRST` | **单用例主看 AIV**；shard 辅助；Cube 对照（2026-11-12） |
 | `K-910-OP-SLH` | 哈希优先；多核 SHARD+图 |
 
 细链按算子打开对应 `rg-*-910.yaml`。

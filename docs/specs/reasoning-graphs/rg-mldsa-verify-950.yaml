@@ -39,17 +39,38 @@ nodes:
   domain: route
   kind: fact
   title: DSA 三路径：aiv-ntt / cube-ntt / aiv-ntt-shard
-  statement: stable 交付 aiv 与 cube；sibling aiv-ntt-shard 为多 Host-launch 分片路径，主口径 T_pipe。
+  statement: stable 保留三树：单用例主看 aiv-ntt；aiv-ntt-shard 为多 Host-launch 辅助；cube-ntt 作对照。shard 主口径 T_pipe。
   deps: []
   status: verified
   provenance: doc
   basis: stated
-  evidence: qa/2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md
+  evidence: qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md
+- id: F-DSA-DEVICE-EXPANDA
+  domain: route
+  kind: fact
+  title: Cube Sign/Verify 生产路径 = 设备 ExpandA
+  statement: 禁 Host `A_expand.bin` 预扩捷径；ExpandA 必须在 NPU 端到端计入墙。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F204-ML-DSA-cube-ExpandA-910B3重测计划.md
+- id: F-DSA-CUBE-SV-AFTER-EXPANDA
+  domain: metric
+  kind: fact
+  title: 设备 ExpandA 后 Cube SV 相对 AIV 无整体优势
+  statement: >-
+    910B3：Cube Sign/Verify 6/6 慢于同参数 AIV；950PR：仅 44 Sign 略快，其余 SV/KeyGen 无整体优势。旧「Cube 多数更快」来自 Host-Â 假象。
+  deps: []
+  status: verified
+  provenance: measurement
+  basis: experiment
+  evidence: qa/pqc_operators_perf_910B3.md §5
 - id: F-DSA-1LAUNCH
   domain: ub-fuse
   kind: fact
   title: aiv/cube 生产目标 1-launch 设备全链
-  statement: KeyGen/Sign/Verify 在 aiv 与 cube 线上以单 launch 跑完设备路径；中间态不靠 Host 预喂。
+  statement: KeyGen/Sign/Verify 在 aiv 与 cube 线上以单 launch 跑完设备路径；中间态不靠 Host 预喂（含禁 Host-Â）。
   deps: []
   status: verified
   provenance: doc
@@ -180,11 +201,24 @@ nodes:
   status: verified
   derivation: deductive
   basis: stated
+- id: J-DSA-AIV-FIRST
+  domain: route
+  kind: inference
+  title: 单用例主看 AIV：ExpandA 后 Cube 不作默认快路径
+  statement: 完整设备 ExpandA 路径上 Cube SV 无整体性能优势 → 单用例实现与读表优先 aiv-ntt（MI=1），shard 辅助，cube 对照。
+  deps:
+  - F-DSA-ROUTES
+  - F-DSA-DEVICE-EXPANDA
+  - F-DSA-CUBE-SV-AFTER-EXPANDA
+  - J-DSA-ROUTE-METRIC
+  status: verified
+  derivation: deductive
+  basis: stated
 - id: J-DSA-STACK
   domain: deliver
   kind: inference
-  title: DSA 优化栈 = 1-launch 驻留 + cube 壳/bat16 + 短同步 +（可选）shard 编排
-  statement: 拒采跳墙不进生产；参数组差异是证据变体，不是另起技术栈。
+  title: DSA 优化栈 = AIV 1-launch 主路径 +（可选）shard + Cube 对照壳
+  statement: 拒采跳墙不进生产；Cube 仍保留 bat16/短同步壳作对照；参数组差异是证据变体，不是另起技术栈。
   deps:
   - F-DSA-1LAUNCH
   - J-DSA-CUBE-STACK
@@ -193,6 +227,7 @@ nodes:
   - F-DSA-SK-SPLIT-65
   - F-DSA-HASH-SHARED
   - J-DSA-ROUTE-METRIC
+  - J-DSA-AIV-FIRST
   status: verified
   derivation: deductive
   basis: stated
@@ -206,6 +241,18 @@ nodes:
   deps:
   - J-DSA-STACK
   - F-DSA-FAIR-KAPPA
+  status: active
+  by: human
+  targets:
+  - Q-DSA-OPT
+- id: D-DSA-AIV-FIRST
+  domain: route
+  kind: decision
+  title: 单用例主看 AIV；shard 辅助；Cube 对照组
+  statement: 910B3 与 950PR 同结论。不删 cube-ntt；不把 Host-Â 捷径当生产路径；新优化默认先开 aiv-ntt MI=1。
+  deps:
+  - J-DSA-AIV-FIRST
+  - J-DSA-STACK
   status: active
   by: human
   targets:
@@ -288,7 +335,8 @@ nodes:
   domain: platform
   kind: fact
   title: stable DSA 上 950：同 1-launch/cube/aiv 技术，无 RegTensor
-  statement: probe-stable-ops-950 的 DSA 树复用 910 优化栈；MI=1 相对 910 约 1.07×（略慢），属移植画像。
+  statement: >-
+    probe-stable-ops-950 的 DSA 树复用 910 优化栈；MI=1 相对 910 约 1.07×（略慢），属移植画像；单用例选型同 910（AIV 主 / Cube 对照）。
   deps: []
   status: verified
   provenance: measurement
@@ -298,12 +346,22 @@ nodes:
   domain: topology
   kind: fact
   title: 满核 aiv@56 / cube@28；shard 仍 N=16 设计宽
-  statement: mc950 吃满 56/28；aiv-ntt-shard 保持设计分片宽 16，不在 mc950 内冒充满核。
+  statement: mc950 吃满 56/28；Cube Sign/Verify 满核按 N=28（真 AIC）；aiv-ntt-shard 保持设计分片宽 16，不在 mc950 内冒充满核。
   deps: []
   status: verified
   provenance: doc
   basis: stated
   evidence: ascend950-tests/PERF-950PR-probe-stable-ops-lean.md
+- id: F-DSA-950-EXPANDA-SV
+  domain: metric
+  kind: fact
+  title: 950 Cube SV 设备 ExpandA 后相对 AIV 大体更慢
+  statement: stamp 20261111T111507Z：相对旧 Host-Â 升 16%–92%；相对同表 AIV 仅 44 Sign 略快。
+  deps: []
+  status: verified
+  provenance: measurement
+  basis: experiment
+  evidence: docs/notes/F204-ML-DSA-cube-ExpandA-950PR重测计划.md
 - id: F-DSA-950-GM
   domain: sync
   kind: fact
@@ -327,13 +385,15 @@ nodes:
 - id: J-DSA-950-FORK
   domain: deliver
   kind: inference
-  title: DSA-950 = 移植栈 + 拓扑/GM 适配；VF 另账
-  statement: 无 RegTensor 时不预期单核明显变快；满核看 56/28；VF 只出现在 batch 叉路。
+  title: DSA-950 = 移植栈 + 拓扑/GM 适配；VF 另账；单用例跟 AIV
+  statement: 无 RegTensor 时不预期单核明显变快；满核看 56/28；ExpandA 后 Cube 作对照；VF 只出现在 batch 叉路。
   deps:
   - F-DSA-950-PORT
   - F-DSA-950-N
   - F-DSA-950-GM
   - F-DSA-950-BATCH-VF
+  - F-DSA-950-EXPANDA-SV
+  - D-DSA-AIV-FIRST
   status: verified
   derivation: deductive
   basis: stated
@@ -343,9 +403,10 @@ nodes:
   domain: deliver
   kind: decision
   title: stable lean 与 batch ops/s 分表；禁止混填
-  statement: RG 与 PERF 均按叉路；shard@16 不得标成满核。
+  statement: RG 与 PERF 均按叉路；shard@16 不得标成满核；读表先 AIV。
   deps:
   - J-DSA-950-FORK
+  - D-DSA-AIV-FIRST
   status: active
   by: human
   targets:

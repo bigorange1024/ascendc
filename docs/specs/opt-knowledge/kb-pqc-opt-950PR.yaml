@@ -6,7 +6,7 @@ kind: opt-knowledge-base
 meta:
   platform: Ascend950PR
   title: PQC 优化实现知识库 · 950PR
-  updated: '2026-11-07'
+  updated: '2026-11-12'
   inherits_from: docs/specs/opt-knowledge/kb-pqc-opt-910B3.yaml
   rg_index: docs/specs/reasoning-graphs/INDEX.md
   human: docs/notes/kb-pqc-opt-950PR.md
@@ -165,6 +165,21 @@ entries:
   applies_to: {platforms: [950PR], routes: [aiv, cube, aiv-shard, slh-graph], algs: [f204, f205], scope: [single-core, fullchip]}
   fork: stable-port
   evidence: [docs/specs/reasoning-graphs/rg-mldsa-sign-950.yaml, docs/specs/reasoning-graphs/rg-slhdsa-sign-950.yaml]
+  status: verified
+
+- id: K-950-OP-DSA-AIV-FIRST
+  layer: L2-operator
+  kind: decision
+  claim: 950PR 上 ML-DSA 单用例选型同 910：主看 AIV（MI=1），shard 辅助，Cube 对照；设备 ExpandA 后 Cube SV 无整体优势
+  deps: [K-950-OP-DSA-SLH-PORT, K-950-OP-INHERIT-ROUTE, K-950-PORT-PARITY]
+  applies_to: {platforms: [950PR], routes: [aiv, cube, aiv-shard], algs: [f204], scope: [single-core]}
+  fork: stable-port
+  enables: [默认读 lean AIV 行 / 开刀 aiv-ntt]
+  forbids: [用旧 Host-Â Cube 表选型]
+  evidence:
+    - qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md
+    - docs/notes/F204-ML-DSA-cube-ExpandA-950PR重测计划.md
+    - ascend950-tests/PERF-950PR-probe-stable-ops-lean.md
   status: verified
 
 # ─── L3 单核继续加速：开放问题与下一刀候选 ───

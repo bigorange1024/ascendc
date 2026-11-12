@@ -1,6 +1,6 @@
 # reasoning-graphs — 算子×平台优化技术推理图谱
 
-> **2026-11-07**：按「每个算子一张图、910/950 分开」重绘。重心是**优化实现技术**与 **Q→F→J→D 推理链**；少放纯实验结果点。> 共享工程反卡死机制仍见 [`docs/rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml)。> 校验：`python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml <file>` · 可视化：`python3 scripts/rg_viz.py --yaml <file> --out <file.viz.html>`。
+> **2026-11-07**：按「每个算子一张图、910/950 分开」重绘。重心是**优化实现技术**与 **Q→F→J→D 推理链**；少放纯实验结果点。> **2026-11-12**：ML-DSA 单用例 **AIV 主 / Cube 对照**（设备 ExpandA 后）写入 DSA 共享节点。> 共享工程反卡死机制仍见 [`docs/rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml)。> 校验：`python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml <file>` · 可视化：`python3 scripts/rg_viz.py --yaml <file> --out <file.viz.html>`。
 
 ## 设计原则
 
@@ -32,7 +32,7 @@
 |----|------|
 | [rg-950-regtensor-single-op](rg-950-regtensor-single-op.yaml) · [viz](rg-950-regtensor-single-op.viz.html) | **单用例 MI=1 加速推理**：Encaps-768 例子；B/R/H 多路线；缓 Tag5T 整换 |
 | 实验列表 · 过程 · KB | [`…实验列表.md`](../../notes/rg-950-regtensor-single-op-实验列表.md) · [`…实验过程设计.md`](../../notes/rg-950-regtensor-single-op-实验过程设计.md) · [`…-kb.md`](../../notes/rg-950-regtensor-single-op-kb.md)（每刀刷新 KB+本图） |
-| [rg-950-cube-multicore-plan](rg-950-cube-multicore-plan.yaml) | **Cube MI=1 + 多核** 后续计划骨架（未上机） |
+| [rg-950-cube-multicore-plan](rg-950-cube-multicore-plan.yaml) | **Cube MI=1 + 多核** 后续计划骨架 |
 | Cube/多核实验计划 | [`rg-950-cube-multicore-实验计划.md`](../../notes/rg-950-cube-multicore-实验计划.md) |
 
 ## 平台优化知识库（RG 之上的推理主链）
@@ -42,6 +42,8 @@
 - [`docs/specs/opt-knowledge/INDEX.md`](../opt-knowledge/INDEX.md)
 - [`docs/notes/kb-pqc-opt-910B3.md`](../../notes/kb-pqc-opt-910B3.md)
 - [`docs/notes/kb-pqc-opt-950PR.md`](../../notes/kb-pqc-opt-950PR.md)
+
+**ML-DSA 单用例选型（2026-11-12）**：主看 AIV（MI=1）→ shard 辅助 → Cube 对照；见 `D-DSA-AIV-FIRST`。
 
 ## 与旧 `docs/rg-*.yaml` 关系
 

@@ -1,7 +1,9 @@
 # F204 · ML-DSA Cube Sign/Verify · ExpandA 后 910B3 重测计划
 
 **日期**：2026-11-11  
-**原因**：stable cube Sign/Verify 已改为 **设备 ExpandA**，禁止 Host `A_expand.bin`。旧 `qa/pqc_operators_perf_910B3.md` §5/§6 Cube Sign/Verify 数字在 Host-Â 捷径下采集，**作废待刷**。
+**状态**：**DONE** · stamp `mldsa_cube_sv_remeasure_20261111T052734Z` · reject 3/3 + lean **12/12 PASS**  
+**原因**：stable cube Sign/Verify 已改为 **设备 ExpandA**，禁止 Host `A_expand.bin`。旧 Host-Â 捷径数字已作废并刷表。  
+**选型后记**：单用例主看 AIV；Cube 作对照 → [`qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md`](../../qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md)。
 
 ## 范围
 

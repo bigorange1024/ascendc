@@ -6,7 +6,7 @@ kind: opt-knowledge-base
 meta:
   platform: Ascend910B3
   title: PQC 优化实现知识库 · 910B3
-  updated: '2026-11-07'
+  updated: '2026-11-12'
   rg_index: docs/specs/reasoning-graphs/INDEX.md
   human: docs/notes/kb-pqc-opt-910B3.md
   purpose: >-
@@ -173,11 +173,25 @@ entries:
 - id: K-910-OP-DSA
   layer: L2-operator
   kind: fact
-  claim: DSA 复用 KEM 式 MIX 壳与 bat16；Sign 满墙拒采不可条件跳过；shard 用 T_pipe
+  claim: DSA 复用 KEM 式 MIX 壳与 bat16；Sign 满墙拒采不可条件跳过；shard 用 T_pipe；Cube SV 生产须设备 ExpandA
   deps: [K-910-SHORT-CC, K-910-1LAUNCH, K-910-METRIC-TPIPE]
   applies_to: {platforms: [910B3], routes: [aiv, cube, aiv-shard], algs: [f204], scope: [single-core, fullchip]}
-  forbids: [拒采跳墙当优化]
-  evidence: [docs/specs/reasoning-graphs/rg-mldsa-sign-910.yaml, docs/notes/F204-ML-DSA-arith-vec-kb.md]
+  forbids: [拒采跳墙当优化, Host A_expand 当生产路径]
+  evidence: [docs/specs/reasoning-graphs/rg-mldsa-sign-910.yaml, docs/notes/F204-ML-DSA-arith-vec-kb.md, docs/notes/F204-ML-DSA-cube-ExpandA-910B3重测计划.md]
+  status: verified
+
+- id: K-910-OP-DSA-AIV-FIRST
+  layer: L2-operator
+  kind: decision
+  claim: ML-DSA 单用例主看 aiv-ntt（先 MI=1）；aiv-ntt-shard 辅助；cube-ntt 仅对照。ExpandA 后 Cube SV 相对 AIV 无整体优势
+  deps: [K-910-OP-DSA, K-910-DUAL-ROUTE, K-910-METRIC-SIGMATD]
+  applies_to: {platforms: [910B3], routes: [aiv, cube, aiv-shard], algs: [f204], scope: [single-core]}
+  enables: [默认读表/开刀走 AIV]
+  forbids: [把 Host-Â Cube 假快当选型依据]
+  evidence:
+    - qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md
+    - qa/pqc_operators_perf_910B3.md §5
+    - docs/specs/reasoning-graphs/rg-mldsa-sign-910.yaml
   status: verified
 
 - id: K-910-OP-SLH

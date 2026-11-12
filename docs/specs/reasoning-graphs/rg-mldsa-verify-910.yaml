@@ -38,17 +38,38 @@ nodes:
   domain: route
   kind: fact
   title: DSA 三路径：aiv-ntt / cube-ntt / aiv-ntt-shard
-  statement: stable 交付 aiv 与 cube；sibling aiv-ntt-shard 为多 Host-launch 分片路径，主口径 T_pipe。
+  statement: stable 保留三树：单用例主看 aiv-ntt；aiv-ntt-shard 为多 Host-launch 辅助；cube-ntt 作对照。shard 主口径 T_pipe。
   deps: []
   status: verified
   provenance: doc
   basis: stated
-  evidence: qa/2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md
+  evidence: qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md
+- id: F-DSA-DEVICE-EXPANDA
+  domain: route
+  kind: fact
+  title: Cube Sign/Verify 生产路径 = 设备 ExpandA
+  statement: 禁 Host `A_expand.bin` 预扩捷径；ExpandA 必须在 NPU 端到端计入墙。
+  deps: []
+  status: verified
+  provenance: doc
+  basis: stated
+  evidence: docs/notes/F204-ML-DSA-cube-ExpandA-910B3重测计划.md
+- id: F-DSA-CUBE-SV-AFTER-EXPANDA
+  domain: metric
+  kind: fact
+  title: 设备 ExpandA 后 Cube SV 相对 AIV 无整体优势
+  statement: >-
+    910B3：Cube Sign/Verify 6/6 慢于同参数 AIV；950PR：仅 44 Sign 略快，其余 SV/KeyGen 无整体优势。旧「Cube 多数更快」来自 Host-Â 假象。
+  deps: []
+  status: verified
+  provenance: measurement
+  basis: experiment
+  evidence: qa/pqc_operators_perf_910B3.md §5
 - id: F-DSA-1LAUNCH
   domain: ub-fuse
   kind: fact
   title: aiv/cube 生产目标 1-launch 设备全链
-  statement: KeyGen/Sign/Verify 在 aiv 与 cube 线上以单 launch 跑完设备路径；中间态不靠 Host 预喂。
+  statement: KeyGen/Sign/Verify 在 aiv 与 cube 线上以单 launch 跑完设备路径；中间态不靠 Host 预喂（含禁 Host-Â）。
   deps: []
   status: verified
   provenance: doc
@@ -179,11 +200,24 @@ nodes:
   status: verified
   derivation: deductive
   basis: stated
+- id: J-DSA-AIV-FIRST
+  domain: route
+  kind: inference
+  title: 单用例主看 AIV：ExpandA 后 Cube 不作默认快路径
+  statement: 完整设备 ExpandA 路径上 Cube SV 无整体性能优势 → 单用例实现与读表优先 aiv-ntt（MI=1），shard 辅助，cube 对照。
+  deps:
+  - F-DSA-ROUTES
+  - F-DSA-DEVICE-EXPANDA
+  - F-DSA-CUBE-SV-AFTER-EXPANDA
+  - J-DSA-ROUTE-METRIC
+  status: verified
+  derivation: deductive
+  basis: stated
 - id: J-DSA-STACK
   domain: deliver
   kind: inference
-  title: DSA 优化栈 = 1-launch 驻留 + cube 壳/bat16 + 短同步 +（可选）shard 编排
-  statement: 拒采跳墙不进生产；参数组差异是证据变体，不是另起技术栈。
+  title: DSA 优化栈 = AIV 1-launch 主路径 +（可选）shard + Cube 对照壳
+  statement: 拒采跳墙不进生产；Cube 仍保留 bat16/短同步壳作对照；参数组差异是证据变体，不是另起技术栈。
   deps:
   - F-DSA-1LAUNCH
   - J-DSA-CUBE-STACK
@@ -192,6 +226,7 @@ nodes:
   - F-DSA-SK-SPLIT-65
   - F-DSA-HASH-SHARED
   - J-DSA-ROUTE-METRIC
+  - J-DSA-AIV-FIRST
   status: verified
   derivation: deductive
   basis: stated
@@ -205,6 +240,18 @@ nodes:
   deps:
   - J-DSA-STACK
   - F-DSA-FAIR-KAPPA
+  status: active
+  by: human
+  targets:
+  - Q-DSA-OPT
+- id: D-DSA-AIV-FIRST
+  domain: route
+  kind: decision
+  title: 单用例主看 AIV；shard 辅助；Cube 对照组
+  statement: 910B3 与 950PR 同结论。不删 cube-ntt；不把 Host-Â 捷径当生产路径；新优化默认先开 aiv-ntt MI=1。
+  deps:
+  - J-DSA-AIV-FIRST
+  - J-DSA-STACK
   status: active
   by: human
   targets:

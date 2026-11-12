@@ -124,6 +124,7 @@ PORT-NO-JUMP → FORK-AXIOM → VF-IS-REWRITE
 |----|------|
 | `K-950-OP-INHERIT-ROUTE` | 路线选型同 910；画像差 ≠ VF 收益 |
 | `K-950-OP-DSA-SLH-PORT` | DSA/SLH 继承技术；单核无代差预期 |
+| `K-950-OP-DSA-AIV-FIRST` | **单用例主看 AIV**；shard 辅助；Cube 对照（与 910 同钉） |
 
 算子细链见对应 `rg-*-950.yaml`（底层能力节点 = §1 继承，分叉节点 = §2–§3）。
 

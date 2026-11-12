@@ -320,11 +320,20 @@ def dsa_shared_910() -> list[dict[str, Any]]:
 
         F("F-DSA-ROUTES", "route",
           "DSA 三路径：aiv-ntt / cube-ntt / aiv-ntt-shard",
-          "stable 交付 aiv 与 cube；sibling aiv-ntt-shard 为多 Host-launch 分片路径，主口径 T_pipe。",
-          evidence="qa/2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md"),
+          "stable 保留三树：单用例主看 aiv-ntt；aiv-ntt-shard 为多 Host-launch 辅助；cube-ntt 作对照。shard 主口径 T_pipe。",
+          evidence="qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md"),
+        F("F-DSA-DEVICE-EXPANDA", "route",
+          "Cube Sign/Verify 生产路径 = 设备 ExpandA",
+          "禁 Host `A_expand.bin` 预扩捷径；ExpandA 必须在 NPU 端到端计入墙。",
+          evidence="docs/notes/F204-ML-DSA-cube-ExpandA-910B3重测计划.md"),
+        F("F-DSA-CUBE-SV-AFTER-EXPANDA", "metric",
+          "设备 ExpandA 后 Cube SV 相对 AIV 无整体优势",
+          "910B3：Cube Sign/Verify 6/6 慢于同参数 AIV；950PR：仅 44 Sign 略快，其余 SV/KeyGen 无整体优势。旧「Cube 多数更快」来自 Host-Â 假象。",
+          provenance="measurement", basis="experiment",
+          evidence="qa/pqc_operators_perf_910B3.md §5"),
         F("F-DSA-1LAUNCH", "ub-fuse",
           "aiv/cube 生产目标 1-launch 设备全链",
-          "KeyGen/Sign/Verify 在 aiv 与 cube 线上以单 launch 跑完设备路径；中间态不靠 Host 预喂。",
+          "KeyGen/Sign/Verify 在 aiv 与 cube 线上以单 launch 跑完设备路径；中间态不靠 Host 预喂（含禁 Host-Â）。",
           evidence="docs/notes/F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md"),
         F("F-DSA-KEM-SHELL", "sync",
           "Cube DSA 复用 KEM 式 MIX 驻留壳",
@@ -376,17 +385,25 @@ def dsa_shared_910() -> list[dict[str, Any]]:
           "路线选型同时选定主口径",
           "选 aiv/cube 则主口径为 ΣTD；选 shard 则主口径为 T_pipe。优化比较必须先对齐口径。",
           ["F-DSA-ROUTES", "F-DSA-SHARD-TPIPE", "F-DSA-METRIC", "F-DSA-SHARD-N16"]),
+        J("J-DSA-AIV-FIRST", "route",
+          "单用例主看 AIV：ExpandA 后 Cube 不作默认快路径",
+          "完整设备 ExpandA 路径上 Cube SV 无整体性能优势 → 单用例实现与读表优先 aiv-ntt（MI=1），shard 辅助，cube 对照。",
+          ["F-DSA-ROUTES", "F-DSA-DEVICE-EXPANDA", "F-DSA-CUBE-SV-AFTER-EXPANDA", "J-DSA-ROUTE-METRIC"]),
         J("J-DSA-STACK", "deliver",
-          "DSA 优化栈 = 1-launch 驻留 + cube 壳/bat16 + 短同步 +（可选）shard 编排",
-          "拒采跳墙不进生产；参数组差异是证据变体，不是另起技术栈。",
+          "DSA 优化栈 = AIV 1-launch 主路径 +（可选）shard + Cube 对照壳",
+          "拒采跳墙不进生产；Cube 仍保留 bat16/短同步壳作对照；参数组差异是证据变体，不是另起技术栈。",
           ["F-DSA-1LAUNCH", "J-DSA-CUBE-STACK", "F-DSA-FAIR-KAPPA", "F-DSA-PARAM-NOT-STACK",
-           "F-DSA-SK-SPLIT-65", "F-DSA-HASH-SHARED", "J-DSA-ROUTE-METRIC"],
+           "F-DSA-SK-SPLIT-65", "F-DSA-HASH-SHARED", "J-DSA-ROUTE-METRIC", "J-DSA-AIV-FIRST"],
           targets=["Q-DSA-OPT"]),
 
         D("D-DSA-KEEP-1LAUNCH", "ub-fuse",
           "aiv/cube 默认 1-launch；shard 单独记账",
           "不把 shard 编排倒灌进 1-launch 核；跳墙优化保持 REJECT。",
           ["J-DSA-STACK", "F-DSA-FAIR-KAPPA"], targets=["Q-DSA-OPT"]),
+        D("D-DSA-AIV-FIRST", "route",
+          "单用例主看 AIV；shard 辅助；Cube 对照组",
+          "910B3 与 950PR 同结论。不删 cube-ntt；不把 Host-Â 捷径当生产路径；新优化默认先开 aiv-ntt MI=1。",
+          ["J-DSA-AIV-FIRST", "J-DSA-STACK"], targets=["Q-DSA-OPT"]),
         D("D-DSA-NO-PARAM-FORK-STACK", "route",
           "禁止按 44/65/87 复制三套优化叙事",
           "新参数组只补参数影响与 tests_ok；不重写 bat16/同步/launch 技术栈。",
@@ -402,13 +419,18 @@ def dsa_shared_950() -> list[dict[str, Any]]:
           statement="stable 移植 vs 批处理 VF 如何分叉？满核 N 与跨 launch GM 适配落在哪一侧？"),
         F("F-DSA-950-PORT", "platform",
           "stable DSA 上 950：同 1-launch/cube/aiv 技术，无 RegTensor",
-          "probe-stable-ops-950 的 DSA 树复用 910 优化栈；MI=1 相对 910 约 1.07×（略慢），属移植画像。",
+          "probe-stable-ops-950 的 DSA 树复用 910 优化栈；MI=1 相对 910 约 1.07×（略慢），属移植画像；单用例选型同 910（AIV 主 / Cube 对照）。",
           provenance="measurement", basis="experiment",
           evidence="ascend950-tests/PERF-950PR-probe-stable-ops-lean.md"),
         F("F-DSA-950-N", "topology",
           "满核 aiv@56 / cube@28；shard 仍 N=16 设计宽",
-          "mc950 吃满 56/28；aiv-ntt-shard 保持设计分片宽 16，不在 mc950 内冒充满核。",
+          "mc950 吃满 56/28；Cube Sign/Verify 满核按 N=28（真 AIC）；aiv-ntt-shard 保持设计分片宽 16，不在 mc950 内冒充满核。",
           evidence="ascend950-tests/PERF-950PR-probe-stable-ops-lean.md"),
+        F("F-DSA-950-EXPANDA-SV", "metric",
+          "950 Cube SV 设备 ExpandA 后相对 AIV 大体更慢",
+          "stamp 20261111T111507Z：相对旧 Host-Â 升 16%–92%；相对同表 AIV 仅 44 Sign 略快。",
+          provenance="measurement", basis="experiment",
+          evidence="docs/notes/F204-ML-DSA-cube-ExpandA-950PR重测计划.md"),
         F("F-DSA-950-GM", "sync",
           "跨 launch GM：CopyWordsToGm / GATE_950",
           "950 适配层补齐跨 launch 可见性；这是正确性门禁技术，不是吞吐跃迁技术。",
@@ -418,14 +440,15 @@ def dsa_shared_950() -> list[dict[str, Any]]:
           "F204 batch-950 树可走 RegTensor VF；与 stable Sign/Verify 核体分列。",
           evidence="ascend950-tests/INDEX.md"),
         J("J-DSA-950-FORK", "deliver",
-          "DSA-950 = 移植栈 + 拓扑/GM 适配；VF 另账",
-          "无 RegTensor 时不预期单核明显变快；满核看 56/28；VF 只出现在 batch 叉路。",
-          ["F-DSA-950-PORT", "F-DSA-950-N", "F-DSA-950-GM", "F-DSA-950-BATCH-VF"],
+          "DSA-950 = 移植栈 + 拓扑/GM 适配；VF 另账；单用例跟 AIV",
+          "无 RegTensor 时不预期单核明显变快；满核看 56/28；ExpandA 后 Cube 作对照；VF 只出现在 batch 叉路。",
+          ["F-DSA-950-PORT", "F-DSA-950-N", "F-DSA-950-GM", "F-DSA-950-BATCH-VF",
+           "F-DSA-950-EXPANDA-SV", "D-DSA-AIV-FIRST"],
           targets=["Q-DSA-950"]),
         D("D-DSA-950-ISOLATE", "deliver",
           "stable lean 与 batch ops/s 分表；禁止混填",
-          "RG 与 PERF 均按叉路；shard@16 不得标成满核。",
-          ["J-DSA-950-FORK"], targets=["Q-DSA-950"]),
+          "RG 与 PERF 均按叉路；shard@16 不得标成满核；读表先 AIV。",
+          ["J-DSA-950-FORK", "D-DSA-AIV-FIRST"], targets=["Q-DSA-950"]),
     ]
 
 
@@ -1120,6 +1143,7 @@ def main() -> None:
     index = """# reasoning-graphs — 算子×平台优化技术推理图谱
 
 > **2026-11-07**：按「每个算子一张图、910/950 分开」重绘。重心是**优化实现技术**与 **Q→F→J→D 推理链**；少放纯实验结果点。\
+> **2026-11-12**：ML-DSA 单用例 **AIV 主 / Cube 对照**（设备 ExpandA 后）写入 DSA 共享节点。\
 > 共享工程反卡死机制仍见 [`docs/rg-ascendc-engineering.yaml`](../../rg-ascendc-engineering.yaml)。\
 > 校验：`python3 thirdparty/reasoning-graph-skill/scripts/rg_validate.py --yaml <file>` · 可视化：`python3 scripts/rg_viz.py --yaml <file> --out <file.viz.html>`。
 
@@ -1146,6 +1170,25 @@ def main() -> None:
 | SLH-DSA KeyGen | [rg-slhdsa-keygen-910](rg-slhdsa-keygen-910.yaml) | [rg-slhdsa-keygen-950](rg-slhdsa-keygen-950.yaml) |
 | SLH-DSA Sign | [rg-slhdsa-sign-910](rg-slhdsa-sign-910.yaml) | [rg-slhdsa-sign-950](rg-slhdsa-sign-950.yaml) |
 | SLH-DSA Verify | [rg-slhdsa-verify-910](rg-slhdsa-verify-910.yaml) | [rg-slhdsa-verify-950](rg-slhdsa-verify-950.yaml) |
+
+## 专题推理（跨算子）
+
+| 图 | 说明 |
+|----|------|
+| [rg-950-regtensor-single-op](rg-950-regtensor-single-op.yaml) · [viz](rg-950-regtensor-single-op.viz.html) | **单用例 MI=1 加速推理**：Encaps-768 例子；B/R/H 多路线；缓 Tag5T 整换 |
+| 实验列表 · 过程 · KB | [`…实验列表.md`](../../notes/rg-950-regtensor-single-op-实验列表.md) · [`…实验过程设计.md`](../../notes/rg-950-regtensor-single-op-实验过程设计.md) · [`…-kb.md`](../../notes/rg-950-regtensor-single-op-kb.md)（每刀刷新 KB+本图） |
+| [rg-950-cube-multicore-plan](rg-950-cube-multicore-plan.yaml) | **Cube MI=1 + 多核** 后续计划骨架 |
+| Cube/多核实验计划 | [`rg-950-cube-multicore-实验计划.md`](../../notes/rg-950-cube-multicore-实验计划.md) |
+
+## 平台优化知识库（RG 之上的推理主链）
+
+算子图展开的是底层技术点；平台级「继承 / 分叉 / 单核下一刀」见：
+
+- [`docs/specs/opt-knowledge/INDEX.md`](../opt-knowledge/INDEX.md)
+- [`docs/notes/kb-pqc-opt-910B3.md`](../../notes/kb-pqc-opt-910B3.md)
+- [`docs/notes/kb-pqc-opt-950PR.md`](../../notes/kb-pqc-opt-950PR.md)
+
+**ML-DSA 单用例选型（2026-11-12）**：主看 AIV（MI=1）→ shard 辅助 → Cube 对照；见 `D-DSA-AIV-FIRST`。
 
 ## 与旧 `docs/rg-*.yaml` 关系
 
