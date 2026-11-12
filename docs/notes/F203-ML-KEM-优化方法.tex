@@ -225,22 +225,22 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 \begin{algo}{Encrypt$\_$AIV（单 launch；FIPS Alg.\,14 设备侧）\label{alg:910-aiv}}
 \KwIn{$ek=\mathrm{ByteEncode}_{12}(\hat t)\|\rho$；$m\in\{0,1\}^{32}$；$r\in\{0,1\}^{32}$；参数 $k\in\{2,3,4\}$，$q=3329$，$N=256$，$\eta_1,\eta_2,d_u,d_v$}
 \KwOut{密文 $c=c_1\|c_2$}
-\KwReq{\texttt{KERNEL\_TYPE\_AIV\_ONLY}；$\mathtt{blockDim}=1$；Host 不预喂 $\hat A/\hat y$。}
+\KwReq{\texttt{KERNEL\_TYPE\_AIV\_ONLY}；$\texttt{blockDim}=1$；Host 不预喂 $\hat A/\hat y$。}
 \begin{algosteps}
   \item $(\hat t,\rho)\leftarrow\mathrm{ByteDecode}_{12}(ek)$
   \item \textbf{for} $i\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
   \item \quad \textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
   \item \quad\quad $\hat A[i,j]\leftarrow\textsc{SampleNTT}(\rho,j,i)$ \Comment{算法~\ref{alg:910-samplentt}}
   \item $(r',e_1,e_2)\leftarrow\textsc{CBD}_{\eta_1,\eta_2}(r)$ \Comment{$r'\in R_q^k$，$e_1\in R_q^k$，$e_2\in R_q$}
-  \item $\hat y\leftarrow\textsc{NttGather}(r')$ \Comment{算法~\ref{alg:910-aiv-ntt}}
+  \item $\hat y\leftarrow\textsc{FwdNtt}(r')$ \Comment{算法~\ref{alg:910-aiv-ntt}；UB \texttt{LocalTensor}}
   \item \textbf{for} $p\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
-  \item \quad $acc\leftarrow 0$
+  \item \quad \texttt{acc}$\leftarrow 0$ \Comment{UB}
   \item \quad \textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
-  \item \quad\quad $acc\leftarrow acc+\textsc{Basemul}(\hat A[p,j],\hat y[j])$ \Comment{块内约简}
-  \item \quad $\hat u[p]\leftarrow (acc\bmod q)$
-  \item $u\leftarrow\textsc{InttGather}(\hat u)+e_1$ \Comment{系数域加噪}
-  \item $acc_v\leftarrow 0$；\textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do} $acc_v\leftarrow acc_v+\textsc{Basemul}(\hat t[j],\hat y[j])$
-  \item $v\leftarrow\textsc{InttGather}(acc_v\bmod q)+e_2+\textsc{Decompress}_1(m)$
+  \item \quad\quad $\textsc{BasemulAdd}(\texttt{acc},\hat A[p,j],\hat y[j],\ldots)$ \Comment{算法~\ref{alg:910-fuse}}
+  \item \quad $\hat u[p]\leftarrow\textsc{BarrettCanonical}(\texttt{acc})$
+  \item $u\leftarrow\textsc{InvNtt}(\hat u)+e_1$ \Comment{系数域加噪}
+  \item \texttt{acc\_v}$\leftarrow 0$；\textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do} $\textsc{BasemulAdd}(\texttt{acc\_v},\hat t[j],\hat y[j],\ldots)$
+  \item $v\leftarrow\textsc{InvNtt}(\textsc{BarrettCanonical}(\texttt{acc\_v}))+e_2+\textsc{Decompress}_1(m)$
   \item $c_1\leftarrow\textsc{Compress}_{d_u}(u)$；$c_2\leftarrow\textsc{Compress}_{d_v}(v)$
   \item \textbf{return} $c_1\|c_2$
 \end{algosteps}
@@ -248,45 +248,75 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 
 \noindent Encaps 在同 launch 内先算 $(K,r)\leftarrow\mathrm{G}(\mathrm{H}(ek)\|m)$（或标准 FO 等价形式），再调用算法~\ref{alg:910-aiv}；共享密钥写出与 Encrypt 同核完成。
 
-\begin{algo}{NttGather / InttGather（AIV；长度 $N=256$）\label{alg:910-aiv-ntt}}
-\KwIn{多项式 $f\in\mathbb{Z}_q^{N}$；模式 $\mathrm{mode}\in\{\mathrm{NTT},\mathrm{INTT}\}$；表 $\zeta[0..N)$（或 $\zeta^{-1}$）；$N^{-1}\bmod q$}
-\KwOut{$\hat f$ 或 $f$}
+\noindent\textbf{不是}标量 Cooley--Tukey 逐系数循环。生产路径（\texttt{aiv-ntt}）在单 AIV 上用 AscendC
+\texttt{LocalTensor\textless int32\_t\textgreater}、层间 \texttt{Gather} 布局表与半长 128 的向量 Montgomery 蝶形；
+与 \repo{examples/stable/ml-kem/ml-kem-1024/aiv-ntt/.../aiv_encrypt.cpp} 中 \texttt{FwdNtt}/\texttt{Butterfly} 同构。
+
+\begin{algo}{FwdNtt（AscendC AIV；Gather 布局；$N=256$）\label{alg:910-aiv-ntt}}
+\KwIn{UB 上 \texttt{data}:\texttt{LocalTensor\textless int32\_t\textgreater[256]}；乒乓 \texttt{spare[256]}；
+根表 \texttt{rt[7*128]}；布局图 \texttt{map[7*256]}（\texttt{uint32} 字节偏移）}
+\KwOut{\texttt{data} 上 NTT 域系数（bit-rev 偶奇对序）；落在 $[0,q)$}
+\KwReq{\texttt{KERNEL\_TYPE\_AIV\_ONLY}；禁止标量 for-coef 主路径；Cube 2s1e S1--S3 另述且\textbf{不用}本 Gather。}
 \begin{algosteps}
-  \item 将 $f[0..N)$ 按 Gather 布局装入向量寄存器组 $R[0..N)$
-  \item \textbf{if} $\mathrm{mode}=\mathrm{NTT}$ \textbf{then}
-  \item \quad $k\leftarrow 1$
-  \item \quad \textbf{for} $\mathit{len}\leftarrow N/2$ \textbf{downto} $1$ \textbf{step} $\mathit{len}/2$ \textbf{do}
-  \item \quad\quad \textbf{for} $\mathit{start}\leftarrow 0$ \textbf{to} $N-1$ \textbf{step} $2\cdot\mathit{len}$ \textbf{do}
-  \item \quad\quad\quad $\omega\leftarrow\zeta[k]$；$k\leftarrow k+1$
-  \item \quad\quad\quad \textbf{for} $j\leftarrow\mathit{start}$ \textbf{to} $\mathit{start}+\mathit{len}-1$ \textbf{do}
-  \item \quad\quad\quad\quad $t\leftarrow\omega\cdot R[j+\mathit{len}]\bmod q$
-  \item \quad\quad\quad\quad $R[j+\mathit{len}]\leftarrow(R[j]-t)\bmod q$；$R[j]\leftarrow(R[j]+t)\bmod q$
-  \item \textbf{else} \Comment{INTT：逆层序；末乘 $N^{-1}$}
-  \item \quad 对称地用 $\zeta^{-1}$ 跑 GS 蝶形；随后 \textbf{for} $j\leftarrow 0$ \textbf{to} $N-1$ \textbf{do} $R[j]\leftarrow N^{-1}\cdot R[j]\bmod q$
-  \item 将 $R$ 写回输出（优先 UB 生产者缓冲）;\textbf{return} $R$
+  \item $ping\leftarrow 0$
+  \item \textbf{for} $stage\leftarrow 0$ \textbf{to} $6$ \textbf{do}
+  \item \quad \textbf{if} $stage=0$ \textbf{then}
+  \item \quad\quad $\textsc{Butterfly}(\texttt{data},\texttt{data[128]},\texttt{rt},0)$ \Comment{半长 128 向量}
+  \item \quad \textbf{else}
+  \item \quad\quad $(\texttt{src},\texttt{dst})\leftarrow\mathrm{ping\text{-}pong}(\texttt{data},\texttt{spare},ping)$
+  \item \quad\quad \texttt{Gather(dst, src, map[(stage-1)*256], 0, 256)}
+  \item \quad\quad $\textsc{Butterfly}(\texttt{dst},\texttt{dst[128]},\texttt{rt},stage)$；$ping\leftarrow ping\oplus 1$
+  \item $(\texttt{src},\texttt{dst})\leftarrow\mathrm{ping\text{-}pong}(\ldots)$；\texttt{Gather(dst, src, map[6*256], 0, 256)}；$ping\leftarrow ping\oplus 1$
+  \item \texttt{cur}$\leftarrow$当前缓冲；$\textsc{BarrettCanonical}(\texttt{cur})$
+  \item \textbf{if} $ping\neq 0$ \textbf{then} \texttt{DataCopy(data, spare, 256)}
+  \item \textbf{return} \texttt{data}
 \end{algosteps}
 \end{algo}
 
-\begin{algo}{Basemul 与行内积（NTT 域；Encrypt 行 18）\label{alg:910-fuse}}
-\KwIn{$\hat A\in\mathbb{Z}_q^{k\times k\times N}$；$\hat y\in\mathbb{Z}_q^{k\times N}$；$q=3329$}
-\KwOut{$\hat u\in\mathbb{Z}_q^{k\times N}$ 写在 UB 缓冲 $B$；随后 $\textsc{InttGather}(B)$ 得时域 $u$}
-\KwReq{热路径不以「标量写 GM$\to$MTE 读回」为权威数据源。}
+\begin{algo}{Butterfly（向量 Montgomery；半长 128）\label{alg:910-aiv-bfly}}
+\KwIn{\texttt{a},\texttt{b}:\texttt{LocalTensor\textless int32\_t\textgreater[128]}（同 poly 低/高半）；\texttt{rt[stage*128..]}；$q=3329$}
+\KwOut{原地更新：\texttt{b}$\leftarrow$(\texttt{a}$-t$)，\texttt{a}$\leftarrow$(\texttt{a}$+t$)（Mont 约化后）}
 \begin{algosteps}
-  \item \textbf{for} $p\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
-  \item \quad $acc[0..N)\leftarrow 0$
-  \item \quad \textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
-  \item \quad\quad \textbf{for} $i\leftarrow 0$ \textbf{to} $N/2-1$ \textbf{do} \Comment{paired basemul}
-  \item \quad\quad\quad $(a_0,a_1)\leftarrow(\hat A[p,j][2i],\hat A[p,j][2i+1])$
-  \item \quad\quad\quad $(b_0,b_1)\leftarrow(\hat y[j][2i],\hat y[j][2i+1])$
-  \item \quad\quad\quad $c_0\leftarrow a_0 b_0+\gamma_i\,a_1 b_1\bmod q$
-  \item \quad\quad\quad $c_1\leftarrow a_0 b_1+a_1 b_0\bmod q$ \Comment{块内必须约简}
-  \item \quad\quad\quad $acc[2i]\leftarrow acc[2i]+c_0$；$acc[2i+1]\leftarrow acc[2i+1]+c_1$
-  \item \quad $\hat u[p]\leftarrow acc\bmod q$ \Comment{行维 lazy 累加后一次取模}
-  \item 将 $\hat u$ 写入 UB 缓冲 $B$；\texttt{PipeBarrier}
-  \item $u\leftarrow\textsc{InttGather}(B)$；\textbf{optional} $\mathrm{Dump}(B\to\mathrm{GM})$ 仅供对拍
-  \item \textbf{return} $u$
+  \item \texttt{Mul(t, b, rt[stage*128], 128)} \Comment{$t\leftarrow b\odot\zeta$}
+  \item \texttt{Muls(s, t, -3327, 128)}；\texttt{ShiftLeft}/\texttt{ShiftRight(s, 16)}；\texttt{Muls(s, s, 3329, 128)}
+  \item \texttt{Sub(t, t, s, 128)}；\texttt{ShiftRight(t, t, 16, 128)} \Comment{Montgomery 减模}
+  \item \texttt{Sub(b, a, t, 128)}；\texttt{Add(a, a, t, 128)}
 \end{algosteps}
 \end{algo}
+
+\begin{algo}{BarrettCanonical（整 poly 向量收束）\label{alg:910-aiv-barrett}}
+\KwIn{\texttt{data[256]}；$q=3329$}
+\KwOut{\texttt{data[i]}$\in[0,q)$}
+\begin{algosteps}
+  \item \texttt{PipeBarrier\textless PIPE\_ALL\textgreater()}
+  \item \texttt{Muls(s, data, 20159, 256)}；\texttt{Adds(s, s, 1<<25, 256)}；\texttt{ShiftRight(s, s, 26, 256)}
+  \item \texttt{Muls(s, s, 3329, 256)}；\texttt{Sub(data, data, s, 256)}
+  \item \texttt{ShiftRight(t, data, 31, 256)}；\texttt{Muls(t, t, -3329, 256)}；\texttt{Add(data, data, t, 256)}
+\end{algosteps}
+\end{algo}
+
+\noindent\texttt{InvNtt}：先 \texttt{Gather(., imap[6*256])}，再 $stage=6..0$ 做半长向量逆蝶形（含 $\times 2^{-1}$ 与 Mont），
+层间 \texttt{Gather(imap[(stage-1)*256])}，末 \textsc{BarrettCanonical}；与正向共用 UB 乒乓，\textbf{无}独立 $N$-pass 标量扫系数。
+
+\begin{algo}{BasemulAdd（AscendC；NTT 域 acc += $f\odot g$）\label{alg:910-fuse}}
+\KwIn{UB：\texttt{acc},\texttt{f},\texttt{g[256]}；$\gamma[128]$；偶/奇/打包图 \texttt{ge},\texttt{go},\texttt{gp}}
+\KwOut{\texttt{acc} $\leftarrow$ \texttt{acc} $+$ $(f\odot g)$（仍在 UB）}
+\KwReq{权威中间态留 UB；禁止「标量写 GM$\to$MTE 读回」作热路径。}
+\begin{algosteps}
+  \item \texttt{Gather(a0, f, ge, 0, 128)}；\texttt{Gather(a1, f, go, 0, 128)}
+  \item \texttt{Gather(b0, g, ge, 0, 128)}；\texttt{Gather(b1, g, go, 0, 128)}
+  \item \texttt{Mul(h0, a0, b0, 128)}；$\textsc{BarrettRed128}(\texttt{h0})$
+  \item \texttt{Mul(h1, a1, b1, 128)}；$\textsc{BarrettRed128}(\texttt{h1})$；\texttt{Mul(h1, h1, gamma, 128)}；约简
+  \item \texttt{Add(h0, h0, h1, 128)}；约简 \Comment{$c_0\leftarrow a_0b_0+\gamma a_1b_1$}
+  \item \texttt{Mul(h1, a0, b1, 128)}；\texttt{Mul(a0, a1, b0, 128)}；\texttt{Add(h1, h1, a0, 128)}；约简 \Comment{$c_1$}
+  \item \texttt{DataCopy(spare, h0, 128)}；\texttt{DataCopy(spare[128], h1, 128)}
+  \item \texttt{Gather(f, spare, gp, 0, 256)}；\texttt{Add(acc, acc, f, 256)}
+\end{algosteps}
+\end{algo}
+
+\noindent Encrypt 行 18：对每个行 $p$，令 \texttt{acc}$\leftarrow 0$，再对 $j=0..k-1$ 调用
+$\textsc{BasemulAdd}(\texttt{acc},\hat A[p,j],\hat y[j],\ldots)$，然后 $\textsc{BarrettCanonical}(\texttt{acc})$，
+$\textsc{InvNtt}(\texttt{acc},\ldots)$ 得时域并加 $e_1$。整段可驻留同一 UB 地图。
 
 \begin{algo}{SampleNTT（单 poly；FIPS Alg.\,7）\label{alg:910-samplentt}}
 \KwIn{$\rho\in\{0,1\}^{32}$；下标 $(j,i)$；$q=3329$；$N=256$}
@@ -312,7 +342,7 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
   \item Host：$T_N\leftarrow$ 计时 $\{$ \texttt{aclrtLaunchKernel}($K$, $\mathrm{blockDim}=N$)；\texttt{Synchronize} $\}$
   \item Device（每 block）：$\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$
   \item \textbf{if} $\mathrm{bid}\ge N$ \textbf{then} \textbf{return}
-  \item $\textsc{RunOneInstance}(In[\mathrm{bid}],Out[\mathrm{bid}],\mathrm{LUT})$ \Comment{与 $\mathtt{MULTI\_INST}=1$ 同构}
+  \item $\textsc{RunOneInstance}(In[\mathrm{bid}],Out[\mathrm{bid}],\mathrm{LUT})$ \Comment{与 $\texttt{MULTI\_INST}=1$ 同构}
   \item Host：$\eta\leftarrow T_1/T_N$；\textbf{return} 统计量
 \end{algosteps}
 \end{algo}
