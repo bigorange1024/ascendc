@@ -13,7 +13,7 @@
 |---|---:|---:|---|
 | AI Core（AIC） | — | **28** | 见 [`STRUCTURE.md`](STRUCTURE.md) §5 |
 | AIV（Vector） | 满核档 **N=56** | **56**（28×2） | §2/§4/§7/`mc950` 已吃满 |
-| Cube（AIC 组） | 满核档 **N=28** | **28** | §2/§4 已吃满；**Cube SV 另按设备 ExpandA 重刷** |
+| Cube（AIC 组） | 满核档 **N=28** | **28** | §2/§4 已吃满；仅 **Sign/Verify** 另按设备 ExpandA 重刷（KeyGen 无 ExpandA 债） |
 | DSA aiv-ntt-shard | **N=16** | 设计分片宽（非吃满卡） | 与 910 交付栏一致；**不在** `mc950` 内 |
 | SLH SHARD+图 | **N=56** | ≤56 | §8 已吃满可用 AIV |
 
@@ -160,7 +160,8 @@
 
 ## 4. ML-DSA · 真满核 MULTI_INST（ΣTD · **AIV N=56 / Cube N=28**）
 
-> AIV / Cube KeyGen：`mc950`。Cube **Sign/Verify**：设备 ExpandA stamp `20261111T111507Z`（覆盖 mc950 Host-Â 同格）。
+> AIV 与 Cube **KeyGen**：`mc950` 真满核（**KeyGen 不走 ExpandA/Host-Â**，本行有效，无需因 SV 重测作废）。  
+> Cube **Sign/Verify**：设备 ExpandA stamp `20261111T111507Z`（覆盖 mc950 同期 Host-Â SV 同格）。
 
 | 算法族 | 实现路径 | 参数集 | 算子 | 并行实例数 N（MULTI_INST） | 主口径 ΣTD（µs，msprof Task Duration 求和） | 旁注 T_io（µs，Host 端到端） | 吞吐 ops/s（= N / 主口径秒） | 相对 N=1 的加速比 η |
 |---|---|---|---|---:|---:|---:|---:|---:|
