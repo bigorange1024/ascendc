@@ -195,32 +195,124 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 本节顺序固定：\textbf{单核 AIV} $\to$ \textbf{满核多实例} $\to$ \textbf{Cube 对照}。
 
 %------------------------------------------------------------------------------
-\subsection{单核 AIV：总体流程}
+
+\subsection{单核 AIV：优化点与设计流程}
 \label{sec:aiv}
 %------------------------------------------------------------------------------
 
-单核 AIV 路径（\texttt{aiv-ntt}）约定：一核跑完整一份算子；一次 Host launch 跑完设备侧全链；
-禁止把 NTT、内积、打包拆成多次 Host 往返；禁止在本路径引入 Cube 或跨核胖握手。
+单核 AIV 路径（\texttt{aiv-ntt}）的交付形态是：\textbf{一核跑完整一份算子}，
+\textbf{一次 Host launch 跑完设备侧全链}。下文先交代「优化什么、为什么这样排流程」，
+再给出对应伪代码；算法框是实现细则，不是优化叙述本身。
+
+\subsubsection{基线痛点与优化点}
+
+若不加约束地按「标准步骤拆核 / 拆 launch」落地，910 上常见四类浪费：
+
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Host 往返}：NTT、内积、打包各 launch 一次，同步与 $T_{\mathrm{io}}$ 淹没设备算力；
+  \item \textbf{GM 中转}：NTT 写出 $\hat y$ 再读回做内积，MTE 往返变成热路径；
+  \item \textbf{标量蝶形}：逐系数 CT 吃不满 AIV 向量宽度；
+  \item \textbf{采样与算术错位}：XOF/SampleNTT 与蝶形是不同瓶颈，却共用错误的并行切分。
+\end{enumerate}
+
+据此钉下单核 AIV 主线上的优化点（表~\ref{tab:910-aiv-opts}）。Cube / 满核另节，不与本表混谈。
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{1.6cm}p{3.6cm}p{4.2cm}p{3.6cm}@{}}
+\toprule
+编号 & 优化点 & 设计手段 & 主要收益 \\
+\midrule
+O1 & 1-launch 设备全链 & 单 AIV kernel 内完成采样$\to$变换$\to$内积$\to$压缩 & 砍掉段间 Host 同步 \\
+O2 & Gather 向量 NTT/INTT & 半长 128 向量 Montgomery 蝶形 + 层间布局 \texttt{Gather} & 用满 AIV 向量通道 \\
+O3 & NTT 域内积 UB 驻留 & $\hat y$/累加器留 UB；\texttt{BasemulAdd} 偶奇 Gather & 去掉 GM 中转 \\
+O4 & 设备侧 SampleNTT & 核内 SHAKE + 672B rej；不预喂 $\hat A$ & 减少 Host 备料与 H2D \\
+O5 & 压缩/编码同核收尾 & Compress/ByteEncode 接在 INTT 后 & 输出一次写回 \\
+\bottomrule
+\end{tabular}
+\caption{单核 AIV 主线优化点}
+\label{tab:910-aiv-opts}
+\end{table}
+
+\subsubsection{优化实现的设计流程}
+
+实现顺序不是「先把伪代码堆齐」，而是按图~\ref{fig:910-aiv-design} 推进：先锁不变量与并行边界，
+再单独打通向量 NTT 与 basemul，然后做 UB 驻留融合，最后才封进 1-launch 算子并对拍 $\Sigma\mathrm{TD}$。
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.35cm and 0.4cm]
-  \node[alg] (h) {Host\\备料};
-  \node[hw, right=0.55cm of h] (l) {单 launch\\AIV};
-  \node[mem, right=0.55cm of l] (s) {采样\\SHAKE};
-  \node[hw, right=0.55cm of s] (n) {Gather\\NTT/INTT};
-  \node[alg, right=0.55cm of n] (a) {内积\\编解码};
-  \node[mem, right=0.55cm of a] (o) {写出};
-  \draw[arr] (h) -- (l);
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+              inner sep=4pt, minimum width=2.35cm, minimum height=0.95cm},
+  node distance=0.45cm and 0.35cm]
+  \node[box, fill=orange!12] (p0) {锁契约\\单核/1-launch\\禁 GM 权威中转};
+  \node[box, fill=blue!8, right=of p0] (p1) {积木\\Gather NTT\\BasemulAdd};
+  \node[box, fill=green!10, right=of p1] (p2) {融合\\UB 驻留\\行内积$\to$INTT};
+  \node[box, fill=blue!8, right=of p2] (p3) {拼装\\采样+FO\\Compress};
+  \node[box, fill=orange!12, below=0.7cm of p1] (v1) {SIM/golden\\对拍};
+  \node[box, fill=orange!12, below=0.7cm of p2] (v2) {局部 tick\\$\neq$ e2e};
+  \node[box, fill=green!10, below=0.7cm of p3] (v3) {Ops12\\$\Sigma\mathrm{TD}$};
+  \draw[arr] (p0) -- (p1);
+  \draw[arr] (p1) -- (p2);
+  \draw[arr] (p2) -- (p3);
+  \draw[soft] (p1) -- (v1);
+  \draw[soft] (p2) -- (v2);
+  \draw[soft] (p3) -- (v3);
+\end{tikzpicture}
+\caption{单核 AIV 优化实现流程（先不变量与积木，后融合与封核）}
+\label{fig:910-aiv-design}
+\end{figure}
+
+相对「每段落 GM」的基线，优化后的设备数据流见图~\ref{fig:910-aiv-e2e}：权威中间态沿 UB 向下游传递，
+GM 只承担输入公钥/种子与最终密文（及可选对拍 dump）。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.4cm and 0.42cm]
+  \node[mem] (gm0) {GM\\$ek,m,r$};
+  \node[hw, right=0.5cm of gm0] (l) {1$\times$launch\\AIV};
+  \node[alg, right=0.5cm of l] (s) {O4\\Sample/CBD};
+  \node[hw, right=0.5cm of s] (n) {O2\\FwdNtt};
+  \node[alg, right=0.5cm of n] (a) {O3\\Basemul\\UB};
+  \node[hw, right=0.5cm of a] (i) {InvNtt};
+  \node[alg, right=0.5cm of i] (c) {O5\\Compress};
+  \node[mem, right=0.5cm of c] (gm1) {GM\\$c$};
+  \draw[arr] (gm0) -- (l);
   \draw[arr] (l) -- (s);
   \draw[arr] (s) -- (n);
   \draw[arr] (n) -- (a);
-  \draw[arr] (a) -- (o);
+  \draw[arr] (a) -- (i);
+  \draw[arr] (i) -- (c);
+  \draw[arr] (c) -- (gm1);
+  \draw[soft, bend left=18] (n) to node[lab, above] {$\hat y$ 驻留} (a);
 \end{tikzpicture}
-\caption{单核 AIV 端到端示意（草图）}
+\caption{单核 AIV 优化后数据流（O2--O5；中间态不经 GM）}
 \label{fig:910-aiv-e2e}
 \end{figure}
 
+\subsubsection{O1：1-launch 全链如何落地}
+
+\textbf{优化点}：把 FIPS Encrypt/Encaps 的设备段收成一次 launch，避免「变换一段、回 Host、再 launch」。
+\textbf{设计}：Host 只备 $ek,m,r$（或 Encaps 消息）并启动 \texttt{KERNEL\_TYPE\_AIV\_ONLY}；
+设备内按图~\ref{fig:910-aiv-e2e} 顺序调用采样、\textsc{FwdNtt}、行内积、\textsc{InvNtt}、压缩。
+Encaps 的 FO 哈希与共享密钥写出放在同核头部/尾部，不另开 launch。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+  \node[bad, align=center] (b0) {基线：launch NTT};
+  \node[bad, right=1.1cm of b0, align=center] (b1) {Host sync};
+  \node[bad, right=1.1cm of b1, align=center] (b2) {launch 内积};
+  \node[bad, right=1.1cm of b2, align=center] (b3) {Host sync};
+  \node[bad, right=1.1cm of b3, align=center] (b4) {launch pack};
+  \draw[arr] (b0) -- (b1); \draw[arr] (b1) -- (b2); \draw[arr] (b2) -- (b3); \draw[arr] (b3) -- (b4);
+  \node[hw, below=1.15cm of b2, align=center, minimum width=5.2cm] (g) {优化：单 launch 内串起 O2--O5};
+  \draw[soft] (b2) -- (g);
+\end{tikzpicture}
+\caption{O1：多 launch 基线 vs 单 launch 全链}
+\label{fig:910-o1-launch}
+\end{figure}
 
 \begin{algo}{Encrypt$\_$AIV（单 launch；FIPS Alg.\,14 设备侧）\label{alg:910-aiv}}
 \KwIn{$ek=\mathrm{ByteEncode}_{12}(\hat t)\|\rho$；$m\in\{0,1\}^{32}$；$r\in\{0,1\}^{32}$；参数 $k\in\{2,3,4\}$，$q=3329$，$N=256$，$\eta_1,\eta_2,d_u,d_v$}
@@ -239,7 +331,9 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
   \item \quad\quad $\textsc{BasemulAdd}(\texttt{acc},\hat A[p,j],\hat y[j],\ldots)$ \Comment{算法~\ref{alg:910-fuse}}
   \item \quad $\hat u[p]\leftarrow\textsc{BarrettCanonical}(\texttt{acc})$
   \item $u\leftarrow\textsc{InvNtt}(\hat u)+e_1$ \Comment{系数域加噪}
-  \item \texttt{acc\_v}$\leftarrow 0$；\textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do} $\textsc{BasemulAdd}(\texttt{acc\_v},\hat t[j],\hat y[j],\ldots)$
+  \item $\texttt{acc\_v}\leftarrow 0$
+  \item \textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
+  \item \quad $\textsc{BasemulAdd}(\texttt{acc\_v},\hat t[j],\hat y[j],\ldots)$
   \item $v\leftarrow\textsc{InvNtt}(\textsc{BarrettCanonical}(\texttt{acc\_v}))+e_2+\textsc{Decompress}_1(m)$
   \item $c_1\leftarrow\textsc{Compress}_{d_u}(u)$
   \item $c_2\leftarrow\textsc{Compress}_{d_v}(v)$
@@ -249,13 +343,32 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 
 \noindent Encaps 在同 launch 内先算 $(K,r)\leftarrow\mathrm{G}(\mathrm{H}(ek)\|m)$（或标准 FO 等价形式），再调用算法~\ref{alg:910-aiv}；共享密钥写出与 Encrypt 同核完成。
 
-\noindent\textbf{不是}标量 Cooley--Tukey 逐系数循环。生产路径（\texttt{aiv-ntt}）在单 AIV 上用 AscendC
-\texttt{LocalTensor\textless int32\_t\textgreater}、层间 \texttt{Gather} 布局表与半长 128 的向量 Montgomery 蝶形；
-与 \repo{examples/stable/ml-kem/ml-kem-1024/aiv-ntt/.../aiv_encrypt.cpp} 中 \texttt{FwdNtt}/\texttt{Butterfly} 同构。
-层间重排用两块 UB 缓冲 \texttt{data} 与 \texttt{spare}：一块作读源、一块作写宿，用标志
-$\mathit{useSpare}$ 切换，避免原地 \texttt{Gather} 覆盖尚未读完的系数。
-这是\textbf{同 Pipe 内的算法双工作区}，不是 Ascend 文档里常说的流水线
-double buffer（\texttt{TQue} 深度 2 / MTE 与 Vector 重叠搬运的那套）。
+\subsubsection{O2：Gather 向量 NTT 如何设计}
+
+\textbf{优化点}：用 AIV 向量通道做蝶形，而不是标量 for-coef。
+\textbf{设计}：一层蝶形固定吃半长 128 的 \texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub}；
+层间用预计算布局图做 \texttt{Gather}，把下一层需要对齐的系数聚到向量车道。
+\texttt{data}/\texttt{spare} 两块 UB 交替作读源与写宿（标志 $\mathit{useSpare}$），
+这是同 Pipe 内的算法双工作区，\textbf{不是}流水线 double buffer（\texttt{TQue} 深度 2）。
+末层再 \texttt{Gather} 一次并 \textsc{BarrettCanonical} 收到 $[0,q)$。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.35cm and 0.5cm]
+  \node[mem] (d) {UB data};
+  \node[mem, below=of d] (s) {UB spare};
+  \node[hw, right=1.0cm of d] (g) {Gather\\按 map};
+  \node[alg, right=0.7cm of g] (bf) {Butterfly\\len=128};
+  \node[hw, right=0.7cm of bf] (br) {末次 Gather\\+ Barrett};
+  \draw[arr] (d) -- (g);
+  \draw[arr] (s) -- (g);
+  \draw[arr] (g) -- (bf);
+  \draw[arr] (bf) -- (br);
+  \draw[soft, bend right=20] (bf) to node[lab, left] {useSpare 切换} (s);
+\end{tikzpicture}
+\caption{O2：层间 Gather 与向量蝶形（data/spare 交替）}
+\label{fig:910-o2-ntt}
+\end{figure}
 
 \begin{algo}{FwdNtt（AscendC AIV；Gather 布局；$N=256$）\label{alg:910-aiv-ntt}}
 \KwIn{UB 缓冲 \texttt{data[256]}、\texttt{spare[256]}；根表 \texttt{rt[7*128]}；布局图 \texttt{map[7*256]}（字节偏移）}
@@ -333,6 +446,29 @@ double buffer（\texttt{TQue} 深度 2 / MTE 与 Vector 重叠搬运的那套）
 再 $stage=6..0$ 做半长向量逆蝶形（含 $\times 2^{-1}$ 与 Mont）；层间同样用 \texttt{data}/\texttt{spare} 交替
 $\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$，末 $\textsc{BarrettCanonical}$；\textbf{无}独立 $N$-pass 标量扫系数。
 
+\subsubsection{O3：NTT 域内积如何驻留在 UB}
+
+\textbf{优化点}：Encrypt 行 18 一类「$\hat A\cdot\hat y$」不要写成「NTT 写 GM $\to$ 内积再读」。
+\textbf{设计}：\textsc{FwdNtt} 产出的 $\hat y$ 留在生产者 UB；对每一行 $p$ 在 UB 上累加
+$\textsc{BasemulAdd}$（偶/奇 \texttt{Gather} 抽出 paired 系数，向量乘加后打包回自然序），
+lazy 行累加后再 \textsc{BarrettCanonical}，直接 \textsc{InvNtt}。可选 dump 仅供对拍，不进热路径。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.45cm and 0.55cm]
+  \node[bad] (g1) {基线：$\hat y\to$GM};
+  \node[bad, right=of g1] (g2) {MTE 读回};
+  \node[bad, right=of g2] (g3) {标量/半向量\\basemul};
+  \draw[arr] (g1) -- (g2); \draw[arr] (g2) -- (g3);
+  \node[hw, below=1.1cm of g1] (u1) {优化：$\hat y$ 在 UB};
+  \node[alg, right=of u1] (u2) {BasemulAdd\\偶奇 Gather};
+  \node[hw, right=of u2] (u3) {InvNtt\\同 UB 地图};
+  \draw[arr] (u1) -- (u2); \draw[arr] (u2) -- (u3);
+\end{tikzpicture}
+\caption{O3：内积热路径从 GM 中转改为 UB 驻留}
+\label{fig:910-o3-ub}
+\end{figure}
+
 \begin{algo}{BasemulAdd（AscendC；NTT 域 $\texttt{acc}\mathrel{+}=f\odot g$）\label{alg:910-fuse}}
 \KwIn{UB：\texttt{acc},\texttt{f},\texttt{g[256]}；$\gamma[128]$；偶/奇/打包图 \texttt{ge},\texttt{go},\texttt{gp}；临时 \texttt{spare}}
 \KwOut{\texttt{acc} 仍在 UB}
@@ -367,6 +503,12 @@ $\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$，末 $\textsc{Barr
 $\textsc{BasemulAdd}(\texttt{acc},\hat A[p,j],\hat y[j],\ldots)$；再
 $\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots)$，加 $e_1$。整段可驻留同一 UB 地图。
 
+\subsubsection{O4：设备侧 SampleNTT}
+
+\textbf{优化点}：$\hat A$ 不在 Host 预生成再 H2D，而在核内由 $\rho$ 展开，与 O1 的「Host 薄、设备厚」一致。
+\textbf{设计}：SHAKE128 吸收 $\rho\|j\|i$，固定挤出 672\,B 策略做拒绝采样；瓶颈定性是 XOF，
+与 O2 蝶形算术分开治理，禁止用错误的 \texttt{blockIdx} 跨步去「假并行」哈希。
+
 \begin{algo}{SampleNTT（单 poly；FIPS Alg.\,7）\label{alg:910-samplentt}}
 \KwIn{$\rho\in\{0,1\}^{32}$；下标 $(j,i)$；$q=3329$；$N=256$}
 \KwOut{$a\in\mathbb{Z}_q^{N}$}
@@ -393,6 +535,35 @@ $\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots
 \end{algosteps}
 \end{algo}
 
+%------------------------------------------------------------------------------
+\subsection{满核多实例：优化点与流程}
+\label{sec:fullchip}
+%------------------------------------------------------------------------------
+
+\textbf{优化点}：卡级吞吐靠「每核一份完整算子」，而不是把单实例内部再拆核。
+\textbf{设计}：Host \textbf{一次} \texttt{aclrtLaunchKernel}（$\mathrm{blockDim}=N$）；
+每 block 用 \texttt{GetBlockIdx} 取独立 I/O 条带，调用与单实例同构的 \textsc{RunOneInstance}。
+禁止 Host for 循环 launch $N$ 次，也禁止与算子内双 AIV 分片抢同一套 \texttt{blockIdx} 语义。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 0.6cm]
+  \node[alg] (h) {Host\\备 $N$ 份 I/O};
+  \node[hw, right=of h] (l) {1$\times$launch\\blockDim=$N$};
+  \node[mem, right=of l] (b0) {block0\\实例0};
+  \node[mem, below=0.35cm of b0] (b1) {block1\\实例1};
+  \node[mem, below=0.35cm of b1] (bd) {$\vdots$};
+  \node[alg, right=1.1cm of b1] (m) {测 $T_N$\\$\eta=T_1/T_N$};
+  \draw[arr] (h) -- (l);
+  \draw[arr] (l) -- (b0);
+  \draw[arr] (l) -- (b1);
+  \draw[arr] (b0) -- (m);
+  \draw[arr] (b1) -- (m);
+\end{tikzpicture}
+\caption{满核：一次 launch 映射 $N$ 个独立实例}
+\label{fig:910-fullchip-flow}
+\end{figure}
+
 \begin{algo}{满核：HostLaunchFullchip\label{alg:910-fullchip}}
 \KwIn{实例数 $N$；每实例输入指针基址 $In[0..N)$；步长 $S_{\mathrm{in}},S_{\mathrm{out}}$；共享 LUT}
 \KwOut{每实例输出；$T_N$；$\eta=T_1/T_N$；$\mathrm{op/s}=N/(T_N\cdot 10^{-6})$}
@@ -405,6 +576,30 @@ $\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots
   \item Host：$\eta\leftarrow T_1/T_N$；\textbf{return} 统计量
 \end{algosteps}
 \end{algo}
+
+%------------------------------------------------------------------------------
+\subsection{Cube 对照：优化点与流程}
+\label{sec:cube}
+%------------------------------------------------------------------------------
+
+Cube 路线服务对照与部分算子的更短 $\Sigma\mathrm{TD}$，\textbf{不是}单核 AIV 主线的替代叙述。
+其优化点在于：用 AIC 矩阵乘吃 Stage2，AIV 只做 limb 编码与合并取模；并行单位必须是\textbf{整 poly}，
+禁止 Gather 拼半 poly。KeyGen prep 上另有「双 AIV 填 $\hat A$ + SHAKE 内嵌」——内嵌例程强制本地
+$\mathrm{blockIdx}=0$，避免误用外层 block 跨步。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.4cm and 0.55cm]
+  \node[hw] (s1) {AIV$\times$2\\Stage1 limb};
+  \node[alg, right=of s1] (sy1) {SoftSync};
+  \node[hw, right=of sy1] (s2) {AIC\\MMAD};
+  \node[alg, right=of s2] (sy2) {SoftSync};
+  \node[hw, right=of sy2] (s3) {AIV\\merge+mod};
+  \draw[arr] (s1) -- (sy1); \draw[arr] (sy1) -- (s2); \draw[arr] (s2) -- (sy2); \draw[arr] (sy2) -- (s3);
+\end{tikzpicture}
+\caption{Cube Tag5T：2s1e 三阶段与 SoftSync}
+\label{fig:910-cube-flow}
+\end{figure}
 
 \begin{algo}{CubeNTT\_Tag5T（$F\in\mathbb{Z}_q^{P\times N}$）\label{alg:910-ntt}}
 \KwIn{$F$；LUT 平面 $M_0,M_1\in\mathrm{int8}$；模式 $\in\{\mathrm{NTT},\mathrm{INTT}\}$}
@@ -452,6 +647,8 @@ $\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots
 \end{algosteps}
 \end{algo}
 
+\noindent 产品默认路由（仍以实测可推翻）：Decrypt 偏 \texttt{aiv-ntt}，其余可偏 \texttt{cube-ntt}。
+
 \begin{algo}{SelectRoute（产品默认）\label{alg:910-route}}
 \KwIn{算子 $\mathrm{op}$}
 \KwOut{$r\in\{\texttt{aiv-ntt},\texttt{cube-ntt}\}$}
@@ -460,7 +657,6 @@ $\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots
   \item \textbf{else} \textbf{return} \texttt{cube-ntt} \Comment{仍以实测 $\Sigma\mathrm{TD}$ 可推翻}
 \end{algosteps}
 \end{algo}
-
 
 %------------------------------------------------------------------------------
 \subsection{910 明确拒绝的路径}
