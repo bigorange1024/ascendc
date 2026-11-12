@@ -2,6 +2,7 @@
 
 | 日 | 纪要 |
 |----|------|
+| 12 | [F204 优化文写法钉](2026-11-12-F204优化文写法钉.md) | **钉** · 模板 · 母语学术 · 910 先单核 AIV |
 | 12 | [ML-DSA 单用例主看 AIV · Cube 对照](2026-11-12-MLDSA-单用例主看AIV-Cube对照.md) | **钉** · 单 AIV 主 · shard 辅 · Cube 对照 · 910=950 |
 | 11 | [950PR Cube SV · ExpandA 重测](2026-11-11-HiDevLab-950PR-Cube-SV-ExpandA重测.md) | **DONE** · N=28 · 12/12 · PERF lean §3/§4 |
 | 11 | [910B3 Cube SV · ExpandA 重测](2026-11-11-CANNLab-910B3-Cube-SV-ExpandA重测.md) | **DONE** · §5/§6 + by-route |

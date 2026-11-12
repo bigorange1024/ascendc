@@ -54,6 +54,8 @@
 | [F204-ML-DSA-cube-ExpandA-910B3重测计划.md](F204-ML-DSA-cube-ExpandA-910B3重测计划.md) | **DONE** · 910B3 Cube SV ExpandA 重测（`…T052734Z` · 12/12） |
 | [F204-ML-DSA-cube-ExpandA-950PR重测计划.md](F204-ML-DSA-cube-ExpandA-950PR重测计划.md) | **DONE** · 950PR Cube SV ExpandA 重测（`20261111T111507Z` · N=28 · 12/12） |
 | [`qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md`](../../qa/2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md) | **钉** · 单用例 AIV 主 / shard 辅 / Cube 对照（910=950） |
+| [F204-ML-DSA-优化方法.md](F204-ML-DSA-优化方法.md) | **T-f204-opt-docs** 入口/提纲（TeX 待起；910 先单核 AIV） |
+| [`qa/2026-11/2026-11-12-F204优化文写法钉.md`](../../qa/2026-11/2026-11-12-F204优化文写法钉.md) | F204 写法：模板 · 母语学术 · 910 叙述顺序 |
 | [F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md](F204-ML-DSA-cube-ntt-KEM式驻留与实验战役.md) | DSA cube-ntt 战役：1 MIX=1 用例；算子序 KeyGen→Sign→Verify；**W4 Stop** |
 | [F204-ML-DSA-cube-KeyGen-实现过程分析.md](F204-ML-DSA-cube-KeyGen-实现过程分析.md) | KeyGen cube Expand：调用点 / tile 饱腹 / **CUBE-INTT Missing** |
 | [F204-ML-DSA-cube-INTT-探针设计.md](F204-ML-DSA-cube-INTT-探针设计.md) | W1：`C-DSA-CUBE-INTT` · **仿 NTT 换 LUT** |

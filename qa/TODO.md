@@ -34,7 +34,7 @@
 |--------|-----|------|------|
 | **P1** | **T-stable-on-950** | **自有实现上 Ascend950**：评估见 [`docs/notes/T-stable-on-950-适配与RegTensor评估.md`](../docs/notes/T-stable-on-950-适配与RegTensor评估.md)。**R0**=CANN9.1/SOC 适配跑通（先 aiv 冒烟再 cube/Ops12）；**RegTensor 不能快改**（与 Tag5T/UB 融合不同模型）→ 提速另走 R1 积木试点，勿与批处理树混源/混表。 | **打开 · 评估已落 · 待 R0** |
 | **P1** | **T-f203-opt-docs** | **FIPS203 / ML-KEM**：[`F203-ML-KEM-优化方法.pdf`](../docs/notes/F203-ML-KEM-优化方法.pdf)。910/950 **分章**；优化设计含 **TikZ + 伪代码**。细节可续改；**已推 main**。**勿与 F204/F205 混篇**。 | **打开 · 文档可续改** |
-| **P1** | **T-f204-opt-docs** | **FIPS204 / ML-DSA 优化方法（独立成篇）**：同上结构；含 aiv/cube、stable `aiv-ntt-shard`、Sign 拒采等与 KEM **分篇**。素材：`docs/notes/` F204\* + by-route **§7** + 950 DSA 批处理。 | **打开 · 与 F203 分篇并行/随后** |
+| **P1** | **T-f204-opt-docs** | **FIPS204 / ML-DSA 优化方法（独立成篇）**：对照 [`技术总结写作模板`](../docs/notes/技术总结写作模板.md)；中文母语学术文风；**910 先单核 AIV，再多核/Cube**。入口 [`F204-ML-DSA-优化方法.md`](../docs/notes/F204-ML-DSA-优化方法.md)；写法钉 [`2026-11/2026-11-12-F204优化文写法钉.md`](2026-11/2026-11-12-F204优化文写法钉.md)。 | **打开 · 提纲已钉 · TeX 待起** |
 | **P2** | **T-f203-204-reuse-f205** | **F203/F204 对 F205 工程套路的复用说明**（短文即可）：分片等从 F205 搬了什么；挂在 F203/F204 篇交叉引用，**不**抬 F205 正文优先级。 | **打开** |
 | **P3** | **T-f205-impl-doc** | **FIPS205 / SLH-DSA 实现与优化说明**：**优先级最低**——F203/F204 优化篇完成后再动。stable V1/V2、SHAKE/SHA2、多核单用例、Host shard 禁 SyncAll、liboqs 对照。素材：perf §7/§8 · `2026-10-20-FIPS205-…` · `examples/stable/slh-dsa/`。 | **打开 · 最后做** |
 
