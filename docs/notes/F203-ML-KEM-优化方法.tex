@@ -254,6 +254,8 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 与 \repo{examples/stable/ml-kem/ml-kem-1024/aiv-ntt/.../aiv_encrypt.cpp} 中 \texttt{FwdNtt}/\texttt{Butterfly} 同构。
 层间重排用两块 UB 缓冲 \texttt{data} 与 \texttt{spare}：一块作读源、一块作写宿，用标志
 $\mathit{useSpare}$ 切换，避免原地 \texttt{Gather} 覆盖尚未读完的系数。
+这是\textbf{同 Pipe 内的算法双工作区}，不是 Ascend 文档里常说的流水线
+double buffer（\texttt{TQue} 深度 2 / MTE 与 Vector 重叠搬运的那套）。
 
 \begin{algo}{FwdNtt（AscendC AIV；Gather 布局；$N=256$）\label{alg:910-aiv-ntt}}
 \KwIn{UB 缓冲 \texttt{data[256]}、\texttt{spare[256]}；根表 \texttt{rt[7*128]}；布局图 \texttt{map[7*256]}（字节偏移）}
