@@ -33,7 +33,7 @@
 | 优先级 | ID | 事项 | 状态 |
 |--------|-----|------|------|
 | **P1** | **T-stable-on-950** | **自有实现上 Ascend950**：评估见 [`docs/notes/T-stable-on-950-适配与RegTensor评估.md`](../docs/notes/T-stable-on-950-适配与RegTensor评估.md)。**R0**=CANN9.1/SOC 适配跑通（先 aiv 冒烟再 cube/Ops12）；**RegTensor 不能快改**（与 Tag5T/UB 融合不同模型）→ 提速另走 R1 积木试点，勿与批处理树混源/混表。 | **打开 · 评估已落 · 待 R0** |
-| **P1** | **T-f203-opt-docs** | **FIPS203 / ML-KEM**：[`F203-ML-KEM-优化方法.pdf`](../docs/notes/F203-ML-KEM-优化方法.pdf)。**2026-11-12**：910 先写优化点 O1–O5 + 设计/数据流图，算法后置；满核/Cube 亦有流程叙述。图仍可美化。 | **打开 · 优化叙述已补 · 图可继续刷** |
+| **P1** | **T-f203-opt-docs** | **FIPS203 / ML-KEM**：[`F203-ML-KEM-优化方法.pdf`](../docs/notes/F203-ML-KEM-优化方法.pdf)。**2026-11-12**：优化叙述按 **性能→慢点→实验/筛失败→优化点**；算法后置。图仍可美化。 | **打开 · 叙事顺序已校正 · 图可继续刷** |
 | **P1** | **T-f204-opt-docs** | **FIPS204 / ML-DSA 优化方法**：[`F204-ML-DSA-优化方法.pdf`](../docs/notes/F204-ML-DSA-优化方法.pdf)。模板写法；**910 先单核 AIV**；图草图可后刷。 | **打开 · 首稿已推 · 可加厚/重绘图** |
 | **P2** | **T-f203-204-reuse-f205** | **F203/F204 对 F205 工程套路的复用说明**（短文即可）：分片等从 F205 搬了什么；挂在 F203/F204 篇交叉引用，**不**抬 F205 正文优先级。 | **打开** |
 | **P3** | **T-f205-impl-doc** | **FIPS205 / SLH-DSA 实现与优化说明**：**优先级最低**——F203/F204 优化篇完成后再动。stable V1/V2、SHAKE/SHA2、多核单用例、Host shard 禁 SyncAll、liboqs 对照。素材：perf §7/§8 · `2026-10-20-FIPS205-…` · `examples/stable/slh-dsa/`。 | **打开 · 最后做** |
