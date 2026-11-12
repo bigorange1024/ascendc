@@ -204,25 +204,25 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 \label{sec:aiv}
 %------------------------------------------------------------------------------
 
-本节按「\textbf{瓶颈 $\to$ 原因 $\to$ 手段 $\to$ 效果}」叙述单核 AIV 上的优化。
-实现伪代码附在各点之后，只作手段的可复现说明，本身不等于优化过程。
-五个优化点的对应关系见表~\ref{tab:910-aiv-opts}；串联后的数据调度见图~\ref{fig:910-aiv-e2e}。
+本节按「\textbf{计算任务 $\to$ 瓶颈 $\to$ 原因 $\to$ 手段 $\to$ 效果}」叙述单核 AIV 上的优化。
+每个 O$i$ 先标明优化的是哪一块计算，再写过程；伪代码只作手段说明。
+总览见表~\ref{tab:910-aiv-opts}；串联调度见图~\ref{fig:910-aiv-e2e}。
 
 \begin{table}[H]
 \centering
-\small
-\begin{tabular}{@{}p{1.1cm}p{2.6cm}p{3.6cm}p{5.2cm}@{}}
+\footnotesize
+\begin{tabular}{@{}p{0.9cm}p{3.4cm}p{3.0cm}p{5.4cm}@{}}
 \toprule
-编号 & 针对的瓶颈 & 主因 & 优化手段（调度/实现/组件） \\
+编号 & 优化的计算任务 & 瓶颈（现象） & 优化手段 \\
 \midrule
-O1 & 段间 Host 同步与 $T_{\mathrm{io}}$ 偏高 & 按 NTT/内积/打包多次 launch & 数据与控制收进\textbf{一次} AIV launch \\
-O2 & 变换段吃不满 AIV 向量宽 & 标量 for-coef 蝶形 & 构造 Gather+半长128 向量 Montgomery \textbf{组件} \\
-O3 & NTT$\leftrightarrow$内积存储往返 & 中间态权威落 GM & \textbf{UB 驻留}调度 + paired basemul 实现 \\
-O4 & 大块 $\hat A$ 备料/H2D 重 & Host 预生成矩阵 & 设备侧 SampleNTT/XOF \textbf{组件}就地展开 \\
-O5 & 尾段再启动或回 Host 打包 & 压缩与计算拆段 & 压缩编码并入同核尾部调度 \\
+O1 & Ops12 端到端算子编排（KeyGen/Encrypt/Decrypt/Encaps/Decaps 设备全链） & 段间多次 launch，$T_{\mathrm{io}}$ 高 & 一次 AIV launch 串起全链 \\
+O2 & 多项式 NTT / INTT（$N=256$ 正逆变换） & 标量蝶形吃不满 AIV & Gather 布局 + 半长128 向量 Montgomery 组件 \\
+O3 & NTT 域矩阵--向量积（Encrypt 行18 类 basemul/内积）及衔接 INTT & $\hat y$ 经 GM 往返 & UB 驻留调度 + paired \texttt{BasemulAdd} \\
+O4 & SampleNTT / CBD（由 $\rho,r$ 展开 $\hat A$ 与噪声） & 大块 $\hat A$ Host 备料与 H2D & 设备侧 SHAKE+rej 组件就地展开 \\
+O5 & Compress / ByteEncode（密文打包写回） & 尾段再 launch 或回 Host 打包 & 压缩编码并入同核尾部 \\
 \bottomrule
 \end{tabular}
-\caption{单核 AIV：瓶颈、原因与优化手段}
+\caption{单核 AIV：每个优化点对应的计算任务}
 \label{tab:910-aiv-opts}
 \end{table}
 
@@ -250,10 +250,13 @@ O5 & 尾段再启动或回 Host 打包 & 压缩与计算拆段 & 压缩编码并
 \label{fig:910-aiv-e2e}
 \end{figure}
 
-\subsubsection{O1：消除段间 launch 同步}
+\subsubsection{O1：端到端算子编排（消除段间 launch 同步）}
+
+\noindent\textbf{计算任务}：Ops12 单实例下，KeyGen / Encrypt / Decrypt / Encaps / Decaps 的\textbf{设备侧全链编排}
+（从读入种子或公钥到写出密钥/密文），不是某一条蝶形或某一个哈希原语本身。
 
 \paragraph{性能瓶颈}
-Encrypt/Decrypt/Encaps 若按「变换一段、回 Host、再 launch 下一段」编排，端到端 $\Sigma\mathrm{TD}$ 中
+上述算子若按「变换一段、回 Host、再 launch 下一段」编排，端到端 $\Sigma\mathrm{TD}$ 中
 $T_{\mathrm{io}}$（launch、同步、可能的中间回读）占比偏高，设备算力在段间空等。
 
 \paragraph{原因}
@@ -315,10 +318,13 @@ Encaps 的 FO 头尾也放进同核，避免为哈希再开 launch。
 \end{algo}
 
 
-\subsubsection{O2：向量化 NTT/INTT（Gather 组件）}
+\subsubsection{O2：多项式 NTT/INTT（向量 Gather 组件）}
+
+\noindent\textbf{计算任务}：环 $\mathbb{Z}_q[X]/(X^{256}+1)$ 上单个（及 polyvec 内多个）多项式的
+\textbf{NTT 与 INTT}，即系数域 $\leftrightarrow$ NTT 域的长度-256 变换；被 Encrypt/KeyGen 等算子反复调用。
 
 \paragraph{性能瓶颈}
-变换段若走标量逐系数蝶形，AIV 向量通道利用率低，NTT/INTT 在单核时延里偏贵
+该变换若走标量逐系数蝶形，AIV 向量通道利用率低，NTT/INTT 在单核时延里偏贵
 （尤其纯 AIV 路线的写密文路径）。
 
 \paragraph{原因}
@@ -436,10 +442,14 @@ $\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$，末 $\textsc{Barr
 
 
 
-\subsubsection{O3：去掉 NTT$\leftrightarrow$内积的 GM 往返}
+\subsubsection{O3：NTT 域内积与衔接 INTT（去掉 GM 往返）}
+
+\noindent\textbf{计算任务}：FIPS Encrypt（Alg.\,14）行 18 一类的 \textbf{NTT 域矩阵--向量积}
+（$\hat u[p]\leftarrow\sum_j\hat A[p,j]\circ\hat y[j]$ 的 paired basemul 累加），以及积完之后立刻做的
+\textbf{INTT}（再加噪得时域 $u$；对 $\langle\hat t,\hat y\rangle$ 的 $v$ 路径同理）。
 
 \paragraph{性能瓶颈}
-正变换之后做行 18 类域内积时，若 $\hat y$ 先写 GM 再被内积核读回，MTE 往返进入热路径，
+正变换之后做上述域内积时，若 $\hat y$ 先写 GM 再被内积核读回，MTE 往返进入热路径，
 融合核里常见「算得少、等存储/搬运多」。
 
 \paragraph{原因}
@@ -506,7 +516,11 @@ NTT$\to$内积$\to$INTT 成为同 UB 地图上的连续计算，去掉热路径�
 \end{algo}
 
 
-\subsubsection{O4：设备侧展开 $\hat A$（SampleNTT 组件）}
+\subsubsection{O4：SampleNTT/CBD 采样（设备侧展开 $\hat A$）}
+
+\noindent\textbf{计算任务}：FIPS \textbf{SampleNTT}（由种子 $\rho$ 与下标展开矩阵多项式 $\hat A[i,j]$）以及
+配套的 \textbf{CBD} 噪声采样（由 $r$ 生成 $r',e_1,e_2$ 等）。这是 KeyGen/Encrypt/Encaps 前段的采样计算，
+不是 NTT 蝶形本身。
 
 \paragraph{性能瓶颈}
 若 Host 预生成整幅 $\hat A$ 再 H2D，备料体积与拷贝时间进入端到端；
@@ -553,10 +567,13 @@ Host 只下发短种子/公钥字节。内嵌 SHAKE 时本地 $\mathrm{blockIdx}
 
 
 
-\subsubsection{O5：压缩收尾并入同核}
+\subsubsection{O5：Compress/ByteEncode 密文打包（同核收尾）}
+
+\noindent\textbf{计算任务}：时域多项式 $u,v$ 上的 \textbf{Compress$_{d_u}$ / Compress$_{d_v}$} 与后续
+\textbf{ByteEncode}（拼出密文 $c=c_1\|c_2$；Encaps 另含共享密钥 $K$ 写出）。这是 Encrypt/Encaps 尾段的编码计算。
 
 \paragraph{性能瓶颈}
-时域 $u,v$ 就绪后若再 launch 一次「只压缩/打包」，或把未压缩多项式拉回 Host 编码，
+该打包若再 launch 一次「只压缩」，或把未压缩多项式拉回 Host 编码，
 尾段再次引入同步与搬运，抵消前面融合收益。
 
 \paragraph{原因}
@@ -574,6 +591,9 @@ Host 只下发短种子/公钥字节。内嵌 SHAKE 时本地 $\mathrm{blockIdx}
 \subsection{满核多实例：优化过程}
 \label{sec:fullchip}
 %------------------------------------------------------------------------------
+
+\noindent\textbf{计算任务}：同一张卡上并行跑 $N$ 份\textbf{完整} ML-KEM 算子实例（每份仍是 O1--O5 全链），
+指标是卡级 $\mathrm{op/s}$ 与扩展效率 $\eta$，不是单实例内部某一段 NTT。
 
 \paragraph{性能瓶颈}
 单实例 $\Sigma\mathrm{TD}$ 压下后，卡级吞吐仍可能上不去：若对 $N$ 个请求 Host 循环 launch $N$ 次，
@@ -629,6 +649,9 @@ LUT 可共享；I/O 条带不重叠。满核 \texttt{blockIdx} 只表示实例�
 \subsection{Cube 对照：优化过程}
 \label{sec:cube}
 %------------------------------------------------------------------------------
+
+\noindent\textbf{计算任务}：与 O2 相同层次的 \textbf{多项式 NTT/INTT}，以及 KeyGen 前段的
+\textbf{$\hat A$ 填充（SampleNTT 分片）}；实现载体改为 MIX（AIC+AIV）上的 Tag5T/2s1e，供写密文类算子对照选用。
 
 \paragraph{性能瓶颈}
 写密文类算子（Encrypt/Encaps 等）在纯 AIV 变换上往往更贵；若整段坚持 aiv-ntt，
