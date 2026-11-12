@@ -197,132 +197,32 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 %------------------------------------------------------------------------------
 
 
-\subsection{单核 AIV：从性能问题到优化点}
+
+\subsection{单核 AIV：优化方案}
 \label{sec:aiv}
 %------------------------------------------------------------------------------
 
-「要优化什么」不是开写时就能回答的。若对当前实现的耗时结构一无所知，优化只能靠猜。
-本节按真实工作顺序写：\textbf{先看清性能表现}，\textbf{再定位慢计算与慢流程}，
-\textbf{再为具体计算准备实验方案}；把失败试验从叙述中拿掉之后，剩下的成功路径
-才是下文要落地的优化点。算法框仍是实现细则，跟在各优化点之后。
-
-\subsubsection{提问顺序}
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
-              inner sep=3.5pt, minimum width=2.15cm, minimum height=0.9cm},
-  node distance=0.4cm and 0.32cm]
-  \node[box, fill=orange!12] (q0) {Q0\\要优化什么？};
-  \node[box, fill=blue!8, right=of q0] (q1) {Q1\\当前$\Sigma\mathrm{TD}$/\\剖面如何？};
-  \node[box, fill=blue!8, right=of q1] (q2) {Q2\\哪些计算/\\流程慢？};
-  \node[box, fill=green!10, right=of q2] (q3) {Q3\\该计算有无\\实验方案？};
-  \node[box, fill=orange!12, below=0.75cm of q1] (q4) {筛掉失败试验};
-  \node[box, fill=green!10, below=0.75cm of q3] (q5) {写下成功路径\\=优化点};
-  \draw[arr] (q0) -- (q1);
-  \draw[arr] (q1) -- (q2);
-  \draw[arr] (q2) -- (q3);
-  \draw[soft] (q3) |- (q4);
-  \draw[arr] (q4) -- (q5);
-  \draw[soft] (q5) -- node[lab, right, pos=0.2] {此时才回答 Q0} (q0);
-\end{tikzpicture}
-\caption{优化叙事的提问顺序：先掌握信息，再谈优化什么}
-\label{fig:910-opt-questions}
-\end{figure}
-
-\subsubsection{Q1：当前性能表现如何}
-
-910 主口径是单实例设备 $\Sigma\mathrm{TD}$（lean msprof Task Duration），$T_{\mathrm{io}}$ 同测但不作主栏。
-以 ML-KEM-1024 Ops12 量级为例（2026-09-21 台账）：cube 路线 Encrypt/Encaps 约 $0.57$--$0.61\,\mathrm{ms}$，
-Decrypt 约 $0.46\,\mathrm{ms}$，Decaps 约 $1.09\,\mathrm{ms}$；aiv 路线 Decrypt 更短（约 $0.32\,\mathrm{ms}$），
-但 Encrypt/Encaps 升到约 $1.2\,\mathrm{ms}$ 档，Decaps 更重。SIM Total tick 与上述排序大体同构，
-Decaps 仍是最重单算子。结论先只有一句：\textbf{端到端并不「全面算力不足」，耗时结构不均}。
-
-\subsubsection{Q2：哪些计算慢、哪些流程慢}
-
-把 $\Sigma\mathrm{TD}$ 拆到可动手的对象（表~\ref{tab:910-slow}）。慢段优先做实验；快段只在契约/正确性需要时碰。
+单核 AIV 路径（\texttt{aiv-ntt}）的方案是：\textbf{一核跑完整一份算子}，\textbf{一次 Host launch
+跑完设备侧全链}；中间态以 UB 为权威缓冲，GM 只承担输入与最终输出。优化点见表~\ref{tab:910-aiv-opts}，
+端到端数据流见图~\ref{fig:910-aiv-e2e}。各点的落地做法与伪代码见随后各小节。
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{@{}p{3.2cm}p{4.4cm}p{5.0cm}@{}}
+\begin{tabular}{@{}p{1.5cm}p{3.6cm}p{5.6cm}@{}}
 \toprule
-对象 & 现象（有证据） & 含义 \\
+编号 & 优化点 & 做法 \\
 \midrule
-融合核控制流 & Decrypt 1-launch 剖面中 vector0 scalar 占比极高，大量 wait & 再堆 Cube MMAD 也打不满；先减握手/标量控制 \\
-SampleNTT / XOF & 单 poly 链上 SHAKE $\gg$ 解交织 $\gg$ rej & 哈希挤出是局部墙，与蝶形算术不同瓶颈 \\
-多 launch / GM 中转 & 段间 Host sync、$T_{\mathrm{io}}$；NTT 写 GM 再读回内积 & 流程税，不是「算子公式」本身 \\
-aiv 写密文路径 & Encrypt/Encaps 明显贵于同参数 cube & 纯 AIV 变换在该路径上不占优，选型要按算子 \\
+O1 & 1-launch 设备全链 & 单 AIV kernel 内串起采样$\to$NTT$\to$内积$\to$INTT$\to$压缩 \\
+O2 & Gather 向量 NTT/INTT & 半长 128 向量 Montgomery 蝶形；层间布局 \texttt{Gather} \\
+O3 & NTT 域内积 UB 驻留 & $\hat y$/累加器留 UB；\texttt{BasemulAdd} 偶奇 Gather \\
+O4 & 设备侧 SampleNTT & 核内 SHAKE + 672B 拒绝采样；Host 不预喂 $\hat A$ \\
+O5 & 压缩/编码同核收尾 & Compress/ByteEncode 接在 INTT 之后一次写回 \\
 \bottomrule
 \end{tabular}
-\caption{单核路径上优先盯住的慢计算与慢流程}
-\label{tab:910-slow}
-\end{table}
-
-\subsubsection{Q3：针对慢点的实验方案（只留成功路径）}
-
-对表~\ref{tab:910-slow} 中的对象分别立项实验。思考过程里有成功也有失败；
-\textbf{正文只保留后来成为主线的成功路径}，失败项压缩成一句边界，避免把废案写成「也算一种优化」。
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
-              inner sep=3.5pt, minimum width=2.4cm, minimum height=0.85cm},
-  node distance=0.42cm and 0.35cm]
-  \node[box, fill=blue!8] (e1) {少 launch\\Decrypt/Encaps};
-  \node[box, fill=blue!8, right=of e1] (e2) {向量 NTT\\Gather 蝶形};
-  \node[box, fill=blue!8, right=of e2] (e3) {内积 UB 驻留};
-  \node[box, fill=blue!8, right=of e3] (e4) {设备 SampleNTT};
-  \node[bad, below=0.85cm of e2] (f1) {失败：NTT 内\\Matmul 宽表};
-  \node[bad, below=0.85cm of e3] (f2) {失败：权威中间态\\GM$\leftrightarrow$MTE 热路径};
-  \node[alg, below=0.85cm of e1] (ok) {成功路径留下};
-  \draw[arr] (e1) -- (ok);
-  \draw[arr] (e2) -- (ok);
-  \draw[arr] (e3) -- (ok);
-  \draw[arr] (e4) |- (ok);
-  \draw[soft] (e2) -- (f1);
-  \draw[soft] (e3) -- (f2);
-\end{tikzpicture}
-\caption{实验立项与筛选：失败试验不进主叙述，成功路径汇成优化点}
-\label{fig:910-opt-experiments}
-\end{figure}
-
-成功路径可概括为：
-（1）设备段收成 \textbf{1-launch}，砍段间 Host 同步；
-（2）NTT/INTT 走 \textbf{AIV Gather 向量蝶形}（半长 128 + 布局表），而不是标量 for-coef；
-（3）NTT 域内积与 $\hat y$ \textbf{UB 驻留}，禁止「写 GM 再读回」作权威热路径；
-（4）$\hat A$ 等由设备侧 SampleNTT/XOF 展开，Host 保持薄输入；
-（5）Compress/编码接在同核尾部一次写回。
-
-相对地，NTT 段内用高级 \texttt{Matmul<>} 宽表模板、以及把 GM 中转当热路径，属于已否定实验，
-不进入下文实现。
-
-\subsubsection{回答 Q0：优化点是什么}
-
-到这里才能回答「优化什么」——即表~\ref{tab:910-aiv-opts}。
-它不是先验清单，而是 Q1--Q3 之后筛剩的成功路径。做不做得完可以后置，但\textbf{优化对象必须由此推出}。
-
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}p{1.5cm}p{3.4cm}p{4.2cm}p{3.5cm}@{}}
-\toprule
-编号 & 优化点（回答 Q0） & 对应慢点 & 成功手段 \\
-\midrule
-O1 & 1-launch 设备全链 & 多 launch / $T_{\mathrm{io}}$ & 单 AIV kernel 串起采样$\to$变换$\to$内积$\to$压缩 \\
-O2 & Gather 向量 NTT/INTT & 标量蝶形吃不满 AIV & 半长 128 Montgomery + 层间 \texttt{Gather} \\
-O3 & NTT 域内积 UB 驻留 & GM 中转 & $\hat y$/acc 留 UB；\texttt{BasemulAdd} \\
-O4 & 设备侧 SampleNTT & XOF 重且 Host 预喂贵 & 核内 SHAKE + 672B rej \\
-O5 & 压缩/编码同核收尾 & 尾段再 launch & Compress 接 INTT 后一次写回 \\
-\bottomrule
-\end{tabular}
-\caption{由性能问题推出的单核 AIV 优化点}
+\caption{单核 AIV 优化方案要点}
 \label{tab:910-aiv-opts}
 \end{table}
-
-优化后的设备数据流见图~\ref{fig:910-aiv-e2e}：权威中间态沿 UB 传递，GM 只留输入与最终密文（及可选对拍 dump）。
 
 \begin{figure}[H]
 \centering
@@ -344,30 +244,29 @@ O5 & 压缩/编码同核收尾 & 尾段再 launch & Compress 接 INTT 后一次�
   \draw[arr] (c) -- (gm1);
   \draw[soft, bend left=18] (n) to node[lab, above] {$\hat y$ 驻留} (a);
 \end{tikzpicture}
-\caption{成功路径落地后的单核 AIV 数据流}
+\caption{单核 AIV 优化方案数据流}
 \label{fig:910-aiv-e2e}
 \end{figure}
 
-\subsubsection{O1：1-launch 全链如何落地}
+\subsubsection{O1：1-launch 全链}
 
-对应慢点是多 launch 与 $T_{\mathrm{io}}$。成功实验把 FIPS Encrypt/Encaps 设备段收成一次 launch，
-避免「变换一段、回 Host、再 launch」。落地时 Host 只备 $ek,m,r$（或 Encaps 消息）并启动
-\texttt{KERNEL\_TYPE\_AIV\_ONLY}；设备内按图~\ref{fig:910-aiv-e2e} 调用采样、\textsc{FwdNtt}、行内积、
-\textsc{InvNtt}、压缩。Encaps 的 FO 与共享密钥写出放在同核头/尾，不另开 launch。
+Host 只准备 $ek,m,r$（Encaps 则含消息）并启动一次 \texttt{KERNEL\_TYPE\_AIV\_ONLY}；
+设备内按图~\ref{fig:910-aiv-e2e} 依次完成采样、\textsc{FwdNtt}、行内积、\textsc{InvNtt}、压缩。
+Encaps 的 FO 与共享密钥写出放在同核头/尾，不另开 launch。
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=0.55cm]
-  \node[bad, align=center] (b0) {基线：launch NTT};
+  \node[bad, align=center] (b0) {分段：launch NTT};
   \node[bad, right=1.1cm of b0, align=center] (b1) {Host sync};
   \node[bad, right=1.1cm of b1, align=center] (b2) {launch 内积};
   \node[bad, right=1.1cm of b2, align=center] (b3) {Host sync};
   \node[bad, right=1.1cm of b3, align=center] (b4) {launch pack};
   \draw[arr] (b0) -- (b1); \draw[arr] (b1) -- (b2); \draw[arr] (b2) -- (b3); \draw[arr] (b3) -- (b4);
-  \node[hw, below=1.15cm of b2, align=center, minimum width=5.2cm] (g) {优化：单 launch 内串起 O2--O5};
+  \node[hw, below=1.15cm of b2, align=center, minimum width=5.2cm] (g) {本方案：单 launch 内串起 O2--O5};
   \draw[soft] (b2) -- (g);
 \end{tikzpicture}
-\caption{O1：多 launch 基线 vs 单 launch 全链}
+\caption{O1：单 launch 全链编排}
 \label{fig:910-o1-launch}
 \end{figure}
 
@@ -400,14 +299,13 @@ O5 & 压缩/编码同核收尾 & 尾段再 launch & Compress 接 INTT 后一次�
 
 \noindent Encaps 在同 launch 内先算 $(K,r)\leftarrow\mathrm{G}(\mathrm{H}(ek)\|m)$（或标准 FO 等价形式），再调用算法~\ref{alg:910-aiv}；共享密钥写出与 Encrypt 同核完成。
 
-\subsubsection{O2：Gather 向量 NTT 如何设计}
+\subsubsection{O2：Gather 向量 NTT/INTT}
 
-对应慢点是标量蝶形吃不满 AIV。成功路径采用半长 128 的向量
-\texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub} 做 Montgomery 蝶形；
-层间用预计算布局图 \texttt{Gather} 对齐下一层车道。
-\texttt{data}/\texttt{spare} 交替作读源与写宿（$\mathit{useSpare}$）是同 Pipe 内算法双工作区，
-\textbf{不是}流水线 double buffer。NTT 内 \texttt{Matmul<>} 宽表实验已否定，不在此路径。
-末层再 \texttt{Gather} 并 \textsc{BarrettCanonical} 收到 $[0,q)$。
+一层蝶形用半长 128 的向量 \texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub}
+做 Montgomery 运算；层间用预计算布局图 \texttt{Gather} 对齐下一层车道。
+\texttt{data} 与 \texttt{spare} 交替作读源与写宿（标志 $\mathit{useSpare}$），避免原地覆盖；
+这是同 Pipe 内的双工作区，不是流水线 double buffer。
+末层再 \texttt{Gather}，并以 \textsc{BarrettCanonical} 收到 $[0,q)$。
 
 \begin{figure}[H]
 \centering
@@ -503,26 +401,21 @@ O5 & 压缩/编码同核收尾 & 尾段再 launch & Compress 接 INTT 后一次�
 再 $stage=6..0$ 做半长向量逆蝶形（含 $\times 2^{-1}$ 与 Mont）；层间同样用 \texttt{data}/\texttt{spare} 交替
 $\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$，末 $\textsc{BarrettCanonical}$；\textbf{无}独立 $N$-pass 标量扫系数。
 
-\subsubsection{O3：NTT 域内积如何驻留在 UB}
+\subsubsection{O3：NTT 域内积 UB 驻留}
 
-对应慢点是 GM 中转。成功路径要求 \textsc{FwdNtt} 的 $\hat y$ 留在生产者 UB；
-对每一行 $p$ 用 $\textsc{BasemulAdd}$（偶/奇 \texttt{Gather} + 向量乘加）在 UB 累加，
-再 \textsc{BarrettCanonical} 与 \textsc{InvNtt}。把「NTT 写 GM$\to$内积再读」当权威热路径的方案已淘汰。
-可选 dump 仅供对拍。
+\textsc{FwdNtt} 得到的 $\hat y$ 留在生产者 UB。对每一行 $p$，在 UB 上调用
+$\textsc{BasemulAdd}$（偶/奇 \texttt{Gather} + 向量乘加）累加，再
+\textsc{BarrettCanonical} 与 \textsc{InvNtt}。权威中间态不落 GM；对拍 dump 可选且不进热路径。
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=0.45cm and 0.55cm]
-  \node[bad] (g1) {基线：$\hat y\to$GM};
-  \node[bad, right=of g1] (g2) {MTE 读回};
-  \node[bad, right=of g2] (g3) {标量/半向量\\basemul};
-  \draw[arr] (g1) -- (g2); \draw[arr] (g2) -- (g3);
-  \node[hw, below=1.1cm of g1] (u1) {优化：$\hat y$ 在 UB};
+  \node[hw] (u1) {$\hat y$ 留在 UB};
   \node[alg, right=of u1] (u2) {BasemulAdd\\偶奇 Gather};
   \node[hw, right=of u2] (u3) {InvNtt\\同 UB 地图};
   \draw[arr] (u1) -- (u2); \draw[arr] (u2) -- (u3);
 \end{tikzpicture}
-\caption{O3：内积热路径从 GM 中转改为 UB 驻留}
+\caption{O3：内积与 INTT 的 UB 驻留流程}
 \label{fig:910-o3-ub}
 \end{figure}
 
@@ -562,9 +455,8 @@ $\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots
 
 \subsubsection{O4：设备侧 SampleNTT}
 
-对应慢点是 XOF 重与 Host 预喂 $\hat A$ 的 H2D。成功路径在核内 SHAKE128 吸收 $\rho\|j\|i$，
-固定 672\,B 挤出做拒绝采样，与 O1「Host 薄、设备厚」一致。XOF 与 O2 蝶形分治；
-禁止用外层 \texttt{blockIdx} 跨步假并行哈希。
+$\hat A$ 在核内由 $\rho$ 展开：SHAKE128 吸收 $\rho\|j\|i$，按固定 672\,B 策略挤出并拒绝采样。
+Host 不预喂 $\hat A$。内嵌 XOF 使用本地 $\mathrm{blockIdx}=0$，不借用外层 block 跨步。
 
 \begin{algo}{SampleNTT（单 poly；FIPS Alg.\,7）\label{alg:910-samplentt}}
 \KwIn{$\rho\in\{0,1\}^{32}$；下标 $(j,i)$；$q=3329$；$N=256$}
@@ -593,15 +485,13 @@ $\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots
 \end{algo}
 
 %------------------------------------------------------------------------------
-\subsection{满核多实例：从性能问题到优化点}
+\subsection{满核多实例：优化方案}
 \label{sec:fullchip}
 %------------------------------------------------------------------------------
 
-单核 $\Sigma\mathrm{TD}$ 压下来之后，卡级问题变成：同一张卡上能否并行多份完整算子。
-慢点不在「单实例内部再切碎」，而在 Host 多次 launch 与错误的 \texttt{blockIdx} 抢语义。
-成功路径是：Host \textbf{一次} \texttt{aclrtLaunchKernel}（$\mathrm{blockDim}=N$），
-每 block 取独立 I/O 条带，调用与单实例同构的 \textsc{RunOneInstance}。
-失败方向（正文不展开）：Host for 循环 launch $N$ 次；与算子内双 AIV 分片共用一套 block 语义。
+卡级方案是：Host \textbf{一次} \texttt{aclrtLaunchKernel}（$\mathrm{blockDim}=N$）；
+每个 block 用 \texttt{GetBlockIdx} 取独立 I/O 条带，调用与单实例同构的 \textsc{RunOneInstance}。
+不在 Host 侧循环 launch $N$ 次；算子内双 AIV 分片与满核多实例不共用同一套 \texttt{blockIdx} 语义。
 
 \begin{figure}[H]
 \centering
@@ -636,15 +526,13 @@ $\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots
 \end{algo}
 
 %------------------------------------------------------------------------------
-\subsection{Cube 对照：从性能问题到优化点}
+\subsection{Cube 对照：优化方案}
 \label{sec:cube}
 %------------------------------------------------------------------------------
 
-Q1 已显示：写密文路径上 cube 常短于 aiv，Decrypt 则相反。因此 Cube 是\textbf{对照与按算子选型}，
-不是把 AIV 主线整段替换掉。针对「Stage2 固定形状 int8 乘」的成功路径是 AIC \texttt{MMAD} + AIV limb
-编码/合并；并行单位为\textbf{整 poly}。失败试验（NTT 内高级 Matmul 宽表模板）已冻结废弃。
-KeyGen prep 的成功路径是双 AIV 填 $\hat A$ + SHAKE 内嵌（本地 $\mathrm{blockIdx}=0$）。
-
+Cube 路线按算子与 AIV 对照选用：Stage2 用 AIC \texttt{MMAD} 做固定形状 int8 乘，
+AIV 负责 limb 编码与合并取模；并行单位为\textbf{整 poly}。
+KeyGen prep 采用双 AIV 填充 $\hat A$，SHAKE 内嵌时强制本地 $\mathrm{blockIdx}=0$。
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=0.4cm and 0.55cm]
