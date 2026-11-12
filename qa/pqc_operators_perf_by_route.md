@@ -244,9 +244,9 @@
 
 ## 7. ML-DSA · aiv-ntt-shard（stable）
 
-> **DSA 分片唯一交付主栏**。路径与 incubating **分树**（不并进既有 `aiv-ntt/`）。主口径 = **`T_pipe`**（多-launch）；推荐 **N=16**。  
+> **DSA 分片唯一交付主栏**；相对单用例选型则为 **辅助**（先看 §3 单 AIV）。路径与 incubating **分树**（不并进既有 `aiv-ntt/`）。主口径 = **`T_pipe`**（多-launch）；推荐 **N=16**。  
 > **表 7**：CANNLab **910B3** · 2026-11-02 · **18/18 PASS** · `SHARD_TREE=stable` · stamp `mldsa_shard_si_20261102T062402Z` · tip `4c54a3f5`。  
-> 取证：[`/opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/`](file:///opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/) · 纪要 [`2026-11-02-MLDSA-stable多核单用例目录决策.md`](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md)。  
+> 取证：[`/opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/`](file:///opt/cursor/artifacts/mldsa_stable_aiv_ntt_shard_910b3_20261102T062402Z/) · 纪要 [`2026-11-02-MLDSA-stable多核单用例目录决策.md`](2026-11/2026-11-02-MLDSA-stable多核单用例目录决策.md) · 选型 [`2026-11-12-MLDSA-单用例主看AIV-Cube对照.md`](2026-11/2026-11-12-MLDSA-单用例主看AIV-Cube对照.md)。  
 > **旧 incubating 表7已归档** → [`2026-11-02-MLDSA-incubating-a-shard-表7归档.md`](2026-11/2026-11-02-MLDSA-incubating-a-shard-表7归档.md)；两树数字接近属预期（同源晋级）。
 
 **代码用例**
