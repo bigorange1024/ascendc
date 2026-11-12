@@ -241,7 +241,8 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
   \item $u\leftarrow\textsc{InvNtt}(\hat u)+e_1$ \Comment{系数域加噪}
   \item \texttt{acc\_v}$\leftarrow 0$；\textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do} $\textsc{BasemulAdd}(\texttt{acc\_v},\hat t[j],\hat y[j],\ldots)$
   \item $v\leftarrow\textsc{InvNtt}(\textsc{BarrettCanonical}(\texttt{acc\_v}))+e_2+\textsc{Decompress}_1(m)$
-  \item $c_1\leftarrow\textsc{Compress}_{d_u}(u)$；$c_2\leftarrow\textsc{Compress}_{d_v}(v)$
+  \item $c_1\leftarrow\textsc{Compress}_{d_u}(u)$
+  \item $c_2\leftarrow\textsc{Compress}_{d_v}(v)$
   \item \textbf{return} $c_1\|c_2$
 \end{algosteps}
 \end{algo}
@@ -251,85 +252,141 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 \noindent\textbf{不是}标量 Cooley--Tukey 逐系数循环。生产路径（\texttt{aiv-ntt}）在单 AIV 上用 AscendC
 \texttt{LocalTensor\textless int32\_t\textgreater}、层间 \texttt{Gather} 布局表与半长 128 的向量 Montgomery 蝶形；
 与 \repo{examples/stable/ml-kem/ml-kem-1024/aiv-ntt/.../aiv_encrypt.cpp} 中 \texttt{FwdNtt}/\texttt{Butterfly} 同构。
+层间重排用两块 UB 缓冲 \texttt{data} 与 \texttt{spare}：一块作读源、一块作写宿，用标志
+$\mathit{useSpare}$ 切换，避免原地 \texttt{Gather} 覆盖尚未读完的系数。
 
 \begin{algo}{FwdNtt（AscendC AIV；Gather 布局；$N=256$）\label{alg:910-aiv-ntt}}
-\KwIn{UB 上 \texttt{data}:\texttt{LocalTensor\textless int32\_t\textgreater[256]}；乒乓 \texttt{spare[256]}；
-根表 \texttt{rt[7*128]}；布局图 \texttt{map[7*256]}（\texttt{uint32} 字节偏移）}
-\KwOut{\texttt{data} 上 NTT 域系数（bit-rev 偶奇对序）；落在 $[0,q)$}
-\KwReq{\texttt{KERNEL\_TYPE\_AIV\_ONLY}；禁止标量 for-coef 主路径；Cube 2s1e S1--S3 另述且\textbf{不用}本 Gather。}
+\KwIn{UB 缓冲 \texttt{data[256]}、\texttt{spare[256]}；根表 \texttt{rt[7*128]}；布局图 \texttt{map[7*256]}（字节偏移）}
+\KwOut{结果写回 \texttt{data}（NTT 域；bit-rev 偶奇对序；$[0,q)$）}
+\KwReq{\texttt{KERNEL\_TYPE\_AIV\_ONLY}；禁止标量 for-coef 主路径；Cube 2s1e S1--S3 \textbf{不用}本 Gather。}
 \begin{algosteps}
-  \item $ping\leftarrow 0$
+  \item $\mathit{useSpare}\leftarrow 0$ \Comment{0：当前结果在 \texttt{data}；1：在 \texttt{spare}}
   \item \textbf{for} $stage\leftarrow 0$ \textbf{to} $6$ \textbf{do}
   \item \quad \textbf{if} $stage=0$ \textbf{then}
-  \item \quad\quad $\textsc{Butterfly}(\texttt{data},\texttt{data[128]},\texttt{rt},0)$ \Comment{半长 128 向量}
+  \item \quad\quad $\textsc{Butterfly}(\texttt{data},\,\texttt{data[128]},\,\texttt{rt},\,0)$
+  \item \quad \textbf{else if} $\mathit{useSpare}=0$ \textbf{then}
+  \item \quad\quad $\texttt{src}\leftarrow\texttt{data}$
+  \item \quad\quad $\texttt{dst}\leftarrow\texttt{spare}$
+  \item \quad\quad $\texttt{Gather}(\texttt{dst},\,\texttt{src},\,\texttt{map}[(stage-1)\cdot 256],\,0,\,256)$
+  \item \quad\quad $\textsc{Butterfly}(\texttt{dst},\,\texttt{dst[128]},\,\texttt{rt},\,stage)$
+  \item \quad\quad $\mathit{useSpare}\leftarrow 1$
   \item \quad \textbf{else}
-  \item \quad\quad $(\texttt{src},\texttt{dst})\leftarrow\mathrm{ping\text{-}pong}(\texttt{data},\texttt{spare},ping)$
-  \item \quad\quad \texttt{Gather(dst, src, map[(stage-1)*256], 0, 256)}
-  \item \quad\quad $\textsc{Butterfly}(\texttt{dst},\texttt{dst[128]},\texttt{rt},stage)$；$ping\leftarrow ping\oplus 1$
-  \item $(\texttt{src},\texttt{dst})\leftarrow\mathrm{ping\text{-}pong}(\ldots)$；\texttt{Gather(dst, src, map[6*256], 0, 256)}；$ping\leftarrow ping\oplus 1$
-  \item \texttt{cur}$\leftarrow$当前缓冲；$\textsc{BarrettCanonical}(\texttt{cur})$
-  \item \textbf{if} $ping\neq 0$ \textbf{then} \texttt{DataCopy(data, spare, 256)}
+  \item \quad\quad $\texttt{src}\leftarrow\texttt{spare}$
+  \item \quad\quad $\texttt{dst}\leftarrow\texttt{data}$
+  \item \quad\quad $\texttt{Gather}(\texttt{dst},\,\texttt{src},\,\texttt{map}[(stage-1)\cdot 256],\,0,\,256)$
+  \item \quad\quad $\textsc{Butterfly}(\texttt{dst},\,\texttt{dst[128]},\,\texttt{rt},\,stage)$
+  \item \quad\quad $\mathit{useSpare}\leftarrow 0$
+  \item \textbf{if} $\mathit{useSpare}=0$ \textbf{then}
+  \item \quad $\texttt{src}\leftarrow\texttt{data}$
+  \item \quad $\texttt{dst}\leftarrow\texttt{spare}$
+  \item \textbf{else}
+  \item \quad $\texttt{src}\leftarrow\texttt{spare}$
+  \item \quad $\texttt{dst}\leftarrow\texttt{data}$
+  \item $\texttt{Gather}(\texttt{dst},\,\texttt{src},\,\texttt{map}[6\cdot 256],\,0,\,256)$
+  \item $\mathit{useSpare}\leftarrow 1-\mathit{useSpare}$
+  \item \textbf{if} $\mathit{useSpare}=0$ \textbf{then}
+  \item \quad $\texttt{cur}\leftarrow\texttt{data}$
+  \item \textbf{else}
+  \item \quad $\texttt{cur}\leftarrow\texttt{spare}$
+  \item $\textsc{BarrettCanonical}(\texttt{cur})$
+  \item \textbf{if} $\mathit{useSpare}=1$ \textbf{then}
+  \item \quad $\texttt{DataCopy}(\texttt{data},\,\texttt{spare},\,256)$
   \item \textbf{return} \texttt{data}
 \end{algosteps}
 \end{algo}
 
 \begin{algo}{Butterfly（向量 Montgomery；半长 128）\label{alg:910-aiv-bfly}}
-\KwIn{\texttt{a},\texttt{b}:\texttt{LocalTensor\textless int32\_t\textgreater[128]}（同 poly 低/高半）；\texttt{rt[stage*128..]}；$q=3329$}
-\KwOut{原地更新：\texttt{b}$\leftarrow$(\texttt{a}$-t$)，\texttt{a}$\leftarrow$(\texttt{a}$+t$)（Mont 约化后）}
+\KwIn{\texttt{a},\texttt{b}：同 poly 的低/高半各 128 点；\texttt{rt[stage*128..]}；$q=3329$}
+\KwOut{原地：$\texttt{b}\leftarrow \texttt{a}-t$，$\texttt{a}\leftarrow \texttt{a}+t$（Mont 约化后）}
 \begin{algosteps}
-  \item \texttt{Mul(t, b, rt[stage*128], 128)} \Comment{$t\leftarrow b\odot\zeta$}
-  \item \texttt{Muls(s, t, -3327, 128)}；\texttt{ShiftLeft}/\texttt{ShiftRight(s, 16)}；\texttt{Muls(s, s, 3329, 128)}
-  \item \texttt{Sub(t, t, s, 128)}；\texttt{ShiftRight(t, t, 16, 128)} \Comment{Montgomery 减模}
-  \item \texttt{Sub(b, a, t, 128)}；\texttt{Add(a, a, t, 128)}
+  \item $\texttt{Mul}(t,\,b,\,\texttt{rt[stage*128]},\,128)$ \Comment{$t\leftarrow b\odot\zeta$}
+  \item $\texttt{Muls}(s,\,t,\,-3327,\,128)$
+  \item $\texttt{ShiftLeft}(s,\,s,\,16,\,128)$
+  \item $\texttt{ShiftRight}(s,\,s,\,16,\,128)$
+  \item $\texttt{Muls}(s,\,s,\,3329,\,128)$
+  \item $\texttt{Sub}(t,\,t,\,s,\,128)$
+  \item $\texttt{ShiftRight}(t,\,t,\,16,\,128)$
+  \item $\texttt{Sub}(b,\,a,\,t,\,128)$
+  \item $\texttt{Add}(a,\,a,\,t,\,128)$
 \end{algosteps}
 \end{algo}
 
 \begin{algo}{BarrettCanonical（整 poly 向量收束）\label{alg:910-aiv-barrett}}
 \KwIn{\texttt{data[256]}；$q=3329$}
-\KwOut{\texttt{data[i]}$\in[0,q)$}
+\KwOut{$\texttt{data}[i]\in[0,q)$}
 \begin{algosteps}
-  \item \texttt{PipeBarrier\textless PIPE\_ALL\textgreater()}
-  \item \texttt{Muls(s, data, 20159, 256)}；\texttt{Adds(s, s, 1<<25, 256)}；\texttt{ShiftRight(s, s, 26, 256)}
-  \item \texttt{Muls(s, s, 3329, 256)}；\texttt{Sub(data, data, s, 256)}
-  \item \texttt{ShiftRight(t, data, 31, 256)}；\texttt{Muls(t, t, -3329, 256)}；\texttt{Add(data, data, t, 256)}
+  \item $\texttt{PipeBarrier\textless PIPE\_ALL\textgreater()}$
+  \item $\texttt{Muls}(s,\,\texttt{data},\,20159,\,256)$
+  \item $\texttt{Adds}(s,\,s,\,1\ll 25,\,256)$
+  \item $\texttt{ShiftRight}(s,\,s,\,26,\,256)$
+  \item $\texttt{Muls}(s,\,s,\,3329,\,256)$
+  \item $\texttt{Sub}(\texttt{data},\,\texttt{data},\,s,\,256)$
+  \item $\texttt{ShiftRight}(t,\,\texttt{data},\,31,\,256)$
+  \item $\texttt{Muls}(t,\,t,\,-3329,\,256)$
+  \item $\texttt{Add}(\texttt{data},\,\texttt{data},\,t,\,256)$
 \end{algosteps}
 \end{algo}
 
-\noindent\texttt{InvNtt}：先 \texttt{Gather(., imap[6*256])}，再 $stage=6..0$ 做半长向量逆蝶形（含 $\times 2^{-1}$ 与 Mont），
-层间 \texttt{Gather(imap[(stage-1)*256])}，末 \textsc{BarrettCanonical}；与正向共用 UB 乒乓，\textbf{无}独立 $N$-pass 标量扫系数。
+\noindent\texttt{InvNtt}：先 $\texttt{Gather}(\texttt{spare},\,\texttt{data},\,\texttt{imap}[6\cdot 256],\,0,\,256)$，
+再 $stage=6..0$ 做半长向量逆蝶形（含 $\times 2^{-1}$ 与 Mont）；层间同样用 \texttt{data}/\texttt{spare} 交替
+$\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$，末 $\textsc{BarrettCanonical}$；\textbf{无}独立 $N$-pass 标量扫系数。
 
-\begin{algo}{BasemulAdd（AscendC；NTT 域 acc += $f\odot g$）\label{alg:910-fuse}}
-\KwIn{UB：\texttt{acc},\texttt{f},\texttt{g[256]}；$\gamma[128]$；偶/奇/打包图 \texttt{ge},\texttt{go},\texttt{gp}}
-\KwOut{\texttt{acc} $\leftarrow$ \texttt{acc} $+$ $(f\odot g)$（仍在 UB）}
+\begin{algo}{BasemulAdd（AscendC；NTT 域 $\texttt{acc}\mathrel{+}=f\odot g$）\label{alg:910-fuse}}
+\KwIn{UB：\texttt{acc},\texttt{f},\texttt{g[256]}；$\gamma[128]$；偶/奇/打包图 \texttt{ge},\texttt{go},\texttt{gp}；临时 \texttt{spare}}
+\KwOut{\texttt{acc} 仍在 UB}
 \KwReq{权威中间态留 UB；禁止「标量写 GM$\to$MTE 读回」作热路径。}
 \begin{algosteps}
-  \item \texttt{Gather(a0, f, ge, 0, 128)}；\texttt{Gather(a1, f, go, 0, 128)}
-  \item \texttt{Gather(b0, g, ge, 0, 128)}；\texttt{Gather(b1, g, go, 0, 128)}
-  \item \texttt{Mul(h0, a0, b0, 128)}；$\textsc{BarrettRed128}(\texttt{h0})$
-  \item \texttt{Mul(h1, a1, b1, 128)}；$\textsc{BarrettRed128}(\texttt{h1})$；\texttt{Mul(h1, h1, gamma, 128)}；约简
-  \item \texttt{Add(h0, h0, h1, 128)}；约简 \Comment{$c_0\leftarrow a_0b_0+\gamma a_1b_1$}
-  \item \texttt{Mul(h1, a0, b1, 128)}；\texttt{Mul(a0, a1, b0, 128)}；\texttt{Add(h1, h1, a0, 128)}；约简 \Comment{$c_1$}
-  \item \texttt{DataCopy(spare, h0, 128)}；\texttt{DataCopy(spare[128], h1, 128)}
-  \item \texttt{Gather(f, spare, gp, 0, 256)}；\texttt{Add(acc, acc, f, 256)}
+  \item $\texttt{Gather}(a_0,\,f,\,\texttt{ge},\,0,\,128)$
+  \item $\texttt{Gather}(a_1,\,f,\,\texttt{go},\,0,\,128)$
+  \item $\texttt{Gather}(b_0,\,g,\,\texttt{ge},\,0,\,128)$
+  \item $\texttt{Gather}(b_1,\,g,\,\texttt{go},\,0,\,128)$
+  \item $\texttt{Mul}(h_0,\,a_0,\,b_0,\,128)$
+  \item $\textsc{BarrettRed128}(h_0)$
+  \item $\texttt{Mul}(h_1,\,a_1,\,b_1,\,128)$
+  \item $\textsc{BarrettRed128}(h_1)$
+  \item $\texttt{Mul}(h_1,\,h_1,\,\gamma,\,128)$
+  \item $\textsc{BarrettRed128}(h_1)$
+  \item $\texttt{Add}(h_0,\,h_0,\,h_1,\,128)$ \Comment{$c_0\leftarrow a_0b_0+\gamma a_1b_1$}
+  \item $\textsc{BarrettRed128}(h_0)$
+  \item $\texttt{Mul}(h_1,\,a_0,\,b_1,\,128)$
+  \item $\textsc{BarrettRed128}(h_1)$
+  \item $\texttt{Mul}(a_0,\,a_1,\,b_0,\,128)$
+  \item $\textsc{BarrettRed128}(a_0)$
+  \item $\texttt{Add}(h_1,\,h_1,\,a_0,\,128)$ \Comment{$c_1$}
+  \item $\textsc{BarrettRed128}(h_1)$
+  \item $\texttt{DataCopy}(\texttt{spare},\,h_0,\,128)$
+  \item $\texttt{DataCopy}(\texttt{spare[128]},\,h_1,\,128)$
+  \item $\texttt{Gather}(f,\,\texttt{spare},\,\texttt{gp},\,0,\,256)$
+  \item $\texttt{Add}(\texttt{acc},\,\texttt{acc},\,f,\,256)$
 \end{algosteps}
 \end{algo}
 
-\noindent Encrypt 行 18：对每个行 $p$，令 \texttt{acc}$\leftarrow 0$，再对 $j=0..k-1$ 调用
-$\textsc{BasemulAdd}(\texttt{acc},\hat A[p,j],\hat y[j],\ldots)$，然后 $\textsc{BarrettCanonical}(\texttt{acc})$，
-$\textsc{InvNtt}(\texttt{acc},\ldots)$ 得时域并加 $e_1$。整段可驻留同一 UB 地图。
+\noindent Encrypt 行 18：对每个行 $p$，令 $\texttt{acc}\leftarrow 0$；对 $j=0..k-1$ 依次
+$\textsc{BasemulAdd}(\texttt{acc},\hat A[p,j],\hat y[j],\ldots)$；再
+$\textsc{BarrettCanonical}(\texttt{acc})$、$\textsc{InvNtt}(\texttt{acc},\ldots)$，加 $e_1$。整段可驻留同一 UB 地图。
 
 \begin{algo}{SampleNTT（单 poly；FIPS Alg.\,7）\label{alg:910-samplentt}}
 \KwIn{$\rho\in\{0,1\}^{32}$；下标 $(j,i)$；$q=3329$；$N=256$}
 \KwOut{$a\in\mathbb{Z}_q^{N}$}
 \begin{algosteps}
-  \item $X\leftarrow\mathrm{SHAKE128.Init}()$；$\mathrm{Absorb}(X,\rho\|j\|i)$；$\mathrm{Finalize}(X)$
-  \item $Z\leftarrow\mathrm{Squeeze}(X,672)$；$t\leftarrow 0$；$n\leftarrow 0$ \Comment{本实现固定 672\,B 策略}
+  \item $X\leftarrow\mathrm{SHAKE128.Init}()$
+  \item $\mathrm{Absorb}(X,\rho\|j\|i)$
+  \item $\mathrm{Finalize}(X)$
+  \item $Z\leftarrow\mathrm{Squeeze}(X,672)$ \Comment{本实现固定 672\,B 策略}
+  \item $t\leftarrow 0$
+  \item $n\leftarrow 0$
   \item \textbf{while} $n<N$ \textbf{do}
-  \item \quad \textbf{if} $t+3>|Z|$ \textbf{then} $Z\leftarrow Z\|\mathrm{Squeeze}(X,\mathrm{rate})$
+  \item \quad \textbf{if} $t+3>|Z|$ \textbf{then}
+  \item \quad\quad $Z\leftarrow Z\|\mathrm{Squeeze}(X,\mathrm{rate})$
   \item \quad $d_1\leftarrow Z[t]+256\cdot(Z[t+1]\bmod 16)$
-  \item \quad $d_2\leftarrow \lfloor Z[t+1]/16\rfloor+16\cdot Z[t+2]$；$t\leftarrow t+3$
-  \item \quad \textbf{if} $d_1<q$ \textbf{then} $a[n]\leftarrow d_1$；$n\leftarrow n+1$
-  \item \quad \textbf{if} $d_2<q$ \textbf{and} $n<N$ \textbf{then} $a[n]\leftarrow d_2$；$n\leftarrow n+1$
+  \item \quad $d_2\leftarrow \lfloor Z[t+1]/16\rfloor+16\cdot Z[t+2]$
+  \item \quad $t\leftarrow t+3$
+  \item \quad \textbf{if} $d_1<q$ \textbf{then}
+  \item \quad\quad $a[n]\leftarrow d_1$
+  \item \quad\quad $n\leftarrow n+1$
+  \item \quad \textbf{if} $d_2<q$ \textbf{and} $n<N$ \textbf{then}
+  \item \quad\quad $a[n]\leftarrow d_2$
+  \item \quad\quad $n\leftarrow n+1$
   \item \textbf{return} $a$
 \end{algosteps}
 \end{algo}
