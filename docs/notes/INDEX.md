@@ -85,7 +85,7 @@
 
 | 文件 | 说明 |
 |------|------|
-| [F203-ML-KEM-优化方法.pdf](F203-ML-KEM-优化方法.pdf) / [`.tex`](F203-ML-KEM-优化方法.tex) | **T-f203-opt-docs**：正文=优化方案；流程图外置 [`figures/f203/`](figures/f203/)；[`.md`](F203-ML-KEM-优化方法.md) 入口 |
+| [F203-ML-KEM-优化方法.pdf](F203-ML-KEM-优化方法.pdf) / [`.tex`](F203-ML-KEM-优化方法.tex) | **T-f203-opt-docs**：正文=优化方案；流程图目录 [`flowcharts/`](flowcharts/)；[`.md`](F203-ML-KEM-优化方法.md) 入口 |
 | [T-stable-on-950-适配与RegTensor评估.md](T-stable-on-950-适配与RegTensor评估.md) | **T-stable-on-950**：stable→950 适配阶段（R0）vs RegTensor 提速（非快改；R1+） |
 | [ML-KEM-优化技术与性能瓶颈概况.md](ML-KEM-优化技术与性能瓶颈概况.md) | **历史概况**（2026-09）；对外叙事改读上一行 |
 | [ML-KEM-满卡多实例吞吐模型.md](ML-KEM-满卡多实例吞吐模型.md) | **T23 契约** + **2026-09-29 实机满核表**（KeyGen/Encaps/Decaps ×aiv+cube）；禁单核×N；个位 op/s |

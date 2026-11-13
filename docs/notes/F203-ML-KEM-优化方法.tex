@@ -16,7 +16,7 @@
 \usepackage{enumitem}
 \usepackage[most]{tcolorbox}
 \usepackage{graphicx}
-\graphicspath{{figures/f203/}{../figures/f203/}{docs/notes/figures/f203/}}
+\graphicspath{{flowcharts/f203/}{../flowcharts/f203/}{docs/notes/flowcharts/f203/}}
 \geometry{margin=2.2cm}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
@@ -30,7 +30,7 @@
 \theoremstyle{remark}
 \newtheorem{remark}{注}[section]
 \newcommand{\repo}[1]{{\footnotesize\ttfamily\path{#1}}}
-% 流程图外置：docs/notes/figures/f203/（draw.io 等重绘后覆盖同名 PDF/PNG）
+% 流程图外置：docs/notes/flowcharts/f203/（正式图覆盖同名 PDF/PNG）
 \newcommand{\optfig}[2][0.92\linewidth]{\includegraphics[width=#1,keepaspectratio]{#2}}
 
 % 伪代码算法框（无 algorithm2e 时自建；行号用 enumerate）
@@ -77,7 +77,7 @@ Ascend950PR 上的批处理树关心一次 Host API 吞下大批独立请求时�
 本文按技术总结习惯组织：先交代环上算术等与平台无关的契约，再分平台写优化设计与实验。
 \textbf{910 优化章先写单核 AIV}（一次 launch 跑完设备全链、Gather 向量变换、UB 驻留），
 随后写满核多实例，最后写 Cube 对照路线（Tag5T / MIX）。950 另章。
-流程图外置于 \texttt{docs/notes/figures/f203/}，正文仅嵌入图片（可用 draw.io 等重绘覆盖）。
+流程图统一放在 \texttt{docs/notes/flowcharts/f203/}，正文只嵌入图片。
 \end{abstract}
 
 \noindent\textbf{Key words：}ML-KEM；FIPS\,203；Ascend910B3；AIV-NTT；Cube-NTT；UB 驻留；Ascend950；\texttt{RegTensor}
