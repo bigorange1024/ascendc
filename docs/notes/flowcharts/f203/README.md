@@ -18,6 +18,12 @@
 当前目录下的 PDF/PNG 仅为占位草稿；正式图定画法后再替换。
 `draft-src/` 里是 Graphviz `.dot`，可删可留，**不是**终稿要求。
 
-## 风格确认稿
+## 风格确认稿（O2，讨论中 · 先不嵌 TeX）
 
-- `fig-910-o2-ntt-complete.png/.pdf`：O2 完整流程（大框+白 API），供确认画风；确认后可覆盖正式 `fig-910-o2-ntt`。
+| 文件 | 含义 |
+|------|------|
+| `fig-910-o2-solution-ops-v5-flow-only` | **现行**：纯流程图，窄框，无组件 |
+| `fig-910-o2-solution-ops-v4-components` | 试套 GM/MTE/UB/Vector（后续改泳道时参考） |
+| `fig-910-o2-solution-ops-v3` | 纯操作序列初稿 |
+
+计划：定稳 v5 操作序列 → 再画「泳道 + 流程」完整图。
