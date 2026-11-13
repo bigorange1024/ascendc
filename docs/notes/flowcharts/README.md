@@ -24,10 +24,12 @@ docs/notes/flowcharts/
 - 编译 cwd 为 `docs/notes/`（`scripts/xelatex-clean.sh`），图路径由 `\graphicspath` 指向本树。
 - 重绘后：**覆盖同名 `fig-*.pdf`（或 png）**，一般不用改 `.tex`。
 
-## 画法（已锁定语义）
+## 画法（对齐 Ascend 基本架构图例）
 
-见 **[STYLE.md](STYLE.md)** + **[PALETTE.md](PALETTE.md)**：
+见 **[STYLE.md](STYLE.md)** + **[PALETTE.md](PALETTE.md)** + 参考图 [`ref/ascend-aic-aiv-arch.png`](ref/ascend-aic-aiv-arch.png)：
 
-- 节点 = 具体组件；箭头 = 流向；旁注 = 解释  
-- **颜色 / 线型与含义一一对应，全文不得混用**  
-- 改图例必须改 STYLE/PALETTE 并重画旧图，禁止单图临时换色
+- **基类节点**：存储（蓝）/ 计算（绿）/ 搬运（黄）；指令序列（橙菱形）  
+- **基类箭头**：数据流（黑实线）/ 指令流（橙虚线+菱形端）  
+- 算法积木（NTT、Basemul…）挂到对应硬件角色上，不另起第四基类色  
+- 旧路径对照可用扩展红，且不得侵占基类色  
+- 改图例必须改 STYLE/PALETTE 并重画，禁止单图临时换色
