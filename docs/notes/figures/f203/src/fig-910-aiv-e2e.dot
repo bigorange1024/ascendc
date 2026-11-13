@@ -1,0 +1,18 @@
+digraph {
+  rankdir=LR;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.35, ranksep=0.45];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei", fontsize=10];
+
+  gm0 [label="GM\nek, m, r", fillcolor="#D5F5E3"];
+  l   [label="1×launch\nAIV", fillcolor="#D6EAF8"];
+  s   [label="O4\nSample/CBD", fillcolor="#FFE8CC"];
+  n   [label="O2\nFwdNtt", fillcolor="#D6EAF8"];
+  a   [label="O3\nBasemul UB", fillcolor="#FFE8CC"];
+  i   [label="InvNtt", fillcolor="#D6EAF8"];
+  c   [label="O5\nCompress", fillcolor="#FFE8CC"];
+  gm1 [label="GM\nc", fillcolor="#D5F5E3"];
+
+  gm0 -> l -> s -> n -> a -> i -> c -> gm1;
+  n -> a [style=dashed, label="ŷ 驻留", constraint=false];
+}

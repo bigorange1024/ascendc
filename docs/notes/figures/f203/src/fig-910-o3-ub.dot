@@ -1,0 +1,26 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.4, ranksep=0.7];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  subgraph cluster_bad {
+    label="瓶颈路径";
+    style=dashed;
+    color="#C0392B";
+    b1 [label="ŷ → GM", fillcolor="#FADBD8"];
+    b2 [label="MTE 读回", fillcolor="#FADBD8"];
+    b3 [label="内积", fillcolor="#FADBD8"];
+    b1 -> b2 -> b3;
+  }
+
+  subgraph cluster_good {
+    label="优化后";
+    style=dashed;
+    color="#1F618D";
+    g1 [label="ŷ 留 UB", fillcolor="#D6EAF8"];
+    g2 [label="BasemulAdd", fillcolor="#FFE8CC"];
+    g3 [label="InvNtt", fillcolor="#D6EAF8"];
+    g1 -> g2 -> g3;
+  }
+}

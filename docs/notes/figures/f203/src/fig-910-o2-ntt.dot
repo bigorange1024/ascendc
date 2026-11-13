@@ -1,0 +1,18 @@
+digraph {
+  rankdir=LR;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.35, ranksep=0.5];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei", fontsize=10];
+
+  d  [label="UB data", fillcolor="#D5F5E3"];
+  s  [label="UB spare", fillcolor="#D5F5E3"];
+  g  [label="Gather\n布局表", fillcolor="#D6EAF8"];
+  bf [label="向量 Butterfly\nlen=128", fillcolor="#FFE8CC"];
+  br [label="末次 Gather\n+ Barrett", fillcolor="#D6EAF8"];
+
+  {rank=same; d; s;}
+  d -> g;
+  s -> g;
+  g -> bf -> br;
+  bf -> s [style=dashed, label="双工作区", constraint=false];
+}

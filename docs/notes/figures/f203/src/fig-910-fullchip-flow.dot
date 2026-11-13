@@ -1,0 +1,20 @@
+digraph {
+  rankdir=LR;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.35, ranksep=0.55];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  h  [label="Host\n备 N 份 I/O", fillcolor="#FFE8CC"];
+  l  [label="1×launch\nblockDim=N", fillcolor="#D6EAF8"];
+  b0 [label="block0\n实例0", fillcolor="#D5F5E3"];
+  b1 [label="block1\n实例1", fillcolor="#D5F5E3"];
+  bd [label="⋮", shape=plaintext, fillcolor="white", style=""];
+  m  [label="测 TN\nη = T1 / TN", fillcolor="#FFE8CC"];
+
+  h -> l;
+  l -> b0;
+  l -> b1;
+  l -> bd;
+  b0 -> m;
+  b1 -> m;
+}

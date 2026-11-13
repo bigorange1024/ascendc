@@ -1,0 +1,19 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.4, ranksep=0.55];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  B  [label="Batch B 请求\nGM 条带排布", fillcolor="#FFE8CC"];
+  b0 [label="AIV block0\nreq 0, b, 2b, …", fillcolor="#D6EAF8"];
+  b1 [label="block1\nreq 1, b+1, …", fillcolor="#D6EAF8"];
+  bk [label="block b−1", fillcolor="#D6EAF8"];
+  vf [label="每请求内：RegTensor VF\nNTT / basemul / keccak / codec", fillcolor="#D5F5E3"];
+
+  B -> b0;
+  B -> b1;
+  B -> bk;
+  b0 -> vf;
+  b1 -> vf;
+  bk -> vf;
+}

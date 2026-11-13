@@ -1,0 +1,16 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.35, ranksep=0.5];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  user [label="pqc.py / run.sh", fillcolor="#FFE8CC"];
+  exec [label="execute.py\n解 runtime · 注入 B", fillcolor="#FFE8CC"];
+  host [label="Host ELF\n吞吐基准", fillcolor="#D6EAF8"];
+  acl  [label="ACL launch\nblocks ≈ min(B, AIV)", fillcolor="#D6EAF8"];
+  dev  [label="Device .so\nindependent_batch 主核 + VF", fillcolor="#D5F5E3"];
+  ref  [label="portable 参考\n正确性", fillcolor="#FFE8CC"];
+
+  user -> exec -> host -> acl -> dev;
+  host -> ref [style=dashed];
+}

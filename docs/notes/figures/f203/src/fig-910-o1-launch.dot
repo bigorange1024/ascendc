@@ -1,0 +1,21 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.4, ranksep=0.55];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  subgraph cluster_before {
+    label="优化前";
+    style=dashed;
+    color="#999999";
+    b0 [label="分段 launch", fillcolor="#FADBD8"];
+    b1 [label="Host sync", fillcolor="#FADBD8"];
+    b2 [label="再 launch", fillcolor="#FADBD8"];
+    b3 [label="Host sync", fillcolor="#FADBD8"];
+    b4 [label="再 launch", fillcolor="#FADBD8"];
+    b0 -> b1 -> b2 -> b3 -> b4;
+  }
+
+  g [label="优化后：一次 launch 跑完设备全链", fillcolor="#D6EAF8", width=4.2];
+  b2 -> g [style=dashed];
+}

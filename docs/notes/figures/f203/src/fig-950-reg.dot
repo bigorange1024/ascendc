@@ -1,0 +1,15 @@
+digraph {
+  rankdir=LR;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.4, ranksep=0.55];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei", fontsize=10];
+
+  gm   [label="GM\n请求条带", fillcolor="#D5F5E3"];
+  load [label="载入 / 打包", fillcolor="#D6EAF8"];
+  reg  [label="RegTensor 通道\nNTT·basemul·XOF·codec", fillcolor="#D6EAF8"];
+  out  [label="写回 GM\n下一条带", fillcolor="#D5F5E3"];
+  ub   [label="避免：每步\nLocalTensor 往返", fillcolor="#FADBD8"];
+
+  gm -> load -> reg -> out;
+  load -> ub [style=dashed];
+}

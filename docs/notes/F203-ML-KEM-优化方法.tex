@@ -16,8 +16,7 @@
 \usepackage{enumitem}
 \usepackage[most]{tcolorbox}
 \usepackage{graphicx}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,chains,backgrounds}
+\graphicspath{{figures/f203/}{../figures/f203/}{docs/notes/figures/f203/}}
 \geometry{margin=2.2cm}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
@@ -31,6 +30,8 @@
 \theoremstyle{remark}
 \newtheorem{remark}{注}[section]
 \newcommand{\repo}[1]{{\footnotesize\ttfamily\path{#1}}}
+% 流程图外置：docs/notes/figures/f203/（draw.io 等重绘后覆盖同名 PDF/PNG）
+\newcommand{\optfig}[2][0.92\linewidth]{\includegraphics[width=#1,keepaspectratio]{#2}}
 
 % 伪代码算法框（无 algorithm2e 时自建；行号用 enumerate）
 \newcounter{algocounter}
@@ -60,19 +61,6 @@
   \end{enumerate}%
 }
 
-% 流程图样式
-\tikzset{
-  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
-              inner sep=4pt, minimum height=0.85cm},
-  hw/.style={box, fill=blue!8},
-  alg/.style={box, fill=orange!12},
-  mem/.style={box, fill=green!10},
-  bad/.style={box, fill=red!10},
-  arr/.style={-{Latex}, thick},
-  soft/.style={-{Latex}, thick, dashed},
-  lab/.style={font=\scriptsize\sffamily, text=black!70}
-}
-
 \title{Ascend AI Core 上的 ML-KEM（FIPS\,203）优化实现\\
 {\large 以单核 AIV 为主线的 910 设计，兼及满核、Cube 与 950 批处理}}
 \author{Ye Yuan\\
@@ -88,7 +76,8 @@ Ascend910B3 上的 Ops12 稳定算子关心单次密钥操作在设备上要多�
 Ascend950PR 上的批处理树关心一次 Host API 吞下大批独立请求时每秒能完成多少次。
 本文按技术总结习惯组织：先交代环上算术等与平台无关的契约，再分平台写优化设计与实验。
 \textbf{910 优化章先写单核 AIV}（一次 launch 跑完设备全链、Gather 向量变换、UB 驻留），
-随后写满核多实例，最后写 Cube 对照路线（Tag5T / MIX）。950 另章。图示暂从简，后可单独重绘。
+随后写满核多实例，最后写 Cube 对照路线（Tag5T / MIX）。950 另章。
+流程图外置于 \texttt{docs/notes/figures/f203/}，正文仅嵌入图片（可用 draw.io 等重绘覆盖）。
 \end{abstract}
 
 \noindent\textbf{Key words：}ML-KEM；FIPS\,203；Ascend910B3；AIV-NTT；Cube-NTT；UB 驻留；Ascend950；\texttt{RegTensor}
@@ -163,18 +152,7 @@ Decaps $=$ Decrypt + 重加密 + FO，通常是端到端最重的算子。
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.55cm and 1.0cm]
-  \node[alg] (algo) {ML-KEM 契约\\NTT / 采样 / FO};
-  \node[hw, below left=1.0cm and 0.2cm of algo] (n910) {910 优化\\先单核 AIV};
-  \node[hw, below right=1.0cm and 0.2cm of algo] (n950) {950 优化\\大 batch};
-  \node[mem, below=0.9cm of n910] (e910) {910 实验\\$\Sigma\mathrm{TD}$};
-  \node[mem, below=0.9cm of n950] (e950) {950 实验\\ops/s};
-  \draw[arr] (algo) -- (n910);
-  \draw[arr] (algo) -- (n950);
-  \draw[arr] (n910) -- (e910);
-  \draw[arr] (n950) -- (e950);
-  \draw[soft] (n910) -- node[lab, midway, above, sloped] {禁止混表} (n950);
-\end{tikzpicture}
+\optfig[0.72\linewidth]{fig-doc-split}
 \caption{文档结构示意（草图）}
 \label{fig:doc-split}
 \end{figure}
@@ -228,24 +206,7 @@ O5 & Compress / ByteEncode（密文打包写回） & 尾段再 launch 或回 Hos
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.4cm and 0.42cm]
-  \node[mem] (gm0) {GM\\$ek,m,r$};
-  \node[hw, right=0.5cm of gm0] (l) {1$\times$launch\\AIV};
-  \node[alg, right=0.5cm of l] (s) {O4\\Sample/CBD};
-  \node[hw, right=0.5cm of s] (n) {O2\\FwdNtt};
-  \node[alg, right=0.5cm of n] (a) {O3\\Basemul\\UB};
-  \node[hw, right=0.5cm of a] (i) {InvNtt};
-  \node[alg, right=0.5cm of i] (c) {O5\\Compress};
-  \node[mem, right=0.5cm of c] (gm1) {GM\\$c$};
-  \draw[arr] (gm0) -- (l);
-  \draw[arr] (l) -- (s);
-  \draw[arr] (s) -- (n);
-  \draw[arr] (n) -- (a);
-  \draw[arr] (a) -- (i);
-  \draw[arr] (i) -- (c);
-  \draw[arr] (c) -- (gm1);
-  \draw[soft, bend left=18] (n) to node[lab, above] {$\hat y$ 驻留} (a);
-\end{tikzpicture}
+\optfig{fig-910-aiv-e2e}
 \caption{优化后的单核 AIV 数据调度（中间态不经 GM）}
 \label{fig:910-aiv-e2e}
 \end{figure}
@@ -276,16 +237,7 @@ Encaps 的 FO 头尾也放进同核，避免为哈希再开 launch。
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.55cm]
-  \node[bad, align=center] (b0) {分段 launch};
-  \node[bad, right=1.1cm of b0, align=center] (b1) {Host sync};
-  \node[bad, right=1.1cm of b1, align=center] (b2) {再 launch};
-  \node[bad, right=1.1cm of b2, align=center] (b3) {Host sync};
-  \node[bad, right=1.1cm of b3, align=center] (b4) {再 launch};
-  \draw[arr] (b0) -- (b1); \draw[arr] (b1) -- (b2); \draw[arr] (b2) -- (b3); \draw[arr] (b3) -- (b4);
-  \node[hw, below=1.15cm of b2, align=center, minimum width=5.2cm] (g) {优化后：一次 launch 跑完设备全链};
-  \draw[soft] (b2) -- (g);
-\end{tikzpicture}
+\optfig[0.78\linewidth]{fig-910-o1-launch}
 \caption{O1：针对段间同步瓶颈的调度改写}
 \label{fig:910-o1-launch}
 \end{figure}
@@ -348,18 +300,7 @@ Encaps 的 FO 头尾也放进同核，避免为哈希再开 launch。
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.35cm and 0.5cm]
-  \node[mem] (d) {UB data};
-  \node[mem, below=of d] (s) {UB spare};
-  \node[hw, right=1.0cm of d] (g) {Gather\\布局表};
-  \node[alg, right=0.7cm of g] (bf) {向量 Butterfly\\len=128};
-  \node[hw, right=0.7cm of bf] (br) {末次 Gather\\+ Barrett};
-  \draw[arr] (d) -- (g);
-  \draw[arr] (s) -- (g);
-  \draw[arr] (g) -- (bf);
-  \draw[arr] (bf) -- (br);
-  \draw[soft, bend right=20] (bf) to node[lab, left] {双工作区} (s);
-\end{tikzpicture}
+\optfig[0.82\linewidth]{fig-910-o2-ntt}
 \caption{O2：用 Gather 调度 + 向量蝶形组件吃满 AIV}
 \label{fig:910-o2-ntt}
 \end{figure}
@@ -471,16 +412,7 @@ NTT$\to$内积$\to$INTT 成为同 UB 地图上的连续计算，去掉热路径�
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.45cm and 0.55cm]
-  \node[bad] (b1) {$\hat y\to$GM};
-  \node[bad, right=of b1] (b2) {MTE 读回};
-  \node[bad, right=of b2] (b3) {内积};
-  \draw[arr] (b1)--(b2)--(b3);
-  \node[hw, below=1.0cm of b1] (g1) {$\hat y$ 留 UB};
-  \node[alg, right=of g1] (g2) {BasemulAdd};
-  \node[hw, right=of g2] (g3) {InvNtt};
-  \draw[arr] (g1)--(g2)--(g3);
-\end{tikzpicture}
+\optfig[0.72\linewidth]{fig-910-o3-ub}
 \caption{O3：用 UB 驻留调度消除 GM 往返瓶颈}
 \label{fig:910-o3-ub}
 \end{figure}
@@ -613,19 +545,7 @@ LUT 可共享；I/O 条带不重叠。满核 \texttt{blockIdx} 只表示实例�
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.5cm and 0.6cm]
-  \node[alg] (h) {Host\\备 $N$ 份 I/O};
-  \node[hw, right=of h] (l) {1$\times$launch\\blockDim=$N$};
-  \node[mem, right=of l] (b0) {block0\\实例0};
-  \node[mem, below=0.35cm of b0] (b1) {block1\\实例1};
-  \node[mem, below=0.35cm of b1] (bd) {$\vdots$};
-  \node[alg, right=1.1cm of b1] (m) {测 $T_N$\\$\eta=T_1/T_N$};
-  \draw[arr] (h) -- (l);
-  \draw[arr] (l) -- (b0);
-  \draw[arr] (l) -- (b1);
-  \draw[arr] (b0) -- (m);
-  \draw[arr] (b1) -- (m);
-\end{tikzpicture}
+\optfig[0.85\linewidth]{fig-910-fullchip-flow}
 \caption{满核：一次 launch 消除「每实例一次启动」瓶颈}
 \label{fig:910-fullchip-flow}
 \end{figure}
@@ -673,14 +593,7 @@ SoftSync 后 AIC 两次 \texttt{MMAD}，再 AIV merge+mod。
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.4cm and 0.55cm]
-  \node[hw] (s1) {AIV$\times$2\\limb 编码};
-  \node[alg, right=of s1] (sy1) {SoftSync};
-  \node[hw, right=of sy1] (s2) {AIC\\MMAD};
-  \node[alg, right=of s2] (sy2) {SoftSync};
-  \node[hw, right=of sy2] (s3) {AIV\\merge+mod};
-  \draw[arr] (s1) -- (sy1); \draw[arr] (sy1) -- (s2); \draw[arr] (s2) -- (sy2); \draw[arr] (sy2) -- (s3);
-\end{tikzpicture}
+\optfig[0.88\linewidth]{fig-910-cube-flow}
 \caption{Cube：把 Stage2 矩阵乘瓶颈交给 AIC 组件}
 \label{fig:910-cube-flow}
 \end{figure}
@@ -873,19 +786,7 @@ $\mathrm{ops/s}=\mathrm{batch}/(\mathrm{mean\_host\_api\_us}\times10^{-6})$。
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.55cm and 0.7cm]
-  \node[alg] (user) {pqc.py / run.sh};
-  \node[alg, right=of user] (exec) {execute.py\\解 runtime · 注入 $B$};
-  \node[hw, right=of exec] (host) {Host ELF\\吞吐基准};
-  \node[hw, below=1.0cm of host] (acl) {ACL launch\\blocks $\approx\min(B,\mathrm{AIV})$};
-  \node[mem, below=1.0cm of acl] (dev) {Device .so\\independent\_batch 主核 + VF};
-  \node[alg, left=1.2cm of dev] (ref) {portable 参考\\正确性};
-  \draw[arr] (user) -- (exec);
-  \draw[arr] (exec) -- (host);
-  \draw[arr] (host) -- (acl);
-  \draw[arr] (acl) -- (dev);
-  \draw[soft] (host) -- (ref);
-\end{tikzpicture}
+\optfig[0.55\linewidth]{fig-950-arch}
 \caption{950 端到端调用链：一次 API 吞 $B$ 个独立请求；设备按 block 分请求}
 \label{fig:950-arch}
 \end{figure}
@@ -920,19 +821,7 @@ tiling ABI 含 parameterSet、operation、$B$、blocks。Cube 混合任务再按
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.45cm and 0.45cm]
-  \node[alg] (B) {Batch $B$ 请求\\GM 条带排布};
-  \node[hw, right=0.9cm of B] (b0) {AIV block0\\req $0,b,2b,\ldots$};
-  \node[hw, right=of b0] (b1) {block1\\req $1,b\!+\!1,\ldots$};
-  \node[hw, right=of b1] (bk) {block $b\!-\!1$};
-  \node[mem, below=0.95cm of b1] (vf) {每请求内：RegTensor VF\\NTT / basemul / keccak / codec};
-  \draw[arr] (B) -- (b0);
-  \draw[arr] (B) -- (b1);
-  \draw[arr] (B) -- (bk);
-  \draw[arr] (b0) -- (vf);
-  \draw[arr] (b1) -- (vf);
-  \draw[arr] (bk) -- (vf);
-\end{tikzpicture}
+\optfig[0.78\linewidth]{fig-950-batch}
 \caption{950 independent\_batch：块间分请求；块内用寄存器向量核啃算术}
 \label{fig:950-batch}
 \end{figure}
@@ -964,17 +853,7 @@ Host 多流只能藏部分启动开销，\textbf{不能}替代算子内寄存器
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.6cm and 1.0cm]
-  \node[mem] (gm) {GM\\请求条带};
-  \node[hw, right=of gm] (load) {载入 / 打包};
-  \node[hw, right=of load] (reg) {RegTensor 通道\\NTT·basemul·XOF·codec};
-  \node[mem, right=of reg] (out) {写回 GM\\下一条带};
-  \node[bad, below=0.9cm of load] (ub) {避免：每步\\LocalTensor 往返};
-  \draw[arr] (gm) -- (load);
-  \draw[arr] (load) -- (reg);
-  \draw[arr] (reg) -- (out);
-  \draw[soft] (load) -- (ub);
-\end{tikzpicture}
+\optfig[0.88\linewidth]{fig-950-reg}
 \caption{950 热路径意图：寄存器级向量化，而不是 910 式 UB 长驻留融合叙事}
 \label{fig:950-reg}
 \end{figure}

@@ -1,0 +1,18 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white"];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=12];
+  edge [fontname="WenQuanYi Micro Hei", fontsize=10];
+
+  algo [label="ML-KEM 契约\nNTT / 采样 / FO", fillcolor="#FFE8CC"];
+  n910 [label="910 优化\n先单核 AIV", fillcolor="#D6EAF8"];
+  n950 [label="950 优化\n大 batch", fillcolor="#D6EAF8"];
+  e910 [label="910 实验\nΣTD", fillcolor="#D5F5E3"];
+  e950 [label="950 实验\nops/s", fillcolor="#D5F5E3"];
+
+  algo -> n910;
+  algo -> n950;
+  n910 -> e910;
+  n950 -> e950;
+  n910 -> n950 [style=dashed, label="禁止混表", constraint=false];
+}

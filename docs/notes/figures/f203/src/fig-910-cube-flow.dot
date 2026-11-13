@@ -1,0 +1,14 @@
+digraph {
+  rankdir=LR;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.4, ranksep=0.5];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  s1  [label="AIV×2\nlimb 编码", fillcolor="#D6EAF8"];
+  sy1 [label="SoftSync", fillcolor="#FFE8CC"];
+  s2  [label="AIC\nMMAD", fillcolor="#D6EAF8"];
+  sy2 [label="SoftSync", fillcolor="#FFE8CC"];
+  s3  [label="AIV\nmerge+mod", fillcolor="#D6EAF8"];
+
+  s1 -> sy1 -> s2 -> sy2 -> s3;
+}
