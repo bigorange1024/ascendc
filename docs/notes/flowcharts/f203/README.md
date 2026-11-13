@@ -17,3 +17,7 @@
 
 当前目录下的 PDF/PNG 仅为占位草稿；正式图定画法后再替换。
 `draft-src/` 里是 Graphviz `.dot`，可删可留，**不是**终稿要求。
+
+## 风格确认稿
+
+- `fig-910-o2-ntt-complete.png/.pdf`：O2 完整流程（大框+白 API），供确认画风；确认后可覆盖正式 `fig-910-o2-ntt`。
