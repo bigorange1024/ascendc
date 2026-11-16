@@ -293,23 +293,30 @@ Host 只备薄输入（$ek,m,r$）与输出槽；Encaps 的 FO 头尾亦同核�
 层间若靠标量重排，也形不成稳定的向量车道。
 
 \paragraph{优化手段}
-构造可复用的向量变换组件。图~\ref{fig:910-o2-ntt} 把 \textsc{Butterfly}/\textsc{BarrettCanonical}
-\textbf{展开为 AscendC 微操作}（不再停在函数名黑盒）；\optn{1}\optn{2}\optn{3} 按读图先后：
+构造可复用的向量变换组件（而非只改几行循环）。图~\ref{fig:910-o2-ntt} 给出 \textsc{FwdNtt} 的操作序列；
+图中\optn{1}\optn{2}\optn{3}按\textbf{读图先后}标注优化落点（同类手段同号），与下文编号一致：
 \begin{itemize}[leftmargin=1.6em]
-  \item \optn{1}~\textbf{\texttt{data}/\texttt{spare} 交替}：$\mathit{useSpare}$ 选 \texttt{src}/\texttt{dst} 并翻转；
-  \item \optn{2}~\textbf{Butterfly 微操作}：\texttt{Mul}$\to$Mont（\texttt{Muls}/\texttt{Shift*}/\texttt{Sub}）$\to$\texttt{Sub}/\texttt{Add}；
-  \item \optn{3}~\textbf{层间 \texttt{Gather}}：按 \texttt{map} 聚数；末次 bit-rev 后展开
-        \textsc{BarrettCanonical}（\texttt{Muls}/\texttt{Adds}/\texttt{ShiftRight}/\texttt{Sub}）。
+  \item \optn{1}~\textbf{\texttt{data}/\texttt{spare} 交替}：用 $\mathit{useSpare}$ 在双工作区之间选定 \texttt{src}/\texttt{dst} 并翻转，
+        避免层间原地覆盖；
+  \item \optn{2}~\textbf{半长 128 向量 Montgomery \textsc{Butterfly}}：
+        内部为串行 \texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub}，图上以一框表示该函数
+        （$stage=0$ 原地做；之后对 \texttt{dst} 做）；细节见算法~\ref{alg:910-aiv-bfly}；
+  \item \optn{3}~\textbf{层间 \texttt{Gather} 调度}：按预计算 \texttt{map} 把下一层操作数聚到向量车道；
+        末次 Gather 到 bit-rev 偶奇对序后，再 \textsc{BarrettCanonical} 收到 $[0,q)$
+        （INTT 对称，含 $\times 2^{-1}$，不另开整 poly 标量扫遍）。
 \end{itemize}
 
 \paragraph{效果}
-变换段变为 AIV 向量主路径；与 Cube Tag5T 对照。见图~\ref{fig:910-o2-ntt}；逐步细节见算法~\ref{alg:910-aiv-ntt}--\ref{alg:910-aiv-barrett}。
+变换段从「标量主路径」变为「AIV 向量主路径」，成为 O1 全链里可插拔的积木；
+与 Cube 的 Tag5T 形成对照组件（Decrypt 等场景可偏本组件）。
+解决方案操作序列与\optn{1}\optn{2}\optn{3}落点见图~\ref{fig:910-o2-ntt}；逐步细节见算法~\ref{alg:910-aiv-ntt}。
 
 \begin{figure}[H]
 \centering
 \optfig[\linewidth]{fig-910-o2-ntt}
-\caption{O2：\textsc{FwdNtt}——菱形+\texttt{stage} 回边；右栏展开 Butterfly/Barrett 的 \texttt{Mul}/\texttt{Muls}/\texttt{Shift}/\texttt{Sub}/\texttt{Add}。
-\optn{1}~\texttt{data}/\texttt{spare}；\optn{2}~Butterfly 微操作；\optn{3}~\texttt{Gather}。}
+\caption{O2 解决方案流程：\textsc{FwdNtt} 具体操作序列。
+\optn{1}~\texttt{data}/\texttt{spare} 交替；\optn{2}~半长128 \textsc{Butterfly}（串行微操作，一框表示）；\optn{3}~\texttt{Gather} 调度
+（编号按读图先后；未着色框为必要步骤，非本优化发明落点）。}
 \label{fig:910-o2-ntt}
 \end{figure}
 
@@ -400,15 +407,14 @@ $\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$（\optn{3}），末
 等于在两条本可衔接的计算之间插入一次全局存储往返。
 
 \paragraph{优化手段}
-改\textbf{数据调度}并配专用实现。图~\ref{fig:910-o3-ub} 按源码把 \textsc{BasemulAdd}/
-\textsc{BarrettCanonical}/\texttt{InvNtt} \textbf{全部拆成 AscendC 微操作}
-（4$\times$\texttt{Gather}、各步 \texttt{Mul}/\texttt{BarrettRed128}、拼 $c_0/c_1$、打包\texttt{Add}；
-以及逆变换的 \texttt{Add}/\texttt{Sub}/\texttt{Mul}/Mont），细节不少于 O2。
-$j$-循环与 \texttt{InvNtt} 的 $stage$ 循环均用菱形+回边。\optn{1}\optn{2}\optn{3} 按读图先后：
+改\textbf{数据调度}并配专用实现。图~\ref{fig:910-o3-ub}：\textsc{BasemulAdd} 展开为 AscendC 序列；
+\textsc{BarrettCanonical} 内部串行故\textbf{一框}（同 O2 对 Butterfly 的处理）；
+\texttt{InvNtt} 的 $stage$ 环与环内 $\texttt{stage}>0$ \textbf{均画成菱形分支}（不做「若…」文字塞进方框）。
+\optn{1}\optn{2}\optn{3} 按读图先后：
 \begin{itemize}[leftmargin=1.6em]
   \item \optn{1}~\textbf{$\hat y$/acc 留 UB}：禁止 $\hat y$ \texttt{DataCopy}$\to$GM；\texttt{Duplicate(acc,0)}；
   \item \optn{2}~\textbf{BasemulAdd 全序列}：偶/奇 \texttt{Gather}$\to$各 \texttt{Mul}/\texttt{BarrettRed128}$\to$打包\texttt{Add(acc)}；
-  \item \optn{3}~\textbf{同核 InvNtt 微操作}：逆 \texttt{Gather}+$stage$ 逆蝶形+\textsc{BarrettCanonical}，无 GM 中转。
+  \item \optn{3}~\textbf{同核 InvNtt}：逆 \texttt{Gather}+$stage$ 逆蝶形；$\texttt{stage}>0$ 才做逆层间 \texttt{Gather}。
 \end{itemize}
 
 \paragraph{效果}
@@ -417,7 +423,7 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
 \begin{figure}[H]
 \centering
 \optfig[\linewidth]{fig-910-o3-ub}
-\caption{O3：BasemulAdd/Barrett/InvNtt 微操作展开（$j$ 与 $stage$ 双菱形回边）。
+\caption{O3：BasemulAdd 展开；$j$ 环与 InvNtt 内 $\texttt{stage}>0$ 均为菱形分支（非文字「若」）。
 \optn{1}~UB 驻留；\optn{2}~BasemulAdd 全序列；\optn{3}~同核 InvNtt。}
 \label{fig:910-o3-ub}
 \end{figure}
