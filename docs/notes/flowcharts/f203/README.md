@@ -22,8 +22,9 @@
 
 | 文件 | 含义 |
 |------|------|
-| `fig-910-o2-solution-ops-v5-flow-only` | **现行**：纯流程图，窄框，无组件 |
-| `fig-910-o2-solution-ops-v4-components` | 试套 GM/MTE/UB/Vector（后续改泳道时参考） |
+| `fig-910-o2-solution-ops-v5_2-opt-marks` | **现行**：纯流程 + ①②③ 优化落点标注 |
+| `fig-910-o2-solution-ops-v5-flow-only` | 同内容指针（已同步为 v5.2） |
+| `fig-910-o2-solution-ops-v4-components` | 试套 GM/MTE/UB/Vector（后续泳道参考） |
 | `fig-910-o2-solution-ops-v3` | 纯操作序列初稿 |
 
-计划：定稳 v5 操作序列 → 再画「泳道 + 流程」完整图。
+计划：确认落点标注 → 再画「泳道 + 流程」完整图。
