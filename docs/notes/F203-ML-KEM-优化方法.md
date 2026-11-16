@@ -8,6 +8,6 @@
 | **910 顺序** | **先单核 AIV** → 满核多实例 → Cube 对照 |
 | **编译** | `bash scripts/xelatex-clean.sh docs/notes/F203-ML-KEM-优化方法.tex` |
 | **流程图** | 专用目录 [`../flowcharts/`](flowcharts/) · 本文 [`flowcharts/f203/`](flowcharts/f203/) |
-| **刷新** | 2026-11-16（O2 嵌入 v5.3 读图序①②③流程图；正文手段/算法与图对齐） |
+| **刷新** | 2026-11-16（910B3：O1–O5/满核/Cube 解决方案流程图按 O2 体例重画并嵌入） |
 
 本 Markdown 仅入口。950 章保留。
