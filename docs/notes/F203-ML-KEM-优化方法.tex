@@ -209,8 +209,7 @@ O5 & Compress / ByteEncode & 尾段再 launch/回 Host & \optn{1}同核承接 + 
 \begin{figure}[H]
 \centering
 \optfig[\linewidth]{fig-910-aiv-e2e}
-\caption{单核 AIV 全链\textbf{控制脊}：一次 \texttt{LaunchKernel}，阶段间仅设备内 \texttt{DataCopy}/\texttt{PipeBarrier}；
-细操作分别在 O2--O5 图用判断+回边展开。}
+\caption{单核 AIV 全链：\textbf{嵌套菱形循环脊}（非阶段名竖串）；每段右栏回边，细操作见 O2--O5。}
 \label{fig:910-aiv-e2e}
 \end{figure}
 
@@ -230,8 +229,9 @@ $T_{\mathrm{io}}$（launch、同步、可能的中间回读）占比偏高，设
 \paragraph{优化手段}
 改调度：把采样$\to$正变换$\to$域内积$\to$逆变换$\to$压缩收进\textbf{同一个}
 \texttt{KERNEL\_TYPE\_AIV\_ONLY} launch（$\mathtt{blockDim}=1$）。
-图~\ref{fig:910-o1-launch} 按 \textbf{ACL / AscendC 控制流}画出（节点为 \texttt{LaunchKernel}/\texttt{DataCopy}/\texttt{PipeBarrier}/\texttt{SetValue} 等，
-循环用判断框+回边；NTT/内积/打包的细操作展开见 O2--O5 图）。\optn{1}\optn{2}\optn{3} 按读图先后：
+图~\ref{fig:910-o1-launch} \textbf{与图~\ref{fig:910-o2-ntt} 同构布局}：菱形居中、右栏为循环体、左侧蓝回边；
+节点仅为 \texttt{LaunchKernel}/\texttt{DataCopy}/\texttt{Shake128}/\texttt{Gather}/\texttt{Butterfly}/\texttt{Mul}/\texttt{SetValue} 等，
+\textbf{禁止}把 \textsc{SampleNTT}/\textsc{FwdNtt}/\textsc{BasemulAdd} 画成串行黑盒。\optn{1}\optn{2}\optn{3} 按读图先后：
 \begin{itemize}[leftmargin=1.6em]
   \item \optn{1}~\textbf{一次 \texttt{aclrtLaunchKernel}}（$\mathtt{blockDim}=1$），中途不再 Launch；
   \item \optn{2}~\textbf{设备内 \texttt{DataCopy}/\texttt{PipeBarrier} 衔接}各阶段，并含填 $\hat A$、行循环等回边，\textbf{不}插 Host \texttt{Synchronize}；
@@ -245,8 +245,8 @@ Host 只备薄输入（$ek,m,r$）与输出槽；Encaps 的 FO 头尾亦同核�
 \begin{figure}[H]
 \centering
 \optfig[\linewidth]{fig-910-o1-launch}
-\caption{O1：ACL/AscendC 控制流（单 launch；循环=判断+回边）。
-\optn{1}~LaunchKernel；\optn{2}~设备内 Copy/Barrier 衔接；\optn{3}~打包后一次 Synchronize。}
+\caption{O1：与 O2 同构——菱形居中 + 右栏 AscendC 循环体 + 蓝回边（非算法函数竖串）。
+\optn{1}~LaunchKernel；\optn{2}~设备内 Shake/Gather/Butterfly/Mul 循环；\optn{3}~打包后一次 Synchronize。}
 \label{fig:910-o1-launch}
 \end{figure}
 
@@ -422,7 +422,7 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
 \begin{figure}[H]
 \centering
 \optfig[\linewidth]{fig-910-o3-ub}
-\caption{O3：AscendC 操作流（含 $j<K$ 回边）。
+\caption{O3：与 O2 同构布局（$j<K$ 菱形居中；右栏 Gather/Mul；左蓝回边）。
 \optn{1}~UB 驻留；\optn{2}~Gather/Mul 微操作；\optn{3}~同核 InvNtt。}
 \label{fig:910-o3-ub}
 \end{figure}
