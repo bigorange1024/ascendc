@@ -232,66 +232,194 @@ class C:
 
 
 # ---------------------------------------------------------------------------
-# O3 — mirror O2: j-loop is the centerpiece; AscendC Gather/Mul micro-ops
+# O2 — stage loop + expand Butterfly / BarrettCanonical into AscendC ops
+# ---------------------------------------------------------------------------
+def render_o2():
+    c = C(1600, 2100, "O2：AscendC 操作流（展开 Butterfly / BarrettCanonical 微操作）")
+    cx, lx, rail = 400, 1080, 110
+    y = 95
+    c.add("s", "oval", cx, y, "开始")
+    y += 65
+    c.add("load", "box", cx, y, "装入 data[256]；绑定 rt、map")
+    c.down("s", "load")
+    y += 75
+    c.add("us0", "box", cx, y, "useSpare ← 0", opt=1)
+    c.down("load", "us0")
+    y += 75
+    c.add("st0", "box", cx, y, "stage ← 0")
+    c.down("us0", "st0")
+    y += 85
+    c.add("sd", "dia", cx, y, "stage ≤ 6 ?")
+    c.down("st0", "sd")
+
+    body = [
+        ("sel", "选 src/dst\n（按 useSpare）", 1),
+        ("gath", "若 stage>0：\nGather(dst←src, map[..])", 3),
+        ("bf0", "Butterfly 展开 ↓", 2),
+        ("bf1", "Mul(t, b, rt[stage·128])", 2),
+        ("bf2", "Muls(s,t,-3327)；ShiftL/R 16\nMuls(s,s,3329)；Sub(t,t,s)", 2),
+        ("bf3", "ShiftRight(t,16)\nSub(b,a,t)；Add(a,a,t)", 2),
+        ("flip", "翻转 useSpare\nstage ← stage+1", 1),
+    ]
+    keys = c.loop_right("sd", body, lx=lx, rail=rail, back_lab="下一 stage", gap=70)
+
+    y = max(c.n[keys[-1]].bot(), c.n["sd"].bot()) + 60
+    c.add("g7", "box", cx, y, "Gather 末次 bit-rev\n(map[6·256])", opt=3)
+    c.poly(
+        [(c.n["sd"].cx, c.n["sd"].bot()), (c.n["sd"].cx, c.n["g7"].top())],
+        (0, 1),
+        lab="否",
+        lab_at=(c.n["sd"].cx + 10, c.n["sd"].bot() + 8),
+    )
+    y += 85
+    c.add("usf", "box", cx, y, "翻转 useSpare；cur←当前缓冲", opt=1)
+    c.down("g7", "usf")
+    y += 80
+    c.add("bc0", "box", cx, y, "BarrettCanonical 展开 ↓")
+    c.down("usf", "bc0")
+    y += 75
+    c.add("bc1", "box", cx, y, "PipeBarrier；Muls(s,cur,20159)\nAdds(+1<<25)；ShiftRight(26)")
+    c.down("bc0", "bc1")
+    y += 85
+    c.add("bc2", "box", cx, y, "Muls(s,s,3329)；Sub(cur,cur,s)\nShiftRight(t,31)；补负→[0,q)")
+    c.down("bc1", "bc2")
+    y += 90
+    c.add("sp", "dia", cx, y, "结果在 spare？")
+    c.down("bc2", "sp")
+    c.add("cp", "box", lx, c.n["sp"].cy, "DataCopy(data←spare)", opt=1)
+    mid = (c.n["sp"].right() + c.n["cp"].left()) / 2
+    c.poly(
+        [(c.n["sp"].right(), c.n["sp"].cy), (c.n["cp"].left(), c.n["sp"].cy)],
+        (1, 0),
+        lab="是",
+        lab_at=(c.n["sp"].right() + 6, c.n["sp"].cy - 18),
+    )
+    y += 90
+    c.add("ret", "box", cx, y, "返回 data")
+    c.poly(
+        [(c.n["sp"].cx, c.n["sp"].bot()), (c.n["sp"].cx, c.n["ret"].top())],
+        (0, 1),
+        lab="否",
+        lab_at=(c.n["sp"].cx + 10, c.n["sp"].bot() + 6),
+    )
+    c.poly(
+        [
+            (c.n["cp"].cx, c.n["cp"].bot()),
+            (c.n["cp"].cx, c.n["ret"].cy),
+            (c.n["ret"].right(), c.n["ret"].cy),
+        ],
+        (-1, 0),
+    )
+    y += 75
+    c.add("e", "oval", cx, y, "结束")
+    c.down("ret", "e")
+    y = c.legend(
+        [
+            (1, "data/spare 交替", "useSpare 选缓冲；必要时 DataCopy 收回 data"),
+            (2, "半长128 Butterfly 微操作", "Mul→Mont(Muls/Shift/Sub)→Sub/Add"),
+            (3, "Gather 调度", "层间 map Gather；末次 bit-rev Gather"),
+        ],
+        c.n["e"].bot() + 30,
+    )
+    c.save(["fig-910-o2-ntt"], y)
+
+
+# ---------------------------------------------------------------------------
+# O3 — full BasemulAdd AscendC sequence in j-loop (more detail than before)
 # ---------------------------------------------------------------------------
 def render_o3():
-    c = C(1500, 1750, "O3：AscendC 操作流（与 O2 同构：菱形居中 + 右栏循环体）")
-    cx, lx, rail = 420, 1020, 120
-    y = 100
+    c = C(1650, 2400, "O3：AscendC 操作流（BasemulAdd / Barrett / InvNtt 微操作展开）")
+    cx, lx, rail = 380, 1100, 100
+    y = 95
     c.add("s", "oval", cx, y, "开始")
-    y += 70
+    y += 65
     c.add("keep", "box", cx, y, "确认 ŷ ∈ UB LocalTensor\n禁止 DataCopy(ŷ→GM)", opt=1)
     c.down("s", "keep")
-    y += 90
+    y += 85
     c.add("dup", "box", cx, y, "Duplicate(acc, 0, N)", opt=1)
     c.down("keep", "dup")
     y += 75
     c.add("pb0", "box", cx, y, "PipeBarrier<PIPE_V>")
     c.down("dup", "pb0")
-    y += 75
+    y += 70
     c.add("j0", "box", cx, y, "j ← 0")
     c.down("pb0", "j0")
-    y += 85
+    y += 80
     c.add("jd", "dia", cx, y, "j < K ?")
     c.down("j0", "jd")
 
+    # Full BasemulAdd from aiv_encrypt.cpp — one AscendC op per box
     body = [
-        ("dc", "DataCopy(data, Â[p,j])\nDataCopy(tmp, ŷ[j])", 1),
+        ("dc", "DataCopy(data←Â[p,j])\nDataCopy(tmp←ŷ[j])", 1),
         ("pb1", "PipeBarrier<PIPE_ALL>", 0),
-        ("g0", "Gather(a0/a1, data, ge/go)\nGather(b0/b1, tmp, ge/go)", 2),
-        ("mul", "Mul + BarrettRed128\n(+γ 项；拼 c0,c1)", 2),
-        ("pack", "DataCopy→spare\nGather(pack)；Add(acc,f)", 2),
-        ("pb2", "PipeBarrier<PIPE_V>", 0),
+        ("g0", "Gather(a0,f,ge)；Gather(a1,f,go)\nGather(b0,g,ge)；Gather(b1,g,go)", 2),
+        ("m0", "Mul(h0,a0,b0)；BarrettRed128(h0)", 2),
+        ("m1", "Mul(h1,a1,b1)；BarrettRed128(h1)", 2),
+        ("mg", "Mul(h1,h1,γ)；BarrettRed128(h1)", 2),
+        ("c0", "Add(h0,h0,h1)；BarrettRed128\n→ c0", 2),
+        ("m2", "Mul(h1,a0,b1)；BarrettRed128(h1)", 2),
+        ("m3", "Mul(a0,a1,b0)；BarrettRed128(a0)", 2),
+        ("c1", "Add(h1,h1,a0)；BarrettRed128\n→ c1", 2),
+        ("pack", "DataCopy(spare←h0|h1)\nGather(f,spare,gp)；Add(acc,f)", 2),
         ("jinc", "j ← j + 1", 0),
     ]
-    keys = c.loop_right("jd", body, lx=lx, rail=rail, back_lab="下一 j", gap=78)
+    keys = c.loop_right("jd", body, lx=lx, rail=rail, back_lab="下一 j", gap=68)
 
-    # NO continues down past the loop body bottom
-    y = max(c.n[keys[-1]].bot(), c.n["jd"].bot()) + 70
-    c.add("bar", "box", cx, y, "BarrettCanonical(acc)")
-    # wire NO from diamond down (may need long line past body)
+    y = max(c.n[keys[-1]].bot(), c.n["jd"].bot()) + 55
+    c.add("bc0", "box", cx, y, "BarrettCanonical(acc) 展开 ↓")
     c.poly(
-        [(c.n["jd"].cx, c.n["jd"].bot()), (c.n["jd"].cx, c.n["bar"].top())],
+        [(c.n["jd"].cx, c.n["jd"].bot()), (c.n["jd"].cx, c.n["bc0"].top())],
         (0, 1),
         lab="否",
         lab_at=(c.n["jd"].cx + 10, c.n["jd"].bot() + 10),
     )
+    y += 75
+    c.add("bc1", "box", cx, y, "PipeBarrier；Muls(s,acc,20159)\nAdds(+1<<25)；ShiftRight(26)")
+    c.down("bc0", "bc1")
+    y += 85
+    c.add("bc2", "box", cx, y, "Muls(s,s,3329)；Sub(acc,acc,s)\n补符号 → û[p]∈[0,q)")
+    c.down("bc1", "bc2")
+    y += 90
+    c.add("inv0", "box", cx, y, "同核 InvNtt 展开 ↓\n（仍在 UB）", opt=3)
+    c.down("bc2", "inv0")
+    y += 85
+    c.add("invg", "box", cx, y, "Gather(spare←acc, imap[6·256])", opt=3)
+    c.down("inv0", "invg")
     y += 80
-    c.add("inv", "box", cx, y, "InvNtt(acc, spare, irt, imap)\n（仍在 UB / 同核）", opt=3)
-    c.down("bar", "inv")
-    y += 95
-    c.add("e1", "box", cx, y, "DataCopy(tmp,e1)；Add(acc,tmp)\nBarrettCanonical(acc)")
-    c.down("inv", "e1")
+    c.add("st0", "box", cx, y, "stage ← 6")
+    c.down("invg", "st0")
+    y += 80
+    c.add("isd", "dia", cx, y, "stage ≥ 0 ?")
+    c.down("st0", "isd")
+
+    ibody = [
+        ("ia", "Add(t,a,b)；Sub(s,a,b)\nMuls(·,kHalf)；PipeBarrier", 3),
+        ("ib", "Mul(s,s,irt[stage·128])\nMont：Muls/Shift/Sub→b", 3),
+        ("ic", "若 stage>0：Gather 逆层间\n翻转 ping；stage←stage-1", 3),
+    ]
+    ikeys = c.loop_right("isd", ibody, lx=lx, rail=rail, back_lab="下一 stage", gap=78)
+
+    y = max(c.n[ikeys[-1]].bot(), c.n["isd"].bot()) + 55
+    c.add("ibc", "box", cx, y, "BarrettCanonical(cur)\n（微操作同前）")
+    c.poly(
+        [(c.n["isd"].cx, c.n["isd"].bot()), (c.n["isd"].cx, c.n["ibc"].top())],
+        (0, 1),
+        lab="否",
+        lab_at=(c.n["isd"].cx + 10, c.n["isd"].bot() + 8),
+    )
+    y += 85
+    c.add("e1", "box", cx, y, "DataCopy(tmp←e1)；Add(acc,tmp)\nBarrettCanonical(acc)")
+    c.down("ibc", "e1")
     y += 90
     c.add("end", "oval", cx, y, "结束")
     c.down("e1", "end")
     y = c.legend(
         [
             (1, "权威态留 UB", "ŷ/acc 不 DataCopy→GM；Duplicate(acc,0)"),
-            (2, "向量 basemul 微操作", "Gather → Mul/BarrettRed → 打包 Add(acc)"),
-            (3, "同核 InvNtt", "内积后直接 InvNtt，无 GM 中转"),
+            (2, "BasemulAdd 全序列", "4×Gather → 各 Mul/BarrettRed128 → 拼 c0/c1 → 打包 Add(acc)"),
+            (3, "同核 InvNtt 微操作", "逆 Gather + stage 逆蝶形(Add/Sub/Mont) + Barrett"),
         ],
-        c.n["end"].bot() + 36,
+        c.n["end"].bot() + 30,
     )
     c.save(["fig-910-o3-ub"], y)
 
@@ -806,6 +934,7 @@ def render_e2e():
 
 
 if __name__ == "__main__":
+    render_o2()
     render_o1()
     render_o3()
     render_o4()
