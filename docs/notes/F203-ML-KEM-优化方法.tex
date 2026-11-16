@@ -32,6 +32,8 @@
 \newcommand{\repo}[1]{{\footnotesize\ttfamily\path{#1}}}
 % 流程图外置：docs/notes/flowcharts/f203/（正式图覆盖同名 PDF/PNG）
 \newcommand{\optfig}[2][0.92\linewidth]{\includegraphics[width=#1,keepaspectratio]{#2}}
+% 优化落点编号（与图中角标 1/2/3 一致；避免 Unicode \optn{1} 缺字）
+\newcommand{\optn}[1]{\textbf{(#1)}}
 
 % 伪代码算法框（无 algorithm2e 时自建；行号用 enumerate）
 \newcounter{algocounter}
@@ -194,7 +196,7 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 编号 & 优化的计算任务 & 瓶颈（现象） & 优化手段 \\
 \midrule
 O1 & Ops12 端到端算子编排（KeyGen/Encrypt/Decrypt/Encaps/Decaps 设备全链） & 段间多次 launch，$T_{\mathrm{io}}$ 高 & 一次 AIV launch 串起全链 \\
-O2 & 多项式 NTT / INTT（$N=256$ 正逆变换） & 标量蝶形吃不满 AIV & Gather 布局 + 半长128 向量 Montgomery 组件 \\
+O2 & 多项式 NTT / INTT（$N=256$ 正逆变换） & 标量蝶形吃不满 AIV & \optn{1}\texttt{data}/\texttt{spare} 交替 + \optn{2}半长128 Butterfly + \optn{3}Gather（见图~\ref{fig:910-o2-ntt}） \\
 O3 & NTT 域矩阵--向量积（Encrypt 行18 类 basemul/内积）及衔接 INTT & $\hat y$ 经 GM 往返 & UB 驻留调度 + paired \texttt{BasemulAdd} \\
 O4 & SampleNTT / CBD（由 $\rho,r$ 展开 $\hat A$ 与噪声） & 大块 $\hat A$ Host 备料与 H2D & 设备侧 SHAKE+rej 组件就地展开 \\
 O5 & Compress / ByteEncode（密文打包写回） & 尾段再 launch 或回 Host 打包 & 压缩编码并入同核尾部 \\
@@ -284,24 +286,30 @@ Encaps 的 FO 头尾也放进同核，避免为哈希再开 launch。
 层间若靠标量重排，也形不成稳定的向量车道。
 
 \paragraph{优化手段}
-构造一套可复用的高性能变换组件（而非只改几行循环）：
+构造可复用的向量变换组件（而非只改几行循环）。图~\ref{fig:910-o2-ntt} 给出 \textsc{FwdNtt} 的操作序列；
+图中\optn{1}\optn{2}\optn{3}按\textbf{读图先后}标注优化落点（同类手段同号），与下文编号一致：
 \begin{itemize}[leftmargin=1.6em]
-  \item \textbf{实现}：半长 128 的向量 Montgomery \textsc{Butterfly}
-       （\texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub}）；
-  \item \textbf{调度}：层间用预计算布局表 \texttt{Gather}，把下一层操作数聚到向量车道；
-        \texttt{data}/\texttt{spare} 交替读写，避免原地覆盖；
-  \item 末层 Gather 到 bit-rev 偶奇对序后，\textsc{BarrettCanonical} 收到 $[0,q)$；
-        INTT 对称（含 $\times 2^{-1}$），不另开整 poly 标量扫遍。
+  \item \optn{1}~\textbf{\texttt{data}/\texttt{spare} 交替}：用 $\mathit{useSpare}$ 在双工作区之间选定 \texttt{src}/\texttt{dst} 并翻转，
+        避免层间原地覆盖；
+  \item \optn{2}~\textbf{半长 128 向量 Montgomery \textsc{Butterfly}}：
+        以 \texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub} 一次处理半长操作数
+        （$stage=0$ 原地做；之后对 \texttt{dst} 做）；
+  \item \optn{3}~\textbf{层间 \texttt{Gather} 调度}：按预计算 \texttt{map} 把下一层操作数聚到向量车道；
+        末次 Gather 到 bit-rev 偶奇对序后，再 \textsc{BarrettCanonical} 收到 $[0,q)$
+        （INTT 对称，含 $\times 2^{-1}$，不另开整 poly 标量扫遍）。
 \end{itemize}
 
 \paragraph{效果}
 变换段从「标量主路径」变为「AIV 向量主路径」，成为 O1 全链里可插拔的积木；
-与 Cube 的 Tag5T 形成对照组件（Decrypt 等场景可偏本组件）。见图~\ref{fig:910-o2-ntt}。
+与 Cube 的 Tag5T 形成对照组件（Decrypt 等场景可偏本组件）。
+解决方案操作序列与\optn{1}\optn{2}\optn{3}落点见图~\ref{fig:910-o2-ntt}；逐步细节见算法~\ref{alg:910-aiv-ntt}。
 
 \begin{figure}[H]
 \centering
-\optfig[0.78\linewidth]{fig-910-o2-ntt}
-\caption{O2 解决方案流程：FwdNtt 各步具体操作（Gather / Butterfly / Barrett）}
+\optfig[0.92\linewidth]{fig-910-o2-ntt}
+\caption{O2 解决方案流程：\textsc{FwdNtt} 具体操作序列。
+\optn{1}~\texttt{data}/\texttt{spare} 交替；\optn{2}~半长128 \textsc{Butterfly}；\optn{3}~\texttt{Gather} 调度
+（编号按读图先后；未着色框为必要步骤，非本优化发明落点）。}
 \label{fig:910-o2-ntt}
 \end{figure}
 
@@ -310,42 +318,33 @@ Encaps 的 FO 头尾也放进同核，避免为哈希再开 launch。
 \KwOut{结果写回 \texttt{data}（NTT 域；bit-rev 偶奇对序；$[0,q)$）}
 \KwReq{\texttt{KERNEL\_TYPE\_AIV\_ONLY}；禁止标量 for-coef 主路径；Cube 2s1e S1--S3 \textbf{不用}本 Gather。}
 \begin{algosteps}
-  \item $\mathit{useSpare}\leftarrow 0$ \Comment{0：当前结果在 \texttt{data}；1：在 \texttt{spare}}
+  \item $\mathit{useSpare}\leftarrow 0$ \Comment{\optn{1} 双工作区标志；0：结果在 \texttt{data}}
   \item \textbf{for} $stage\leftarrow 0$ \textbf{to} $6$ \textbf{do}
   \item \quad \textbf{if} $stage=0$ \textbf{then}
-  \item \quad\quad $\textsc{Butterfly}(\texttt{data},\,\texttt{data[128]},\,\texttt{rt},\,0)$
+  \item \quad\quad $\textsc{Butterfly}(\texttt{data},\,\texttt{data[128]},\,\texttt{rt},\,0)$ \Comment{\optn{2} 半长128}
   \item \quad \textbf{else if} $\mathit{useSpare}=0$ \textbf{then}
-  \item \quad\quad $\texttt{src}\leftarrow\texttt{data}$
-  \item \quad\quad $\texttt{dst}\leftarrow\texttt{spare}$
-  \item \quad\quad $\texttt{Gather}(\texttt{dst},\,\texttt{src},\,\texttt{map}[(stage-1)\cdot 256],\,0,\,256)$
-  \item \quad\quad $\textsc{Butterfly}(\texttt{dst},\,\texttt{dst[128]},\,\texttt{rt},\,stage)$
-  \item \quad\quad $\mathit{useSpare}\leftarrow 1$
+  \item \quad\quad $\texttt{src}\leftarrow\texttt{data}$；$\texttt{dst}\leftarrow\texttt{spare}$ \Comment{\optn{1} 选缓冲}
+  \item \quad\quad $\texttt{Gather}(\texttt{dst},\,\texttt{src},\,\texttt{map}[(stage-1)\cdot 256],\,0,\,256)$ \Comment{\optn{3}}
+  \item \quad\quad $\textsc{Butterfly}(\texttt{dst},\,\texttt{dst[128]},\,\texttt{rt},\,stage)$ \Comment{\optn{2}}
+  \item \quad\quad $\mathit{useSpare}\leftarrow 1$ \Comment{\optn{1} 翻转}
   \item \quad \textbf{else}
-  \item \quad\quad $\texttt{src}\leftarrow\texttt{spare}$
-  \item \quad\quad $\texttt{dst}\leftarrow\texttt{data}$
-  \item \quad\quad $\texttt{Gather}(\texttt{dst},\,\texttt{src},\,\texttt{map}[(stage-1)\cdot 256],\,0,\,256)$
-  \item \quad\quad $\textsc{Butterfly}(\texttt{dst},\,\texttt{dst[128]},\,\texttt{rt},\,stage)$
-  \item \quad\quad $\mathit{useSpare}\leftarrow 0$
-  \item \textbf{if} $\mathit{useSpare}=0$ \textbf{then}
-  \item \quad $\texttt{src}\leftarrow\texttt{data}$
-  \item \quad $\texttt{dst}\leftarrow\texttt{spare}$
-  \item \textbf{else}
-  \item \quad $\texttt{src}\leftarrow\texttt{spare}$
-  \item \quad $\texttt{dst}\leftarrow\texttt{data}$
-  \item $\texttt{Gather}(\texttt{dst},\,\texttt{src},\,\texttt{map}[6\cdot 256],\,0,\,256)$
-  \item $\mathit{useSpare}\leftarrow 1-\mathit{useSpare}$
-  \item \textbf{if} $\mathit{useSpare}=0$ \textbf{then}
-  \item \quad $\texttt{cur}\leftarrow\texttt{data}$
-  \item \textbf{else}
-  \item \quad $\texttt{cur}\leftarrow\texttt{spare}$
+  \item \quad\quad $\texttt{src}\leftarrow\texttt{spare}$；$\texttt{dst}\leftarrow\texttt{data}$ \Comment{\optn{1}}
+  \item \quad\quad $\texttt{Gather}(\texttt{dst},\,\texttt{src},\,\texttt{map}[(stage-1)\cdot 256],\,0,\,256)$ \Comment{\optn{3}}
+  \item \quad\quad $\textsc{Butterfly}(\texttt{dst},\,\texttt{dst[128]},\,\texttt{rt},\,stage)$ \Comment{\optn{2}}
+  \item \quad\quad $\mathit{useSpare}\leftarrow 0$ \Comment{\optn{1}}
+  \item \textbf{if} $\mathit{useSpare}=0$ \textbf{then} $\texttt{src}\leftarrow\texttt{data}$；$\texttt{dst}\leftarrow\texttt{spare}$
+  \item \textbf{else} $\texttt{src}\leftarrow\texttt{spare}$；$\texttt{dst}\leftarrow\texttt{data}$
+  \item $\texttt{Gather}(\texttt{dst},\,\texttt{src},\,\texttt{map}[6\cdot 256],\,0,\,256)$ \Comment{\optn{3} 末次 bit-rev 序}
+  \item $\mathit{useSpare}\leftarrow 1-\mathit{useSpare}$ \Comment{\optn{1}}
+  \item \textbf{if} $\mathit{useSpare}=0$ \textbf{then} $\texttt{cur}\leftarrow\texttt{data}$
+  \item \textbf{else} $\texttt{cur}\leftarrow\texttt{spare}$
   \item $\textsc{BarrettCanonical}(\texttt{cur})$
-  \item \textbf{if} $\mathit{useSpare}=1$ \textbf{then}
-  \item \quad $\texttt{DataCopy}(\texttt{data},\,\texttt{spare},\,256)$
+  \item \textbf{if} $\mathit{useSpare}=1$ \textbf{then} $\texttt{DataCopy}(\texttt{data},\,\texttt{spare},\,256)$
   \item \textbf{return} \texttt{data}
 \end{algosteps}
 \end{algo}
 
-\begin{algo}{Butterfly（向量 Montgomery；半长 128）\label{alg:910-aiv-bfly}}
+\begin{algo}{Butterfly（向量 Montgomery；半长 128；图~\ref{fig:910-o2-ntt} 落点\optn{2}）\label{alg:910-aiv-bfly}}
 \KwIn{\texttt{a},\texttt{b}：同 poly 的低/高半各 128 点；\texttt{rt[stage*128..]}；$q=3329$}
 \KwOut{原地：$\texttt{b}\leftarrow \texttt{a}-t$，$\texttt{a}\leftarrow \texttt{a}+t$（Mont 约化后）}
 \begin{algosteps}
@@ -377,9 +376,12 @@ Encaps 的 FO 头尾也放进同核，避免为哈希再开 launch。
 \end{algosteps}
 \end{algo}
 
-\noindent\texttt{InvNtt}：先 $\texttt{Gather}(\texttt{spare},\,\texttt{data},\,\texttt{imap}[6\cdot 256],\,0,\,256)$，
-再 $stage=6..0$ 做半长向量逆蝶形（含 $\times 2^{-1}$ 与 Mont）；层间同样用 \texttt{data}/\texttt{spare} 交替
-$\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$，末 $\textsc{BarrettCanonical}$；\textbf{无}独立 $N$-pass 标量扫系数。
+\noindent\texttt{InvNtt} 与图~\ref{fig:910-o2-ntt} / 算法~\ref{alg:910-aiv-ntt} 同构，仍落在\optn{1}\optn{2}\optn{3}：
+先 $\texttt{Gather}(\texttt{spare},\,\texttt{data},\,\texttt{imap}[6\cdot 256],\,0,\,256)$（\optn{3}），
+再 $stage=6..0$ 半长向量逆蝶形（\optn{2}，含 $\times 2^{-1}$ 与 Mont）；
+层间 \texttt{data}/\texttt{spare} 交替（\optn{1}）配合
+$\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$（\optn{3}），末 $\textsc{BarrettCanonical}$；
+\textbf{无}独立 $N$-pass 标量扫系数。
 
 
 
