@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """910B3 opt flowcharts — O2 layout grammar:
 - diamond ON the center spine
-- loop body = RIGHT column of concrete AscendC/ACL ops (no algo-function names)
+- loop body = RIGHT column; names/vars match TeX algorithms (alg:910-*)
 - left-rail back-edge
 """
 from __future__ import annotations
@@ -60,8 +60,12 @@ class Node:
 
 
 class C:
-    def __init__(self, w, h, title):
+    def __init__(self, w, h, title, *, body_font=None, label_font=None, oval_font=None, note_font=None):
         self.W, self.H = w, h
+        self.Fbody = body_font or FS
+        self.Flab = label_font or FS
+        self.Foval = oval_font or FB
+        self.Fnote = note_font or FN
         self.im = Image.new("RGB", (w, h), "#FFFFFF")
         self.d = ImageDraw.Draw(self.im)
         self.d.rectangle([0, 0, w, 52], fill="#1565C0")
@@ -71,50 +75,68 @@ class C:
     def ctext(self, cx, cy, text, f, fill="#000"):
         lines = text.split("\n")
         sizes = [ts(self.d, line, f) for line in lines]
-        th = sum(h for _, h in sizes) + max(0, len(lines) - 1) * 2
+        gap = 3
+        th = sum(h for _, h in sizes) + max(0, len(lines) - 1) * gap
         y = cy - th / 2
         for line, (w, h) in zip(lines, sizes):
             self.d.text((cx - w / 2, y), line, fill=fill, font=f)
-            y += h + 2
+            y += h + gap
+
+    def measure(self, text, kind="box"):
+        """Snug box size from body-font metrics (large text, little empty pad)."""
+        lines = text.split("\n")
+        tw = max(ts(self.d, ln, self.Fbody)[0] for ln in lines)
+        ascent, descent = self.Fbody.getmetrics()
+        line_h = ascent + descent
+        th = line_h * len(lines) + max(0, len(lines) - 1) * 2
+        if kind == "oval":
+            return 74, 36
+        if kind == "dia":
+            return max(118, tw // 2 + 34), max(46, th // 2 + 22)
+        return max(108, tw // 2 + 16), max(24, th // 2 + 8)
 
     def add(self, key, kind, cx, cy, text, rw=None, rh=None, opt=0):
-        if rw is None:
-            tw = max(ts(self.d, ln, FS)[0] for ln in text.split("\n"))
-            rw = max(78, tw // 2 + 24)
-        if rh is None:
-            nlines = text.count("\n") + 1
-            rh = 18 + 12 * nlines
-            if kind == "dia":
-                rh = max(40, rh + 8)
-                rw = max(88, rw + 8)
-            if kind == "oval":
-                rw, rh = 48, 22
+        if rw is None or rh is None:
+            arw, arh = self.measure(text, kind)
+            rw = rw if rw is not None else arw
+            rh = rh if rh is not None else arh
         node = Node(kind, cx, cy, rw, rh, text, opt)
         self.n[key] = node
         self._draw(node)
         return node
 
+    def below(self, prev_key: str, rh: float, edge: float = 100) -> float:
+        return self.n[prev_key].bot() + edge + rh
+
+    def place_below(self, key, kind, prev_key, text, *, cx, opt=0, edge=100, rw=None, rh=None):
+        if rw is None or rh is None:
+            arw, arh = self.measure(text, kind)
+            rw = rw if rw is not None else arw
+            rh = rh if rh is not None else arh
+        return self.add(key, kind, cx, self.below(prev_key, rh, edge), text, rw=rw, rh=rh, opt=opt)
+
     def _draw(self, n: Node):
         if n.kind == "oval":
             self.d.ellipse([n.left(), n.top(), n.right(), n.bot()], fill="#F5F5F5", outline="#000", width=3)
-            self.ctext(n.cx, n.cy, n.text, FB)
+            self.ctext(n.cx, n.cy, n.text, self.Foval)
         elif n.kind == "dia":
             pts = [(n.cx, n.top()), (n.right(), n.cy), (n.cx, n.bot()), (n.left(), n.cy)]
             self.d.polygon(pts, fill="#FFFDE7", outline="#000")
             self.d.line(pts + [pts[0]], fill="#000", width=3)
-            self.ctext(n.cx, n.cy, n.text, FS)
+            self.ctext(n.cx, n.cy, n.text, self.Fbody)
         else:
             fill, stroke, w = ("#FFF", "#000", 2)
             if n.opt:
                 fill, stroke = OPT[n.opt]
                 w = 4
             self.d.rectangle([n.left(), n.top(), n.right(), n.bot()], fill=fill, outline=stroke, width=w)
-            self.ctext(n.cx, n.cy, n.text, FS)
+            self.ctext(n.cx, n.cy, n.text, self.Fbody)
             if n.opt:
-                bx, by = n.left() - 26, n.top() - 2
-                self.d.ellipse([bx, by, bx + 22, by + 22], fill=OPT[n.opt][1])
+                # keep badge outside the box corner so borders stay clean
+                bx, by = n.left() - 34, n.top() - 14
+                self.d.ellipse([bx, by, bx + 24, by + 24], fill=OPT[n.opt][1])
                 mw, _ = ts(self.d, str(n.opt), FMARK)
-                self.d.text((bx + 11 - mw / 2, by + 1), str(n.opt), fill="#FFF", font=FMARK)
+                self.d.text((bx + 12 - mw / 2, by + 2), str(n.opt), fill="#FFF", font=FMARK)
 
     def tip(self, x, y, dx, dy):
         L = (dx * dx + dy * dy) ** 0.5 or 1
@@ -130,7 +152,7 @@ class C:
         self.d.line([(a.cx, a.bot()), (a.cx, b.top())], fill="#111", width=3)
         self.tip(a.cx, b.top(), 0, 1)
         if lab:
-            self.d.text((a.cx + 8, (a.bot() + b.top()) / 2 - 8), lab, fill="#C62828", font=FS)
+            self.d.text((a.cx + 8, (a.bot() + b.top()) / 2 - 8), lab, fill="#C62828", font=self.Flab)
 
     def right(self, a, b, lab=None):
         a, b = self.n[a], self.n[b]
@@ -138,8 +160,8 @@ class C:
         self.d.line([(a.right(), y), (b.left(), y)], fill="#111", width=3)
         self.tip(b.left(), y, 1, 0)
         if lab:
-            w, _ = ts(self.d, lab, FS)
-            self.d.text(((a.right() + b.left()) / 2 - w / 2, y - 20), lab, fill="#C62828", font=FS)
+            w, _ = ts(self.d, lab, self.Flab)
+            self.d.text(((a.right() + b.left()) / 2 - w / 2, y - 20), lab, fill="#C62828", font=self.Flab)
 
     def poly(self, pts, tip_dir, lab=None, lab_at=None, color="#111"):
         for p, q in zip(pts, pts[1:]):
@@ -147,7 +169,7 @@ class C:
         self.tip(pts[-1][0], pts[-1][1], tip_dir[0], tip_dir[1])
         if lab:
             x, y = lab_at or pts[len(pts) // 2]
-            self.d.text((x, y), lab, fill="#C62828", font=FS)
+            self.d.text((x, y), lab, fill="#C62828", font=self.Flab)
 
     def chain(self, *keys):
         for a, b in zip(keys, keys[1:]):
@@ -162,41 +184,41 @@ class C:
         rail: float,
         back_lab: str,
         yes_lab: str = "是",
-        gap: float = 72,
+        edge: float = 100,
+        back_drop: float = 52,
     ) -> List[str]:
-        """O2-style: YES from diamond → right column → left-rail back to diamond."""
+        """YES from diamond → right column (edge gaps) → left-rail back to diamond."""
         dia = self.n[dia_key]
         keys: List[str] = []
-        # body starts level with diamond (like O2), then stacks downward
-        y0 = dia.cy
+        prev_bot = None
         for i, (k, text, opt) in enumerate(body):
-            cy = y0 + i * gap
-            self.add(k, "box", lx, cy, text, opt=opt)
+            rw, rh = self.measure(text, "box")
+            cy = dia.cy if i == 0 else prev_bot + edge + rh
+            self.add(k, "box", lx, cy, text, rw=rw, rh=rh, opt=opt)
             keys.append(k)
-        # enter first body from diamond right
+            prev_bot = self.n[k].bot()
         first = self.n[keys[0]]
         mid = (dia.right() + first.left()) / 2
         self.poly(
             [(dia.right(), dia.cy), (mid, dia.cy), (mid, first.cy), (first.left(), first.cy)],
             (1, 0),
             lab=yes_lab,
-            lab_at=(dia.right() + 6, dia.cy - 20),
+            lab_at=(dia.right() + 18, dia.cy - 28),
         )
         for a, b in zip(keys, keys[1:]):
             self.down(a, b)
         last = self.n[keys[-1]]
-        # back-edge: down a bit → left rail → up to diamond left
         self.poly(
             [
                 (last.cx, last.bot()),
-                (last.cx, last.bot() + 28),
-                (rail, last.bot() + 28),
+                (last.cx, last.bot() + back_drop),
+                (rail, last.bot() + back_drop),
                 (rail, dia.cy),
                 (dia.left(), dia.cy),
             ],
             (1, 0),
             lab=back_lab,
-            lab_at=(rail + 8, last.bot() + 4),
+            lab_at=(rail + 10, last.bot() + 10),
             color="#1565C0",
         )
         return keys
@@ -208,7 +230,7 @@ class C:
             (50, y0 + 10),
             "落点编号=读图先后；节点=AscendC/ACL 操作；菱形+蓝回边=真实循环（非串行算法函数链）",
             fill="#000",
-            font=FN,
+            font=self.Fnote,
         )
         y = y0 + 42
         for opt, title, detail in rows:
@@ -217,7 +239,7 @@ class C:
             self.d.ellipse([96, y, 120, y + 24], fill=stroke)
             mw, _ = ts(self.d, str(opt), FMARK)
             self.d.text((108 - mw / 2, y + 2), str(opt), fill="#FFF", font=FMARK)
-            self.d.text((132, y + 2), f"{title} — {detail}", fill="#212121", font=FN)
+            self.d.text((132, y + 2), f"{title} — {detail}", fill="#212121", font=self.Fnote)
             y += 36
         return y0 + h + 12
 
@@ -236,104 +258,107 @@ class C:
 # (locked template figure kept as static asset under fig-910-o2-ntt.*).
 # ---------------------------------------------------------------------------
 
+EDGE = 100
+
+
+def roomy(w: int, h: int, title: str) -> C:
+    """Shared style with O3: large body font + snug boxes + wide canvas."""
+    return C(
+        w,
+        h,
+        title,
+        body_font=font(26),
+        label_font=font(20),
+        oval_font=font(26),
+        note_font=font(16),
+    )
+
+
+def no_down(c: C, dia_key: str, next_key: str, lab: str = "否"):
+    c.poly(
+        [(c.n[dia_key].cx, c.n[dia_key].bot()), (c.n[dia_key].cx, c.n[next_key].top())],
+        (0, 1),
+        lab=lab,
+        lab_at=(c.n[dia_key].cx + 16, c.n[dia_key].bot() + 24),
+    )
+
+
+def spine_after_loop(c: C, loop_keys: Sequence[str], dia_key: str, key: str, text: str, *, cx: float, opt: int = 0):
+    """Place next spine node below both the loop body and the diamond."""
+    rw, rh = c.measure(text, "box")
+    cy = max(c.n[loop_keys[-1]].bot(), c.n[dia_key].bot()) + EDGE + rh
+    return c.add(key, "box", cx, cy, text, rw=rw, rh=rh, opt=opt)
+
 
 # ---------------------------------------------------------------------------
-# O3 — BasemulAdd AscendC ops in j-loop; InvNtt with real stage>0 diamond
+# O3 — roomy gaps; compact boxes with larger body font
 # ---------------------------------------------------------------------------
 def render_o3():
-    c = C(1700, 2550, "O3：AscendC 操作流（BasemulAdd 展开；InvNtt 含 stage>0 分支）")
-    cx, lx, rail = 380, 1050, 100
-    lx2 = 1380  # nested branch column further right
-    y = 95
-    c.add("s", "oval", cx, y, "开始")
-    y += 65
-    c.add("keep", "box", cx, y, "确认 ŷ ∈ UB LocalTensor\n禁止 DataCopy(ŷ→GM)", opt=1)
+    c = roomy(2300, 3200, "O3：AscendC 操作流（同色串行合并；分支仍用菱形）")
+    cx, lx, rail, lx2 = 540, 1380, 100, 1880
+
+    c.add("s", "oval", cx, 120, "开始")
+    c.place_below("keep", "box", "s", "ŷ 留 UB；禁止 DataCopy→GM\nDuplicate(acc, 0, N)", cx=cx, opt=1)
     c.down("s", "keep")
-    y += 85
-    c.add("dup", "box", cx, y, "Duplicate(acc, 0, N)", opt=1)
-    c.down("keep", "dup")
-    y += 75
-    c.add("pb0", "box", cx, y, "PipeBarrier<PIPE_V>")
-    c.down("dup", "pb0")
-    y += 70
-    c.add("j0", "box", cx, y, "j ← 0")
-    c.down("pb0", "j0")
-    y += 80
-    c.add("jd", "dia", cx, y, "j < K ?")
-    c.down("j0", "jd")
+    c.place_below("pb0", "box", "keep", "PipeBarrier<PIPE_V>；j ← 0", cx=cx)
+    c.down("keep", "pb0")
+    c.place_below("jd", "dia", "pb0", "j < k ?", cx=cx)
+    c.down("pb0", "jd")
 
-    # BasemulAdd is serial AscendC ops — expand as right column (like O2's Gather→Butterfly)
-    body = [
-        ("dc", "DataCopy(data←Â[p,j])\nDataCopy(tmp←ŷ[j])", 1),
-        ("pb1", "PipeBarrier<PIPE_ALL>", 0),
-        ("g0", "Gather(a0,f,ge)；Gather(a1,f,go)\nGather(b0,g,ge)；Gather(b1,g,go)", 2),
-        ("m0", "Mul(h0,a0,b0)；BarrettRed128(h0)", 2),
-        ("m1", "Mul(h1,a1,b1)；BarrettRed128(h1)", 2),
-        ("mg", "Mul(h1,h1,γ)；BarrettRed128(h1)", 2),
-        ("c0", "Add(h0,h0,h1)；BarrettRed128\n→ c0", 2),
-        ("m2", "Mul(h1,a0,b1)；BarrettRed128(h1)", 2),
-        ("m3", "Mul(a0,a1,b0)；BarrettRed128(a0)", 2),
-        ("c1", "Add(h1,h1,a0)；BarrettRed128\n→ c1", 2),
-        ("pack", "DataCopy(spare←h0|h1)\nGather(f,spare,gp)；Add(acc,f)", 2),
-        ("jinc", "j ← j + 1", 0),
-    ]
-    keys = c.loop_right("jd", body, lx=lx, rail=rail, back_lab="下一 j", gap=66)
-
-    # BarrettCanonical is serial → keep as ONE box (same principle as O2)
-    y = max(c.n[keys[-1]].bot(), c.n["jd"].bot()) + 55
-    c.add("bc", "box", cx, y, "BarrettCanonical(acc)")
-    c.poly(
-        [(c.n["jd"].cx, c.n["jd"].bot()), (c.n["jd"].cx, c.n["bc"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["jd"].cx + 10, c.n["jd"].bot() + 10),
+    keys = c.loop_right(
+        "jd",
+        [
+            ("dc", "DataCopy(f ← Â[p,j])\nDataCopy(g ← ŷ[j])\nPipeBarrier", 1),
+            ("bm", "BasemulAdd(acc, f, g, …)\n（Gather/Mul/BarrettRed128/打包）", 2),
+            ("jinc", "j ← j + 1", 0),
+        ],
+        lx=lx,
+        rail=rail,
+        back_lab="下一 j",
     )
-    y += 85
-    c.add("inv0", "box", cx, y, "同核 InvNtt（仍在 UB）", opt=3)
+    spine_after_loop(c, keys, "jd", "bc", "û[p] ← BarrettCanonical(acc)", cx=cx)
+    no_down(c, "jd", "bc")
+    c.place_below(
+        "inv0",
+        "box",
+        "bc",
+        "同核 InvNtt：data ← û[p]\n"
+        "useSpare ← 0；stage ← 6",
+        cx=cx,
+        opt=3,
+    )
     c.down("bc", "inv0")
-    y += 80
-    c.add("invg", "box", cx, y, "Gather(spare←acc, imap[6·256])", opt=3)
-    c.down("inv0", "invg")
-    y += 75
-    c.add("st0", "box", cx, y, "stage ← 6；ping ← 1")
-    c.down("invg", "st0")
-    y += 80
-    c.add("isd", "dia", cx, y, "stage ≥ 0 ?")
-    c.down("st0", "isd")
+    c.place_below("isd", "dia", "inv0", "stage ≥ 0 ?", cx=cx)
+    c.down("inv0", "isd")
 
-    # InvNtt loop body with nested stage>0 diamond (NOT text "若 stage>0")
-    c.add("ia", "box", lx, c.n["isd"].cy, "Add(t,a,b)；Sub(s,a,b)\nMuls(·,kHalf)；PipeBarrier", opt=3)
+    ia_t = "Butterfly（逆；半长 128）\n（Mul/Muls/Shift/Add/Sub；含 ×½）"
+    ia_rw, ia_rh = c.measure(ia_t)
+    c.add("ia", "box", lx, c.n["isd"].cy, ia_t, rw=ia_rw, rh=ia_rh, opt=3)
     mid = (c.n["isd"].right() + c.n["ia"].left()) / 2
     c.poly(
         [(c.n["isd"].right(), c.n["isd"].cy), (mid, c.n["isd"].cy), (mid, c.n["ia"].cy), (c.n["ia"].left(), c.n["ia"].cy)],
         (1, 0),
         lab="是",
-        lab_at=(c.n["isd"].right() + 6, c.n["isd"].cy - 20),
+        lab_at=(c.n["isd"].right() + 22, c.n["isd"].cy - 30),
     )
-    c.add("ib", "box", lx, c.n["ia"].cy + 85, "Mul(s,s,irt[stage·128])\nMont：Muls/Shift/Sub→b\nDataCopy(a←t)", opt=3)
-    c.down("ia", "ib")
-    c.add("sgt", "dia", lx, c.n["ib"].cy + 100, "stage > 0 ?")
-    c.down("ib", "sgt")
+    sgt_rw, sgt_rh = c.measure("stage > 0 ?", "dia")
+    c.add("sgt", "dia", lx, c.n["ia"].bot() + EDGE + sgt_rh, "stage > 0 ?", rw=sgt_rw, rh=sgt_rh)
+    c.down("ia", "sgt")
 
-    # YES: Gather + flip ping
-    c.add("igath", "box", lx2, c.n["sgt"].cy, "Gather(dst←cur,\nimap[(stage-1)·256])\nping ← 1-ping", opt=3, rw=130)
+    ig_t = "Gather(dst ← src, map[…])\nuseSpare ← 1 − useSpare"
+    ig_rw, ig_rh = c.measure(ig_t)
+    c.add("igath", "box", lx2, c.n["sgt"].cy, ig_t, rw=ig_rw, rh=ig_rh, opt=3)
     c.poly(
         [(c.n["sgt"].right(), c.n["sgt"].cy), (c.n["igath"].left(), c.n["sgt"].cy)],
         (1, 0),
         lab="是",
-        lab_at=(c.n["sgt"].right() + 6, c.n["sgt"].cy - 18),
+        lab_at=(c.n["sgt"].right() + 16, c.n["sgt"].cy - 28),
     )
 
-    # merge then stage--
-    c.add("sdec", "box", lx, c.n["sgt"].cy + 110, "stage ← stage − 1")
-    # NO from sgt → sdec
-    c.poly(
-        [(c.n["sgt"].cx, c.n["sgt"].bot()), (c.n["sgt"].cx, c.n["sdec"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["sgt"].cx + 8, c.n["sgt"].bot() + 4),
-    )
-    # YES path from igath down-left into sdec
+    sdec_t = "stage ← stage − 1"
+    sdec_rw, sdec_rh = c.measure(sdec_t)
+    c.add("sdec", "box", lx, c.n["sgt"].bot() + EDGE + sdec_rh, sdec_t, rw=sdec_rw, rh=sdec_rh)
+    no_down(c, "sgt", "sdec")
     c.poly(
         [
             (c.n["igath"].cx, c.n["igath"].bot()),
@@ -342,43 +367,39 @@ def render_o3():
         ],
         (-1, 0),
     )
-
-    # back-edge to outer stage diamond
     c.poly(
         [
             (c.n["sdec"].cx, c.n["sdec"].bot()),
-            (c.n["sdec"].cx, c.n["sdec"].bot() + 28),
-            (rail, c.n["sdec"].bot() + 28),
+            (c.n["sdec"].cx, c.n["sdec"].bot() + 52),
+            (rail, c.n["sdec"].bot() + 52),
             (rail, c.n["isd"].cy),
             (c.n["isd"].left(), c.n["isd"].cy),
         ],
         (1, 0),
         lab="下一 stage",
-        lab_at=(rail + 6, c.n["sdec"].bot() + 4),
+        lab_at=(rail + 12, c.n["sdec"].bot() + 12),
         color="#1565C0",
     )
 
-    y = max(c.n["sdec"].bot(), c.n["igath"].bot(), c.n["isd"].bot()) + 60
-    c.add("ibc", "box", cx, y, "BarrettCanonical(cur)")
-    c.poly(
-        [(c.n["isd"].cx, c.n["isd"].bot()), (c.n["isd"].cx, c.n["ibc"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["isd"].cx + 10, c.n["isd"].bot() + 10),
+    tail_t = "BarrettCanonical(cur)\nu ← cur + e1；BarrettCanonical"
+    _, tail_rh = c.measure(tail_t)
+    c.add(
+        "tail",
+        "box",
+        cx,
+        max(c.n["sdec"].bot(), c.n["igath"].bot(), c.n["isd"].bot()) + EDGE + tail_rh,
+        tail_t,
     )
-    y += 80
-    c.add("e1", "box", cx, y, "DataCopy(tmp←e1)；Add(acc,tmp)\nBarrettCanonical(acc)")
-    c.down("ibc", "e1")
-    y += 90
-    c.add("end", "oval", cx, y, "结束")
-    c.down("e1", "end")
+    no_down(c, "isd", "tail")
+    c.place_below("end", "oval", "tail", "结束", cx=cx)
+    c.down("tail", "end")
     y = c.legend(
         [
-            (1, "权威态留 UB", "ŷ/acc 不 DataCopy→GM；Duplicate(acc,0)"),
-            (2, "BasemulAdd 全序列", "4×Gather → 各 Mul/BarrettRed128 → 拼 c0/c1 → 打包 Add(acc)"),
-            (3, "同核 InvNtt", "逆 Gather + stage 环；stage>0 用菱形分支决定是否逆层间 Gather"),
+            (1, "权威态留 UB", "ŷ/acc 不落 GM；循环内 DataCopy 仅取 Â/ŷ 切片"),
+            (2, "BasemulAdd", "与算法 alg:910-fuse 同名；内含 Gather/Mul/BarrettRed128"),
+            (3, "同核 InvNtt", "与 O2 同组分：Butterfly + Gather/map + useSpare"),
         ],
-        c.n["end"].bot() + 30,
+        c.n["end"].bot() + 56,
     )
     c.save(["fig-910-o3-ub"], y)
 
@@ -387,270 +408,288 @@ def render_o3():
 # O4 — rej sampling: outer candidate loop + inner d1/d2 diamonds
 # ---------------------------------------------------------------------------
 def render_o4():
-    c = C(1550, 1700, "O4：AscendC 操作流（Shake + 拒绝采样；双层菱形）")
-    cx, lx, rail = 380, 980, 110
-    y = 100
-    c.add("s", "oval", cx, y, "开始")
-    y += 65
-    c.add("host", "box", cx, y, "Host 仅下发 ρ（短字节）\n无 Â 整幅 DataCopy H2D", opt=1)
+    # Names/control match alg:910-samplentt (n,t,Z,a,d1,d2; t←t+3; while n<N).
+    c = roomy(2200, 3000, "O4：SampleNTT（设备侧 XOF + 拒绝采样）")
+    cx, lx, rail, lx_set = 520, 1200, 100, 1680
+
+    c.add("s", "oval", cx, 120, "开始")
+    c.place_below("host", "box", "s", "Host 仅下发 ρ（及下标 j,i）\n无 Â 整幅 DataCopy H2D", cx=cx, opt=1)
     c.down("s", "host")
-    y += 90
-    c.add("seed", "box", cx, y, "拼 seed ← ρ‖j‖i")
-    c.down("host", "seed")
-    y += 75
-    c.add("shake", "box", cx, y, "Shake128OneShot(xof,672,seed)\n或 Absorb / Squeeze", opt=2)
-    c.down("seed", "shake")
-    y += 90
-    c.add("init", "box", cx, y, "nOut ← 0；t ← 0")
+    c.place_below(
+        "shake",
+        "box",
+        "host",
+        "X ← SHAKE128.Init()\n"
+        "Absorb(X, ρ‖j‖i)；Finalize(X)\n"
+        "Z ← Squeeze(X, 672)",
+        cx=cx,
+        opt=2,
+    )
+    c.down("host", "shake")
+    c.place_below("init", "box", "shake", "n ← 0；t ← 0", cx=cx)
     c.down("shake", "init")
-    y += 85
-    c.add("dec", "dia", cx, y, "nOut < N\n且 t < CAND ?")
+    c.place_below("dec", "dia", "init", "n < N ?", cx=cx)
     c.down("init", "dec")
 
-    # right column: parse → d1 diamond → set/skip → d2 diamond → set/skip → t++
-    c.add("parse", "box", lx, c.n["dec"].cy, "取 xof[3t..3t+2]\n拆出 d1, d2", opt=3)
-    mid = (c.n["dec"].right() + c.n["parse"].left()) / 2
+    parse_t = "若 t+3 > |Z|：Z ← Z‖Squeeze(…)\n" "取 Z[t..t+2] 拆出 d1, d2\n" "t ← t + 3"
+    c.add("parse", "box", lx, c.n["dec"].cy, parse_t, opt=2)
     c.poly(
         [(c.n["dec"].right(), c.n["dec"].cy), (c.n["parse"].left(), c.n["dec"].cy)],
         (1, 0),
         lab="是",
-        lab_at=(c.n["dec"].right() + 6, c.n["dec"].cy - 20),
+        lab_at=(c.n["dec"].right() + 18, c.n["dec"].cy - 28),
     )
 
-    yb = c.n["parse"].cy + 85
-    c.add("d1", "dia", lx, yb, "d1 < q ?")
+    d1_rw, d1_rh = c.measure("d1 < q ?", "dia")
+    c.add("d1", "dia", lx, c.n["parse"].bot() + EDGE + d1_rh, "d1 < q ?", rw=d1_rw, rh=d1_rh)
     c.down("parse", "d1")
-    c.add("set1", "box", lx + 250, yb, "SetValue(nOut, d1)\nnOut ← nOut+1", opt=3)
+    set1_t = "a[n] ← d1\nn ← n + 1"
+    set1_rw, set1_rh = c.measure(set1_t)
+    c.add("set1", "box", lx_set, c.n["d1"].cy, set1_t, rw=set1_rw, rh=set1_rh, opt=3)
     c.right("d1", "set1", lab="是")
 
-    yb2 = yb + 110
-    c.add("d2", "dia", lx, yb2, "d2 < q 且\nnOut < N ?")
-    # merge from d1-no and set1 into d2
-    c.poly(
-        [(c.n["d1"].cx, c.n["d1"].bot()), (c.n["d1"].cx, c.n["d2"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["d1"].cx + 8, c.n["d1"].bot() + 4),
-    )
+    d2_t = "d2 < q 且\nn < N ?"
+    d2_rw, d2_rh = c.measure(d2_t, "dia")
+    cy_d2 = max(c.n["d1"].bot(), c.n["set1"].bot()) + EDGE + d2_rh
+    c.add("d2", "dia", lx, cy_d2, d2_t, rw=d2_rw, rh=d2_rh)
+    no_down(c, "d1", "d2")
+    mid_y = (c.n["set1"].bot() + c.n["d2"].cy) / 2
     c.poly(
         [
             (c.n["set1"].cx, c.n["set1"].bot()),
-            (c.n["set1"].cx, (c.n["set1"].bot() + c.n["d2"].cy) / 2),
-            (c.n["d2"].cx, (c.n["set1"].bot() + c.n["d2"].cy) / 2),
+            (c.n["set1"].cx, mid_y),
+            (c.n["d2"].cx, mid_y),
             (c.n["d2"].cx, c.n["d2"].top()),
         ],
         (0, 1),
     )
-    c.add("set2", "box", lx + 250, yb2, "SetValue(nOut, d2)\nnOut ← nOut+1", opt=3)
+    set2_t = "a[n] ← d2\nn ← n + 1"
+    set2_rw, set2_rh = c.measure(set2_t)
+    c.add("set2", "box", lx_set, c.n["d2"].cy, set2_t, rw=set2_rw, rh=set2_rh, opt=3)
     c.right("d2", "set2", lab="是")
 
-    yb3 = yb2 + 110
-    c.add("tinc", "box", lx, yb3, "t ← t + 1")
+    # both branches rejoin then back-edge to while n<N
+    join_y = max(c.n["d2"].bot(), c.n["set2"].bot()) + 40
     c.poly(
-        [(c.n["d2"].cx, c.n["d2"].bot()), (c.n["d2"].cx, c.n["tinc"].top())],
+        [(c.n["d2"].cx, c.n["d2"].bot()), (c.n["d2"].cx, join_y)],
         (0, 1),
         lab="否",
-        lab_at=(c.n["d2"].cx + 8, c.n["d2"].bot() + 2),
+        lab_at=(c.n["d2"].cx + 14, c.n["d2"].bot() + 16),
     )
+    # remove tip from 否 path mid-join: redraw without tip clutter by covering with merge bar
+    c.d.line([(c.n["set2"].cx, c.n["set2"].bot()), (c.n["set2"].cx, join_y), (c.n["d2"].cx, join_y)], fill="#111", width=3)
     c.poly(
         [
-            (c.n["set2"].cx, c.n["set2"].bot()),
-            (c.n["set2"].cx, c.n["tinc"].cy),
-            (c.n["tinc"].right(), c.n["tinc"].cy),
-        ],
-        (-1, 0),
-    )
-    # blue back-edge to outer diamond
-    c.poly(
-        [
-            (c.n["tinc"].cx, c.n["tinc"].bot()),
-            (c.n["tinc"].cx, c.n["tinc"].bot() + 28),
-            (rail, c.n["tinc"].bot() + 28),
+            (c.n["d2"].cx, join_y),
+            (c.n["d2"].cx, join_y + 36),
+            (rail, join_y + 36),
             (rail, c.n["dec"].cy),
             (c.n["dec"].left(), c.n["dec"].cy),
         ],
         (1, 0),
         lab="下一候选",
-        lab_at=(rail + 6, c.n["tinc"].bot() + 4),
+        lab_at=(rail + 10, join_y + 8),
         color="#1565C0",
     )
 
-    y = max(c.n["tinc"].bot(), c.n["dec"].bot()) + 70
-    c.add("ret", "box", cx, y, "得到 out[256]\nPipeBarrier；同核衔接后续")
-    c.poly(
-        [(c.n["dec"].cx, c.n["dec"].bot()), (c.n["dec"].cx, c.n["ret"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["dec"].cx + 10, c.n["dec"].bot() + 12),
-    )
-    y += 90
-    c.add("e", "oval", cx, y, "结束")
+    ret_t = "return a\n（Â[i,j]←a；同核衔接后续）"
+    _, ret_rh = c.measure(ret_t)
+    c.add("ret", "box", cx, max(join_y, c.n["dec"].bot()) + EDGE + ret_rh, ret_t)
+    no_down(c, "dec", "ret")
+    c.place_below("e", "oval", "ret", "结束", cx=cx)
     c.down("ret", "e")
     y = c.legend(
         [
-            (1, "Host 薄输入", "只下发 ρ，无整幅 Â DataCopy H2D"),
-            (2, "核内 XOF", "Shake128OneShot / Absorb+Squeeze"),
-            (3, "拒绝采样写入", "d<q → SetValue；外环直到 nOut=N"),
+            (1, "Host 薄输入", "只下发 ρ 与下标 (j,i)"),
+            (2, "核内 XOF", "Absorb(ρ‖j‖i) + Squeeze → Z（672 B）"),
+            (3, "拒绝采样写入", "d1/d2<q 则 a[n]←d；直到 n=N"),
         ],
-        c.n["e"].bot() + 36,
+        c.n["e"].bot() + 48,
     )
     c.save(["fig-910-o4-samplentt"], y)
 
 
 # ---------------------------------------------------------------------------
-# O5 — expand PackCompress into vector ops + p-loop (not one serial Pack box)
+# O5 — expand PackCompress into vector ops + p-loop
 # ---------------------------------------------------------------------------
 def render_o5():
-    c = C(1500, 1650, "O5：AscendC 操作流（Compress 微操作 + p 循环）")
-    cx, lx, rail = 400, 1020, 120
-    y = 100
-    c.add("s", "oval", cx, y, "开始")
-    y += 70
-    c.add("ready", "box", cx, y, "acc 已在 UB\n（InvNtt/Add 同核产物）", opt=1)
+    c = roomy(2100, 2600, "O5：AscendC 操作流（Compress 微操作 + p 循环）")
+    cx, lx, rail = 520, 1320, 100
+
+    c.add("s", "oval", cx, 120, "开始")
+    c.place_below("ready", "box", "s", "u 已在 UB\n（InvNtt + e1 同核产物）", cx=cx, opt=1)
     c.down("s", "ready")
-    y += 90
-    c.add("p0", "box", cx, y, "p ← 0；dst ← cG 输出槽")
+    c.place_below("p0", "box", "ready", "p ← 0\ndst ← GM 输出槽（c1 段）", cx=cx)
     c.down("ready", "p0")
-    y += 85
-    c.add("pd", "dia", cx, y, "p < K ?")
+    c.place_below("pd", "dia", "p0", "p < k ?", cx=cx)
     c.down("p0", "pd")
 
-    body = [
-        ("load", "以 acc[p·N ..] 为源\n（不另 LaunchKernel）", 1),
-        ("cmp", "向量压缩：\nMul/Shift/And → du-bit", 2),
-        ("pack", "字节打包写入 dst\n（ByteEncode 热路径）", 2),
-        ("pb", "PipeBarrier<PIPE_V>", 0),
-        ("pinc", "p ← p + 1；推进 dst", 0),
-    ]
-    keys = c.loop_right("pd", body, lx=lx, rail=rail, back_lab="下一 p", gap=78)
-
-    y = max(c.n[keys[-1]].bot(), c.n["pd"].bot()) + 70
-    c.add("v", "box", cx, y, "v 路径：同上压缩微操作\n写 c 的 v 段", opt=2)
-    c.poly(
-        [(c.n["pd"].cx, c.n["pd"].bot()), (c.n["pd"].cx, c.n["v"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["pd"].cx + 10, c.n["pd"].bot() + 10),
+    keys = c.loop_right(
+        "pd",
+        [
+            ("load", "以 u[p] 为源\n（不另 LaunchKernel）", 1),
+            ("cmp", "PackCompressU：\nCompress_{du}(u[p])", 2),
+            ("pack", "ByteEncode 写入 dst\n（拼入 c1）", 2),
+            ("pb", "PipeBarrier<PIPE_V>", 0),
+            ("pinc", "p ← p + 1；dst 前进", 0),
+        ],
+        lx=lx,
+        rail=rail,
+        back_lab="下一 p",
     )
-    y += 90
-    c.add("out", "box", cx, y, "c 已在 GM 输出槽\n无二次 Launch / Synchronize", opt=3)
+    spine_after_loop(c, keys, "pd", "v", "PackCompressV：Compress_{dv}(v)\nByteEncode 写入 c2", cx=cx, opt=2)
+    no_down(c, "pd", "v")
+    c.place_below("out", "box", "v", "return c ← c1‖c2（落 GM）\n无二次 Launch / Synchronize", cx=cx, opt=3)
     c.down("v", "out")
-    y += 90
-    c.add("e", "oval", cx, y, "结束")
+    c.place_below("e", "oval", "out", "结束", cx=cx)
     c.down("out", "e")
     y = c.legend(
         [
-            (1, "同核承接", "直接用 UB 中 acc，不另开 launch"),
-            (2, "压缩/打包微操作", "Mul/Shift/And + 字节写入（非「Compress函数」黑盒）"),
-            (3, "一次写出", "结果落 GM；无尾段二次启动"),
+            (1, "同核承接", "直接用 UB 中 u/v，不另开 launch"),
+            (2, "PackCompressU/V", "与正文手段同名：Compress + ByteEncode"),
+            (3, "一次写出", "c=c1‖c2 落 GM；无尾段二次启动"),
         ],
-        c.n["e"].bot() + 36,
+        c.n["e"].bot() + 48,
     )
     c.save(["fig-910-o5-compress"], y)
 
 
 # ---------------------------------------------------------------------------
-# O1 — ACL control: one Launch; device loops of AscendC ops (no FwdNtt/Basemul names)
+# O1 — ACL control: one Launch; device loops of AscendC ops
 # ---------------------------------------------------------------------------
 def render_o1():
-    c = C(1600, 1900, "O1：ACL/AscendC 控制流（单 Launch；设备内循环——非算法函数串）")
-    cx, lx, rail = 380, 1080, 100
-    y = 95
-    c.add("s", "oval", cx, y, "开始(Host)")
-    y += 65
-    c.add("prep", "box", cx, y, "准备 GM：ek/m/r 与输出槽")
+    c = roomy(2300, 5400, "O1：ACL/AscendC 控制流（单 Launch；与 alg:910-aiv 同名同序）")
+    cx, lx, rail = 520, 1380, 100
+
+    c.add("s", "oval", cx, 120, "开始(Host)")
+    c.place_below("prep", "box", "s", "准备 GM：ek/m/r 与输出槽", cx=cx)
     c.down("s", "prep")
-    y += 75
-    c.add("launch", "box", cx, y, "aclrtLaunchKernel\n(AIV-only, blockDim=1)", opt=1)
+    c.place_below("launch", "box", "prep", "aclrtLaunchKernel\n(AIV-only, blockDim=1)", cx=cx, opt=1)
     c.down("prep", "launch")
-    y += 95
-    c.add("lut", "box", cx, y, "DataCopy(rt/map/γ → UB)\nPipeBarrier", opt=2)
-    c.down("launch", "lut")
-    y += 90
-    c.add("in", "box", cx, y, "DataCopy(ekLocal,rLocal → UB)\nPipeBarrier", opt=2)
-    c.down("lut", "in")
-    y += 90
-    c.add("ij0", "box", cx, y, "i←0；j←0")
-    c.down("in", "ij0")
-    y += 80
-    c.add("ijd", "dia", cx, y, "还有 (i,j)\n未写完 Â？")
+    c.place_below(
+        "ubin",
+        "box",
+        "launch",
+        "DataCopy(rt/map/γ → UB)；PipeBarrier\n"
+        "DataCopy(ekLocal,rLocal → UB)；PipeBarrier\n"
+        "(t̂, ρ) ← ByteDecode₁₂(ek)",
+        cx=cx,
+        opt=2,
+    )
+    c.down("launch", "ubin")
+    # Bounds match alg:910-aiv: i,j,p ← 0..k-1 (step +1; j wraps then i++).
+    c.place_below("ij0", "box", "ubin", "i ← 0；j ← 0\n（扫 Â 的 k×k 格点）", cx=cx)
+    c.down("ubin", "ij0")
+    c.place_below("ijd", "dia", "ij0", "i < k ?", cx=cx)
     c.down("ij0", "ijd")
 
-    body_a = [
-        ("seed", "拼 seed←ρ‖j‖i", 0),
-        ("shake", "Shake128OneShot(xof,672)", 2),
-        ("rej", "循环 SetValue(合格 d)\n直到 nOut=N", 2),
-        ("acopy", "DataCopy(aG[i,j]←out)\nPipeBarrier", 2),
-        ("ijinc", "推进 (i,j)", 0),
-    ]
-    keys_a = c.loop_right("ijd", body_a, lx=lx, rail=rail, back_lab="下一 (i,j)", gap=72)
-
-    y = max(c.n[keys_a[-1]].bot(), c.n["ijd"].bot()) + 65
-    c.add("y0", "box", cx, y, "j ← 0   （ŷ 路径）")
-    c.poly(
-        [(c.n["ijd"].cx, c.n["ijd"].bot()), (c.n["ijd"].cx, c.n["y0"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["ijd"].cx + 10, c.n["ijd"].bot() + 8),
+    # same-color serial ops merged into one box (O3-style); keep control/opt3 separate
+    keys_a = c.loop_right(
+        "ijd",
+        [
+            ("seed", "拼 ρ‖j‖i（SampleNTT 输入）", 0),
+            (
+                "agen",
+                "Â[i,j] ← SampleNTT(ρ, j, i)\n"
+                "（设备侧 XOF+rej；见 O4 / alg:910-samplentt）",
+                2,
+            ),
+            (
+                "ijinc",
+                "j ← j + 1\n"
+                "若 j = k：j ← 0，i ← i + 1",
+                0,
+            ),
+        ],
+        lx=lx,
+        rail=rail,
+        back_lab="下一格点",
     )
-    y += 75
-    c.add("yd", "dia", cx, y, "j < K ?")
+    spine_after_loop(c, keys_a, "ijd", "cbd", "(r', e1, e2) ← CBD(r)", cx=cx, opt=2)
+    no_down(c, "ijd", "cbd")
+    c.place_below("y0", "box", "cbd", "j ← 0   （ŷ ← FwdNtt(r')）", cx=cx)
+    c.down("cbd", "y0")
+    c.place_below("yd", "dia", "y0", "j < k ?", cx=cx)
     c.down("y0", "yd")
 
-    # second loop further right to avoid overlap with first loop column
-    lx2 = lx
-    body_y = [
-        ("ydc", "DataCopy(data←r'[j])\nPipeBarrier", 2),
-        ("yg", "Gather(dst←src, map[..])", 2),
-        ("ybf", "Butterfly(dst, rt, stage)\n（半长 128；层间翻转）", 2),
-        ("ybar", "BarrettCanonical；\nDataCopy(yHat[j]←cur)", 2),
-        ("yj", "j ← j + 1", 0),
-    ]
-    # place this loop body starting at yd, but use a rail further left for back edge
-    keys_y = c.loop_right("yd", body_y, lx=lx2, rail=rail, back_lab="下一 j", gap=72)
-
-    y = max(c.n[keys_y[-1]].bot(), c.n["yd"].bot()) + 65
-    c.add("p0", "box", cx, y, "p ← 0   （行累加）")
-    c.poly(
-        [(c.n["yd"].cx, c.n["yd"].bot()), (c.n["yd"].cx, c.n["p0"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["yd"].cx + 10, c.n["yd"].bot() + 8),
+    keys_y = c.loop_right(
+        "yd",
+        [
+            (
+                "yntt",
+                "ŷ[j] ← FwdNtt(r'[j])\n"
+                "（data/spare、Butterfly、Gather/map；见 O2）",
+                2,
+            ),
+            ("yj", "j ← j + 1", 0),
+        ],
+        lx=lx,
+        rail=rail,
+        back_lab="下一 j",
     )
-    y += 75
-    c.add("pd", "dia", cx, y, "p < K ?")
+    spine_after_loop(c, keys_y, "yd", "p0", "p ← 0   （行累加 û[p]）", cx=cx)
+    no_down(c, "yd", "p0")
+    c.place_below("pd", "dia", "p0", "p < k ?", cx=cx)
     c.down("p0", "pd")
 
-    body_p = [
-        ("dup", "Duplicate(acc, 0)", 2),
-        ("gm", "Gather(a*,b*)；Mul\nBarrettRed128；Add(acc)", 2),
-        ("inv", "BarrettCanonical；\nInvNtt 内 Gather/Butterfly…", 2),
-        ("pack", "DataCopy(e1)；Add；\n压缩微操作写 c[p]", 3),
-        ("pinc", "p ← p + 1", 0),
-    ]
-    keys_p = c.loop_right("pd", body_p, lx=lx2, rail=rail, back_lab="下一 p", gap=72)
-
-    y = max(c.n[keys_p[-1]].bot(), c.n["pd"].bot()) + 65
-    c.add("v", "box", cx, y, "v 路径：同上 Gather/Mul/\nInvNtt/压缩微操作", opt=3)
-    c.poly(
-        [(c.n["pd"].cx, c.n["pd"].bot()), (c.n["pd"].cx, c.n["v"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["pd"].cx + 10, c.n["pd"].bot() + 8),
+    keys_p = c.loop_right(
+        "pd",
+        [
+            (
+                "prow",
+                "acc ← 0\n"
+                "for j=0..k−1:\n"
+                "  BasemulAdd(acc, Â[p,j], ŷ[j])\n"
+                "û[p] ← BarrettCanonical(acc)",
+                2,
+            ),
+            ("pinc", "p ← p + 1", 0),
+        ],
+        lx=lx,
+        rail=rail,
+        back_lab="下一 p",
     )
-    y += 95
-    c.add("sync", "box", cx, y, "Host: aclrtSynchronize（仅一次）", opt=3)
-    c.down("v", "sync")
-    y += 80
-    c.add("e", "oval", cx, y, "结束")
+    spine_after_loop(
+        c,
+        keys_p,
+        "pd",
+        "u",
+        "u ← InvNtt(û) + e1",
+        cx=cx,
+        opt=2,
+    )
+    no_down(c, "pd", "u")
+    c.place_below(
+        "v",
+        "box",
+        "u",
+        "acc_v ← 0；for j=0..k−1: BasemulAdd(acc_v, t̂[j], ŷ[j])\n"
+        "v ← InvNtt(BarrettCanonical(acc_v)) + e2 + Decompress1(m)",
+        cx=cx,
+        opt=2,
+    )
+    c.down("u", "v")
+    c.place_below(
+        "pack",
+        "box",
+        "v",
+        "c1 ← Compress_{du}(u)；c2 ← Compress_{dv}(v)\n"
+        "return c ← c1‖c2（写 GM）",
+        cx=cx,
+        opt=3,
+    )
+    c.down("v", "pack")
+    c.place_below("sync", "box", "pack", "Host: aclrtSynchronize（仅一次）", cx=cx, opt=3)
+    c.down("pack", "sync")
+    c.place_below("e", "oval", "sync", "结束", cx=cx)
     c.down("sync", "e")
     y = c.legend(
         [
             (1, "一次 LaunchKernel", "blockDim=1；中途不再 Launch"),
-            (2, "设备内 AscendC 循环", "Shake/SetValue、Gather/Butterfly、Gather/Mul…均用菱形+回边"),
-            (3, "同核打包 + 一次 Sync", "压缩微操作后才 Host Synchronize"),
+            (2, "设备内全链", "SampleNTT / CBD / FwdNtt / BasemulAdd / InvNtt"),
+            (3, "同核 Compress + 一次 Sync", "c1‖c2 写出后 Host Synchronize"),
         ],
-        c.n["e"].bot() + 30,
+        c.n["e"].bot() + 48,
     )
     c.save(["fig-910-o1-launch"], y)
 
@@ -659,235 +698,261 @@ def render_o1():
 # fullchip — parallel fork, not serial N instances
 # ---------------------------------------------------------------------------
 def render_fullchip():
-    c = C(1550, 1300, "满核：并行控制流（GetBlockIdx 分支——非 N 次串行）")
-    cx, lx = 450, 1100
-    y = 100
-    c.add("s", "oval", cx, y, "开始(Host)")
-    y += 70
-    c.add("prep", "box", cx, y, "为 b=0..N-1 准备 In/Out 条带")
+    c = roomy(2200, 2400, "满核：并行控制流（GetBlockIdx 分支——非 N 次串行）")
+    cx, lx, lx_idle = 700, 1450, 280
+
+    c.add("s", "oval", cx, 120, "开始(Host)")
+    c.place_below("prep", "box", "s", "为 b=0..N-1 分配\nIn[b], Out[b]（per-instance）", cx=cx)
     c.down("s", "prep")
-    y += 85
-    c.add("launch", "box", cx, y, "aclrtLaunchKernel(blockDim=N)", opt=1)
+    c.place_below("launch", "box", "prep", "aclrtLaunchKernel(blockDim=N)", cx=cx, opt=1)
     c.down("prep", "launch")
-    y += 95
-    c.add("bid", "box", cx, y, "各 block 同时：\nbid ← GetBlockIdx()", opt=2)
+    c.place_below("bid", "box", "launch", "各 block 同时：\nbid ← GetBlockIdx()", cx=cx, opt=2)
     c.down("launch", "bid")
-    y += 95
-    c.add("chk", "dia", cx, y, "bid < N ?")
+    c.place_below("chk", "dia", "bid", "bid < N ?", cx=cx)
     c.down("bid", "chk")
 
-    c.add("run", "box", lx, c.n["chk"].cy - 40, "本 block AscendC 流：\nDataCopy / PipeBarrier\nGather / Mul / SetValue…", opt=2, rw=170)
-    c.add("done", "box", lx, c.n["chk"].cy + 70, "写本条带 Out[bid]", opt=2)
+    # YES: work path (right). NO direct spine from diamond → Sync.
+    run_t = "RunOneInstance(In[bid], Out[bid], LUT)\n（同构 O1–O5 全链）"
+    run_rw, run_rh = c.measure(run_t)
+    c.add("run", "box", lx, c.n["chk"].cy, run_t, rw=run_rw, rh=run_rh, opt=2)
     mid = (c.n["chk"].right() + c.n["run"].left()) / 2
     c.poly(
         [(c.n["chk"].right(), c.n["chk"].cy), (mid, c.n["chk"].cy), (mid, c.n["run"].cy), (c.n["run"].left(), c.n["run"].cy)],
         (1, 0),
         lab="是（并行）",
-        lab_at=(c.n["chk"].right() + 4, c.n["chk"].cy - 22),
+        lab_at=(c.n["chk"].right() + 12, c.n["chk"].cy - 28),
     )
-    c.down("run", "done")
 
-    c.add("idle", "box", cx - 280, c.n["chk"].cy + 100, "return\n（空 block）", rw=72)
+    # NO: idle path (left)
+    idle_t = "空 block：直接结束本 block\n（不写 Out[bid]）"
+    idle_rw, idle_rh = c.measure(idle_t)
+    c.add("idle", "box", lx_idle, c.n["chk"].cy, idle_t, rw=idle_rw, rh=idle_rh)
+    mid_l = (c.n["idle"].right() + c.n["chk"].left()) / 2
     c.poly(
-        [
-            (c.n["chk"].left(), c.n["chk"].cy),
-            (c.n["idle"].cx, c.n["chk"].cy),
-            (c.n["idle"].cx, c.n["idle"].top()),
-        ],
-        (0, 1),
+        [(c.n["chk"].left(), c.n["chk"].cy), (mid_l, c.n["chk"].cy), (mid_l, c.n["idle"].cy), (c.n["idle"].right(), c.n["idle"].cy)],
+        (-1, 0),
         lab="否",
-        lab_at=(c.n["idle"].cx + 8, c.n["chk"].cy - 18),
+        lab_at=(c.n["chk"].left() - 48, c.n["chk"].cy - 28),
     )
 
-    y = max(c.n["done"].bot(), c.n["idle"].bot()) + 70
-    c.add("join", "box", cx, y, "Host: aclrtSynchronize（一次）", opt=3)
-    c.poly(
-        [
-            (c.n["done"].cx, c.n["done"].bot()),
-            (c.n["done"].cx, y - 36),
-            (cx, y - 36),
-            (cx, c.n["join"].top()),
-        ],
-        (0, 1),
-    )
-    c.poly(
-        [(c.n["idle"].cx, c.n["idle"].bot()), (c.n["idle"].cx, y - 36)],
-        (0, 1),
-    )
-    y += 80
-    c.add("stat", "box", cx, y, "计 T_N；算 η、op/s", opt=3)
+    # Explicit converge bar below both branches, then one arrow into Host Sync.
+    # (Avoid a vertical spine under the diamond — that looked like a third path.)
+    join_t = "Host: aclrtSynchronize（一次）\n（等全部 block 结束）"
+    join_rw, join_rh = c.measure(join_t)
+    merge_y = max(c.n["run"].bot(), c.n["idle"].bot()) + 56
+    cy_join = merge_y + EDGE + join_rh
+    c.add("join", "box", cx, cy_join, join_t, rw=join_rw, rh=join_rh, opt=3)
+
+    # both branches → merge bar (no mid-bar arrowheads); only tip into Sync
+    c.d.line([(c.n["idle"].cx, c.n["idle"].bot()), (c.n["idle"].cx, merge_y)], fill="#111", width=3)
+    c.d.line([(c.n["run"].cx, c.n["run"].bot()), (c.n["run"].cx, merge_y)], fill="#111", width=3)
+    c.d.line([(c.n["idle"].cx, merge_y), (c.n["run"].cx, merge_y)], fill="#111", width=3)
+    c.d.text((cx + 14, merge_y - 28), "全部 block 汇合", fill="#C62828", font=c.Flab)
+    c.poly([(cx, merge_y), (cx, c.n["join"].top())], (0, 1))
+
+    c.place_below("stat", "box", "join", "计 T_N；算 η、op/s", cx=cx, opt=3)
     c.down("join", "stat")
-    y += 80
-    c.add("e", "oval", cx, y, "结束")
+    c.place_below("e", "oval", "stat", "结束", cx=cx)
     c.down("stat", "e")
     y = c.legend(
         [
             (1, "一次卡级 Launch", "blockDim=N，非 N 次串行 Launch"),
             (2, "按 blockIdx 并行", "GetBlockIdx；bid<N 才跑 AscendC 操作流"),
-            (3, "一次 Sync + 统计", "统一 Synchronize 后算吞吐"),
+            (3, "一次 Sync + 统计", "左右分支汇合后统一 Synchronize"),
         ],
-        c.n["e"].bot() + 36,
+        c.n["e"].bot() + 48,
     )
     c.save(["fig-910-fullchip-flow"], y)
 
 
 # ---------------------------------------------------------------------------
-# Cube — poly loop with SoftSync / MMAD (not serial Stage1→2→3 labels only)
+# Cube — poly loop with SoftSync / MMAD
 # ---------------------------------------------------------------------------
 def render_cube():
-    c = C(1500, 1650, "Cube Tag5T：AscendC/AIC 操作流（poly 循环 + SoftSync）")
-    cx, lx, rail = 400, 1020, 120
-    y = 100
-    c.add("s", "oval", cx, y, "开始")
-    y += 70
-    c.add("bid", "box", cx, y, "bid ← GetBlockIdx()\n按整 poly 划分 R_bid")
+    # Align with alg:910-ntt: R_bid, f, x, E, M0/M1, C0/C1, RouteA_mod(merge(...),q)
+    c = roomy(2200, 3000, "Cube Tag5T：AscendC/AIC 操作流（poly 循环 + SoftSync）")
+    cx, lx, rail = 520, 1320, 100
+
+    c.add("s", "oval", cx, 120, "开始")
+    c.place_below("bid", "box", "s", "bid ← GetBlockIdx()\n按整 poly 划分 R_bid", cx=cx)
     c.down("s", "bid")
-    y += 90
-    c.add("f0", "box", cx, y, "f ← R_bid 起点")
+    c.place_below("f0", "box", "bid", "取 R_bid 中下一 poly：f", cx=cx)
     c.down("bid", "f0")
-    y += 80
-    c.add("fd", "dia", cx, y, "还有 poly\n∈ R_bid ?")
+    c.place_below("fd", "dia", "f0", "R_bid 中还有\n未处理的 f ?", cx=cx)
     c.down("f0", "fd")
 
-    body = [
-        ("x0", "x ← 0", 0),
-        ("limb", "ℓ/h ← limb(v[x])\n写编码平面 E", 1),
-        ("xinc", "x ← x+1；若 x<N 回写平面", 1),
-        ("finc", "f ← 下一 poly", 0),
-    ]
-    keys = c.loop_right("fd", body, lx=lx, rail=rail, back_lab="下一 poly", gap=78)
-
-    y = max(c.n[keys[-1]].bot(), c.n["fd"].bot()) + 70
-    c.add("sy1", "box", cx, y, "SoftSync（等全部 AIV Stage1）", opt=2)
-    c.poly(
-        [(c.n["fd"].cx, c.n["fd"].bot()), (c.n["fd"].cx, c.n["sy1"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["fd"].cx + 10, c.n["fd"].bot() + 10),
+    keys = c.loop_right(
+        "fd",
+        [
+            (
+                "stage1",
+                "for x ← 0 .. N−1：\n"
+                "  v ← f[x]\n"
+                "  ℓ ← v−(v≫6)·64；h ← v≫6\n"
+                "  写入 int8 左矩阵 E",
+                1,
+            ),
+            ("finc", "取 R_bid 中下一个 f", 0),
+        ],
+        lx=lx,
+        rail=rail,
+        back_lab="下一 f",
     )
-    y += 85
-    c.add("mm", "box", cx, y, "AIC: MMAD(E, M0)\nAIC: MMAD(E, M1)", opt=3)
+    spine_after_loop(c, keys, "fd", "sy1", "SoftSync（等全部 AIV 完成 Stage1）", cx=cx, opt=2)
+    no_down(c, "fd", "sy1")
+    c.place_below("mm", "box", "sy1", "C0 ← MMAD(E, M0)\nC1 ← MMAD(E, M1)", cx=cx, opt=3)
     c.down("sy1", "mm")
-    y += 95
-    c.add("sy2", "box", cx, y, "SoftSync（等 AIC）\nAIV pack 平面", opt=2)
+    c.place_below("sy2", "box", "mm", "SoftSync（等 AIC）\nAIV pack C0, C1", cx=cx, opt=2)
     c.down("mm", "sy2")
-    y += 95
-    c.add("g0", "dia", cx, y, "还有 poly\n待 merge？")
+    c.place_below("g0", "dia", "sy2", "本 AIV 内还有\npoly 待 merge ?", cx=cx)
     c.down("sy2", "g0")
 
-    c.add("merge", "box", lx, c.n["g0"].cy - 30, "merge(C0,C1)\nRouteA_mod(x)", opt=1)
-    c.add("ginc", "box", lx, c.n["g0"].cy + 55, "下一 poly")
+    merge_t = "for x ← 0 .. N−1：\n" "  f̂[x] ← RouteA_mod(merge(C0[x], C1[x]), q)"
+    merge_rw, merge_rh = c.measure(merge_t)
+    c.add("merge", "box", lx, c.n["g0"].cy, merge_t, rw=merge_rw, rh=merge_rh, opt=1)
+    ginc_t = "下一 poly"
+    ginc_rw, ginc_rh = c.measure(ginc_t)
+    c.add("ginc", "box", lx, c.n["merge"].bot() + EDGE + ginc_rh, ginc_t, rw=ginc_rw, rh=ginc_rh)
     mid = (c.n["g0"].right() + c.n["merge"].left()) / 2
     c.poly(
         [(c.n["g0"].right(), c.n["g0"].cy), (mid, c.n["g0"].cy), (mid, c.n["merge"].cy), (c.n["merge"].left(), c.n["merge"].cy)],
         (1, 0),
         lab="是",
-        lab_at=(c.n["g0"].right() + 6, c.n["g0"].cy - 18),
+        lab_at=(c.n["g0"].right() + 18, c.n["g0"].cy - 28),
     )
     c.down("merge", "ginc")
     c.poly(
         [
             (c.n["ginc"].cx, c.n["ginc"].bot()),
-            (c.n["ginc"].cx, c.n["ginc"].bot() + 22),
-            (rail, c.n["ginc"].bot() + 22),
+            (c.n["ginc"].cx, c.n["ginc"].bot() + 52),
+            (rail, c.n["ginc"].bot() + 52),
             (rail, c.n["g0"].cy),
             (c.n["g0"].left(), c.n["g0"].cy),
         ],
         (1, 0),
         lab="回判",
-        lab_at=(rail + 6, c.n["ginc"].bot() + 2),
+        lab_at=(rail + 10, c.n["ginc"].bot() + 10),
         color="#1565C0",
     )
 
-    y = max(c.n["ginc"].bot(), c.n["g0"].bot()) + 70
-    c.add("e", "oval", cx, y, "结束")
-    c.poly(
-        [(c.n["g0"].cx, c.n["g0"].bot()), (c.n["g0"].cx, c.n["e"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["g0"].cx + 10, c.n["g0"].bot() + 8),
-    )
+    end_rw, end_rh = c.measure("结束", "oval")
+    c.add("e", "oval", cx, max(c.n["ginc"].bot(), c.n["g0"].bot()) + EDGE + end_rh, "结束：return F̂", rw=end_rw, rh=end_rh)
+    no_down(c, "g0", "e")
     y = c.legend(
         [
-            (1, "AIV limb/merge", "Stage1 编码循环；Stage3 merge+mod"),
+            (1, "AIV limb/merge", "Stage1 写 E；Stage3 RouteA_mod(merge(C0,C1),q)"),
             (2, "SoftSync", "AIV↔AIC 阶段屏障"),
-            (3, "AIC MMAD", "Stage2 两次 int8 矩阵乘"),
+            (3, "AIC MMAD", "C0/C1 ← MMAD(E, M0/M1)"),
         ],
-        c.n["e"].bot() + 36,
+        c.n["e"].bot() + 48,
     )
     c.save(["fig-910-cube-flow"], y)
 
 
 # ---------------------------------------------------------------------------
-# e2e — MUST NOT be a serial chain: show nested loop diamonds on one spine
+# e2e — nested loop diamonds on one spine (not a serial chain)
 # ---------------------------------------------------------------------------
 def render_e2e():
-    c = C(1500, 1600, "单核 AIV 全链：嵌套循环脊（每次菱形展开见 O2–O5）")
-    cx, lx, rail = 420, 1020, 120
-    y = 100
-    c.add("s", "oval", cx, y, "开始")
-    y += 65
-    c.add("l", "box", cx, y, "aclrtLaunchKernel ×1", opt=1)
+    c = roomy(2100, 3400, "单核 AIV 全链：嵌套循环脊（与 alg:910-aiv / O1–O5 同名）")
+    cx, lx, rail = 520, 1320, 100
+
+    c.add("s", "oval", cx, 120, "开始")
+    c.place_below("l", "box", "s", "aclrtLaunchKernel ×1", cx=cx, opt=1)
     c.down("s", "l")
-    y += 80
-    c.add("a", "box", cx, y, "DataCopy 输入/LUT\nPipeBarrier", opt=2)
+    c.place_below("a", "box", "l", "DataCopy 输入/LUT\nPipeBarrier", cx=cx, opt=2)
     c.down("l", "a")
-    y += 90
-    c.add("d1", "dia", cx, y, "Â 格点\n未采完？")
+    c.place_below("d1", "dia", "a", "i < k ?\n（扫 Â[i,j]）", cx=cx)
     c.down("a", "d1")
-    body1 = [
-        ("b1", "Shake128 / SetValue\nDataCopy（见 O4）", 2),
-        ("b1i", "推进 (i,j)", 0),
-    ]
-    k1 = c.loop_right("d1", body1, lx=lx, rail=rail, back_lab="回判", gap=78)
-
-    y = max(c.n[k1[-1]].bot(), c.n["d1"].bot()) + 60
-    c.add("d2", "dia", cx, y, "ŷ 分量\n未变换完？")
-    c.poly(
-        [(c.n["d1"].cx, c.n["d1"].bot()), (c.n["d1"].cx, c.n["d2"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["d1"].cx + 10, c.n["d1"].bot() + 8),
+    k1 = c.loop_right(
+        "d1",
+        [
+            ("b1", "Â[i,j] ← SampleNTT(ρ,j,i)\n（见 O4 / alg:910-samplentt）", 2),
+            (
+                "b1i",
+                "j ← j + 1\n"
+                "若 j = k：j ← 0，i ← i + 1",
+                0,
+            ),
+        ],
+        lx=lx,
+        rail=rail,
+        back_lab="下一格点",
     )
-    body2 = [
-        ("b2", "Gather / Butterfly\nuseSpare（见 O2）", 2),
-        ("b2i", "推进 j", 0),
-    ]
-    k2 = c.loop_right("d2", body2, lx=lx, rail=rail, back_lab="回判", gap=78)
 
-    y = max(c.n[k2[-1]].bot(), c.n["d2"].bot()) + 60
-    c.add("d3", "dia", cx, y, "行 p\n未累加完？")
-    c.poly(
-        [(c.n["d2"].cx, c.n["d2"].bot()), (c.n["d2"].cx, c.n["d3"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["d2"].cx + 10, c.n["d2"].bot() + 8),
+    cbd_rw, cbd_rh = c.measure("(r',e1,e2) ← CBD(r)")
+    c.add(
+        "cbd",
+        "box",
+        cx,
+        max(c.n[k1[-1]].bot(), c.n["d1"].bot()) + EDGE + cbd_rh,
+        "(r',e1,e2) ← CBD(r)",
+        rw=cbd_rw,
+        rh=cbd_rh,
+        opt=2,
     )
-    body3 = [
-        ("b3", "Gather/Mul/Add(acc)\nInvNtt（见 O3）", 2),
-        ("b3p", "压缩微操作写 c[p]\n（见 O5）", 3),
-        ("b3i", "推进 p", 0),
-    ]
-    k3 = c.loop_right("d3", body3, lx=lx, rail=rail, back_lab="回判", gap=78)
+    no_down(c, "d1", "cbd")
+    c.place_below("d2", "dia", "cbd", "j < k ?\n（ŷ ← FwdNtt）", cx=cx)
+    c.down("cbd", "d2")
+    k2 = c.loop_right(
+        "d2",
+        [
+            ("b2", "ŷ[j] ← FwdNtt(r'[j])\n（Gather/Butterfly；见 O2）", 2),
+            ("b2i", "j ← j + 1", 0),
+        ],
+        lx=lx,
+        rail=rail,
+        back_lab="下一 j",
+    )
 
-    y = max(c.n[k3[-1]].bot(), c.n["d3"].bot()) + 60
-    c.add("f", "box", cx, y, "aclrtSynchronize ×1", opt=3)
-    c.poly(
-        [(c.n["d3"].cx, c.n["d3"].bot()), (c.n["d3"].cx, c.n["f"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(c.n["d3"].cx + 10, c.n["d3"].bot() + 8),
+    d3_rw, d3_rh = c.measure("p < k ?\n（û 行累加）", "dia")
+    c.add(
+        "d3",
+        "dia",
+        cx,
+        max(c.n[k2[-1]].bot(), c.n["d2"].bot()) + EDGE + d3_rh,
+        "p < k ?\n（û 行累加）",
+        rw=d3_rw,
+        rh=d3_rh,
     )
-    y += 80
-    c.add("g", "oval", cx, y, "结束")
+    no_down(c, "d2", "d3")
+    k3 = c.loop_right(
+        "d3",
+        [
+            (
+                "b3",
+                "BasemulAdd(acc, Â[p,j], ŷ[j])…\n"
+                "û[p] ← BarrettCanonical（见 O3）",
+                2,
+            ),
+            ("b3i", "p ← p + 1", 0),
+        ],
+        lx=lx,
+        rail=rail,
+        back_lab="下一 p",
+    )
+
+    spine_after_loop(
+        c,
+        k3,
+        "d3",
+        "uv",
+        "u ← InvNtt(û)+e1；v 路径同构\n"
+        "c ← Compress(u)‖Compress(v)（见 O5）",
+        cx=cx,
+        opt=3,
+    )
+    no_down(c, "d3", "uv")
+    c.place_below("f", "box", "uv", "aclrtSynchronize ×1", cx=cx, opt=3)
+    c.down("uv", "f")
+    c.place_below("g", "oval", "f", "结束", cx=cx)
     c.down("f", "g")
     y = c.legend(
         [
             (1, "单次 Launch", "全链只启动一次"),
-            (2, "设备内循环脊", "每个菱形对应 O2–O4 展开的 AscendC 操作环"),
-            (3, "同核收尾+一次 Sync", "压缩后才 Synchronize"),
+            (2, "设备内循环脊", "菱形条件与 O1/算法同名：i/j/p < k"),
+            (3, "同核 Compress + 一次 Sync", "写出 c 后才 Synchronize"),
         ],
-        c.n["g"].bot() + 30,
+        c.n["g"].bot() + 48,
     )
     c.save(["fig-910-aiv-e2e"], y)
 

@@ -209,7 +209,8 @@ O5 & Compress / ByteEncode & 尾段再 launch/回 Host & \optn{1}同核承接 + 
 \begin{figure}[H]
 \centering
 \optfig[\linewidth]{fig-910-aiv-e2e}
-\caption{单核 AIV 全链：\textbf{嵌套菱形循环脊}（非阶段名竖串）；每段右栏回边，细操作见 O2--O5。}
+\caption{单核 AIV 全链：与算法~\ref{alg:910-aiv} 同名同序的嵌套菱形循环脊
+（$i/j/p<k$；SampleNTT$\to$CBD$\to$FwdNtt$\to$BasemulAdd$\to$Compress）；细操作见 O2--O5。}
 \label{fig:910-aiv-e2e}
 \end{figure}
 
@@ -227,26 +228,23 @@ $T_{\mathrm{io}}$（launch、同步、可能的中间回读）占比偏高，设
 每次都强制一次设备同步；中间结果若再经 GM，往返叠加。
 
 \paragraph{优化手段}
-改调度：把采样$\to$正变换$\to$域内积$\to$逆变换$\to$压缩收进\textbf{同一个}
-\texttt{KERNEL\_TYPE\_AIV\_ONLY} launch（$\mathtt{blockDim}=1$）。
-图~\ref{fig:910-o1-launch} \textbf{与图~\ref{fig:910-o2-ntt} 同构布局}：菱形居中、右栏为循环体、左侧蓝回边；
-节点仅为 \texttt{LaunchKernel}/\texttt{DataCopy}/\texttt{Shake128}/\texttt{Gather}/\texttt{Butterfly}/\texttt{Mul}/\texttt{SetValue} 等，
-\textbf{禁止}把 \textsc{SampleNTT}/\textsc{FwdNtt}/\textsc{BasemulAdd} 画成串行黑盒。\optn{1}\optn{2}\optn{3} 按读图先后：
+针对段间多次 launch/同步，把采样$\to$正变换$\to$域内积$\to$逆变换$\to$压缩收进\textbf{同一个}
+\texttt{KERNEL\_TYPE\_AIV\_ONLY} launch（$\mathtt{blockDim}=1$），用设备内衔接替代 Host 切段：
 \begin{itemize}[leftmargin=1.6em]
-  \item \optn{1}~\textbf{一次 \texttt{aclrtLaunchKernel}}（$\mathtt{blockDim}=1$），中途不再 Launch；
-  \item \optn{2}~\textbf{设备内 \texttt{DataCopy}/\texttt{PipeBarrier} 衔接}各阶段，并含填 $\hat A$、行循环等回边，\textbf{不}插 Host \texttt{Synchronize}；
-  \item \optn{3}~\textbf{同核 \texttt{PackCompress*} 后} Host 才 \texttt{aclrtSynchronize} 一次。
+  \item \optn{1}~\textbf{一次 \texttt{aclrtLaunchKernel}}（$\mathtt{blockDim}=1$），中途不再 Launch，去掉段间启动税；
+  \item \optn{2}~\textbf{设备内 \texttt{DataCopy}/\texttt{PipeBarrier} 衔接}采样、填 $\hat A$、行累加等阶段，中间\textbf{不}插 Host \texttt{Synchronize}；
+  \item \optn{3}~\textbf{同核 \texttt{PackCompress*} 收尾}后，Host 才 \texttt{aclrtSynchronize} 一次。
 \end{itemize}
-Host 只备薄输入（$ek,m,r$）与输出槽；Encaps 的 FO 头尾亦同核。
+Host 只备薄输入（$ek,m,r$）与输出槽；Encaps 的 FO 头尾亦落在同核，避免再开二次全链。
 
 \paragraph{效果}
-段间 Host sync 从多次降为一次。控制流与落点见图~\ref{fig:910-o1-launch}；FIPS 步骤对照见算法~\ref{alg:910-aiv}。
+段间 Host sync 从多次降为一次。控制流见图~\ref{fig:910-o1-launch}；FIPS 步骤对照见算法~\ref{alg:910-aiv}。
 
 \begin{figure}[H]
 \centering
 \optfig[\linewidth]{fig-910-o1-launch}
-\caption{O1：与 O2 同构——菱形居中 + 右栏 AscendC 循环体 + 蓝回边（非算法函数竖串）。
-\optn{1}~LaunchKernel；\optn{2}~设备内 Shake/Gather/Butterfly/Mul 循环；\optn{3}~打包后一次 Synchronize。}
+\caption{O1：与算法~\ref{alg:910-aiv} 同名同序——菱形居中 + 右栏循环体 + 蓝回边。
+\optn{1}~LaunchKernel；\optn{2}~设备内 SampleNTT/FwdNtt/BasemulAdd/InvNtt；\optn{3}~Compress 后一次 Synchronize。}
 \label{fig:910-o1-launch}
 \end{figure}
 
@@ -293,14 +291,13 @@ Host 只备薄输入（$ek,m,r$）与输出槽；Encaps 的 FO 头尾亦同核�
 层间若靠标量重排，也形不成稳定的向量车道。
 
 \paragraph{优化手段}
-构造可复用的向量变换组件（而非只改几行循环）。图~\ref{fig:910-o2-ntt} 给出 \textsc{FwdNtt} 的操作序列；
-图中\optn{1}\optn{2}\optn{3}按\textbf{读图先后}标注优化落点（同类手段同号），与下文编号一致：
+针对标量 for-coef 吃不满 AIV 向量通道，把 NTT/INTT 收成可复用的\textbf{向量变换组件}（而非只改几行循环）：
 \begin{itemize}[leftmargin=1.6em]
-  \item \optn{1}~\textbf{\texttt{data}/\texttt{spare} 交替}：用 $\mathit{useSpare}$ 在双工作区之间选定 \texttt{src}/\texttt{dst} 并翻转，
-        避免层间原地覆盖；
+  \item \optn{1}~\textbf{\texttt{data}/\texttt{spare} 双工作区}：用 $\mathit{useSpare}$ 选定 \texttt{src}/\texttt{dst} 并层间翻转，
+        避免原地覆盖破坏下一层操作数；
   \item \optn{2}~\textbf{半长 128 向量 Montgomery \textsc{Butterfly}}：
-        内部为串行 \texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub}，图上以一框表示该函数
-        （$stage=0$ 原地做；之后对 \texttt{dst} 做）；细节见算法~\ref{alg:910-aiv-bfly}；
+        以向量 \texttt{Mul}/\texttt{Muls}/\texttt{Shift*}/\texttt{Add}/\texttt{Sub} 做半长蝶形
+        （$stage=0$ 原地；其后写 \texttt{dst}）；细节见算法~\ref{alg:910-aiv-bfly}；
   \item \optn{3}~\textbf{层间 \texttt{Gather} 调度}：按预计算 \texttt{map} 把下一层操作数聚到向量车道；
         末次 Gather 到 bit-rev 偶奇对序后，再 \textsc{BarrettCanonical} 收到 $[0,q)$
         （INTT 对称，含 $\times 2^{-1}$，不另开整 poly 标量扫遍）。
@@ -309,7 +306,7 @@ Host 只备薄输入（$ek,m,r$）与输出槽；Encaps 的 FO 头尾亦同核�
 \paragraph{效果}
 变换段从「标量主路径」变为「AIV 向量主路径」，成为 O1 全链里可插拔的积木；
 与 Cube 的 Tag5T 形成对照组件（Decrypt 等场景可偏本组件）。
-解决方案操作序列与\optn{1}\optn{2}\optn{3}落点见图~\ref{fig:910-o2-ntt}；逐步细节见算法~\ref{alg:910-aiv-ntt}。
+操作序列见图~\ref{fig:910-o2-ntt}；逐步细节见算法~\ref{alg:910-aiv-ntt}。
 
 \begin{figure}[H]
 \centering
@@ -407,14 +404,11 @@ $\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$（\optn{3}），末
 等于在两条本可衔接的计算之间插入一次全局存储往返。
 
 \paragraph{优化手段}
-改\textbf{数据调度}并配专用实现。图~\ref{fig:910-o3-ub}：\textsc{BasemulAdd} 展开为 AscendC 序列；
-\textsc{BarrettCanonical} 内部串行故\textbf{一框}（同 O2 对 Butterfly 的处理）；
-\texttt{InvNtt} 的 $stage$ 环与环内 $\texttt{stage}>0$ \textbf{均画成菱形分支}（不做「若…」文字塞进方框）。
-\optn{1}\optn{2}\optn{3} 按读图先后：
+针对 $\hat y$ 落 GM 再读回的往返，把权威中间态留在 UB，并让内积与 InvNtt 同核衔接：
 \begin{itemize}[leftmargin=1.6em]
-  \item \optn{1}~\textbf{$\hat y$/acc 留 UB}：禁止 $\hat y$ \texttt{DataCopy}$\to$GM；\texttt{Duplicate(acc,0)}；
-  \item \optn{2}~\textbf{BasemulAdd 全序列}：偶/奇 \texttt{Gather}$\to$各 \texttt{Mul}/\texttt{BarrettRed128}$\to$打包\texttt{Add(acc)}；
-  \item \optn{3}~\textbf{同核 InvNtt}：逆 \texttt{Gather}+$stage$ 逆蝶形；$\texttt{stage}>0$ 才做逆层间 \texttt{Gather}。
+  \item \optn{1}~\textbf{$\hat y$/acc 留 UB}：禁止 $\hat y$ \texttt{DataCopy}$\to$GM；行累加前 \texttt{Duplicate(acc,0)}；
+  \item \optn{2}~\textbf{\textsc{BasemulAdd}}：在 UB 内完成 paired basemul 累加（Gather/Mul/BarrettRed/打包），细节见算法~\ref{alg:910-fuse}；
+  \item \optn{3}~\textbf{同核 InvNtt}：积完立即逆变换；$stage$ 递减，仅在需要时做逆层间 \texttt{Gather}。
 \end{itemize}
 
 \paragraph{效果}
@@ -423,8 +417,8 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
 \begin{figure}[H]
 \centering
 \optfig[\linewidth]{fig-910-o3-ub}
-\caption{O3：BasemulAdd 展开；$j$ 环与 InvNtt 内 $\texttt{stage}>0$ 均为菱形分支（非文字「若」）。
-\optn{1}~UB 驻留；\optn{2}~BasemulAdd 全序列；\optn{3}~同核 InvNtt。}
+\caption{O3：同色串行合并；过长串行用函数名；分支用菱形（$j$、$\texttt{stage}>0$）。
+\optn{1}~UB 驻留；\optn{2}~\textsc{BasemulAdd}；\optn{3}~同核 InvNtt。}
 \label{fig:910-o3-ub}
 \end{figure}
 
@@ -466,15 +460,13 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
 同时设备核只能被动消费，无法与后续 NTT/内积就地衔接。
 
 \paragraph{优化手段}
-围绕设备侧 XOF+rej 构造。图~\ref{fig:910-o4-samplentt} 节点为
-\texttt{Shake128OneShot}/\texttt{SetValue} 等；\textbf{候选循环与 $d<q$ 判断均画成菱形+回边}。
-\optn{1}\optn{2}\optn{3} 按读图先后：
+针对 Host 预生成整幅 $\hat A$ 再 H2D 的体积与拷贝税，把 SampleNTT 收进设备侧 XOF+拒绝采样：
 \begin{itemize}[leftmargin=1.6em]
-  \item \optn{1}~\textbf{Host 薄输入}：只下发 $\rho$，无整幅 $\hat A$ 的 H2D \texttt{DataCopy}；
-  \item \optn{2}~\textbf{核内 XOF}：\texttt{Shake128OneShot}（或 Absorb/Squeeze）挤出 672\,B；
-  \item \optn{3}~\textbf{拒绝采样写入}：$d_1/d_2<q$ 则 \texttt{SetValue}，回边直到 $nOut=N$。
+  \item \optn{1}~\textbf{Host 薄输入}：只下发 $\rho$（及下标 $(j,i)$），无整幅 $\hat A$ 的 H2D \texttt{DataCopy}；
+  \item \optn{2}~\textbf{核内 XOF}：$\mathrm{SHAKE128.Init/Absorb/Finalize}$，再 $\mathrm{Squeeze}$ 得候选字节缓冲 $Z$（固定 672\,B；不足时追加）；
+  \item \optn{3}~\textbf{拒绝采样写入}：拆出 $d_1/d_2$，仅当 $<q$ 时写 $a[n]$ 并 $n\leftarrow n+1$，直到 $n=N$（$t\leftarrow t+3$）。
 \end{itemize}
-内嵌 SHAKE 时本地 $\mathrm{blockIdx}=0$。
+内嵌 SHAKE 时本地 $\mathrm{blockIdx}=0$，避免与外层多核下标争用。
 
 \paragraph{效果}
 去掉大块 $\hat A$ 的 Host 备料与 H2D。见图~\ref{fig:910-o4-samplentt}；对照算法~\ref{alg:910-samplentt}。
@@ -483,7 +475,7 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
 \centering
 \optfig[\linewidth]{fig-910-o4-samplentt}
 \caption{O4：设备侧 SampleNTT 的 AscendC/XOF 操作流（含 rej 回边）。
-\optn{1}~薄输入；\optn{2}~Shake；\optn{3}~SetValue 写入。}
+\optn{1}~薄输入 $\rho,(j,i)$；\optn{2}~Absorb/Squeeze$\to Z$；\optn{3}~$a[n]\leftarrow d$（直到 $n=N$）。}
 \label{fig:910-o4-samplentt}
 \end{figure}
 
@@ -520,12 +512,11 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
 把 Compress/ByteEncode 当成与计算链分离的后处理阶段，调度上多了一截与 O1 同构的启动税。
 
 \paragraph{优化手段}
-改尾部调度。图~\ref{fig:910-o5-compress} 节点为 \texttt{PackCompressU/V}/\texttt{PipeBarrier} 等，
-\textbf{$p<K$ 用判断+回边}遍历 $u$ 分量。\optn{1}\optn{2}\optn{3} 按读图先后：
+针对尾段再 launch「只压缩」或回 Host 编码的二次启动税，把 Compress/ByteEncode 接到同核热路径末尾：
 \begin{itemize}[leftmargin=1.6em]
-  \item \optn{1}~\textbf{同核承接}：直接使用 UB 中 \texttt{acc}，不另 \texttt{LaunchKernel}；
-  \item \optn{2}~\textbf{\texttt{PackCompressU/V}}：向量压缩+字节打包写 $c$；
-  \item \optn{3}~\textbf{结果落 GM 输出槽}：无尾段二次 Launch/Synchronize。
+  \item \optn{1}~\textbf{同核承接}：直接使用 UB 中已有 \texttt{acc}/时域结果，不另 \texttt{LaunchKernel}；
+  \item \optn{2}~\textbf{\texttt{PackCompressU/V}}：向量压缩与字节打包就地写入 $c$ 的 $u/v$ 段；
+  \item \optn{3}~\textbf{一次写出}：结果落入 GM 输出槽，无尾段二次 Launch/Synchronize。
 \end{itemize}
 
 \paragraph{效果}
@@ -557,12 +548,11 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
 后者引入跨核握手与错误的 \texttt{blockIdx} 语义争用。
 
 \paragraph{优化手段}
-改卡级\textbf{调度}。图~\ref{fig:910-fullchip-flow} 用 \texttt{GetBlockIdx} 与 $bid<N$ 分支表达\textbf{多 block 并行}，
-而非把 $N$ 个实例画成一条串行线。\optn{1}\optn{2}\optn{3} 按读图先后：
+针对「Host 循环 launch $N$ 次」的启动税，以及「单实例跨核拆算」的契约冲突，改为\textbf{一次卡级 launch、每 block 一份完整实例}：
 \begin{itemize}[leftmargin=1.6em]
-  \item \optn{1}~\textbf{一次 \texttt{aclrtLaunchKernel}($blockDim=N$)}；
-  \item \optn{2}~\textbf{$bid\leftarrow\texttt{GetBlockIdx}$}，$bid<N$ 才跑与单实例同构的核内 Copy/Barrier/Gather/Mul 流；
-  \item \optn{3}~\textbf{一次 \texttt{Synchronize}} 后计 $T_N,\eta,\mathrm{op/s}$。
+  \item \optn{1}~\textbf{一次 \texttt{aclrtLaunchKernel}($blockDim=N$)}，启动税与实例数解耦；
+  \item \optn{2}~\textbf{$bid\leftarrow\texttt{GetBlockIdx}$}：仅 $bid<N$ 的 block 跑与单实例同构的核内流，读写各自 $In[bid]/Out[bid]$；
+  \item \optn{3}~\textbf{一次 \texttt{Synchronize}} 后统一计 $T_N,\eta,\mathrm{op/s}$。
 \end{itemize}
 
 \paragraph{效果}
@@ -608,14 +598,13 @@ Stage2 本质是固定形状的 int8 大矩阵乘，适合 AIC；硬用 AIV 向�
 算力与数据布局都不在刀刃上。反之 Decrypt 等场景 Cube 握手/等待又可能不划算。
 
 \paragraph{优化手段}
-按算子选型构造 Tag5T/2s1e。图~\ref{fig:910-cube-flow} 节点为 limb 编码循环、\texttt{SoftSync}、\texttt{MMAD}、merge/mod；
-\textbf{poly 遍历用判断+回边}。\optn{1}\optn{2}\optn{3} 按读图先后：
+针对写密文路径上纯 AIV 蝶形偏贵，而 Stage2 本质是固定形状 int8 矩阵乘，按算子选型构造 Tag5T/2s1e：
 \begin{itemize}[leftmargin=1.6em]
-  \item \optn{1}~\textbf{AIV limb / merge}：Stage1 按 $x$ 写编码平面；Stage3 \texttt{merge}+mod；
-  \item \optn{2}~\textbf{\texttt{SoftSync}}：AIV$\leftrightarrow$AIC 屏障；
-  \item \optn{3}~\textbf{AIC \texttt{MMAD}}：两次 int8 矩阵乘。
+  \item \optn{1}~\textbf{AIV limb / merge}：Stage1 按系数把 $v$ 拆成 $\ell/h$ 写入 int8 左矩阵 $E$；Stage3 再 \texttt{merge}+mod；
+  \item \optn{2}~\textbf{\texttt{SoftSync}}：在 AIV 与 AIC 阶段之间设屏障，保证 $E$ 写完再乘、乘完再 merge；
+  \item \optn{3}~\textbf{AIC \texttt{MMAD}}：两次 int8 矩阵乘 $\mathrm{MMAD}(E,M_0)$、$\mathrm{MMAD}(E,M_1)$ 承担变换主干。
 \end{itemize}
-并行单位锁定整 poly。路由上 Decrypt 可偏 aiv-ntt，写密文可偏 cube-ntt。
+并行单位锁定整 poly（禁止 Gather 拼半 poly）。路由上 Decrypt 可偏 aiv-ntt，写密文可偏 cube-ntt。
 
 \paragraph{效果}
 写密文路径可落到更短 cube $\Sigma\mathrm{TD}$。见图~\ref{fig:910-cube-flow}；细节见算法~\ref{alg:910-ntt}。
@@ -624,22 +613,22 @@ Stage2 本质是固定形状的 int8 大矩阵乘，适合 AIC；硬用 AIV 向�
 \centering
 \optfig[\linewidth]{fig-910-cube-flow}
 \caption{Cube Tag5T：AscendC/AIC 操作流（含 poly 回边与 SoftSync）。
-\optn{1}~AIV 编解码；\optn{2}~SoftSync；\optn{3}~MMAD。}
+\optn{1}~AIV 写 $E$ / merge；\optn{2}~SoftSync；\optn{3}~MMAD$(E,M_0/M_1)$。}
 \label{fig:910-cube-flow}
 \end{figure}
 
 \begin{algo}{CubeNTT\_Tag5T（$F\in\mathbb{Z}_q^{P\times N}$）\label{alg:910-ntt}}
-\KwIn{$F$；LUT 平面 $M_0,M_1\in\mathrm{int8}$；模式 $\in\{\mathrm{NTT},\mathrm{INTT}\}$}
+\KwIn{$F$；LUT $M_0,M_1\in\mathrm{int8}$；模式 $\in\{\mathrm{NTT},\mathrm{INTT}\}$}
 \KwOut{$\hat F$}
 \KwReq{MIX：$1\times\mathrm{AIC}+2\times\mathrm{AIV}$；并行单位 $=$ 整 poly；禁止 Gather 拼半 poly。}
 \begin{algosteps}
   \item $\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$；按整 poly 划分 $\mathcal{R}_{\mathrm{bid}}$
   \item \textbf{for} 每个 poly $f\in\mathcal{R}_{\mathrm{bid}}$ \textbf{do} \Comment{\optn{1} Stage1}
   \item \quad \textbf{for} $x\leftarrow 0$ \textbf{to} $N-1$ \textbf{do}
-  \item \quad\quad $v\leftarrow f[x]$；$\ell\leftarrow v-(v\gg 6)\cdot 64$；$h\leftarrow v\gg 6$；写入编码平面
+  \item \quad\quad $v\leftarrow f[x]$；$\ell\leftarrow v-(v\gg 6)\cdot 64$；$h\leftarrow v\gg 6$；写入 int8 左矩阵 $E$
   \item SoftSync：等全部 AIV 完成 Stage1 \Comment{\optn{2}}
   \item AIC / Stage2：$C_0\leftarrow\mathrm{MMAD}(E,M_0)$；$C_1\leftarrow\mathrm{MMAD}(E,M_1)$ \Comment{\optn{3}}
-  \item SoftSync：等 AIC；AIV pack 平面 \Comment{\optn{2}}
+  \item SoftSync：等 AIC；AIV pack $C_0,C_1$ \Comment{\optn{2}}
   \item \textbf{for} 每个 poly（单 AIV 内）\textbf{do} \Comment{\optn{1} Stage3}
   \item \quad $\hat f[x]\leftarrow\mathrm{RouteA\_mod}(\mathrm{merge}(C_0[x],C_1[x]),q)$
   \item \textbf{return} $\hat F$
