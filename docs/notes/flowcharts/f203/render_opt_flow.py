@@ -253,12 +253,197 @@ class C:
             print("wrote", name)
 
 
-# ---------------------------------------------------------------------------
-# O2 — NOT regenerated here. Serial Butterfly/Barrett stay as one box each
-# (locked template figure kept as static asset under fig-910-o2-ntt.*).
-# ---------------------------------------------------------------------------
-
 EDGE = 100
+
+
+# ---------------------------------------------------------------------------
+# O2 — FwdNtt; names/control match alg:910-aiv-ntt
+# ---------------------------------------------------------------------------
+def render_o2():
+    c = roomy(2400, 4200, "O2：FwdNtt（与 alg:910-aiv-ntt 同名同序）")
+    cx, lx, lx2, rail = 520, 1280, 1880, 100
+
+    c.add("s", "oval", cx, 120, "开始")
+    c.place_below(
+        "in",
+        "box",
+        "s",
+        "UB：data[256]、spare[256]\n"
+        "绑定 rt[7·128]、map[7·256]",
+        cx=cx,
+    )
+    c.down("s", "in")
+    c.place_below("us0", "box", "in", "useSpare ← 0\nstage ← 0", cx=cx, opt=1)
+    c.down("in", "us0")
+    c.place_below("sd", "dia", "us0", "stage ≤ 6 ?", cx=cx)
+    c.down("us0", "sd")
+
+    # YES → stage = 0?
+    s0_rw, s0_rh = c.measure("stage = 0 ?", "dia")
+    c.add("s0", "dia", lx, c.n["sd"].cy, "stage = 0 ?", rw=s0_rw, rh=s0_rh)
+    mid = (c.n["sd"].right() + c.n["s0"].left()) / 2
+    c.poly(
+        [
+            (c.n["sd"].right(), c.n["sd"].cy),
+            (mid, c.n["sd"].cy),
+            (mid, c.n["s0"].cy),
+            (c.n["s0"].left(), c.n["s0"].cy),
+        ],
+        (1, 0),
+        lab="是",
+        lab_at=(c.n["sd"].right() + 14, c.n["sd"].cy - 28),
+    )
+
+    # stage=0 YES → Butterfly on data
+    bf0_t = "Butterfly(data, data[128], rt, 0)\n（半长 128；Mul/Muls/Shift/Add/Sub）"
+    bf0_rw, bf0_rh = c.measure(bf0_t)
+    c.add("bf0", "box", lx2, c.n["s0"].cy, bf0_t, rw=bf0_rw, rh=bf0_rh, opt=2)
+    c.right("s0", "bf0", lab="是")
+
+    # stage=0 NO → useSpare branch
+    us_rw, us_rh = c.measure("useSpare = 0 ?", "dia")
+    cy_us = max(c.n["s0"].bot(), c.n["bf0"].bot()) + EDGE + us_rh
+    c.add("usd", "dia", lx, cy_us, "useSpare = 0 ?", rw=us_rw, rh=us_rh, opt=1)
+    no_down(c, "s0", "usd")
+
+    # useSpare=0 → src=data dst=spare; else src=spare dst=data
+    sel0_t = "src ← data；dst ← spare"
+    sel0_rw, sel0_rh = c.measure(sel0_t)
+    c.add("sel0", "box", lx2, c.n["usd"].cy, sel0_t, rw=sel0_rw, rh=sel0_rh, opt=1)
+    c.right("usd", "sel0", lab="是")
+
+    sel1_t = "src ← spare；dst ← data"
+    sel1_rw, sel1_rh = c.measure(sel1_t)
+    cy_sel1 = c.n["usd"].bot() + EDGE + sel1_rh
+    c.add("sel1", "box", lx, cy_sel1, sel1_t, rw=sel1_rw, rh=sel1_rh, opt=1)
+    no_down(c, "usd", "sel1")
+
+    # join → Gather + Butterfly + flip
+    join_y = max(c.n["sel0"].bot(), c.n["sel1"].bot()) + 40
+    c.d.line([(c.n["sel0"].cx, c.n["sel0"].bot()), (c.n["sel0"].cx, join_y)], fill="#111", width=3)
+    c.d.line([(c.n["sel1"].cx, c.n["sel1"].bot()), (c.n["sel1"].cx, join_y)], fill="#111", width=3)
+    c.d.line([(c.n["sel1"].cx, join_y), (c.n["sel0"].cx, join_y)], fill="#111", width=3)
+
+    gath_t = "Gather(dst ← src,\nmap[(stage−1)·256], 0, 256)"
+    gath_rw, gath_rh = c.measure(gath_t)
+    cy_gath = join_y + EDGE + gath_rh
+    c.add("gath", "box", lx, cy_gath, gath_t, rw=gath_rw, rh=gath_rh, opt=3)
+    c.poly([(lx, join_y), (lx, c.n["gath"].top())], (0, 1))
+
+    bf_t = "Butterfly(dst, dst[128], rt, stage)\n（半长 128；同左微操作串）"
+    bf_rw, bf_rh = c.measure(bf_t)
+    c.add("bf", "box", lx, c.n["gath"].bot() + EDGE + bf_rh, bf_t, rw=bf_rw, rh=bf_rh, opt=2)
+    c.down("gath", "bf")
+
+    flip_t = "useSpare ← 1 − useSpare"
+    flip_rw, flip_rh = c.measure(flip_t)
+    c.add("flip", "box", lx, c.n["bf"].bot() + EDGE + flip_rh, flip_t, rw=flip_rw, rh=flip_rh, opt=1)
+    c.down("bf", "flip")
+
+    # merge stage=0 path (bf0) into stage++ 
+    sinc_t = "stage ← stage + 1"
+    sinc_rw, sinc_rh = c.measure(sinc_t)
+    cy_sinc = max(c.n["flip"].bot(), c.n["bf0"].bot()) + EDGE + sinc_rh
+    c.add("sinc", "box", lx, cy_sinc, sinc_t, rw=sinc_rw, rh=sinc_rh)
+    c.down("flip", "sinc")
+    # bf0 drops down to sinc
+    mid_bf = (c.n["bf0"].bot() + c.n["sinc"].cy) / 2
+    c.poly(
+        [
+            (c.n["bf0"].cx, c.n["bf0"].bot()),
+            (c.n["bf0"].cx, mid_bf),
+            (c.n["sinc"].cx, mid_bf),
+            (c.n["sinc"].cx, c.n["sinc"].top()),
+        ],
+        (0, 1),
+    )
+
+    # back-edge to stage ≤ 6?
+    c.poly(
+        [
+            (c.n["sinc"].cx, c.n["sinc"].bot()),
+            (c.n["sinc"].cx, c.n["sinc"].bot() + 52),
+            (rail, c.n["sinc"].bot() + 52),
+            (rail, c.n["sd"].cy),
+            (c.n["sd"].left(), c.n["sd"].cy),
+        ],
+        (1, 0),
+        lab="下一 stage",
+        lab_at=(rail + 10, c.n["sinc"].bot() + 10),
+        color="#1565C0",
+    )
+
+    # after loop: final Gather bit-rev
+    fin_sel_t = "若 useSpare=0：src←data；dst←spare\n" "否则：src←spare；dst←data"
+    fin_sel_rw, fin_sel_rh = c.measure(fin_sel_t)
+    cy_fin = max(c.n["sinc"].bot(), c.n["sd"].bot()) + EDGE + 52 + fin_sel_rh
+    c.add("finsel", "box", cx, cy_fin, fin_sel_t, rw=fin_sel_rw, rh=fin_sel_rh, opt=1)
+    no_down(c, "sd", "finsel")
+
+    c.place_below(
+        "fing",
+        "box",
+        "finsel",
+        "Gather(dst ← src, map[6·256], 0, 256)\n（末次 bit-rev 偶奇对序）",
+        cx=cx,
+        opt=3,
+    )
+    c.down("finsel", "fing")
+    c.place_below("finus", "box", "fing", "useSpare ← 1 − useSpare", cx=cx, opt=1)
+    c.down("fing", "finus")
+    c.place_below(
+        "cur",
+        "box",
+        "finus",
+        "若 useSpare=0：cur ← data\n否则：cur ← spare",
+        cx=cx,
+        opt=1,
+    )
+    c.down("finus", "cur")
+    c.place_below("bar", "box", "cur", "BarrettCanonical(cur)", cx=cx)
+    c.down("cur", "bar")
+    c.place_below("spd", "dia", "bar", "useSpare = 1 ?", cx=cx)
+    c.down("bar", "spd")
+
+    dc_t = "DataCopy(data ← spare, 256)"
+    dc_rw, dc_rh = c.measure(dc_t)
+    c.add("dc", "box", lx, c.n["spd"].cy, dc_t, rw=dc_rw, rh=dc_rh)
+    c.poly(
+        [
+            (c.n["spd"].right(), c.n["spd"].cy),
+            (c.n["dc"].left(), c.n["spd"].cy),
+        ],
+        (1, 0),
+        lab="是",
+        lab_at=(c.n["spd"].right() + 14, c.n["spd"].cy - 28),
+    )
+
+    ret_t = "return data"
+    ret_rw, ret_rh = c.measure(ret_t)
+    cy_ret = max(c.n["spd"].bot(), c.n["dc"].bot()) + EDGE + ret_rh
+    c.add("ret", "box", cx, cy_ret, ret_t, rw=ret_rw, rh=ret_rh)
+    no_down(c, "spd", "ret")
+    # dc → ret
+    c.poly(
+        [
+            (c.n["dc"].cx, c.n["dc"].bot()),
+            (c.n["dc"].cx, c.n["ret"].cy),
+            (c.n["ret"].right(), c.n["ret"].cy),
+        ],
+        (-1, 0),
+    )
+
+    c.place_below("e", "oval", "ret", "结束", cx=cx)
+    c.down("ret", "e")
+    y = c.legend(
+        [
+            (1, "data/spare 双工作区", "useSpare 选 src/dst 并层间翻转"),
+            (2, "半长 128 Butterfly", "向量 Mul/Muls/Shift/Add/Sub；一框表示微操作串"),
+            (3, "Gather 调度", "层间 map[(stage−1)·256]；末次 map[6·256] bit-rev"),
+        ],
+        c.n["e"].bot() + 48,
+    )
+    c.save(["fig-910-o2-ntt"], y)
 
 
 def roomy(w: int, h: int, title: str) -> C:
@@ -958,8 +1143,8 @@ def render_e2e():
 
 
 if __name__ == "__main__":
-    # O2 kept as locked static asset (serial Butterfly/Barrett = one box each).
     render_o1()
+    render_o2()
     render_o3()
     render_o4()
     render_o5()

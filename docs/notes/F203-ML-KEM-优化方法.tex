@@ -311,9 +311,9 @@ Host 只备薄输入（$ek,m,r$）与输出槽；Encaps 的 FO 头尾亦落在�
 \begin{figure}[H]
 \centering
 \optfig[\linewidth]{fig-910-o2-ntt}
-\caption{O2 解决方案流程：\textsc{FwdNtt} 具体操作序列。
-\optn{1}~\texttt{data}/\texttt{spare} 交替；\optn{2}~半长128 \textsc{Butterfly}（串行微操作，一框表示）；\optn{3}~\texttt{Gather} 调度
-（编号按读图先后；未着色框为必要步骤，非本优化发明落点）。}
+\caption{O2：\textsc{FwdNtt} 与算法~\ref{alg:910-aiv-ntt} 同名同序
+（$stage=0..6$；\texttt{useSpare} 选缓冲；层间与末次 \texttt{Gather}）。
+\optn{1}~\texttt{data}/\texttt{spare}；\optn{2}~半长128 \textsc{Butterfly}（微操作串一框）；\optn{3}~\texttt{Gather}。}
 \label{fig:910-o2-ntt}
 \end{figure}
 
