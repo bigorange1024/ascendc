@@ -782,8 +782,9 @@ $\eta$ 多在 $0.86$--$0.99$。AIV 因 $N=40$ 卡级 op/s 常更高，与单实�
 %==============================================================================
 
 本节给出 Ascend\textbf{950PR} 上现用批处理算子的\textbf{定型方案}
-（\repo{ascend950-tests/probe-f203-*}），再说明把它套到 910B 时能否成立、实验如何对照、
-以及套不进时的\textbf{多因素}原因。后文伪代码与图均为定型落点。
+（\repo{ascend950-tests/probe-f203-*}），再说明把它套到 910B 时：
+哪一层调度可仿、哪一层优化能力套不过、根因卡在处理器执行面还是调度/库。
+后文伪代码与图均为定型落点。
 
 \subsection{优化目标}
 
@@ -841,48 +842,80 @@ matrix\_batch / noise / flow（及 fast\_flow）、Decaps 的 decrypt 与 select
 \label{sec:950-why-not-910}
 %------------------------------------------------------------------------------
 
-把上述定型方案原样套到 910B 时，分三问回答。
+问题不是「源码能不能拷过去」，而是：本定型方案的\textbf{优化能力}（每请求热循环的寄存器级吞吐密度 + 大 $B$ 摊启动税）在 910B 上受什么限制。
+分「结论 / 原因 / 证据」写；\textbf{编译红、两边定型图不一样}只当作结果，不当作原因。
 
-\paragraph{能否套用}
-\textbf{不能原样套用。}
-（1）热路径依赖 3510 的 \texttt{RegTensor}/\texttt{\_\_simd\_vf\_\_}；910B 为 $\mathtt{2201}$（\texttt{dav\_c220}），
-同名向量原语常为 \texttt{NOT\_SUPPORT}（如 Scatter 在 \texttt{dav\_c220} 不可用、在 A5/\texttt{dav\_c310} 可走 \texttt{Reg::Scatter}），
-无对等寄存器 VF 后端。
-（2）批处理设备 \texttt{.so} 在 910B SIM 重编失败、在 950PR 重编绿。
-（3）定型 NTT 是寄存器蝶形；910 已定型地图是 Gather 蝶形或 Tag5T——仿写批处理壳也不等于同一套算力积木。
-可迁移的是设计思想，不是定型源码/二进制。
-
-\paragraph{实验效果如何对照}
+\paragraph{结论：哪一层能套、哪一层套不过}
 \begin{itemize}[leftmargin=1.6em]
-  \item 本定型方案的 Host API $\mathrm{ops/s}$ 主表只在 950PR 上成立（表~\ref{tab:950-peak}、\ref{tab:950-cupqc}）。
-  \item 若在 950 上\textbf{不用}本方案、只做 LocalTensor/Tag5T 适配（stable-port），
-        MI=1 $\Sigma\mathrm{TD}$ 与 910B3 大体同级（KEM $\approx 0.99\times$）——换 SoC alone 得不到批处理峰值。
-  \item 910 自身定型优化见第~\ref{sec:opt910}~节，主栏是单实例 $\Sigma\mathrm{TD}$/满核 $\eta$，
-        与 950 批处理主栏不同，不宜用一张表判全面优劣。
+  \item \textbf{B1（independent\_batch）}：调度思想可套——一次 launch 多请求、按 $\mathrm{bid}$ tiling，910 也能写。
+        限制主要是核数更少，放大器变弱，不是「做不到分核」。
+  \item \textbf{B2（RegTensor 热路径）}：\textbf{能力面套不过}。910B（$\mathtt{\_\_NPU\_ARCH\_\_=2201}$ / \texttt{dav\_c220}）
+        没有 3510 那套寄存器 SIMD/VF 执行面；缺的不是单条可拼的异或类指令，而是整层「中间量停在向量寄存器里算」的后端。
+  \item \textbf{B3}：组件化 \texttt{.so} 编排可仿；没有 B2 同档积木时，拆流只降低工程摩擦，不创造算力密度。
 \end{itemize}
 
-\paragraph{套不进时的原因（多因素并列）}
-表~\ref{tab:950-port-factors} 并列同时起作用的因素；单独抽出「算力」「调度」或「核数」都会留下反例
-（stable-port 上 950$\approx$910；VF 在 2201 编不过；单 AIV 上寄存器积木本身也无法落地）。
+\paragraph{原因：910 做不到同档优化能力，卡在哪}
+表~\ref{tab:950-port-factors} 按约束层级排列。核心论点用「没有原生异或 $\neq$ 不能做异或」来对照：
+单条数据通路指令（如 Scatter）在 2201 上\textbf{确实可以}用标量写回或改算法拼出\textbf{正确性}（官方兼容样例即此路径）；
+但 B2 吃的是\textbf{整段热循环的寄存器驻留吞吐}——把每步置换/蝶形降成标量或 UB 往返之后，成本模型已经不是本方案，
+而是掉回 910 现有定型能力面（UB \texttt{LocalTensor} + Gather 蝶形，或 Tag5T）。
+算子库里的 \texttt{NOT\_SUPPORT}、同树 910 重编失败，是这一层 ISA 缺口的\textbf{表象}，不是独立根因。
 
 \begin{table}[H]
 \centering
 \footnotesize
-\begin{tabular}{@{}p{0.22\textwidth}p{0.35\textwidth}p{0.35\textwidth}@{}}
+\begin{tabular}{@{}p{0.18\textwidth}p{0.34\textwidth}p{0.38\textwidth}@{}}
 \toprule
-因素 & 在本定型方案中的作用 & 套到 910B 时 \\
+约束层 & 本方案依赖什么 & 910B（2201）上为何顶不住 \\
 \midrule
-ISA / 微架构 & 3510 寄存器 VF 承载 B2 & 2201 无对等 VF 面 \\
-数据通路原语 & LoadAlign/Mask/Reg Scatter 等 & 同名实现缺失或 NOT\_SUPPORT \\
-并行拓扑 & $\approx$56 AIV 支撑 B1 & 核数上限更低 \\
-算法地图 & 寄存器蝶形 + 请求条带 & UB/Gather 或 Tag5T，需另定型 \\
-工具链 & CANN 9.1 + 3510 重编绿 & 同树 910 重编红 \\
-负载形态 & 大 $B$ Host API 吞吐 & 主交付偏单实例/满核实例 \\
+处理器 ISA /
+微架构执行面
+  & B2：\texttt{\_\_simd\_vf\_\_} + \texttt{RegTensor}
+    + LoadAlign/Mask 等寄存器通道；
+    NTT/Keccak/basemul 中间量不落 UB
+  & AIV 主编程面是 UB \texttt{LocalTensor} 向量管道，
+    \textbf{无}对等寄存器 VF 后端。
+    不是缺一条可位运算拼出来的 opcode，
+    而是缺整层执行面。 \\
+\addlinespace
+单指令可否拼凑
+  & 如 \texttt{Reg::Scatter} 在 3510/A5 为寄存器分散写
+  & 2201 上 Scatter 实现为 \texttt{NOT\_SUPPORT}；
+    官方替代是\textbf{标量搬出}或改算法做有规律循环拷。
+    正确性可恢复，\textbf{寄存器级吞吐密度不可恢复}——
+    热循环一旦逐步标量化，就不再是 B2。 \\
+\addlinespace
+算法映射的成本档
+  & 寄存器蝶形：置换与算术同留在 VF 寄存器文件
+  & 910 可达的同功能映射是 Gather 蝶形或 Tag5T
+    （AIV 编码 $\to$ AIC MMAD $\to$ AIV merge）。
+    这是另一档已定型方案，不是「把 B2 用更慢原语拼回去」。 \\
+\addlinespace
+调度 / 拓扑
+  & B1 靠 $\approx$56 AIV 摊启动税
+  & 核数更少只削弱 B1 放大器；
+    \textbf{单独加核或仿大 batch 壳}补不出 B2 密度。 \\
+\addlinespace
+算子库 / 工具链
+  & CANN 对 3510 暴露 VF API
+  & 库把 2201 相关入口 stub 成 \texttt{NOT\_SUPPORT}、
+    批处理核重编失败——反映的是上面 ISA 缺口，
+    不是「换个库版本就能长出寄存器 VF」。 \\
 \bottomrule
 \end{tabular}
-\caption{定型方案套用 910B：多因素并列}
+\caption{950 定型方案套 910B：约束层（原因）与「拼凑」边界}
 \label{tab:950-port-factors}
 \end{table}
+
+\paragraph{证据：如何知道根因是执行面而不是「950 芯片更快」}
+\begin{itemize}[leftmargin=1.6em]
+  \item 在\textbf{同一块 950} 上若\textbf{不用}本方案、只跑 LocalTensor/Tag5T 的 stable-port，
+        MI=1 $\Sigma\mathrm{TD}$ 与 910B3 大体同级（KEM $\approx 0.99\times$）。
+        说明换 SoC / 加核 alone 给不出本方案的优化能力；差在有没有启用 3510 VF 面。
+  \item 本方案 Host API $\mathrm{ops/s}$ 主表只在 950PR + B1--B3 上成立（表~\ref{tab:950-peak}、\ref{tab:950-cupqc}）。
+  \item 910 自身定型优化见第~\ref{sec:opt910}~节（UB/Gather、Tag5T）；那是 2201 能力面上的最优定型，
+        与本方案不是同一档执行面，不宜用一张吞吐表判「910 没优化好」。
+\end{itemize}
 
 \subsection{总体架构：Host 编排 + independent\_batch}
 
@@ -1069,8 +1102,8 @@ Decaps & $1.096\times10^6$ & $8.768\times10^6$ & $8.5\times10^6$ & $1.03\times$ 
 
 \noindent\textbf{读表约束}：Product/Blog \textbf{未写} batch；会议旁证 H100 侧 batch 可达 $10^5$--$10^6$，
 与 950 默认 $B=3584$ 差两个数量级——\textbf{禁止}按 batch 比例外推。
-Sign/Verify 已现饱和/过峰。910 侧没有同定型方案的可比主表：套用失败是第~\ref{sec:950-why-not-910}~节
-\textbf{多因素}（ISA、原语、拓扑、算法地图、工具链、负载形态）共同作用，勿归结为单一口号。
+Sign/Verify 已现饱和/过峰。910 侧没有同执行面的可比主表：差距机制见第~\ref{sec:950-why-not-910}~节
+（根因是 2201 无寄存器 VF 面；调度核数是放大器；库 \texttt{NOT\_SUPPORT} 是表象）。
 
 \subsection{950 实验读数要点}
 
@@ -1078,7 +1111,7 @@ Sign/Verify 已现饱和/过峰。910 侧没有同定型方案的可比主表：
   \item 峰值随参数变重而下降，Decaps 仍相对最重——与算法结构一致。
   \item 小 batch 正确性 $\neq$ 大 batch 最优；看扫点饱和。
   \item 积木改动须在同一 Host API 口径下前后对比，并确认打中主导段。
-  \item 跨平台结论用表~\ref{tab:950-port-factors} 并列因素；禁止「都是算力」或「都是调度」单因化。
+  \item 跨平台对比先问「执行面是否同一档」，再谈核数与调度；禁止把编译红或「两边图不一样」当成原因。
 \end{enumerate}
 
 %==============================================================================
@@ -1089,8 +1122,9 @@ Sign/Verify 已现饱和/过峰。910 侧没有同定型方案的可比主表：
 ML-KEM 在 Ascend 上按平台给出各自的\textbf{定型方案}：
 910B 为 UB/Gather 与 Tag5T 包络内的单实例与满核路径；
 950PR 为寄存器 VF + independent\_batch 的批处理路径，Host API 吞吐可与公开 cuPQC 做同量级粗对照。
-950 定型方案\textbf{不能原样套到} 910；原因是 ISA/原语、拓扑、算法地图、工具链与负载形态等多因素共同作用
-（表~\ref{tab:950-port-factors}），并有「仅换 SoC、不换方案则 MI=1 近乎持平」的反证。
+950 方案的 B1 调度思想可迁，B2 的优化能力\textbf{迁不过} 910：
+2201 没有 3510 那层寄存器 VF 执行面；单指令标量拼凑保正确性、不保寄存器吞吐密度
+（表~\ref{tab:950-port-factors}）。stable-port「仅换 SoC、不用 VF $\Rightarrow$ MI=1$\approx$910」是反证。
 两边共享算法预备，实现与主表不可混写。
 
 \appendix
