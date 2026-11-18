@@ -781,12 +781,9 @@ $\eta$ 多在 $0.86$--$0.99$。AIV 因 $N=40$ 卡级 op/s 常更高，与单实�
 \label{sec:opt950}
 %==============================================================================
 
-本节写的是\textbf{一套批处理高吞吐优化方案}如何从「过于理想的初版」走到
-「与 950PR 硬件能力对接并定型」的现用算子（\repo{ascend950-tests/probe-f203-*}），
-以及把定型方案\textbf{套到 910B} 时发生了什么。
-写法刻意按工程顺序铺开：
-理想方案 $\to$ 对照硬件说明书拣可用能力 $\to$ 单点上机摸底 $\to$ 用实验反馈改方案
-$\to$ 方案与代码定型 $\to$ 换平台能否套用、效果与原因（\textbf{多因素}，不把单一口号当主因）。
+本节给出 Ascend\textbf{950PR} 上现用批处理算子的\textbf{定型方案}
+（\repo{ascend950-tests/probe-f203-*}），再说明把它套到 910B 时能否成立、实验如何对照、
+以及套不进时的\textbf{多因素}原因。后文伪代码与图均为定型落点。
 
 \subsection{优化目标}
 
@@ -797,184 +794,95 @@ $\mathrm{ops/s}=\mathrm{batch}/(\mathrm{mean\_host\_api\_us}\times10^{-6})$
 并与公开 batched 吞吐（含 cuPQC@H100）做分表粗对照。
 \end{definition}
 
-真机验收：Ascend950PR + CANN 9.1；\textbf{禁止}用 910 \texttt{run.sh -r sim/npu} 冒充本树通过。
+真机：Ascend950PR + CANN 9.1；\textbf{禁止}用 910 \texttt{run.sh -r sim/npu} 验收本树。
+峰值见表~\ref{tab:950-peak}；与 cuPQC 粗对照见表~\ref{tab:950-cupqc}。
 
 %------------------------------------------------------------------------------
-\subsection{从理想方案到定型：方法论}
-\label{sec:950-method}
-%------------------------------------------------------------------------------
-
-\subsubsection{理想初版（往往过于理想）}
-
-面向「一次服务吃下大量独立 ML-KEM 请求、吞吐逼近公开 GPU 批处理数字」的目标，
-初版方案通常会同时许诺三件事（彼此纠缠，缺一则叙事不完整）：
-
-\begin{enumerate}
-  \item \textbf{单请求算得很满}：哈希、NTT、basemul、codec 都走最宽的向量通道，中间量少落存储；
-  \item \textbf{多请求叠得很密}：一次 Host API 吞 $B\gg 1$ 个请求，启动/同步税被摊薄；
-  \item \textbf{积木可替换}：采样与算术可独立换核，便于对准热墙迭代。
-\end{enumerate}
-
-初版容易把（1）（2）（3）都写成「应当如此」，却未证明：目标芯片上\textbf{是否存在}对应指令与拓扑、
-单点实测是否真加速、以及加速是否落在端到端主导段上。
-
-\subsubsection{对照硬件说明书：拣「能用的能力」}
-
-把理想条目拆成可核对的硬件能力清单（以 AscendC / CANN 公开头与 SoC 契约为准，而非口号）：
-
-\begin{itemize}[leftmargin=1.6em]
-  \item \textbf{计算单元}：AIV 向量通道能提供哪些 API——UB 上的 \texttt{LocalTensor} 向量算子，
-        以及（若架构支持）寄存器面的 \texttt{RegTensor}/\texttt{\_\_simd\_vf\_\_}/\texttt{LoadAlign}/\texttt{MaskReg}；
-        AIC 是否值得承担本方案的 NTT（Tag5T 三段式 vs 纯 AIV 寄存器蝶形）。
-  \item \textbf{数据通路}：GM$\leftrightarrow$UB、UB$\leftrightarrow$寄存器的对齐/Gather/Scatter 等原语在该
-        \texttt{\_\_NPU\_ARCH\_\_} 上是实现还是 \texttt{NOT\_SUPPORT}（例：910B/\texttt{dav\_c220} 上 Scatter 不可用，
-        A5/\texttt{dav\_c310} 路径上可走 \texttt{Reg::Scatter}）。
-  \item \textbf{并行拓扑}：单卡可用 AIV/AIC 数量上限（950PR 约 56/28）、blockDim 与 tiling 契约。
-  \item \textbf{同步与多核}：独立请求之间是否需要跨核握手；批处理路径倾向「每核啃自己的请求条带」，
-        避免把单实例 MIX 短 CrossCore 假设搬进来。
-\end{itemize}
-
-说明书给出的是「有没有」；「好不好用、能不能加速本算法的墙」只能靠实验。
-
-\subsubsection{单点上机：摸硬件实际能力}
-
-在改全树之前，用小探针回答具体问题（本仓与批处理树均有大量此类单点）：
-
-\begin{itemize}[leftmargin=1.6em]
-  \item 某条 VF/寄存器积木（如 Barrett packed basemul、Keccak 轮、寄存器蝶形一层）相对标量或 UB 版，
-        \textbf{砖块时延}是否下降、功能对拍是否仍过；
-  \item 某条数据原语（Scatter/Gather 布局、对齐 Load）在目标 arch 上是绿、假绿还是直接不支持；
-  \item 固定小 $B$ 与扫大 $B$ 时，Host API $\mathrm{ops/s}$ 是随 $B$ 上升、饱和还是过峰回落
-        （决定编排层还要不要加码）。
-\end{itemize}
-
-单点通过只说明「能力可被调用」；还必须看它是否打在端到端主导段上
-（例如 basemul VF 砖块大降但 e2e 不动，则方案仍要对准别的墙）。
-
-\subsubsection{迭代：让方案对接硬件、让硬件打到优化点}
-
-根据单点反馈改方案，而不是坚持初版理想形态：
-
-\begin{itemize}[leftmargin=1.6em]
-  \item 若寄存器 VF 在目标 arch 上可用且打中哈希/内积墙 $\to$ 把热循环收成 VF 积木，中间态改停寄存器；
-  \item 若某原语不支持 $\to$ 换等价布局（如 pack+\texttt{DataCopy}），或放弃依赖该原语的理想写法；
-  \item 若单请求已够快但 Host 窗仍厚 $\to$ 加强 independent\_batch 与 tiling，把多 AIV 吃满；
-  \item 若换积木成本过高 $\to$ 拆 matrix/noise/flow 等组件 \texttt{.so}，缩短迭代环。
-\end{itemize}
-
-每一轮都要求：\textbf{硬件能力被方案真正用到}，且\textbf{用到的能力能在剖面/端到端上量出加速}；
-否则该能力从方案里拿掉，避免「写了但无效」的虚饰。
-
-\subsubsection{定型}
-
-定型后的 950 批处理算子，是上述迭代的稳态，而不是初版许诺的全文照搬：
-算力侧以 3510 门闸下的寄存器 VF 积木为主（算法~\ref{alg:950-req}）；
-编排侧为 independent\_batch + 组件化 launch（算法~\ref{alg:950-batch}、\ref{alg:950-flow}）。
-端到端峰值见表~\ref{tab:950-peak}；与 cuPQC 的粗对照见表~\ref{tab:950-cupqc}。
-后文章节的伪代码与图，都是这一定型态的落点说明。
-
-%------------------------------------------------------------------------------
-\subsection{定型方案在 950 上的结构（B1--B3）}
+\subsection{定型方案（B1--B3）}
 \label{sec:950-batch-opt}
 %------------------------------------------------------------------------------
+
+定型方案由三条合读构成：
 
 \begin{table}[H]
 \centering
 \footnotesize
-\begin{tabular}{@{}p{0.9cm}p{3.2cm}p{3.2cm}p{5.4cm}@{}}
+\begin{tabular}{@{}p{0.9cm}p{3.4cm}p{3.0cm}p{5.2cm}@{}}
 \toprule
-编号 & 针对的问题 & 对接的硬件/系统能力 & 定型手段 \\
+编号 & 解决什么 & 用到的平台能力 & 手段 \\
 \midrule
-B1 & 多请求启动税 & 多 AIV 可并行；一次 ACL launch & independent\_batch + tiling \\
-B2 & 单请求算力密度 & 3510 寄存器 SIMD / VF 原语 & \texttt{RegTensor} 积木热路径 \\
-B3 & 迭代与正确性隔离 & 可重编设备 \texttt{.so}、分核 launch & 组件化 flow / decrypt--select \\
+B1 & 多请求启动/同步税 & 多 AIV 并行；一次 ACL launch & independent\_batch + tiling \\
+B2 & 单请求内热循环算力 & $\mathtt{\_\_NPU\_ARCH\_\_=3510}$ 寄存器 SIMD/VF & \texttt{RegTensor} 积木热路径 \\
+B3 & 积木替换与路径隔离 & 可重编设备 \texttt{.so}、分核 launch & 组件化 flow / decrypt--select \\
 \bottomrule
 \end{tabular}
-\caption{定型方案三条：每条都同时写「问题」与「对接了哪类能力」}
+\caption{950 批处理定型方案结构}
 \label{tab:950-batch-opts}
 \end{table}
 
-\noindent\textbf{B1（编排）}：一次 Host API 吞 $B$ 请求，设备按 $\mathrm{bid}$/tile 覆盖条带（算法~\ref{alg:950-host}、\ref{alg:950-batch}，图~\ref{fig:950-batch}），
-把启动/同步税摊到多请求、多 AIV 上。\\
-\noindent\textbf{B2（算力）}：Keccak/NTT/basemul/codec 走 VF，中间量停 \texttt{RegTensor}（算法~\ref{alg:950-req}，图~\ref{fig:950-reg}）；
-NTT 取寄存器蝶形，因单点表明它比「强行沿用 Tag5T」更贴 950 批处理负载。\\
-\noindent\textbf{B3（工程面）}：matrix/noise/flow 等可独立重编；Decaps decrypt 与 select 分核（算法~\ref{alg:950-flow}），
-保证对准墙的改动能快速上机验证。
+\paragraph{B1：independent\_batch 编排}
+一次 Host API 吞 $B$ 个独立请求；设备 $\mathrm{bid}\leftarrow\texttt{GetBlockIdx}$，按 tile 与
+InputStride/OutputStride 取各请求 GM 条带，把活摊到多 AIV（算法~\ref{alg:950-host}、\ref{alg:950-batch}，
+图~\ref{fig:950-arch}、\ref{fig:950-batch}）。950PR 满核约 56 AIV / 28 AIC。
 
-三条必须合读：只有编排没有 VF，单请求慢会封顶 $\mathrm{ops/s}$；只有 VF 没有批处理，启动税仍吃吞吐；
-没有组件化，则难以完成「单点 $\to$ 改方案」的闭环。
+\paragraph{B2：RegTensor 热路径}
+每请求内 Keccak/XOF、NTT/INTT、basemul、codec 走 $\mathtt{\_\_simd\_vf\_\_}$，
+中间量停在 \texttt{AscendC::Reg::RegTensor}，配合 \texttt{LoadAlign}/\texttt{MaskReg} 等
+（算法~\ref{alg:950-req}，图~\ref{fig:950-reg}）。NTT 为\textbf{寄存器蝶形}，不是 Tag5T
+「AIV 编码 $\to$ AIC MMAD $\to$ AIV merge」。热路径以
+\texttt{\#if \_\_NPU\_ARCH\_\_ == 3510} 为门闸。
+
+\paragraph{B3：组件化算子流}
+matrix\_batch / noise / flow（及 fast\_flow）、Decaps 的 decrypt 与 select 分成可替换设备
+\texttt{.so}，Host 按 env 选 launch 序列（算法~\ref{alg:950-flow}）。
 
 %------------------------------------------------------------------------------
-\subsection{换到 910B：方案能否套用？效果如何？为何？}
+\subsection{换到 910B：能否套用、效果与原因}
 \label{sec:950-why-not-910}
 %------------------------------------------------------------------------------
 
-定型方案以 950PR 为锚。把\textbf{同一套}「寄存器 VF 积木 + independent\_batch + 组件化」往 910B 上套时，
-应分开回答三问，并避免「都是算力」「都是调度」这种单因论。
+把上述定型方案原样套到 910B 时，分三问回答。
 
-\subsubsection{能否套进去？}
+\paragraph{能否套用}
+\textbf{不能原样套用。}
+（1）热路径依赖 3510 的 \texttt{RegTensor}/\texttt{\_\_simd\_vf\_\_}；910B 为 $\mathtt{2201}$（\texttt{dav\_c220}），
+同名向量原语常为 \texttt{NOT\_SUPPORT}（如 Scatter 在 \texttt{dav\_c220} 不可用、在 A5/\texttt{dav\_c310} 可走 \texttt{Reg::Scatter}），
+无对等寄存器 VF 后端。
+（2）批处理设备 \texttt{.so} 在 910B SIM 重编失败、在 950PR 重编绿。
+（3）定型 NTT 是寄存器蝶形；910 已定型地图是 Gather 蝶形或 Tag5T——仿写批处理壳也不等于同一套算力积木。
+可迁移的是设计思想，不是定型源码/二进制。
 
-\textbf{不能原样套。}证据是组合的，不是单一口号：
-
-\begin{enumerate}
-  \item \textbf{指令/编程面}：定型热路径大量
-        \texttt{\#if \_\_NPU\_ARCH\_\_ == 3510} 的 \texttt{RegTensor}/\texttt{\_\_simd\_vf\_\_}；
-        910B 为 $\mathtt{2201}$（\texttt{dav\_c220}）。工具链把头部分到 A2A3 vs A5；
-        同名原语在 2201 上常直接 \texttt{NOT\_SUPPORT}（Scatter 等已有本仓/头文件实证）。
-        去掉宏强编，没有对等寄存器 VF 后端可链。
-  \item \textbf{构建与门禁}：批处理设备 \texttt{.so} 在 910B SIM 重编失败、在 950PR 重编绿（探针 STATUS）——
-        说明「套用」在编译期就被挡，不是跑分差一点。
-  \item \textbf{算法映射}：定型 NTT 是寄存器蝶形；910 上已验证的是 Gather 蝶形或 Tag5T Cube。
-        即便改写编排壳，算力积木也不是同一张地图，不能称为「同一方案下沉」。
-\end{enumerate}
-
-可以部分迁移的是\textbf{思想}（少落存储、批处理摊启动税、积木化），不是定型二进制与 VF 源码。
-
-\subsubsection{若在两边各做「尽量贴近的实验」，谁更好？}
-
-必须分清比较对象，否则会假装成单因结论：
-
+\paragraph{实验效果如何对照}
 \begin{itemize}[leftmargin=1.6em]
-  \item \textbf{定型批处理方案本身}：只在 950PR 上成立并给出表~\ref{tab:950-peak} / \ref{tab:950-cupqc}；
-        910B 上没有同方案的 Host API $\mathrm{ops/s}$ 主表可填。
-  \item \textbf{不启用该方案、只做 SoC 适配}（stable-port：LocalTensor/Tag5T 上 950）：
-        MI=1 $\Sigma\mathrm{TD}$ 与 910B3 大体同级（KEM $\approx 0.99\times$）。
-        这说明「换一块更快的牌子」\textbf{ alone} 不会自动得到批处理峰值。
-  \item \textbf{910 上走自己的定型优化}（第~\ref{sec:opt910}~节 O1--O5 / 满核 / Cube）：
-        优化的是单实例 $\Sigma\mathrm{TD}$ 与实例级并行，实验主栏与 950 批处理不同；
-        两边各自在自己的硬件能力包络内取优，\textbf{不宜用一张表宣称谁全面更好}。
+  \item 本定型方案的 Host API $\mathrm{ops/s}$ 主表只在 950PR 上成立（表~\ref{tab:950-peak}、\ref{tab:950-cupqc}）。
+  \item 若在 950 上\textbf{不用}本方案、只做 LocalTensor/Tag5T 适配（stable-port），
+        MI=1 $\Sigma\mathrm{TD}$ 与 910B3 大体同级（KEM $\approx 0.99\times$）——换 SoC alone 得不到批处理峰值。
+  \item 910 自身定型优化见第~\ref{sec:opt910}~节，主栏是单实例 $\Sigma\mathrm{TD}$/满核 $\eta$，
+        与 950 批处理主栏不同，不宜用一张表判全面优劣。
 \end{itemize}
 
-因此：「950 批处理比肩 cuPQC」描述的是\textbf{950 上定型方案的实验结局}；
-不是「950 算力天生碾压 910」的笼统判断。
-
-\subsubsection{套不进去时，原因如何并列陈述}
-
-表~\ref{tab:950-port-factors} 把因素并列；阅读时勿把任一列说成唯一主因。
+\paragraph{套不进时的原因（多因素并列）}
+表~\ref{tab:950-port-factors} 并列同时起作用的因素；单独抽出「算力」「调度」或「核数」都会留下反例
+（stable-port 上 950$\approx$910；VF 在 2201 编不过；单 AIV 上寄存器积木本身也无法落地）。
 
 \begin{table}[H]
 \centering
 \footnotesize
 \begin{tabular}{@{}p{0.22\textwidth}p{0.35\textwidth}p{0.35\textwidth}@{}}
 \toprule
-因素类别 & 在 950PR 定型方案中的角色 & 套到 910B 时的阻碍 \\
+因素 & 在本定型方案中的作用 & 套到 910B 时 \\
 \midrule
-ISA / 微架构 & 3510 寄存器 VF 使 B2 可编译、可加速墙 & 2201 缺对等 VF 面；关键原语 NOT\_SUPPORT \\
-数据通路原语 & LoadAlign/Mask/Reg Scatter 等支撑布局 & 同名 API 实现缺失或行为不同，需改算法 \\
-并行拓扑 & 约 56 AIV 放大 B1 的请求并行 & 核数更少，即便仿编排，上限也不同 \\
-已验证算法地图 & 寄存器蝶形 + 批处理条带 & 910 地图是 UB/Gather 或 Tag5T，重画成本高 \\
-工具链 / 门禁 & CANN 9.1 + 3510 重编绿 & 同树在 910 重编红；不能当「略慢版」 \\
-工作负载形态 & 大 $B$ Host API 吞吐 & 910 主交付仍是单实例/满核实例；问题设定本就分叉 \\
+ISA / 微架构 & 3510 寄存器 VF 承载 B2 & 2201 无对等 VF 面 \\
+数据通路原语 & LoadAlign/Mask/Reg Scatter 等 & 同名实现缺失或 NOT\_SUPPORT \\
+并行拓扑 & $\approx$56 AIV 支撑 B1 & 核数上限更低 \\
+算法地图 & 寄存器蝶形 + 请求条带 & UB/Gather 或 Tag5T，需另定型 \\
+工具链 & CANN 9.1 + 3510 重编绿 & 同树 910 重编红 \\
+负载形态 & 大 $B$ Host API 吞吐 & 主交付偏单实例/满核实例 \\
 \bottomrule
 \end{tabular}
-\caption{定型方案套用 910B：多因素并列（禁止单因化）}
+\caption{定型方案套用 910B：多因素并列}
 \label{tab:950-port-factors}
 \end{table}
-
-\noindent\textbf{反面教材}：只说「910 算力不够」——解释不了 stable-port 上 950≈910；
-只说「调度方式不同」——解释不了为何 VF 源码在 2201 编不过；
-只说「核数少」——解释不了单 AIV 上寄存器积木本身无法落地。
-\textbf{套用失败是表~\ref{tab:950-port-factors} 多行同时作用的结果。}
 
 \subsection{总体架构：Host 编排 + independent\_batch}
 
@@ -999,9 +907,8 @@ ISA / 微架构 & 3510 寄存器 VF 使 B2 可编译、可加速墙 & 2201 缺�
 \end{algosteps}
 \end{algo}
 
-定型后的编排即 B1：把 $B$ 条请求塞进同一次（或少数）launch，摊到多 AIV 上并行调用 B2 积木。
-它与 910 满核「每 block 一份完整 Ops12 算子」不同，是迭代后对接 950 拓扑与负载的结果；
-能否挪到 910 见第~\ref{sec:950-why-not-910}~节的多因素表，而不是一句「调度不同」。
+此即 B1 落点：一次（或少数）launch 吞 $B$ 条请求，多 AIV 并行调用 B2 积木。
+与 910 满核「每 block 一份完整 Ops12 算子」不是同一套设备二进制；跨平台见第~\ref{sec:950-why-not-910}~节。
 
 \subsection{请求分核与 tiling}
 
@@ -1035,8 +942,7 @@ tiling ABI 含 parameterSet、operation、$B$、blocks。Cube 混合任务再按
 
 \subsection{RegTensor 热路径落点（B2 细则）}
 
-B2 定型态见图~\ref{fig:950-reg} 与算法~\ref{alg:950-req}：
-在说明书确认 3510 具备寄存器 SIMD、且单点表明 VF 积木能打中墙之后，
+B2 落点见图~\ref{fig:950-reg} 与算法~\ref{alg:950-req}：
 Keccak/NTT/basemul/codec 热循环使用 \texttt{AscendC::Reg::RegTensor}，
 由 flow / encaps\_main 串起（\texttt{keccak\_vector\_pipeline}、\texttt{mlkem\_ntt\_vf}、
 \texttt{mlkem\_basemul\_vf}、\texttt{mlkem\_codec\_vf}、matrix/noise 批核）。
@@ -1044,7 +950,7 @@ Keccak/NTT/basemul/codec 热循环使用 \texttt{AscendC::Reg::RegTensor}，
 \begin{figure}[H]
 \centering
 \optfig[0.88\linewidth]{fig-950-reg}
-\caption{950 定型热路径：寄存器 VF（单点验证可加速墙之后才收进方案）}
+\caption{950 定型热路径：寄存器级 VF}
 \label{fig:950-reg}
 \end{figure}
 
@@ -1065,14 +971,13 @@ Keccak/NTT/basemul/codec 热循环使用 \texttt{AscendC::Reg::RegTensor}，
 \end{algosteps}
 \end{algo}
 
-\paragraph{与 910 热路径的关系}
-910 在说明书+实验约束下定型的是 UB \texttt{LocalTensor}/Gather 或 Tag5T（算法~\ref{alg:910-fuse}、\ref{alg:910-ntt}）；
-950 批处理在另一组能力与单点结果下定型为寄存器 VF（算法~\ref{alg:950-req}）。
-两者都是「理想方案被硬件与实验修剪后」的稳态，不是简单的优劣标签；跨平台套用见第~\ref{sec:950-why-not-910}~节。
+\paragraph{与 910 热路径}
+910 定型热路径为 UB \texttt{LocalTensor}/Gather 或 Tag5T（算法~\ref{alg:910-fuse}、\ref{alg:910-ntt}）；
+本方案为寄存器 VF（算法~\ref{alg:950-req}）。跨平台套用见第~\ref{sec:950-why-not-910}~节。
 
 \subsection{算子流分解落点（B3 细则）}
 
-B3 定型态见算法~\ref{alg:950-flow}：为缩短「改积木 $\to$ 上机」环，将端到端拆成可替换设备组件
+B3 落点见算法~\ref{alg:950-flow}：端到端拆成可替换设备组件
 （matrix\_batch、noise、fast\_flow / flow、decaps decrypt/select 等），runtime 按 env 选 launch 组合。
 
 \begin{algo}{HostSelectLaunchSeq\label{alg:950-flow}}
@@ -1141,9 +1046,9 @@ Decaps & 1024 & $8.684\times10^5$ & 3584 \\
 公开 cuPQC 产品页只公布 ML-KEM-768 与 ML-DSA-65 的 batched $\mathrm{ops/s}$；
 本仓无 H100，只做\textbf{分表粗对照}（详文 \repo{ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md}）。
 表~\ref{tab:950-cupqc} 摘 ML-KEM-768 三算子：分母为 Product 页 H100；分子为 suite-all 默认大 batch。
-「比肩」指：950 上按第~\ref{sec:950-method}~节迭代\textbf{定型}后的批处理方案，单卡 Host API 进入 $10^6$ $\mathrm{ops/s}$ 量级，
+「比肩」指：第~\ref{sec:950-batch-opt}~节定型方案在 950PR 上的 Host API 吞吐进入 $10^6$ $\mathrm{ops/s}$ 量级，
 八卡线性估算在 Encaps/Decaps 上可与公开 H100 分母同量级或更高——
-\textbf{不是}同 harness/同 batch 严格对拍，也\textbf{不是}「950 算力天生更高」的单因结论。
+\textbf{不是}同 harness/同 batch 严格对拍；跨平台因素见表~\ref{tab:950-port-factors}。
 
 \begin{table}[H]
 \centering
@@ -1181,13 +1086,12 @@ Sign/Verify 已现饱和/过峰。910 侧没有同定型方案的可比主表：
 \label{sec:conc}
 %==============================================================================
 
-ML-KEM 在 Ascend 上的优化应按「理想方案 $\to$ 对照硬件能力 $\to$ 单点实验 $\to$ 迭代对接 $\to$ 定型」来写，
-而不是先贴平台标签再找唯一原因。
-910B 上定型的是 UB/Gather 与 Tag5T 包络内的单实例与满核路径；
-950PR 上定型的是寄存器 VF + independent\_batch 的批处理路径，实验上可进入与 cuPQC 同量级的吞吐对照。
-把 950 定型方案套到 910 时，\textbf{不能原样套用}；原因须并列 ISA/原语、拓扑、算法地图、工具链与负载形态
-（表~\ref{tab:950-port-factors}），并与「仅换 SoC、不换方案则性能近乎持平」的反证一起读。
-两边共享算法预备，实现与主表仍不可混写。
+ML-KEM 在 Ascend 上按平台给出各自的\textbf{定型方案}：
+910B 为 UB/Gather 与 Tag5T 包络内的单实例与满核路径；
+950PR 为寄存器 VF + independent\_batch 的批处理路径，Host API 吞吐可与公开 cuPQC 做同量级粗对照。
+950 定型方案\textbf{不能原样套到} 910；原因是 ISA/原语、拓扑、算法地图、工具链与负载形态等多因素共同作用
+（表~\ref{tab:950-port-factors}），并有「仅换 SoC、不换方案则 MI=1 近乎持平」的反证。
+两边共享算法预备，实现与主表不可混写。
 
 \appendix
 \section{可追溯入口}
