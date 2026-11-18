@@ -1,0 +1,92 @@
+% 1–2 页汇报材料：ntt_onnx ↔ Ascend950 端到端加速可行性（多因素）
+% 编译：cd docs/notes && xelatex -interaction=nonstopmode ntt_onnx与Ascend950批处理对照简报.tex
+\documentclass[UTF8,a4paper,10.5pt]{ctexart}
+\usepackage{amsmath,amssymb,booktabs,geometry,hyperref,xurl,array,enumitem,tabularx}
+\geometry{margin=1.55cm,top=1.35cm,bottom=1.35cm}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\setlist[itemize]{leftmargin=1.25em,itemsep=0.08em,topsep=0.12em}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=0.1em,topsep=0.12em}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\repo}[1]{{\footnotesize\ttfamily\path{#1}}}
+\pagestyle{empty}
+\title{\vspace{-1.4em}\textbf{ntt\_onnx 与 Ascend950 批处理：端到端加速可行性对照}\\[-0.15em]
+\large 多因素简报（禁止单因「算力不够」收口）}
+\author{\small 依据 \texttt{thirdparty/ntt\_onnx} · \texttt{ascend950-tests}}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+
+\section*{1.\quad ntt\_onnx 做了什么}
+\repo{thirdparty/ntt\_onnx}（ntt\_study）是\textbf{以 NTT/INTT 为中心}的研究交付线，不是完整 PQC 产品栈。
+\begin{itemize}
+  \item \textbf{算法/golden}：CPU 上把 FIPS\,203/204 NTT/INTT 收敛为可对拍三段式（Limb $\to$ MatMul 友好 DFT $\to$ 合并取模）及 Tag5T 批变体。
+  \item \textbf{设备路径}：主交付为 \textbf{ONNX$\to$ATC$\to$OM$\to$Ascend 实机}；ML-KEM $k{=}4$ 与 $k{\ge}8$ 紧凑 NTT 均已实机验收。
+  \item \textbf{收口}：实机只卸载 KeyGen 行 16--17 对应 NTT；行 18 内积\textbf{不 OFFLOAD}；Alg.13 全图实机、全标准 ONNX、手写 CCE 主线已关闭。拓扑＝主机采样/内积 + 板端 NTT 往返。
+\end{itemize}
+\noindent\textit{一句话}：证明「NTT 可变成可 ATC 的 MatMul 型图并在目标机跑通」；\textbf{未}交付「一次 Host API 完成完整算子」的端到端加速。
+
+\section*{2.\quad 为何未达成目标机端到端 PQC 加速}
+按可行性层级写。\textbf{算力饱和只是子图观测，单独拿出来既不充分也不严谨。}
+\begin{enumerate}
+  \item \textbf{任务切分 / 算法覆盖}\\
+        端到端墙常在 XOF/SHAKE、CBD/SampleNTT、编解码、FO、拒绝采样，而不只在 NTT。
+        实机交付停在变换子图，哈希/采样留主机——\textbf{覆盖面}问题，不是峰值 FLOPS 问题。
+  \item \textbf{外部调度（Host$\leftrightarrow$Device）}\\
+        推荐拓扑：主机准备 $\hat A,s,e$ $\to$ 板端 NTT $\to$ 回主机做 $\hat A\circ\hat s+\hat e$。
+        每趟吃 ACL/OM 启动与 H2D/D2H；行 18 模型侧约 \textbf{17\,s}，客户结论无卸载价值。
+        16--18 全图实机曾 \texttt{Logic\_cq\_recv} 超时——「一张大图吞整段 KeyGen」的外部调度也不稳。
+        端到端需要的是一次（或少数）Host API 吞完整算子，不是子图乒乓。
+  \item \textbf{内部调度 / 执行面}\\
+        设备 NTT 是 ATC 映出的\textbf{编码--MatMul/Cube--合并}管道（与 Tag5T 同源），模段与搬运落在图算子语义上。
+        这适合「NTT$\to$矩阵乘形状」，但\textbf{不等于}把 Keccak/蝶形/basemul 整段留在向量寄存器的热路径。
+        能否熔「采样$\to$NTT$\to$基乘$\to$编码」取决于执行面与融合边界，不是标称 TOPS。
+  \item \textbf{任务流水与批形态}\\
+        「批」主要是多项式条数 $k$（扫到 8--128；$k{\approx}32$ 附近算力饱和）。
+        这是一次变换塞多少 poly，不是一次 API 塞多少独立密钥请求。
+        大 $k$ 时 Stage3.1 模段可重于 Stage2——流水被规范化挤占。端到端吞吐要吃\textbf{跨请求批 + 设备内流水}。
+  \item \textbf{工具链边界}\\
+        ONNX$\to$ATC 解决了「能跑、能对拍」，但图规模/融合/取模路径受编译器约束。
+        收到「NTT OM + 主机其余」工程自洽，也说明该路径\textbf{当时不足以承载完整 PQC 设备流水}。
+\end{enumerate}
+
+\section*{3.\quad 与 Ascend950 批处理对照}
+950 定型见 \repo{ascend950-tests}（independent\_batch + RegTensor）。同层级对照——问的是\textbf{方案是否闭合}，不是谁峰值算力更大。
+
+\vspace{0.2em}
+{\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{1.85cm}L{5.1cm}X@{}}
+\toprule
+\textbf{层级} & \textbf{ntt\_onnx 交付态} & \textbf{Ascend950 批处理} \\
+\midrule
+算法覆盖 & 实机主交付＝NTT/INTT；采样/哈希/内积/FO 多在主机
+  & KEM/DSA 热路径：Keccak、NTT、basemul、codec 等\textbf{同树设备积木} \\
+外部调度 & OM 子图多次启动；Host$\leftrightarrow$Device 乒乓；全图曾 cq\_recv
+  & \textbf{independent\_batch}：一次 API 吞 $B$ 请求（KEM 默认 $B{=}3584$ 量级） \\
+内部执行面 & Tag5T/MatMul 型 NTT 图；模段随 $k$ 变重
+  & AIV \texttt{RegTensor}/\texttt{\_\_simd\_vf\_\_}；主 NTT＝寄存器蝶形；噪声可另开 MIX Cube \\
+任务流水 & poly-batch（$k$）饱和$\approx$32；流水停在变换段
+  & 请求级并行 + 设备内积木串联；口径 Host API $\mathrm{ops/s}$ \\
+工具链 & ONNX$\to$ATC$\to$OM；图规模/融合限制明显
+  & AscendC 设备 \texttt{.so} 组件化；与 Host 编排显式分工 \\
+\bottomrule
+\end{tabularx}}
+
+\paragraph{读表要点}
+\begin{itemize}
+  \item 950「能加速」＝\textbf{端到端闭包 + 外部批调度 + 寄存器热路径}同时成立；缺一环就退回「子图加速、整链不加速」。
+  \item 反证：950 上若只做 LocalTensor/Tag5T、不用批处理 RegTensor，单实例可与 910 大体同级——\textbf{换 SoC alone} 给不出现用吞吐。
+  \item 目标机「做不到同档端到端」更准确的说法：在已验证的 ONNX/ATC 面上，\textbf{覆盖面、Host 边界、图内流水与批语义}未同时闭合；
+        「$k{\approx}32$ 算力饱和」只解释 NTT 子图边际变差，\textbf{解释不了}完整 PQC 为何没上板。
+\end{itemize}
+
+\section*{4.\quad 对外可复述结论}
+\begin{itemize}
+  \item \textbf{ntt\_onnx}：完成 NTT/INTT$\to$ONNX/ATC/OM 的正确性与有限批变换；其余主动留主机。
+  \item \textbf{未端到端加速}：任务切分、外部往返、内部执行面、流水/批语义、工具链边界的\textbf{组合}——不是一句「算力不够」。
+  \item \textbf{950 能加速}：同层级上把「完整热路径设备化 + 跨请求批调度 + 寄存器内部执行」做成闭合方案；讨论应按层级展开。
+\end{itemize}
+
+\vspace{0.25em}
+\noindent{\scriptsize 摘录：\repo{thirdparty/ntt\_onnx/README.md}；\repo{qa/2026-05/INDEX.md}；\repo{讨论记录\_2026-05-21\_\_方案\_\_实机仅NTT-不\_OFFLOAD行18内积.md}；\repo{ascend950-tests/STRUCTURE.md}；F203 §Ascend950。}
+\end{document}
