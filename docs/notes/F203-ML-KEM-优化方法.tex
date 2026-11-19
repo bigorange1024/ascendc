@@ -781,264 +781,383 @@ $\eta$ 多在 $0.86$--$0.99$。AIV 因 $N=40$ 卡级 op/s 常更高，与单实�
 \label{sec:opt950}
 %==============================================================================
 
-本节给出 Ascend\textbf{950PR} 上现用批处理算子的\textbf{定型方案}
-（\repo{ascend950-tests/probe-f203-*}），再说明把它套到 910B 时：
-哪一层调度可仿、哪一层优化能力套不过、根因卡在处理器执行面还是调度/库。
-后文伪代码与图均为定型落点。
+本节依据第三方批处理实现 \repo{ascend950-tests/probe-f203-mlkem-batch-950}
+（设备核在 \texttt{ML-KEM/*/kernels}，Host 编排在 \texttt{mlkem\_flow\_runtime.cpp}），
+按\textbf{计算过程 $\to$ 优化设计 $\to$ 代码落点}说明 Ascend\textbf{950PR} 上如何把
+ML-KEM 做成高吞吐批处理。以 Encaps 为主线（KeyGen/Decaps 复用同一套积木），
+优化点编号 O1--O9；图中角标与正文一致。
 
-\subsection{优化目标}
+\subsection{优化目标与总览}
 
 \begin{definition}[950 批处理优化目标]
 在跨请求大 batch 下最大化 Host API 吞吐
 $\mathrm{ops/s}=\mathrm{batch}/(\mathrm{mean\_host\_api\_us}\times10^{-6})$
-（计时窗含打包、H2D、设备计算、同步、D2H/擦除；以本仓 harness 为准），
-并与公开 batched 吞吐（含 cuPQC@H100）做分表粗对照。
+（计时窗含打包、H2D、设备计算、同步、D2H；以本仓 harness 为准）。
 \end{definition}
 
-真机：Ascend950PR + CANN 9.1；\textbf{禁止}用 910 \texttt{run.sh -r sim/npu} 验收本树。
-峰值见表~\ref{tab:950-peak}；与 cuPQC 粗对照见表~\ref{tab:950-cupqc}。
+真机：Ascend950PR（约 56 AIV / 28 AIC）+ CANN 9.1，$\mathtt{\_\_NPU\_ARCH\_\_=3510}$。
+峰值见表~\ref{tab:950-peak}。
 
-%------------------------------------------------------------------------------
-\subsection{定型方案（B1--B3）}
-\label{sec:950-batch-opt}
-%------------------------------------------------------------------------------
-
-定型方案由三条合读构成：
-
-\begin{table}[H]
-\centering
-\footnotesize
-\begin{tabular}{@{}p{0.9cm}p{3.4cm}p{3.0cm}p{5.2cm}@{}}
-\toprule
-编号 & 解决什么 & 用到的平台能力 & 手段 \\
-\midrule
-B1 & 多请求启动/同步税 & 多 AIV 并行；一次 ACL launch & independent\_batch + tiling \\
-B2 & 单请求内热循环算力 & $\mathtt{\_\_NPU\_ARCH\_\_=3510}$ 寄存器 SIMD/VF & \texttt{RegTensor} 积木热路径 \\
-B3 & 积木替换与路径隔离 & 可重编设备 \texttt{.so}、分核 launch & 组件化 flow / decrypt--select \\
-\bottomrule
-\end{tabular}
-\caption{950 批处理定型方案结构}
-\label{tab:950-batch-opts}
-\end{table}
-
-\paragraph{B1：independent\_batch 编排}
-一次 Host API 吞 $B$ 个独立请求；设备 $\mathrm{bid}\leftarrow\texttt{GetBlockIdx}$，按 tile 与
-InputStride/OutputStride 取各请求 GM 条带，把活摊到多 AIV（算法~\ref{alg:950-host}、\ref{alg:950-batch}，
-图~\ref{fig:950-arch}、\ref{fig:950-batch}）。950PR 满核约 56 AIV / 28 AIC。
-
-\paragraph{B2：RegTensor 热路径}
-每请求内 Keccak/XOF、NTT/INTT、basemul、codec 走 $\mathtt{\_\_simd\_vf\_\_}$，
-中间量停在 \texttt{AscendC::Reg::RegTensor}，配合 \texttt{LoadAlign}/\texttt{MaskReg} 等
-（算法~\ref{alg:950-req}，图~\ref{fig:950-reg}）。NTT 为\textbf{寄存器蝶形}，不是 Tag5T
-「AIV 编码 $\to$ AIC MMAD $\to$ AIV merge」。热路径以
-\texttt{\#if \_\_NPU\_ARCH\_\_ == 3510} 为门闸。
-
-\paragraph{B3：组件化算子流}
-matrix\_batch / noise / flow（及 fast\_flow）、Decaps 的 decrypt 与 select 分成可替换设备
-\texttt{.so}，Host 按 env 选 launch 序列（算法~\ref{alg:950-flow}）。
-
-%------------------------------------------------------------------------------
-\subsection{换到 910B：能否套用、效果与原因}
-\label{sec:950-why-not-910}
-%------------------------------------------------------------------------------
-
-问题不是「源码能不能拷过去」，而是：本定型方案的\textbf{优化能力}（每请求热循环的寄存器级吞吐密度 + 大 $B$ 摊启动税）在 910B 上受什么限制。
-分「结论 / 原因 / 证据」写；\textbf{编译红、两边定型图不一样}只当作结果，不当作原因。
-
-\paragraph{结论：哪一层能套、哪一层套不过}
-\begin{itemize}[leftmargin=1.6em]
-  \item \textbf{B1（independent\_batch）}：调度思想可套——一次 launch 多请求、按 $\mathrm{bid}$ tiling，910 也能写。
-        限制主要是核数更少，放大器变弱，不是「做不到分核」。
-  \item \textbf{B2（RegTensor 热路径）}：\textbf{能力面套不过}。910B（$\mathtt{\_\_NPU\_ARCH\_\_=2201}$ / \texttt{dav\_c220}）
-        没有 3510 那套寄存器 SIMD/VF 执行面；缺的不是单条可拼的异或类指令，而是整层「中间量停在向量寄存器里算」的后端。
-  \item \textbf{B3}：组件化 \texttt{.so} 编排可仿；没有 B2 同档积木时，拆流只降低工程摩擦，不创造算力密度。
-\end{itemize}
-
-\paragraph{原因：910 做不到同档优化能力，卡在哪}
-表~\ref{tab:950-port-factors} 按约束层级排列。核心论点用「没有原生异或 $\neq$ 不能做异或」来对照：
-单条数据通路指令（如 Scatter）在 2201 上\textbf{确实可以}用标量写回或改算法拼出\textbf{正确性}（官方兼容样例即此路径）；
-但 B2 吃的是\textbf{整段热循环的寄存器驻留吞吐}——把每步置换/蝶形降成标量或 UB 往返之后，成本模型已经不是本方案，
-而是掉回 910 现有定型能力面（UB \texttt{LocalTensor} + Gather 蝶形，或 Tag5T）。
-算子库里的 \texttt{NOT\_SUPPORT}、同树 910 重编失败，是这一层 ISA 缺口的\textbf{表象}，不是独立根因。
-
-\begin{table}[H]
-\centering
-\footnotesize
-\begin{tabular}{@{}p{0.18\textwidth}p{0.34\textwidth}p{0.38\textwidth}@{}}
-\toprule
-约束层 & 本方案依赖什么 & 910B（2201）上为何顶不住 \\
-\midrule
-处理器 ISA /
-微架构执行面
-  & B2：\texttt{\_\_simd\_vf\_\_} + \texttt{RegTensor}
-    + LoadAlign/Mask 等寄存器通道；
-    NTT/Keccak/basemul 中间量不落 UB
-  & AIV 主编程面是 UB \texttt{LocalTensor} 向量管道，
-    \textbf{无}对等寄存器 VF 后端。
-    不是缺一条可位运算拼出来的 opcode，
-    而是缺整层执行面。 \\
-\addlinespace
-单指令可否拼凑
-  & 如 \texttt{Reg::Scatter} 在 3510/A5 为寄存器分散写
-  & 2201 上 Scatter 实现为 \texttt{NOT\_SUPPORT}；
-    官方替代是\textbf{标量搬出}或改算法做有规律循环拷。
-    正确性可恢复，\textbf{寄存器级吞吐密度不可恢复}——
-    热循环一旦逐步标量化，就不再是 B2。 \\
-\addlinespace
-算法映射的成本档
-  & 寄存器蝶形：置换与算术同留在 VF 寄存器文件
-  & 910 可达的同功能映射是 Gather 蝶形或 Tag5T
-    （AIV 编码 $\to$ AIC MMAD $\to$ AIV merge）。
-    这是另一档已定型方案，不是「把 B2 用更慢原语拼回去」。 \\
-\addlinespace
-调度 / 拓扑
-  & B1 靠 $\approx$56 AIV 摊启动税
-  & 核数更少只削弱 B1 放大器；
-    \textbf{单独加核或仿大 batch 壳}补不出 B2 密度。 \\
-\addlinespace
-算子库 / 工具链
-  & CANN 对 3510 暴露 VF API
-  & 库把 2201 相关入口 stub 成 \texttt{NOT\_SUPPORT}、
-    批处理核重编失败——反映的是上面 ISA 缺口，
-    不是「换个库版本就能长出寄存器 VF」。 \\
-\bottomrule
-\end{tabular}
-\caption{950 定型方案套 910B：约束层（原因）与「拼凑」边界}
-\label{tab:950-port-factors}
-\end{table}
-
-\paragraph{证据：如何知道根因是执行面而不是「950 芯片更快」}
-\begin{itemize}[leftmargin=1.6em]
-  \item 在\textbf{同一块 950} 上若\textbf{不用}本方案、只跑 LocalTensor/Tag5T 的 stable-port，
-        MI=1 $\Sigma\mathrm{TD}$ 与 910B3 大体同级（KEM $\approx 0.99\times$）。
-        说明换 SoC / 加核 alone 给不出本方案的优化能力；差在有没有启用 3510 VF 面。
-  \item 本方案 Host API $\mathrm{ops/s}$ 主表只在 950PR + B1--B3 上成立（表~\ref{tab:950-peak}、\ref{tab:950-cupqc}）。
-  \item 910 自身定型优化见第~\ref{sec:opt910}~节（UB/Gather、Tag5T）；那是 2201 能力面上的最优定型，
-        与本方案不是同一档执行面，不宜用一张吞吐表判「910 没优化好」。
-\end{itemize}
-
-\subsection{总体架构：Host 编排 + independent\_batch}
+图~\ref{fig:950-opt-map} 把 Encaps 的 FIPS\,203 计算链与优化点对齐：
+外部批调度摊启动税；内部用寄存器 VF 啃哈希/NTT/基乘/编解码；
+噪声正向 NTT 可另走 Cube。后文逐条展开。
 
 \begin{figure}[H]
 \centering
-\optfig[0.55\linewidth]{fig-950-arch}
-\caption{950 端到端调用链：一次 API 吞 $B$ 个独立请求；设备按 block 分请求}
+\optfig[0.62\linewidth]{fig-950-opt-map}
+\caption{950 Encaps：计算过程与优化点总览（O1--O9）}
+\label{fig:950-opt-map}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.8cm}p{3.2cm}p{4.0cm}p{4.8cm}@{}}
+\toprule
+编号 & 针对的计算 & 优化设计 & 主要代码 \\
+\midrule
+O1 & $B$ 条独立密钥操作 & independent\_batch 分核 tiling & \texttt{mlkem\_encaps\_main} 分片循环 \\
+O2 & KeyGen/Encaps/Decaps 多段计算 & 按段拆 launch，匹配 AIV/Cube & \texttt{mlkem\_flow\_runtime} \\
+O3 & 单请求热循环 & \texttt{RegTensor}/\texttt{\_\_simd\_vf\_\_} & 各 \texttt{*\_vf.hpp} \\
+O4 & G/H/PRF（SHAKE） & 寄存器 Keccak 管道 / 批哈希 & \texttt{keccak\_*} \\
+O5 & SampleNTT($\hat A$) & 多请求矩阵批采样 & \texttt{mlkem\_matrix\_batch} \\
+O6 & CBD 噪声及可选 NTT & AIV CBD + MIX Cube Mmad & \texttt{mlkem\_encaps\_noise\_cube} \\
+O7 & NTT/INTT（Alg.\,9--10） & AIV 寄存器 7 级蝶形 & \texttt{mlkem\_ntt\_vf} \\
+O8 & $\hat A\circ\hat y$ 等基乘 & Mont 基乘 / 行融合点积 & \texttt{mlkem\_basemul\_vf} 等 \\
+O9 & Compress/Encode/FO 选择 & 寄存器编解码；Decaps 拆 select & \texttt{mlkem\_codec\_vf} 等 \\
+\bottomrule
+\end{tabular}
+\caption{950 批处理优化点一览}
+\label{tab:950-opts}
+\end{table}
+
+%------------------------------------------------------------------------------
+\subsection{O1：跨请求批调度（independent\_batch）}
+\label{sec:950-o1}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+端到端要完成的是 $B$ 次彼此独立的 KeyGen/Encaps/Decaps。
+若每次请求单独 ACL launch，启动与同步税会淹没设备算术。
+
+\paragraph{优化设计}
+一次 Host API 吞 $B$ 个请求（KEM 默认 $B{=}3584$）。
+设备 $\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$，用
+$\mathrm{tile}=\mathrm{bid}\cdot T$、步长 $\mathrm{blocks}\cdot T$ 遍历自己的请求子集；
+每请求用 InputStride/OutputStride 取独立 GM 条带（图~\ref{fig:950-arch}、\ref{fig:950-batch}）。
+
+\begin{figure}[H]
+\centering
+\optfig[0.78\linewidth]{fig-950-arch}
+\caption{O1/O2：Host 一次 API $\to$ 多 AIV 分摊 $B$ 条请求}
 \label{fig:950-arch}
 \end{figure}
 
-\begin{algo}{MeasureHostBatchThroughput\label{alg:950-host}}
-\KwIn{算子 $\mathrm{op}$；参数组；batch $B$；warmups $W$；iters $I$}
-\KwOut{$\overline{t}$（$\mu$s）；$\mathrm{ops/s}=B/(\overline{t}\cdot 10^{-6})$}
-\begin{algosteps}
-  \item 解压 \texttt{runtime.tar.gz}；设置环境 $B,W,I$；可选 $\mathrm{LD\_PRELOAD}$ 组件 \texttt{.so}
-  \item $\mathrm{Req}[0..B)\leftarrow$ 预分配并填充（计时外）
-  \item \textbf{for} $w\leftarrow 1$ \textbf{to} $W$ \textbf{do} $\textsc{HostApi}(\mathrm{op},\mathrm{Req})$ \Comment{丢弃}
-  \item \textbf{for} $i\leftarrow 1$ \textbf{to} $I$ \textbf{do}
-  \item \quad $t_0\leftarrow\mathrm{now}()$；$\textsc{HostApi}(\mathrm{op},\mathrm{Req})$；$t_i\leftarrow(\mathrm{now}()-t_0)$ \Comment{$\mu$s；含打包/H2D/核/同步/D2H}
-  \item $\overline{t}\leftarrow\frac{1}{I}\sum_{i=1}^{I}t_i$；$\mathrm{ops/s}\leftarrow B/(\overline{t}\cdot 10^{-6})$
-  \item 正确性路径对照 portable；\textbf{return} $(\overline{t},\mathrm{ops/s})$
-\end{algosteps}
-\end{algo}
-
-此即 B1 落点：一次（或少数）launch 吞 $B$ 条请求，多 AIV 并行调用 B2 积木。
-与 910 满核「每 block 一份完整 Ops12 算子」不是同一套设备二进制；跨平台见第~\ref{sec:950-why-not-910}~节。
-
-\subsection{请求分核与 tiling}
-
-设备主核典型逻辑：
-\begin{enumerate}
-  \item $\mathrm{bid}=\texttt{GetBlockIdx()}$；若 $\mathrm{bid}\ge B$ 则返回；
-  \item 按 tile 步进覆盖 $[0,B)$：$\mathrm{tile}=\mathrm{bid}\cdot\mathrm{tileRequests}$，步长 $\mathrm{blocks}\cdot\mathrm{tileRequests}$；
-  \item 每请求用 InputStride/OutputStride 取独立密钥/密文条带。
-\end{enumerate}
-tiling ABI 含 parameterSet、operation、$B$、blocks。Cube 混合任务再按 AIV/2 形成 AIC 组（满配约 28）。
-
 \begin{figure}[H]
 \centering
-\optfig[0.78\linewidth]{fig-950-batch}
-\caption{950 independent\_batch：块间分请求；块内用寄存器向量核啃算术}
+\optfig[0.72\linewidth]{fig-950-batch}
+\caption{O1：independent\_batch 分核与 tiling}
 \label{fig:950-batch}
 \end{figure}
 
 \begin{algo}{IndependentBatchKernel\label{alg:950-batch}}
-\KwIn{$\mathrm{tiling}=(\mathrm{param},\mathrm{op},B,\mathrm{blocks},\mathrm{tileRequests})$；GM 输入/输出基址}
-\KwOut{完成 $B$ 条请求的输出条带}
+\KwIn{$\mathrm{tiling}=(B,\mathrm{blocks},T)$；GM 输入/输出基址}
+\KwOut{$B$ 条请求的输出条带}
 \begin{algosteps}
-  \item $\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$；$b\leftarrow\mathrm{blocks}$；$T\leftarrow\mathrm{tileRequests}$
-  \item \textbf{if} $\mathrm{bid}\ge B$ \textbf{then} \textbf{return}
-  \item \textbf{for} $\mathrm{tile}\leftarrow\mathrm{bid}\cdot T$ \textbf{to} $B-1$ \textbf{step} $b\cdot T$ \textbf{do}
+  \item $\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$；\textbf{if} $\mathrm{bid}\ge B$ \textbf{then} \textbf{return}
+  \item \textbf{for} $\mathrm{tile}\leftarrow\mathrm{bid}\cdot T$ \textbf{to} $B-1$ \textbf{step} $\mathrm{blocks}\cdot T$ \textbf{do}
   \item \quad \textbf{for} $s\leftarrow 0$ \textbf{to} $T-1$ \textbf{do}
   \item \quad\quad $r\leftarrow\mathrm{tile}+s$；\textbf{if} $r\ge B$ \textbf{then} \textbf{break}
-  \item \quad\quad $\textsc{ProcessOneRequest}(r)$ \Comment{算法~\ref{alg:950-req}}
+  \item \quad\quad $\textsc{ProcessOneRequest}(r)$ \Comment{O3--O9 积木}
 \end{algosteps}
 \end{algo}
 
-\subsection{RegTensor 热路径落点（B2 细则）}
+\paragraph{代码落点}
+\texttt{mlkem\_encaps\_main.cpp} / \texttt{mlkem\_encaps\_noise\_main} 中按 \texttt{GetBlockIdx}
+与 \texttt{tileRequests} 分片；tiling ABI 见 \texttt{pqc/mlkem\_flow\_tiling.hpp}
+（\texttt{parameterSet, operation, batch, blocks}）。
 
-B2 落点见图~\ref{fig:950-reg} 与算法~\ref{alg:950-req}：
-Keccak/NTT/basemul/codec 热循环使用 \texttt{AscendC::Reg::RegTensor}，
-由 flow / encaps\_main 串起（\texttt{keccak\_vector\_pipeline}、\texttt{mlkem\_ntt\_vf}、
-\texttt{mlkem\_basemul\_vf}、\texttt{mlkem\_codec\_vf}、matrix/noise 批核）。
+%------------------------------------------------------------------------------
+\subsection{O2：按计算段拆 launch（组件化算子流）}
+\label{sec:950-o2}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+KeyGen 含 SampleNTT($\hat A$)、CBD($s,e$)、NTT、矩阵点积、编码；
+Encaps 含 G/H、噪声、NTT、基乘、Compress；
+Decaps 含解密、重封装与 FO 选择。
+这些段对 AIV 寄存器算力与 Cube 矩阵算力的需求不同。
+
+\paragraph{优化设计}
+Host 按段发起设备核（图~\ref{fig:950-launch}），而不是强行塞进单一巨核：
+\begin{itemize}
+  \item KeyGen：\texttt{matrix\_batch} $\to$ \texttt{noise}(+cube) $\to$ \texttt{keygen\_flow}；
+  \item Encaps：\texttt{prepare}/hash $\to$ \texttt{encnoise}(+cube) $\to$ \texttt{encaps\_main}/\texttt{fast\_flow}；
+  \item Decaps：\texttt{decrypt} $\to$ 重 Encaps $\to$ \texttt{select}（FO）。
+\end{itemize}
+这样 SampleNTT/噪声可独立铺满多 AIV，Cube 只接噪声正向 NTT，主核专注寄存器蝶形与基乘。
 
 \begin{figure}[H]
 \centering
-\optfig[0.88\linewidth]{fig-950-reg}
-\caption{950 定型热路径：寄存器级 VF}
+\optfig[0.88\linewidth]{fig-950-launch}
+\caption{O2：KeyGen / Encaps / Decaps 按计算段拆 launch}
+\label{fig:950-launch}
+\end{figure}
+
+\paragraph{代码落点}
+\texttt{mlkem\_flow\_runtime.cpp}：\texttt{launchFlow}、\texttt{launchEncapsNoise}、
+\texttt{launchDecapsPipeline}；\texttt{operation} 低 8 位区分算子，高位开关矩阵/噪声/Cube 缓存。
+
+\begin{algo}{HostSelectLaunchSeq\label{alg:950-flow}}
+\KwIn{算子 $\mathrm{op}$；批大小 $B$}
+\KwOut{有序 launch 列表后一次同步}
+\begin{algosteps}
+  \item \textbf{if} $\mathrm{op}=\mathrm{KeyGen}$ \textbf{then}
+  \item \quad $\textsc{Launch}(\texttt{matrix\_batch})$；$\textsc{Launch}(\texttt{noise}[+\mathrm{cube}])$；$\textsc{Launch}(\texttt{keygen\_flow})$
+  \item \textbf{else if} $\mathrm{op}=\mathrm{Encaps}$ \textbf{then}
+  \item \quad $\textsc{Launch}(\texttt{prepare}/\mathrm{hash})$；$\textsc{Launch}(\texttt{encnoise}[+\mathrm{cube}])$；$\textsc{Launch}(\texttt{encaps\_main})$
+  \item \textbf{else} $\textsc{Launch}(\texttt{decrypt})$；重 Encaps；$\textsc{Launch}(\texttt{select})$
+  \item 各核内按算法~\ref{alg:950-batch} 分请求；\texttt{Synchronize}
+\end{algosteps}
+\end{algo}
+
+%------------------------------------------------------------------------------
+\subsection{O3：RegTensor 热路径执行面}
+\label{sec:950-o3}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+单请求内 G/H、NTT、基乘、编解码是紧循环；若每步都经 UB \texttt{LocalTensor} 搬进搬出，
+带宽与同步会限制吞吐。
+
+\paragraph{优化设计}
+在 $\mathtt{\_\_NPU\_ARCH\_\_=3510}$ 上，热循环使用
+\texttt{\_\_simd\_vf\_\_} + \texttt{AscendC::Reg::RegTensor}，
+配合 \texttt{LoadAlign}/\texttt{StoreAlign}/\texttt{MaskReg}/\texttt{Gather} 等，
+让中间量尽量停在向量寄存器通道（图~\ref{fig:950-reg}）。
+这与 910 上 UB 驻留或 Tag5T（AIV 编码$\to$AIC MMAD$\to$AIV merge）不是同一执行面。
+
+\begin{figure}[H]
+\centering
+\optfig[0.92\linewidth]{fig-950-reg}
+\caption{O3：单请求 RegTensor 热路径（避免逐步 LocalTensor 往返）}
 \label{fig:950-reg}
 \end{figure}
 
-\begin{algo}{ProcessOneRequest（Encaps；RegTensor 热路径）\label{alg:950-req}}
-\KwIn{请求下标 $r$；GM 条带基址；步长 $S_{\mathrm{in}},S_{\mathrm{out}}$；参数 $k,q,N$}
-\KwOut{写出该请求的 $c\|K$}
-\begin{algosteps}
-  \item $ek\leftarrow\mathrm{GM}[In_0+r\cdot S_{\mathrm{in}}]$；$m\leftarrow$ 同条带消息字段
-  \item $(K,r_{\mathrm{coins}})\leftarrow\mathrm{G}(\mathrm{H}(ek)\|m)$ \Comment{寄存器 Keccak 管道}
-  \item 采样 $y,e_1,e_2\leftarrow\textsc{CBD}(r_{\mathrm{coins}})$；$\hat y\leftarrow\textsc{NttVf}(y)$
-  \item \textbf{for} $p\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
-  \item \quad $acc\leftarrow 0$
-  \item \quad \textbf{for} $j\leftarrow 0$ \textbf{to} $k-1$ \textbf{do}
-  \item \quad\quad $acc\leftarrow acc+\textsc{BasemulVf}(\hat A[p,j],\hat y[j])$
-  \item \quad $\hat u[p]\leftarrow acc\bmod q$
-  \item $u\leftarrow\textsc{InttVf}(\hat u)+e_1$；$v\leftarrow\textsc{InttVf}(\langle\hat t,\hat y\rangle)+e_2+\textsc{Decompress}_1(m)$
-  \item $c\leftarrow\textsc{Compress}(u)\| \textsc{Compress}(v)$；$\mathrm{GM}[Out_0+r\cdot S_{\mathrm{out}}]\leftarrow c\|K$
-\end{algosteps}
-\end{algo}
+\paragraph{代码落点}
+各积木头文件均以 \texttt{\#if \_\_NPU\_ARCH\_\_ == 3510} 为门闸；
+\texttt{mlkem\_encaps\_main.cpp} 中 \texttt{DeviceOperators::transform}/\texttt{muladd}/\texttt{permute}
+在 \texttt{fusedNtt} 等开关下转入 VF。
 
-\paragraph{与 910 热路径}
-910 定型热路径为 UB \texttt{LocalTensor}/Gather 或 Tag5T（算法~\ref{alg:910-fuse}、\ref{alg:910-ntt}）；
-本方案为寄存器 VF（算法~\ref{alg:950-req}）。跨平台套用见第~\ref{sec:950-why-not-910}~节。
+%------------------------------------------------------------------------------
+\subsection{O4：G / H / PRF —— 寄存器 Keccak}
+\label{sec:950-o4}
+%------------------------------------------------------------------------------
 
-\subsection{算子流分解落点（B3 细则）}
+\paragraph{计算问题}
+Encaps 的 $\mathrm{G}(\mathrm{H}(ek)\|m)$、PRF 派生 CBD 种子、SampleNTT 的 XOF，
+都是 SHAKE/SHA3 置换链，标量实现极易成为墙。
 
-B3 落点见算法~\ref{alg:950-flow}：端到端拆成可替换设备组件
-（matrix\_batch、noise、fast\_flow / flow、decaps decrypt/select 等），runtime 按 env 选 launch 组合。
-
-\begin{algo}{HostSelectLaunchSeq\label{alg:950-flow}}
-\KwIn{算子 $\mathrm{op}$；开关 $F_{\mathrm{fast}}\in\{0,1\}$；批大小 $B$}
-\KwOut{有序 launch 列表 $L[1..m]$；随后一次同步}
-\begin{algosteps}
-  \item $L\leftarrow[\,]$
-  \item \textbf{if} $\mathrm{op}=\mathrm{KeyGen}$ \textbf{then}
-  \item \quad $L\leftarrow L\|[\textsc{Launch}(\texttt{matrix\_batch},B),\,\textsc{Launch}(\texttt{noise},B),\,\textsc{Launch}(\texttt{keygen\_flow},B)]$
-  \item \textbf{else if} $\mathrm{op}=\mathrm{Encaps}$ \textbf{then}
-  \item \quad \textbf{if} $F_{\mathrm{fast}}=1$ \textbf{then} $L\leftarrow L\|[\textsc{Launch}(\texttt{mlkem\_fast\_flow\_*},B)]$
-  \item \quad \textbf{else} $L\leftarrow L\|[\textsc{Launch}(\texttt{mlkem\_flow}/\texttt{encaps\_main},B)]$
-  \item \textbf{else if} $\mathrm{op}=\mathrm{Decaps}$ \textbf{then}
-  \item \quad $L\leftarrow L\|[\textsc{Launch}(\texttt{decrypt},B),\,\textsc{Launch}(\texttt{select}/\mathrm{FO},B)]$
-  \item \textbf{for} $\ell\in L$ \textbf{do} 设备按算法~\ref{alg:950-batch} 处理请求分片
-  \item $\texttt{Synchronize}$；\textbf{return}（外层计时见算法~\ref{alg:950-host}）
-\end{algosteps}
-\end{algo}
-
-\subsection{工程隔离纪律}
-
+\paragraph{优化设计}
 \begin{itemize}
-  \item 源码不与 \repo{examples/stable}、\repo{ascendc-tests}、\repo{library/} 合并；
-  \item 默认 CANN 9.0 / 910 仿真通过不计入 950 验收；
-  \item Host 预编译 ELF 与设备 \texttt{.so} 版本、glibc 重绑属于 950 交付问题，不回写 910 文档口径。
+  \item \textbf{单状态管道}：请求内哈希走 \texttt{KeccakSinglePermutation}/\texttt{KeccakSingleHash}，
+        状态字在 \texttt{RegTensor} 上做 $\theta/\rho\pi/\chi/\iota$；
+  \item \textbf{多 lane 向量管道}：矩阵/噪声批采样用 \texttt{KeccakVectorPermutationPipeline}
+       （64-lane SoA，\texttt{LoadAlign} 高低字）；
+  \item 可选 \texttt{mlkem\_hash\_batch*} 预计算 H(ek) 等，减少主核重复吸收。
 \end{itemize}
 
-%==============================================================================
+\paragraph{代码落点}
+\texttt{keccak\_single.hpp}、\texttt{keccak\_vector\_pipeline.hpp}、\texttt{keccak\_plane\_early.hpp}；
+Encaps 准备核 \texttt{mlkem\_encaps\_prepare.cpp}（\texttt{EncapsGInit}/\texttt{EncapsGDigest}）。
+
+%------------------------------------------------------------------------------
+\subsection{O5：SampleNTT($\hat A$) —— 矩阵批采样}
+\label{sec:950-o5}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+KeyGen/Encaps 需为每请求生成 $k\times k$ 个 NTT 域多项式 $\hat A$（FIPS\,203 Alg.\,7 拒绝采样）。
+逐请求标量 XOF+拒绝无法支撑大 $B$。
+
+\paragraph{优化设计}
+\texttt{mlkem\_matrix\_batch} 把 $\mathrm{tasks}=B\cdot k\cdot k$ 摊到多 AIV；
+分组吸收后 \texttt{KemAccept12}/\texttt{KemMatrixSampleGrouped} 用寄存器掩码与 Scatter 写入 poly；
+结果缓存在 HBM，主核通过 \texttt{trySample}/\texttt{KemMatrixConsume} 直接 \texttt{DataCopy}，
+避免在算术核里重做 XOF。
+
+\paragraph{代码落点}
+\texttt{mlkem\_matrix\_batch.cpp}；辅助 \texttt{matrix\_sample\_grouped.hpp}、
+\texttt{matrix\_seed\_init.hpp}、\texttt{batch\_permutation.hpp}。
+
+%------------------------------------------------------------------------------
+\subsection{O6：CBD 噪声 + 可选 Cube 正向 NTT}
+\label{sec:950-o6}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+Encaps 需 CBD 采样 $y,e_1,e_2$（Alg.\,8）并常对 $y$ 做正向 NTT；
+KeyGen 对 $s,e$ 类似。PRF+CBD 适合 AIV 位运算；大批噪声 NTT 可用 Cube 吞吐。
+
+\paragraph{优化设计}
+MIX（\texttt{KERNEL\_TYPE\_MIX\_AIC\_1\_2}）双轨（图~\ref{fig:950-noise}）：
+\begin{itemize}
+  \item \textbf{AIV}：多 stream SoA Keccak PRF $\to$ \texttt{NoiseCubeCbd}/\texttt{PackTile}（RegTensor 位抽取）；
+  \item \textbf{AIC}：\texttt{CubeTile} 内 \texttt{LoadData} + \texttt{Mmad} + \texttt{Fixpipe} 做噪声正向变换；
+  \item CrossCore 使 Pack 与 Mmad 流水重叠；写出 \texttt{rhat} 后，主核可对 $r$ \textbf{跳过}再次 AIV NTT。
+\end{itemize}
+\textbf{注意}：Cube 只服务噪声正向 NTT；主路径多项式 NTT/INTT 仍是 O7 的 AIV 寄存器蝶形。
+
+\begin{figure}[H]
+\centering
+\optfig[0.82\linewidth]{fig-950-noise}
+\caption{O6：噪声路径 —— AIV CBD 与 AIC Mmad 流水}
+\label{fig:950-noise}
+\end{figure}
+
+\paragraph{代码落点}
+\texttt{mlkem\_encaps\_noise\_cube.cpp}（\texttt{KemEncapsNoiseCube::CubeTile} 中 \texttt{Mmad}）；
+\texttt{mlkem\_encaps\_noise.cpp}；KeyGen 侧 \texttt{mlkem\_noise\_*}；
+Host 开关如 \texttt{PQC\_MLKEM\_ENCAPS\_NOISE}、\texttt{KEYGEN\_CUBE}。
+
+%------------------------------------------------------------------------------
+\subsection{O7：NTT/INTT —— 寄存器 7 级蝶形}
+\label{sec:950-o7}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+256 点 NTT/INTT（Alg.\,9--10）是每请求多次调用的核心线性变换。
+910 定型可用 Gather 蝶形或 Tag5T；950 批处理主路径改走寄存器驻留蝶形以匹配 3510 VF。
+
+\paragraph{优化设计}
+\texttt{MlKemStageNttVF}：7 个 stage，每 stage 两 chunk（各 64 lane）；
+用 \texttt{Arange} 生成蝶形下标，\texttt{Gather} 取 $a,b$，\texttt{LoadAlign} 取 $\omega$，
+正向 CT / 逆向 GS 均在 \texttt{RegTensor} 上完成；
+\textbf{stage 6 融合 Barrett + 符号修正}，直接输出 canonical 系数，省掉外层二次约化
+（图~\ref{fig:950-ntt}）。可选 \texttt{MlKemRegisterNttVF}（\texttt{PqcPackButterfly} 交错布局）进一步减少 Gather。
+
+\begin{figure}[H]
+\centering
+\optfig[0.72\linewidth]{fig-950-ntt}
+\caption{O7：AIV 寄存器蝶形 NTT（对照 Tag5T）}
+\label{fig:950-ntt}
+\end{figure}
+
+\begin{algo}{MlKemNttVF（寄存器蝶形）\label{alg:950-ntt}}
+\KwIn{UB 上 poly[256]；$\zeta$ 表；方向 $\mathrm{inv}$}
+\KwOut{原地变换后的 poly}
+\begin{algosteps}
+  \item \textbf{for} $\mathrm{stage}\leftarrow 0$ \textbf{to} $6$ \textbf{do}
+  \item \quad \textbf{for} $\mathrm{chunk}\in\{0,64\}$ \textbf{do}
+  \item \quad\quad 由 lane 还原 $(i,j)$；$\textsc{Gather}(a,b)$；$\textsc{LoadAlign}(\omega)$
+  \item \quad\quad \textbf{if} 正向：$\mathrm{t}\leftarrow\mathrm{mont}(b\cdot\omega)$；$b\leftarrow a-t$；$a\leftarrow a+t$
+  \item \quad\quad \textbf{else} GS 蝶形（stage0 含 $\times1441$ mont）
+  \item \quad\quad \textbf{if} $\mathrm{stage}=6$：融合 Barrett/canonical 后 \textsc{Scatter}/\textsc{Store}
+\end{algosteps}
+\end{algo}
+
+\paragraph{代码落点}
+\texttt{mlkem\_ntt\_vf.hpp}（\texttt{MlKemNttVF}/\texttt{MlKemStageNttVF}）；
+\texttt{mlkem\_register\_ntt.hpp}；\texttt{register\_butterfly\_layout.hpp}；
+\texttt{DeviceOperators::transform} 在 \texttt{fusedNtt} 时调用。
+
+%------------------------------------------------------------------------------
+\subsection{O8：NTT 域基乘与矩阵点积}
+\label{sec:950-o8}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+Encrypt/KeyGen 需计算
+$\hat u_i=\sum_j \hat A_{ij}\circ\hat y_j$（及 KeyGen 的 $\hat t_i=\sum_j\hat A_{ji}\circ\hat s_j+\hat e_i$）。
+环乘法在 $T_q$ 上是 128 对二次扩域乘。
+
+\paragraph{优化设计}
+\begin{itemize}
+  \item \texttt{MlKemBaseMulReg}：even/odd 半区 \texttt{LoadAlign}；
+        $b\leftarrow\mathrm{mont}(b\cdot R^2)$ 后做
+        $e=a_0b_0+a_1b_1\zeta$、$o=a_0b_1+a_1b_0$，每次 Mul 后 \texttt{MlKemMontgomeryReg}
+        （$-q^{-1}\equiv -3327\bmod 2^{16}$，$q=3329$）；
+  \item \texttt{MlKemMatrixDotVF}：对一行 $\sum_{\mathrm{col}}$ 融合 Gather+Mul，减少中间写回；
+  \item 主核循环 $p,j<k$ 累加到 \texttt{packedAcc}，再进 INTT。
+\end{itemize}
+
+\paragraph{代码落点}
+\texttt{mlkem\_basemul\_vf.hpp}、\texttt{mlkem\_matrix\_dot\_vf.hpp}；
+\texttt{DeviceFastOperators::tryMatrixProduct}；语义引擎
+\texttt{mlkem\_encaps\_vdot\_core.hpp} 中 \texttt{pke\_encrypt}/\texttt{keygen}。
+
+%------------------------------------------------------------------------------
+\subsection{O9：编解码与 Decaps FO 选择}
+\label{sec:950-o9}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+Compress/Decompress、ByteEncode/Decode、CBD 打包、SampleNTT 拒绝，以及 Decaps 的
+恒定时间 $c{\neq}c'\Rightarrow$ 选择拒绝密钥，都是逐系数/逐字节热路径。
+
+\paragraph{优化设计}
+\begin{itemize}
+  \item \texttt{mlkem\_codec\_vf.hpp}：\texttt{MlKemQuantizeVF}/\texttt{PackVF}/\texttt{UnpackVF}/
+        \texttt{CbdVF}/\texttt{RejectVF} 等纯 RegTensor 实现；
+  \item Decaps 拆成 \texttt{mlkem\_decaps\_decrypt}（复用 Encaps 算术积木）与
+        \texttt{mlkem\_decaps\_select}（密文差分 + 掩码混合，无秘密分支），
+        避免 FO 逻辑打断解密热循环。
+\end{itemize}
+
+\paragraph{代码落点}
+\texttt{mlkem\_codec\_vf.hpp}；\texttt{mlkem\_decaps\_decrypt.cpp}；
+\texttt{mlkem\_decaps\_select.cpp}（\texttt{CiphertextDifference}/\texttt{SelectSecret}）。
+
+%------------------------------------------------------------------------------
+\subsection{单请求 Encaps 如何串起 O3--O9}
+\label{sec:950-req}
+%------------------------------------------------------------------------------
+
+\begin{algo}{ProcessOneRequest（Encaps）\label{alg:950-req}}
+\KwIn{请求下标 $r$；GM 条带；参数 $k$}
+\KwOut{写出 $c\|K$}
+\begin{algosteps}
+  \item 取 $ek,m$ 条带；$(K,r_{\mathrm{coins}})\leftarrow\mathrm{G}(\mathrm{H}(ek)\|m)$ \Comment{O4}
+  \item 采样 $y,e_1,e_2\leftarrow\textsc{CBD}$（可来自 O6 缓存）；$\hat y\leftarrow\textsc{NttVf}(y)$ \Comment{O6,O7}
+  \item \textbf{for} $p\leftarrow 0$ \textbf{to} $k-1$ \textbf{do} \Comment{$\hat A$ 可来自 O5}
+  \item \quad $acc\leftarrow\sum_{j}\textsc{BasemulVf}(\hat A[p,j],\hat y[j])$ \Comment{O8}
+  \item $u\leftarrow\textsc{InttVf}(\hat u)+e_1$；$v\leftarrow\cdots$；$c\leftarrow\textsc{Compress}(u\|v)$ \Comment{O7,O9}
+  \item $\mathrm{GM}[r]\leftarrow c\|K$
+\end{algosteps}
+\end{algo}
+
+KeyGen 用同一套 O4--O9：矩阵批采样（O5）+ 噪声（O6）+ flow 内 NTT/基乘/编码。
+Decaps：O9 的 decrypt + 重 Encaps（复用上表）+ select。
+
+%------------------------------------------------------------------------------
+\subsection{换到 910B：优化能力哪些迁得动}
+\label{sec:950-why-not-910}
+%------------------------------------------------------------------------------
+
+O1 的「一次 launch 多请求」调度思想可迁；O3--O9 依赖的 3510 寄存器 VF 执行面在 910B（2201）
+上不存在——缺的是整层后端，不是单条可拼的指令。
+单指令（如 Scatter）可用标量搬出保\textbf{正确性}，但热循环逐步标量化后不再具备本方案的寄存器吞吐密度；
+910 同功能映射是 Gather 蝶形或 Tag5T，属另一档定型（第~\ref{sec:opt910}~节）。
+反证：同一 950 上若不用本方案、只跑 LocalTensor/Tag5T stable-port，MI=1 与 910 大体同级
+（KEM $\approx 0.99\times$）——差在有没有启用 VF 热路径，不是「SoC 名字」。
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.22\textwidth}p{0.34\textwidth}p{0.36\textwidth}@{}}
+\toprule
+约束层 & 本方案（O1--O9） & 910B（2201） \\
+\midrule
+外部调度 & O1 大 $B$ 摊税 & 思想可仿；核数更少只削弱放大器 \\
+执行面 & O3--O9：RegTensor VF & 无对等 VF；拼凑掉档到 UB/Gather/Tag5T \\
+噪声 Cube & O6：MIX Mmad 支路 & 可另做 Cube NTT，但不等于寄存器主路径 \\
+算子库表象 & 3510 API 可用 & \texttt{NOT\_SUPPORT}/重编失败是 ISA 缺口表象 \\
+\bottomrule
+\end{tabular}
+\caption{950 优化点套用 910B：原因摘要}
+\label{tab:950-port-factors}
+\end{table}
+
 \section{Ascend950 实验方法与结果}
 \label{sec:eval950}
 %==============================================================================
@@ -1079,7 +1198,7 @@ Decaps & 1024 & $8.684\times10^5$ & 3584 \\
 公开 cuPQC 产品页只公布 ML-KEM-768 与 ML-DSA-65 的 batched $\mathrm{ops/s}$；
 本仓无 H100，只做\textbf{分表粗对照}（详文 \repo{ascend950-tests/COMPARE-950PR-vs-cuPQC-H100.md}）。
 表~\ref{tab:950-cupqc} 摘 ML-KEM-768 三算子：分母为 Product 页 H100；分子为 suite-all 默认大 batch。
-「比肩」指：第~\ref{sec:950-batch-opt}~节定型方案在 950PR 上的 Host API 吞吐进入 $10^6$ $\mathrm{ops/s}$ 量级，
+「比肩」指：第~\ref{sec:opt950}~节 O1--O9 方案在 950PR 上的 Host API 吞吐进入 $10^6$ $\mathrm{ops/s}$ 量级，
 八卡线性估算在 Encaps/Decaps 上可与公开 H100 分母同量级或更高——
 \textbf{不是}同 harness/同 batch 严格对拍；跨平台因素见表~\ref{tab:950-port-factors}。
 
@@ -1108,10 +1227,9 @@ Sign/Verify 已现饱和/过峰。910 侧没有同执行面的可比主表：差
 \subsection{950 实验读数要点}
 
 \begin{enumerate}
-  \item 峰值随参数变重而下降，Decaps 仍相对最重——与算法结构一致。
-  \item 小 batch 正确性 $\neq$ 大 batch 最优；看扫点饱和。
-  \item 积木改动须在同一 Host API 口径下前后对比，并确认打中主导段。
-  \item 跨平台对比先问「执行面是否同一档」，再谈核数与调度；禁止把编译红或「两边图不一样」当成原因。
+  \item 峰值随参数变重而下降，Decaps 仍相对最重——与 O7/O8/O9 计算量随 $k$ 增长一致。
+  \item 小 batch 正确性 $\neq$ 大 batch 最优：O1 的摊税效果要在大 $B$ 扫点上看饱和。
+  \item 改某一积木（如只开 O6 Cube）须在同一 Host API 口径下前后对比，确认打中主导段。
 \end{enumerate}
 
 %==============================================================================
@@ -1121,11 +1239,10 @@ Sign/Verify 已现饱和/过峰。910 侧没有同执行面的可比主表：差
 
 ML-KEM 在 Ascend 上按平台给出各自的\textbf{定型方案}：
 910B 为 UB/Gather 与 Tag5T 包络内的单实例与满核路径；
-950PR 为寄存器 VF + independent\_batch 的批处理路径，Host API 吞吐可与公开 cuPQC 做同量级粗对照。
-950 方案的 B1 调度思想可迁，B2 的优化能力\textbf{迁不过} 910：
-2201 没有 3510 那层寄存器 VF 执行面；单指令标量拼凑保正确性、不保寄存器吞吐密度
-（表~\ref{tab:950-port-factors}）。stable-port「仅换 SoC、不用 VF $\Rightarrow$ MI=1$\approx$910」是反证。
-两边共享算法预备，实现与主表不可混写。
+950PR 批处理以 O1--O9 闭合：跨请求批调度 + 按段 launch + RegTensor 热路径
+（Keccak/SampleNTT/噪声 Cube/寄存器蝶形/基乘/编解码），Host API 吞吐可与公开 cuPQC 做同量级粗对照。
+O1 调度思想可迁到 910；O3--O9 的寄存器 VF 能力面\textbf{迁不过}（表~\ref{tab:950-port-factors}）。
+stable-port「仅换 SoC、不用 VF $\Rightarrow$ MI=1$\approx$910」是反证。
 
 \appendix
 \section{可追溯入口}
