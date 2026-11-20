@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""Ascend950 batch-opt flowcharts: compute stages + optimization marks."""
+"""Ascend950 batch-opt figures — structure, not serial diaries.
+
+Layout rules (from user feedback on 910 O* figures):
+- Draw optimization structure: parallelism, branches, data residency
+- No tall vertical step-chains when loop/parallel/residency exists
+- Diamond on spine + RIGHT column for loop body + left back-edge
+- Parallel work = side-by-side lanes, not stacked arrows
+- Roomy gaps (~EDGE), English labels for ops
+"""
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parent
 ART = Path("/opt/cursor/artifacts")
+EDGE = 100
 
 OPT = {
-    1: ("#FFF8E1", "#F9A825"),  # batch / launch
-    2: ("#E8F5E9", "#2E7D32"),  # RegTensor VF
-    3: ("#E3F2FD", "#1565C0"),  # Cube / MIX
-    4: ("#F3E5F5", "#7B1FA2"),  # codec / FO
+    1: ("#FFF8E1", "#F9A825"),
+    2: ("#E8F5E9", "#2E7D32"),
+    3: ("#E3F2FD", "#1565C0"),
+    4: ("#F3E5F5", "#7B1FA2"),
+    0: ("#ECEFF1", "#546E7A"),
 }
 
 
 def font(sz: int):
     for p in (
         "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     ):
         try:
             return ImageFont.truetype(p, sz)
@@ -30,7 +40,7 @@ def font(sz: int):
     return ImageFont.load_default()
 
 
-FB, FS, FN, FT = font(26), font(20), font(16), font(22)
+FB, FS, FN, FM = font(26), font(20), font(16), font(18)
 
 
 def ts(d, t, f):
@@ -43,302 +53,368 @@ class C:
         self.W, self.H = w, h
         self.im = Image.new("RGB", (w, h), "#FFFFFF")
         self.d = ImageDraw.Draw(self.im)
-        self.d.rectangle([0, 0, w, 58], fill="#0D47A1")
-        self.d.text((18, 14), title, fill="#FFF", font=FB)
-        self.nodes = {}
+        self.d.rectangle([0, 0, w, 56], fill="#0D47A1")
+        self.d.text((EDGE // 2, 12), title, fill="#FFF", font=FB)
+        self.n: Dict[str, Tuple[float, float, float, float]] = {}
 
-    def box(self, key, x, y, w, h, text, opt=0, oval=False):
-        fill, border = OPT.get(opt, ("#ECEFF1", "#546E7A"))
-        if oval:
-            self.d.ellipse([x, y, x + w, y + h], fill=fill, outline=border, width=3)
-        else:
-            self.d.rounded_rectangle([x, y, x + w, y + h], radius=12, fill=fill, outline=border, width=3)
-        # opt badge
+    def _fill(self, opt):
+        return OPT.get(opt, OPT[0])
+
+    def box(self, key, x, y, w, h, text, opt=0):
+        fill, border = self._fill(opt)
+        self.d.rounded_rectangle([x, y, x + w, y + h], radius=14, fill=fill, outline=border, width=3)
         if opt:
-            self.d.ellipse([x + 6, y + 6, x + 34, y + 34], fill=border)
+            self.d.ellipse([x + 8, y + 8, x + 36, y + 36], fill=border)
             tw, th = ts(self.d, str(opt), FN)
-            self.d.text((x + 20 - tw / 2, y + 20 - th / 2), str(opt), fill="#FFF", font=FN)
+            self.d.text((x + 22 - tw / 2, y + 22 - th / 2), str(opt), fill="#FFF", font=FN)
+        self._ctext(x, y, w, h, text, FS)
+        self.n[key] = (x, y, w, h)
+
+    def diamond(self, key, cx, cy, rw, rh, text, opt=0):
+        fill, border = self._fill(opt)
+        pts = [(cx, cy - rh), (cx + rw, cy), (cx, cy + rh), (cx - rw, cy)]
+        self.d.polygon(pts, fill=fill, outline=border)
+        self.d.line(pts + [pts[0]], fill=border, width=3)
+        self._ctext(cx - rw, cy - rh, 2 * rw, 2 * rh, text, FM)
+        self.n[key] = (cx - rw, cy - rh, 2 * rw, 2 * rh)
+
+    def _ctext(self, x, y, w, h, text, f):
         lines = text.split("\n")
-        sizes = [ts(self.d, ln, FS) for ln in lines]
-        th = sum(h for _, h in sizes) + 4 * (len(lines) - 1)
+        sizes = [ts(self.d, ln, f) for ln in lines]
+        th = sum(s[1] for s in sizes) + 4 * max(0, len(lines) - 1)
         yy = y + (h - th) / 2
         for ln, (lw, lh) in zip(lines, sizes):
-            self.d.text((x + (w - lw) / 2, yy), ln, fill="#111", font=FS)
+            self.d.text((x + (w - lw) / 2, yy), ln, fill="#111", font=f)
             yy += lh + 4
-        self.nodes[key] = (x, y, w, h)
 
-    def arrow(self, a, b, label=""):
-        ax, ay, aw, ah = self.nodes[a]
-        bx, by, bw, bh = self.nodes[b]
-        x0, y0 = ax + aw / 2, ay + ah
-        x1, y1 = bx + bw / 2, by
+    def band(self, x, y, w, h, title, fill="#FAFAFA", border="#90A4AE"):
+        self.d.rounded_rectangle([x, y, x + w, y + h], radius=16, fill=fill, outline=border, width=2)
+        tw, th = ts(self.d, title, FM)
+        self.d.rectangle([x + 16, y - 14, x + 28 + tw, y + 14], fill="#FFF", outline=border, width=2)
+        self.d.text((x + 22, y - 10), title, fill="#37474F", font=FM)
+
+    def arrow_down(self, x0, y0, x1, y1, label=""):
         self.d.line([(x0, y0), (x1, y1)], fill="#37474F", width=3)
-        # arrow head
-        self.d.polygon([(x1, y1), (x1 - 7, y1 - 12), (x1 + 7, y1 - 12)], fill="#37474F")
+        self.d.polygon([(x1, y1), (x1 - 8, y1 - 14), (x1 + 8, y1 - 14)], fill="#37474F")
         if label:
             lw, lh = ts(self.d, label, FN)
-            self.d.text(((x0 + x1) / 2 - lw / 2 + 14, (y0 + y1) / 2 - lh / 2), label, fill="#455A64", font=FN)
+            self.d.text((x1 + 12, (y0 + y1) / 2 - lh / 2), label, fill="#546E7A", font=FN)
 
-    def harrow(self, a, b, label=""):
-        ax, ay, aw, ah = self.nodes[a]
-        bx, by, bw, bh = self.nodes[b]
-        x0, y0 = ax + aw, ay + ah / 2
-        x1, y1 = bx, by + bh / 2
+    def arrow_right(self, x0, y0, x1, y1, label=""):
         self.d.line([(x0, y0), (x1, y1)], fill="#37474F", width=3)
-        self.d.polygon([(x1, y1), (x1 - 12, y1 - 7), (x1 - 12, y1 + 7)], fill="#37474F")
+        self.d.polygon([(x1, y1), (x1 - 14, y1 - 8), (x1 - 14, y1 + 8)], fill="#37474F")
         if label:
             lw, lh = ts(self.d, label, FN)
-            self.d.text(((x0 + x1) / 2 - lw / 2, y0 - lh - 4), label, fill="#455A64", font=FN)
+            self.d.text(((x0 + x1) / 2 - lw / 2, y0 - lh - 6), label, fill="#546E7A", font=FN)
 
-    def note(self, x, y, text, fill="#FFFDE7"):
-        lines = text.split("\n")
-        sizes = [ts(self.d, ln, FN) for ln in lines]
-        w = max(s[0] for s in sizes) + 24
-        h = sum(s[1] for s in sizes) + 8 * len(lines) + 8
-        self.d.rounded_rectangle([x, y, x + w, y + h], radius=8, fill=fill, outline="#F9A825", width=2)
-        yy = y + 10
-        for ln, (lw, lh) in zip(lines, sizes):
-            self.d.text((x + 12, yy), ln, fill="#5D4037", font=FN)
-            yy += lh + 6
+    def back_left(self, x_top, y_top, x_bot, y_bot, x_rail, label=""):
+        # from bottom of loop body up via left rail to diamond
+        self.d.line([(x_bot, y_bot), (x_rail, y_bot), (x_rail, y_top), (x_top, y_top)], fill="#2E7D32", width=3)
+        self.d.polygon([(x_top, y_top), (x_top - 14, y_top - 8), (x_top - 14, y_top + 8)], fill="#2E7D32")
+        if label:
+            tw, th = ts(self.d, label, FN)
+            self.d.text((x_rail + 8, (y_top + y_bot) / 2 - th / 2), label, fill="#2E7D32", font=FN)
 
-    def legend(self, items: List[Tuple[int, str, str]], y):
-        x = 24
-        for opt, name, desc in items:
-            fill, border = OPT[opt]
-            self.d.rounded_rectangle([x, y, x + 28, y + 28], radius=6, fill=fill, outline=border, width=2)
-            self.d.text((x + 8, y + 4), str(opt), fill=border, font=FN)
-            self.d.text((x + 36, y + 2), f"{name} — {desc}", fill="#333", font=FN)
-            x += 28 + ts(self.d, f"{name} — {desc}", FN)[0] + 48
+    def dashed_box(self, x, y, w, h, text):
+        # approximate dashed by outline + light fill
+        self.d.rounded_rectangle([x, y, x + w, y + h], radius=12, fill="#FFEBEE", outline="#C62828", width=2)
+        self._ctext(x, y, w, h, text, FN)
+
+    def legend(self, items: List[Tuple[int, str]], y):
+        x = EDGE
+        for opt, name in items:
+            fill, border = self._fill(opt)
+            self.d.rounded_rectangle([x, y, x + 26, y + 26], radius=6, fill=fill, outline=border, width=2)
+            self.d.text((x + 36, y + 2), name, fill="#333", font=FN)
+            x += 36 + ts(self.d, name, FN)[0] + EDGE // 2
         return y + 40
 
-    def save(self, names: List[str], bottom_y=None):
-        # trim unused bottom if needed
+    def save(self, names: List[str]):
+        ART.mkdir(parents=True, exist_ok=True)
         for name in names:
-            path = OUT / f"{name}.png"
-            self.im.save(path)
-            # also PDF via PIL if possible — save PNG and convert with img2pdf or just PNG
+            self.im.save(OUT / f"{name}.png")
             try:
-                rgb = self.im.convert("RGB")
-                rgb.save(OUT / f"{name}.pdf", "PDF", resolution=150.0)
+                self.im.convert("RGB").save(OUT / f"{name}.pdf", "PDF", resolution=150.0)
             except Exception:
                 pass
-            ART.mkdir(parents=True, exist_ok=True)
             self.im.save(ART / f"{name}.png")
-            print("OK", name, self.W, self.H)
+            print("OK", name, self.W, "x", self.H)
 
 
+# ---------------------------------------------------------------------------
+# fig-950-opt-map: THREE COLUMNS = three optimization axes (not Encaps serial)
+# ---------------------------------------------------------------------------
 def render_opt_map():
-    """Encaps compute pipeline annotated with O1–O9."""
-    c = C(1400, 1650, "950 Encaps：计算过程 × 优化点（第三方批处理）")
-    cx, bw, bh = 520, 420, 88
-    stages = [
-        ("s0", "Host API 一次吞 B 条请求\nindependent_batch", 1),
-        ("s1", "G / H / PRF（SHAKE）\nKeccak RegTensor 管道", 2),
-        ("s2", "SampleNTT(Â)\nmatrix_batch 分组拒绝采样", 2),
-        ("s3", "CBD(y,e1,e2)\n[+ 可选 Cube 正向 NTT]", 3),
-        ("s4", "NTT(y) 寄存器 7 级蝶形\nMlKemNttVF / RegisterNtt", 2),
-        ("s5", "û ← Â ∘ ŷ 基乘累加\nBasemul / MatrixDot VF", 2),
-        ("s6", "INTT + Compress/Encode\nCodec RegTensor", 4),
-        ("s7", "写出 c‖K 到各请求 GM 条带", 1),
+    c = C(1600, 1100, "950 batch opts: three axes (not a serial Encaps diary)")
+    # three columns
+    cols = [
+        (EDGE, 100, 440, 780, "O1 External schedule", "#FFFDE7", "#F9A825"),
+        (EDGE + 480, 100, 520, 780, "O3–O9 RegTensor plane", "#E8F5E9", "#2E7D32"),
+        (EDGE + 1040, 100, 440, 780, "O6 MIX Cube side-path", "#E3F2FD", "#1565C0"),
     ]
-    y = 90
-    for i, (k, t, o) in enumerate(stages):
-        c.box(k, cx, y, bw, bh, t, opt=o)
-        if i:
-            c.arrow(stages[i - 1][0], k)
-        y += bh + 55
+    for x, y, w, h, title, fill, border in cols:
+        c.band(x, y, w, h, title, fill=fill, border=border)
 
-    # side notes
-    c.note(
-        40,
-        120,
-        "外部调度 O1\n"
-        "bid=GetBlockIdx()\n"
-        "按 tile 覆盖 [0,B)\n"
-        "B 默认 3584",
-    )
-    c.note(
-        980,
-        280,
-        "内部执行面 O3–O5/O7–O9\n"
-        "__simd_vf__ + RegTensor\n"
-        "中间量停在向量寄存器\n"
-        "门闸 __NPU_ARCH__==3510",
-    )
-    c.note(
-        980,
-        620,
-        "Cube 支路 O6\n"
-        "仅噪声正向 NTT\n"
-        "AIV: PRF→CBD\n"
-        "AIC: Mmad+Fixpipe\n"
-        "主路径 NTT 仍是 AIV",
-    )
-    c.note(
-        40,
-        980,
-        "代码锚点\n"
-        "mlkem_encaps_main.cpp\n"
-        "mlkem_*_vf.hpp\n"
-        "keccak_* / noise_cube\n"
-        "mlkem_flow_runtime.cpp",
-    )
+    # Col1: parallel AIV lanes
+    c.box("b", EDGE + 40, 160, 360, 70, "one Host API\nbatch B (e.g. 3584)", 1)
+    ys = 280
+    for i, lab in enumerate(["AIV0: r0,r56,…", "AIV1: r1,r57,…", "AIV… ≈56 lanes"]):
+        c.box(f"a{i}", EDGE + 40, ys + i * 110, 360, 80, lab, 1)
+    c.box("tax", EDGE + 40, 640, 360, 90, "amortize ACL launch\n+ sync over B ops", 1)
+    c.arrow_down(EDGE + 220, 230, EDGE + 220, 280)
+    # parallel mark
+    c.d.text((EDGE + 50, 250), "parallel across AIVs", fill="#F9A825", font=FN)
+
+    # Col2: residency — ops stay in RegTensor bank
+    c.box("gm", EDGE + 520, 160, 440, 70, "GM request strip", 2)
+    c.box("reg", EDGE + 520, 300, 440, 280,
+          "RegTensor / __simd_vf__\n\nKeccak | NTT butterfly\nBasemul | MatrixDot\nCodec Compress\n\nintermediates stay in VRF", 2)
+    c.dashed_box(EDGE + 520, 640, 440, 90, "avoid: per-step LocalTensor\nUB round-trips")
+    c.arrow_down(EDGE + 740, 230, EDGE + 740, 300)
+    c.d.line([(EDGE + 740, 580), (EDGE + 740, 640)], fill="#C62828", width=2)
+
+    # Col3: AIV || AIC
+    c.box("na", EDGE + 1080, 180, 360, 160, "AIV lane\nSoA Keccak PRF\nCBD / PackTile", 2)
+    c.box("nc", EDGE + 1080, 400, 360, 160, "AIC lane (MIX 1:2)\nLoadData + Mmad\nFixpipe → UB", 3)
+    c.box("nx", EDGE + 1080, 620, 360, 100, "CrossCore pipeline\nPack || CubeTile", 3)
+    c.d.text((EDGE + 1090, 355), "concurrent", fill="#1565C0", font=FN)
+    # double arrow between na and nc
+    c.d.line([(EDGE + 1260, 340), (EDGE + 1260, 400)], fill="#1565C0", width=3)
+    c.d.line([(EDGE + 1240, 400), (EDGE + 1260, 340), (EDGE + 1280, 400)], fill="#1565C0", width=3)
+
     c.legend(
         [
-            (1, "批调度", "摊启动税"),
-            (2, "RegTensor VF", "热循环算力"),
-            (3, "MIX Cube", "噪声 NTT"),
-            (4, "编解码/FO", "Compress 等"),
+            (1, "O1 multi-AIV batch"),
+            (2, "RegTensor hot path"),
+            (3, "Cube noise NTT only"),
         ],
-        y + 10,
+        920,
+    )
+    c.d.text(
+        (EDGE, 980),
+        "Main-path NTT/basemul stay on AIV RegTensor; Cube does noise FwdNTT only — not a Tag5T e2e spine.",
+        fill="#455A64",
+        font=FN,
     )
     c.save(["fig-950-opt-map"])
 
 
+# ---------------------------------------------------------------------------
+# fig-950-arch: Host bar + parallel AIV swimlanes
+# ---------------------------------------------------------------------------
 def render_arch():
-    c = C(1300, 980, "950 批处理总体架构：Host 编排 + 设备积木")
-    # host row
-    c.box("h0", 80, 100, 220, 90, "Host API\n(B 条请求)", 1)
-    c.box("h1", 360, 100, 260, 90, "runtime 选 launch 序列\nmatrix / noise / flow", 1)
-    c.box("h2", 680, 100, 220, 90, "ACL launch\nblocks≈min(B,56)", 1)
-    c.box("h3", 960, 100, 240, 90, "Synchronize\n计时窗含 H2D/D2H", 1)
-    c.harrow("h0", "h1")
-    c.harrow("h1", "h2")
-    c.harrow("h2", "h3")
+    c = C(1500, 980, "950 architecture: one launch → parallel request lanes")
+    c.band(EDGE, 90, 1300, 120, "Host", fill="#FFF8E1", border="#F9A825")
+    c.box("h", EDGE + 40, 120, 1220, 70,
+          "Host API(B)  ·  pick launch set (matrix / noise / flow)  ·  ACL blocks≈min(B,56)  ·  Sync", 1)
 
-    # device
-    c.box("d0", 200, 320, 900, 70, "设备侧：KERNEL_TYPE_AIV_ONLY 主核（噪声可用 MIX_AIC_1_2）", 0)
-    c.box("a0", 120, 460, 240, 110, "AIV0\n请求 r0,r56,…\nProcessOneRequest", 2)
-    c.box("a1", 420, 460, 240, 110, "AIV1\n请求 r1,r57,…", 2)
-    c.box("a2", 720, 460, 240, 110, "AIV…\n最多 ≈56", 2)
-    c.box("a3", 1020, 460, 180, 110, "可选 AIC\n噪声 Cube", 3)
-    c.arrow("h2", "d0")
-    c.arrow("d0", "a1")
+    c.band(EDGE, 260, 1300, 520, "Device  (AIV_ONLY main; noise may MIX_AIC_1_2)", fill="#E8F5E9", border="#2E7D32")
 
-    c.box("out", 400, 680, 500, 90, "各请求输出条带写回 GM\nc‖K / ek‖dk / ss", 1)
-    c.arrow("a0", "out")
-    c.arrow("a1", "out")
-    c.arrow("a2", "out")
+    # parallel lanes
+    lane_w, lane_h = 280, 280
+    labels = [
+        ("AIV0", "GetBlockIdx=0\nr = 0,56,112,…\nProcessOneRequest\nRegTensor bricks"),
+        ("AIV1", "GetBlockIdx=1\nr = 1,57,113,…\nsame bricks"),
+        ("AIV2", "GetBlockIdx=2\nr = 2,58,…"),
+        ("AIV…", "… up to ≈56\nindependent strips"),
+    ]
+    x0 = EDGE + 40
+    for i, (title, body) in enumerate(labels):
+        x = x0 + i * (lane_w + 40)
+        c.box(f"l{i}", x, 320, lane_w, lane_h, f"{title}\n\n{body}", 2)
 
-    c.note(80, 820, "与 910 满核不同：不是每 block 一份完整 Ops12，\n而是一次 launch 内多 AIV 分摊 B 个独立请求。")
+    # optional cube lane on the right outside band? inside
+    c.box("cube", EDGE + 40, 640, 1220, 80,
+          "optional parallel: AIC Noise-Cube groups (≈AIV/2) for CBD→FwdNTT only", 3)
+
+    c.box("out", EDGE + 300, 820, 800, 70, "GM writeback per strip:  c‖K  /  ek‖dk  /  ss", 1)
+    c.d.text(
+        (EDGE, 910),
+        "≠ 910 full-chip: not one Ops12 per block — one launch, many AIVs share B independent requests.",
+        fill="#455A64",
+        font=FN,
+    )
     c.save(["fig-950-arch"])
 
 
+# ---------------------------------------------------------------------------
+# fig-950-batch: diamond + right column loop (O2 grammar)
+# ---------------------------------------------------------------------------
 def render_batch():
-    c = C(1200, 900, "950 independent_batch：请求分核与 tiling")
-    c.box("t", 400, 90, 400, 80, "tiling: batch B, blocks b\ntileRequests T", 1)
-    c.box("b", 400, 220, 400, 80, "bid ← GetBlockIdx()\nif bid ≥ B: return", 1)
-    c.box("l", 350, 370, 500, 100, "for tile ← bid·T … B\n  step b·T\n  for s ← 0..T-1: r=tile+s", 1)
-    c.box("p", 350, 540, 500, 110, "ProcessOneRequest(r)\n条带基址 += r·Stride\n调用 RegTensor 积木", 2)
-    c.arrow("t", "b")
-    c.arrow("b", "l")
-    c.arrow("l", "p")
-    # back edge note
-    c.note(80, 700, "同一 AIV 用步长 b·T 吃完自己的请求子集；\nB=3584 时启动/同步税被摊到数千次密钥操作上。")
+    c = C(1400, 1000, "950 independent_batch tiling (loop structure)")
+    cx, cy = 420, 280
+    c.box("in", 250, 90, 340, 70, "tiling: B, blocks b, T", 1)
+    c.diamond("d", cx, cy, 160, 90, "bid ≥ B ?", 1)
+    c.box("ret", 120, 420, 200, 70, "return", 0)
+    # right column loop body
+    rx = 700
+    c.box("t0", rx, 160, 520, 90, "tile ← bid·T\nstep b·T  until tile≥B", 1)
+    c.box("t1", rx, 320, 520, 100, "for s ← 0 .. T-1\n  r ← tile+s  (if r≥B break)", 1)
+    c.box("t2", rx, 500, 520, 120, "ProcessOneRequest(r)\nGM base += r·Stride\ncall RegTensor bricks", 2)
+
+    c.arrow_down(cx, 160, cx, cy - 90)
+    # diamond to return (yes)
+    c.d.line([(cx - 160, cy), (220, cy), (220, 420)], fill="#37474F", width=3)
+    c.d.polygon([(220, 420), (212, 406), (228, 406)], fill="#37474F")
+    c.d.text((80, cy - 20), "yes", fill="#546E7A", font=FN)
+    # diamond to right (no)
+    c.arrow_right(cx + 160, cy, rx, 210, "no")
+    c.arrow_down(rx + 260, 250, rx + 260, 320)
+    c.arrow_down(rx + 260, 420, rx + 260, 500)
+    # back edge
+    c.back_left(rx, 210, rx, 620, rx - 40, "next tile")
+
+    c.box("note", 120, 720, 1100, 140,
+          "Structure: many AIVs each own a residue class of r.\n"
+          "Value of the opt = launch/sync tax amortized over B (default 3584),\n"
+          "not a serial walk through FIPS steps.", 1)
     c.save(["fig-950-batch"])
 
 
+# ---------------------------------------------------------------------------
+# fig-950-reg: residency diagram — ops share RegTensor bank
+# ---------------------------------------------------------------------------
 def render_reg():
-    c = C(1500, 720, "950 RegTensor 热路径：单请求内计算如何被加速")
-    stages = [
-        ("g", "GM 条带\nek / m / …", 1),
-        ("k", "Keccak VF\nG/H/PRF", 2),
-        ("n", "NTT VF\n7 级蝶形", 2),
-        ("m", "Basemul VF\nMont + ζ", 2),
-        ("c", "Codec VF\nCompress", 4),
-        ("o", "写回 GM\nc‖K", 1),
+    c = C(1500, 900, "950 RegTensor residency (hot path stays in VRF)")
+    c.box("gm_in", EDGE, 120, 260, 100, "GM strip\nin", 1)
+    c.box("gm_out", 1140, 120, 260, 100, "GM strip\nout", 1)
+
+    # central VRF bank
+    c.band(400, 100, 680, 520, "vector register file  (RegTensor)", fill="#E8F5E9", border="#2E7D32")
+    ops = [
+        (430, 160, "Keccak VF\nθ ρπ χ ι"),
+        (650, 160, "NTT VF\n7-stage BF"),
+        (870, 160, "Basemul VF\nMont + ζ"),
+        (430, 340, "MatrixDot VF\nfused Σcol"),
+        (650, 340, "Codec VF\nCompress"),
+        (870, 340, "Reject/CBD\nbit ops"),
     ]
-    x = 40
-    for i, (k, t, o) in enumerate(stages):
-        c.box(k, x, 160, 200, 120, t, opt=o)
-        if i:
-            c.harrow(stages[i - 1][0], k)
-        x += 240
-    c.box("ub", 500, 380, 480, 90, "避免：每步落回 LocalTensor/UB 再搬出\n中间量停在 RegTensor 通道", 0)
-    c.note(
-        40,
-        520,
-        "代码：keccak_vector_pipeline / keccak_single · mlkem_ntt_vf · mlkem_basemul_vf · mlkem_codec_vf\n"
-        "入口：DeviceOperators::transform / muladd / permute（mlkem_encaps_main.cpp）\n"
-        "门闸：#if __NPU_ARCH__ == 3510",
+    for i, (x, y, t) in enumerate(ops):
+        c.box(f"o{i}", x, y, 180, 120, t, 2)
+
+    c.arrow_right(EDGE + 260, 170, 400, 170, "LoadAlign")
+    c.arrow_right(1080, 170, 1140, 170, "StoreAlign")
+
+    c.dashed_box(400, 660, 680, 100,
+                 "NOT the design: each brick → LocalTensor/UB → next brick\n"
+                 "(that is 910-style residency, different cost class)")
+    c.d.text(
+        (EDGE, 800),
+        "Gate: #if __NPU_ARCH__ == 3510 · files: keccak_* · mlkem_ntt_vf · basemul_vf · codec_vf",
+        fill="#455A64",
+        font=FN,
     )
     c.save(["fig-950-reg"])
 
 
+# ---------------------------------------------------------------------------
+# fig-950-ntt: diamond stage loop + right butterfly column
+# ---------------------------------------------------------------------------
 def render_ntt():
-    c = C(1300, 1100, "950 NTT 优化：寄存器蝶形（非 Tag5T）")
-    c.box("in", 450, 90, 360, 80, "poly[256] in UB\n__ubuf__ int32", 2)
-    c.box("s", 400, 230, 460, 120, "for stage=0..6\n  chunk 0/64：Arange→index/other\n  Gather a,b；LoadAlign ω", 2)
-    c.box("ct", 180, 430, 400, 120, "正向 CT\nt=mont(b·ω)\nb=a-t；a=a+t", 2)
-    c.box("gs", 680, 430, 400, 120, "逆向 GS\n+入口×1441 mont\nBarrett on sum", 2)
-    c.box("f", 400, 640, 460, 100, "stage==6：融合 Barrett\n+符号修正 → canonical\n省掉外层二次约化", 2)
-    c.box("out", 450, 820, 360, 80, "写回 poly[256]\n供 basemul / Compress", 2)
-    c.arrow("in", "s")
-    c.arrow("s", "ct")
-    c.arrow("s", "gs")
-    c.arrow("ct", "f")
-    c.arrow("gs", "f")
-    c.arrow("f", "out")
-    c.note(
-        40,
-        960,
-        "对照 910 Tag5T：AIV 编码 → AIC MMAD → AIV merge。\n"
-        "950 主路径：MlKemNttVF / MlKemRegisterNttVF，全程 AIV 寄存器。",
-    )
+    c = C(1400, 1050, "950 NTT: register butterfly loop (not Tag5T spine)")
+    cx = 380
+    c.box("in", 220, 90, 320, 70, "poly[256] in UB", 2)
+    c.diamond("d", cx, 280, 170, 100, "stage < 7 ?", 2)
+
+    rx = 720
+    c.box("b0", rx, 140, 520, 90, "chunk ∈ {0,64}\nArange → (i,j)  Gather a,b", 2)
+    c.box("b1", rx, 280, 520, 100, "LoadAlign ω\nCT: t=mont(b·ω); b=a-t; a=a+t\nGS: +entry×1441 mont", 2)
+    c.box("b2", rx, 430, 520, 100, "if stage==6:\nfused Barrett+canonical\n(no outer reduce pass)", 2)
+
+    c.box("out", 220, 560, 320, 80, "poly[256]\ncanonical out", 2)
+    c.box("tag", 220, 720, 1000, 120,
+          "Contrast Tag5T (910 Cube path):\n"
+          "AIV encode → AIC MMAD → AIV merge\n"
+          "Here: all butterflies on AIV RegTensor · MlKemNttVF / RegisterNttVF", 0)
+
+    c.arrow_down(cx, 160, cx, 180)
+    c.arrow_right(cx + 170, 280, rx, 185, "yes")
+    c.arrow_down(rx + 260, 230, rx + 260, 280)
+    c.arrow_down(rx + 260, 380, rx + 260, 430)
+    c.back_left(rx, 185, rx, 530, rx - 50, "stage++")
+    # no → out
+    c.d.line([(cx, 380), (cx, 560)], fill="#37474F", width=3)
+    c.d.polygon([(cx, 560), (cx - 8, 546), (cx + 8, 546)], fill="#37474F")
+    c.d.text((cx + 16, 450), "no", fill="#546E7A", font=FN)
     c.save(["fig-950-ntt"])
 
 
+# ---------------------------------------------------------------------------
+# fig-950-noise: time-overlap swimlanes AIV || AIC
+# ---------------------------------------------------------------------------
 def render_noise():
-    c = C(1400, 980, "950 噪声路径优化：AIV CBD + 可选 Cube 正向 NTT")
-    c.box("h", 500, 90, 400, 70, "Host launch encnoise / noise_cube", 1)
-    c.box("a", 120, 250, 500, 160, "AIV\n64-stream SoA Keccak PRF\nNoiseCubeCbd / PackTile\nRegTensor 位操作→CBD 系数", 2)
-    c.box("c", 760, 250, 500, 160, "AIC（MIX 1:2）\nLoadData half 打包\nMmad(m×64×128)\nFixpipe → UB", 3)
-    c.box("x", 420, 500, 560, 100, "CrossCore 握手\nAIV Pack ∥ AIC CubeTile 流水", 3)
-    c.box("o", 420, 680, 560, 90, "写出 rhat / 噪声 NTT 域缓存\n主核可 SkipRForward（省 AIV NTT）", 1)
-    c.arrow("h", "a")
-    c.arrow("h", "c")
-    c.arrow("a", "x")
-    c.arrow("c", "x")
-    c.arrow("x", "o")
-    c.note(80, 820, "代码：mlkem_encaps_noise_cube.cpp · CubeTile() 内 Mmad\n主算术 NTT 仍走 AIV RegTensor；Cube 只啃噪声正向变换。")
+    c = C(1500, 950, "950 noise: AIV || AIC overlapped pipeline")
+    # time axis
+    c.d.text((EDGE, 80), "time →", fill="#546E7A", font=FM)
+    c.d.line([(EDGE + 80, 95), (1400, 95)], fill="#90A4AE", width=2)
+
+    # AIV lane
+    c.band(EDGE, 140, 1300, 280, "AIV lane", fill="#E8F5E9", border="#2E7D32")
+    c.box("a1", EDGE + 40, 190, 360, 160, "SoA Keccak PRF\n64 streams\nRegTensor", 2)
+    c.box("a2", EDGE + 460, 190, 360, 160, "CBD + PackTile\nbit extract\n→ half pack", 2)
+    c.box("a3", EDGE + 880, 190, 360, 160, "ConsumeTile\nwrite rhat /\nskip later AIV NTT", 2)
+    c.arrow_right(EDGE + 400, 270, EDGE + 460, 270)
+    c.arrow_right(EDGE + 820, 270, EDGE + 880, 270)
+
+    # AIC lane
+    c.band(EDGE, 480, 1300, 280, "AIC lane  (MIX 1:2)", fill="#E3F2FD", border="#1565C0")
+    c.box("c1", EDGE + 250, 530, 400, 160, "wait Pack\nLoadData half panels", 3)
+    c.box("c2", EDGE + 720, 530, 400, 160, "CubeTile\nMmad(m×64×128)\nFixpipe → UB", 3)
+    c.arrow_right(EDGE + 650, 610, EDGE + 720, 610)
+
+    # crosscore braces between lanes
+    c.d.line([(EDGE + 640, 350), (EDGE + 640, 530)], fill="#6A1B9A", width=3)
+    c.d.text((EDGE + 650, 420), "CrossCore\nPack || Mmad", fill="#6A1B9A", font=FN)
+
+    c.d.text(
+        (EDGE, 800),
+        "Overlap is the opt: CBD pack on AIV runs ahead while AIC Mmads prior tile.\n"
+        "Main-path poly NTT remains AIV RegTensor — Cube only noise FwdNTT.",
+        fill="#455A64",
+        font=FN,
+    )
     c.save(["fig-950-noise"])
 
 
+# ---------------------------------------------------------------------------
+# fig-950-launch: hardware mapping columns (not KeyGen step list)
+# ---------------------------------------------------------------------------
 def render_launch():
-    c = C(1400, 900, "950 组件化算子流：按计算段拆 launch")
-    # KeyGen
-    c.box("k0", 60, 120, 280, 70, "KeyGen", 0)
-    c.box("k1", 60, 230, 280, 70, "matrix_batch\nSampleNTT Â", 2)
-    c.box("k2", 60, 340, 280, 70, "noise(+cube)\nCBD±NTT", 3)
-    c.box("k3", 60, 450, 280, 70, "keygen_flow\nÂ∘ŝ+ê 等", 2)
-    c.arrow("k0", "k1")
-    c.arrow("k1", "k2")
-    c.arrow("k2", "k3")
-    # Encaps
-    c.box("e0", 420, 120, 320, 70, "Encaps", 0)
-    c.box("e1", 420, 230, 320, 70, "prepare + hash\nG/H", 2)
-    c.box("e2", 420, 340, 320, 70, "encnoise(+cube)\ny,e1,e2", 3)
-    c.box("e3", 420, 450, 320, 70, "encaps_main / fast_flow\nNTT·basemul·codec", 2)
-    c.arrow("e0", "e1")
-    c.arrow("e1", "e2")
-    c.arrow("e2", "e3")
-    # Decaps
-    c.box("d0", 840, 120, 360, 70, "Decaps", 0)
-    c.box("d1", 840, 230, 360, 70, "decaps_decrypt\nK-PKE.Decrypt", 2)
-    c.box("d2", 840, 340, 360, 70, "re-Encaps 流水\n复用 Encaps 积木", 2)
-    c.box("d3", 840, 450, 360, 70, "decaps_select\nFO 恒定时间选择", 4)
-    c.arrow("d0", "d1")
-    c.arrow("d1", "d2")
-    c.arrow("d2", "d3")
+    c = C(1500, 980, "950 launch split: map compute segments → units")
+    # header row: units
+    c.box("u0", EDGE, 100, 400, 70, "many AIV\nRegTensor VF", 2)
+    c.box("u1", EDGE + 460, 100, 400, 70, "AIC / MIX\nMmad Cube", 3)
+    c.box("u2", EDGE + 920, 100, 400, 70, "AIV light\nFO / select", 4)
 
-    c.note(
-        80,
-        580,
-        "拆段原因（优化，不是工程仪式）：\n"
-        "· SampleNTT / CBD 可独立摊到多 AIV，并让 Cube 只接噪声 NTT；\n"
-        "· 主算术核专注 RegTensor 蝶形与基乘；\n"
-        "· Decaps 把 FO 选择从解密热路径拆出，避免秘密分支污染主循环。\n"
-        "Host：mlkem_flow_runtime.cpp · launchFlow / launchEncapsNoise / launchDecapsPipeline",
+    # rows = segments
+    rows = [
+        ("SampleNTT Â\nmatrix_batch", True, False, False),
+        ("CBD noise\nencnoise / noise", True, True, False),
+        ("noise FwdNTT\nrhat cache", False, True, False),
+        ("NTT / basemul / codec\nencaps_main / flow", True, False, False),
+        ("Decaps FO select\ndecaps_select", False, False, True),
+    ]
+    y = 240
+    for i, (name, aiv, cube, fo) in enumerate(rows):
+        c.box(f"n{i}", EDGE - 20, y, 200, 90, name, 0)
+        for j, flag in enumerate((aiv, cube, fo)):
+            x = EDGE + 40 + j * 460
+            if flag:
+                opts = [2, 3, 4][j]
+                c.box(f"c{i}{j}", x + 180, y, 200, 90, "runs here", opts)
+            else:
+                c.d.rounded_rectangle(
+                    [x + 180, y, x + 380, y + 90], radius=12, fill="#FAFAFA", outline="#B0BEC5", width=2
+                )
+                c._ctext(x + 180, y, 200, 90, "—", FN)
+        y += 120
+
+    c.d.text(
+        (EDGE, 880),
+        "Why split launches: match each FIPS segment to the unit that owns its cost model\n"
+        "(VF density vs Mmad vs branchless FO) — not an engineering ritual.",
+        fill="#455A64",
+        font=FN,
     )
     c.save(["fig-950-launch"])
 
