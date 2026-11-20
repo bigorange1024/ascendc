@@ -798,14 +798,14 @@ $\mathrm{ops/s}=\mathrm{batch}/(\mathrm{mean\_host\_api\_us}\times10^{-6})$
 真机：Ascend950PR（约 56 AIV / 28 AIC）+ CANN 9.1，$\mathtt{\_\_NPU\_ARCH\_\_=3510}$。
 峰值见表~\ref{tab:950-peak}。
 
-图~\ref{fig:950-opt-map} 按三条优化轴并列（不是 Encaps 串行流水账）：
-左栏 O1 多 AIV 分请求；中栏 O3--O9 寄存器驻留热路径；右栏 O6 噪声 AIV$\|$AIC 旁路。
-后文按轴展开计算、设计与代码落点。
+图~\ref{fig:950-opt-map} 是 Encaps 设备主路径总览：Host 一次 launch 后，
+各 AIV 按请求 $r$ 循环执行 G/H、噪声、NTT、基乘、编解码；
+角标对应表~\ref{tab:950-opts} 的 O1--O9。后文按编号展开计算、设计与代码落点。
 
 \begin{figure}[H]
 \centering
 \optfig[0.62\linewidth]{fig-950-opt-map}
-\caption{950 批处理优化三轴：外部调度 / RegTensor 驻留面 / Cube 旁路（非串行步骤链）}
+\caption{950 Encaps 主路径总览（菱形请求循环 + 右栏积木；对应 O1--O9）}
 \label{fig:950-opt-map}
 \end{figure}
 
@@ -849,14 +849,14 @@ $\mathrm{tile}=\mathrm{bid}\cdot T$、步长 $\mathrm{blocks}\cdot T$ 遍历自�
 \begin{figure}[H]
 \centering
 \optfig[0.78\linewidth]{fig-950-arch}
-\caption{O1：一次 launch 下的多 AIV 请求泳道（并行结构）}
+\caption{O1：Host 编排到设备核的调用链}
 \label{fig:950-arch}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \optfig[0.72\linewidth]{fig-950-batch}
-\caption{O1：tiling 控制流——菱形条件 + 右栏循环体 + 回边}
+\caption{O1：independent\_batch 分核（与算法~\ref{alg:950-batch} 同序）}
 \label{fig:950-batch}
 \end{figure}
 
@@ -900,7 +900,7 @@ Host 按段发起设备核（图~\ref{fig:950-launch}），而不是强行塞进
 \begin{figure}[H]
 \centering
 \optfig[0.88\linewidth]{fig-950-launch}
-\caption{O2：计算段 $\mapsto$ 执行单元（AIV VF / Cube / FO）映射，而非步骤清单}
+\caption{O2：Host 按算子分支选择 launch 序列（与算法~\ref{alg:950-flow} 同序）}
 \label{fig:950-launch}
 \end{figure}
 
@@ -940,7 +940,7 @@ Host 按段发起设备核（图~\ref{fig:950-launch}），而不是强行塞进
 \begin{figure}[H]
 \centering
 \optfig[0.92\linewidth]{fig-950-reg}
-\caption{O3：RegTensor 驻留——多积木共享 VRF；虚线框为刻意避开的 UB 往返}
+\caption{O3：单请求热路径 ProcessOneRequest（RegTensor 积木 + 基乘 $p$ 循环）}
 \label{fig:950-reg}
 \end{figure}
 
@@ -1011,7 +1011,7 @@ MIX（\texttt{KERNEL\_TYPE\_MIX\_AIC\_1\_2}）双轨（图~\ref{fig:950-noise}�
 \begin{figure}[H]
 \centering
 \optfig[0.82\linewidth]{fig-950-noise}
-\caption{O6：噪声路径时间重叠——AIV Pack $\|$ AIC CubeTile}
+\caption{O6：噪声核分支——仅 AIV CBD，或 MIX（AIV Pack + AIC Cube）}
 \label{fig:950-noise}
 \end{figure}
 
@@ -1039,7 +1039,7 @@ Host 开关如 \texttt{PQC\_MLKEM\_ENCAPS\_NOISE}、\texttt{KEYGEN\_CUBE}。
 \begin{figure}[H]
 \centering
 \optfig[0.72\linewidth]{fig-950-ntt}
-\caption{O7：NTT stage 循环结构（菱形+右栏蝶形）；对照 Tag5T 三段式}
+\caption{O7：NTT stage 循环（与算法~\ref{alg:950-ntt} 同序；对照 Tag5T）}
 \label{fig:950-ntt}
 \end{figure}
 
