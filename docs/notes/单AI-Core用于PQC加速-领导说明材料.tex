@@ -1,91 +1,97 @@
-% 领导材料：2页、2表；人话
+% 正式汇报：某型号单 AI Core 用于 PQC 加速——实验结论与后续建议（2页、2表）
 % 编译：cd docs/notes && xelatex -interaction=nonstopmode 单AI-Core用于PQC加速-领导说明材料.tex
-\documentclass[UTF8,a4paper,11pt]{ctexart}
-\usepackage{booktabs,geometry,array,tabularx,enumitem}
-\geometry{margin=1.55cm,top=1.35cm,bottom=1.35cm}
-\setlist[itemize]{leftmargin=1.15em,itemsep=0.08em,topsep=0.1em}
+% 依据：thirdparty/ntt_onnx 实机交付；上周 ntt_onnx↔Ascend950 对照简报；ascend950-tests
+\documentclass[UTF8,a4paper,10.5pt]{ctexart}
+\usepackage{amsmath,booktabs,geometry,array,tabularx,enumitem,hyperref,xurl}
+\geometry{margin=1.5cm,top=1.3cm,bottom=1.3cm}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue}
+\setlist[itemize]{leftmargin=1.15em,itemsep=0.06em,topsep=0.08em}
+\setlist[enumerate]{leftmargin=1.3em,itemsep=0.08em,topsep=0.08em}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\pagestyle{empty}
-\title{\vspace{-1.3em}\textbf{某型号单 AI Core 做 PQC 加速}\\[-0.12em]
-\large 给领导的两页说明}
-\author{\small 原来想做的事：整条 PQC 丢给这一颗 AI Core，还要比主 CPU 快}
+\pagestyle{plain}
+\title{\vspace{-1.2em}\textbf{某型号单 AI Core 用于 PQC 加速的实验结论与后续建议}}
+\author{\small 依据：\texttt{ntt\_onnx} 目标机实机实验；Ascend950 批处理定型结果；对照简报}
 \date{}
 \begin{document}
 \maketitle
-\vspace{-1.5em}
+\vspace{-1.55em}
 
 \noindent
-原先的目标很直接：某型号上那一颗 AI Core，把整条 PQC 跑起来，而且端到端比主 CPU 更快。\\
-\textbf{结论先说：按现在的硬件和软件，这个目标做不到。}下面两张表把「为什么」「哪些还能救」「救完能不能达标」「以后设备要啥」说完。细节过程不在这里展开。
+\textbf{实验目标.} 在某型号设备的单颗 AI Core 上完成完整 PQC 运算（以 ML-KEM 为代表），并相对主 CPU 取得端到端加速。\\
+\textbf{实验结论.} 在现有硬件能力、调用路径与软件工具链约束下，上述目标\textbf{未能达成}；且在不改变平台代际条件的前提下，\textbf{不具备通过局部工程修补达到原目标的充分条件}。下文以两张表归纳原因、可解性与后续建议；定量依据见各表备注与文末引用。
 
-\section*{表 1：为什么没达标？哪些问题还能解？解完能不能达标？}
+\section*{表 1\quad 未达目标的原因、可解性及对原目标的影响}
 
-{\footnotesize
-\renewcommand{\arraystretch}{1.28}
-\begin{tabularx}{\linewidth}{@{}L{2.55cm}L{3.35cm}L{2.0cm}X@{}}
+{\scriptsize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}L{2.35cm}L{3.55cm}L{2.15cm}X@{}}
 \toprule
-\textbf{卡在哪} & \textbf{白话} & \textbf{现有设备还能不能改} & \textbf{改完对原目标有没有用} \\
+\textbf{制约因素} & \textbf{实验观察与机理} & \textbf{现平台可解性} & \textbf{对原目标（整链进核并加速）的影响} \\
 \midrule
-真正费时间的不在 NTT
-  & AI Core 擅长的是 NTT 这类规整计算；PQC 大量时间在哈希和采样上，很难整段塞进这颗核。
-  & 基本改不了
-  & 大头仍在核外，\textbf{原目标够不着} \\
+计算覆盖与热点错位
+  & 实机可稳定卸载并验收的主体为 NTT/INTT（子图时延约百微秒量级）。端到端热点更常落在 XOF/SHAKE、拒绝采样与 CBD 等控制密集段；变换域乘加整图曾测得约 17\,s，不具备卸载价值，故生产部署将内积保留于主机。
+  & 结构上难以在该核上完整向量化
+  & 可卸载段并非端到端主导项；\textbf{仅优化 NTT 不足以实现整链加速} \\
 \addlinespace
-调用太贵
-  & AI Core 和主 CPU 是两套东西，穿过去再回来，一次就可能几百微秒。核里算得再快，来回一趟账就亏了。
-  & \textbf{能改一部分}（驱动/运行时减开销、少来回）
-  & 必要，但不够。最多让 NTT 更值得用；\textbf{仍达不到}「整条进核还更快」 \\
+Host$\leftrightarrow$AI Core 调用开销
+  & AI Core 相对主 CPU 为独立计算组件，任务下发与回传经多层中转，单次开销可达数百微秒量级。子图往返拓扑下，启动与同步成本易淹没计算收益；完整 KeyGen 大图曾出现 \texttt{Logic\_cq\_recv} 超时。
+  & 驱动/运行时可部分降低
+  & 降低开销是必要非充分条件：可使 NTT 卸载更可核算，\textbf{仍不足以支撑整链目标} \\
 \addlinespace
-就一颗核
-  & 多核一起干、一次扔一批请求，才能把启动开销摊薄。只有一颗核，这些办法用不上。
-  & 改不了（命题就是单核）
-  & 原目标仍够不着 \\
+单核并行与批语义缺失
+  & 端到端吞吐通常依赖多核并行或跨请求批处理以摊薄启动税。本命题限定单核，上述杠杆不可用。对照平台 Ascend950 以一次 Host API 处理 $B{\sim}10^3$ 量级独立请求获得吞吐口径。
+  & 命题内不可解
+  & 单核形态本身限制系统级加速路径 \\
 \addlinespace
-核上待不住、工具又老
-  & 没有好用的寄存器驻留（类似 RegTensor），算一段就得倒一遍数据；老工具链也很难把整条 PQC 灵活焊在一起。
-  & 基本改不了（代差）
-  & 软件修修补补变不成下一代那套做法 \\
+片上驻留与工具链约束
+  & 目标机主路径为 ONNX$\to$ATC$\to$OM 的图编译交付，执行面偏编码--MatMul--合并管道；缺乏寄存器级长热路径（对照：Ascend950 之 \texttt{RegTensor}）。工具链对图规模、融合与取模路径约束明显，完整 PQC 设备流水未能闭合。
+  & 属平台代际差距，局部不可补齐
+  & 软件修补无法等价替换下一代执行面与工具链 \\
+\bottomrule
+\end{tabularx}}
+
+\vspace{0.25em}
+\noindent{\footnotesize
+\textbf{表 1 推论.}
+（1）未达预期源于覆盖面、调用税、单核形态与执行面/工具链的\textbf{联合约束}，不宜归结为单一「算力不足」。
+（2）现平台上\textbf{可实质改善}的主要是调用路径；该项改善后，原实验目标仍\textbf{不可达}。
+（3）因此，不宜继续以「单 AI Core 整链加速 PQC」为现平台研究目标。}
+
+\section*{表 2\quad 后续建议与达成原目标所需的平台条件}
+
+{\scriptsize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}L{2.55cm}X@{}}
+\toprule
+\textbf{项目} & \textbf{内容} \\
+\midrule
+对现平台的建议
+  & \textbf{停止}以「单 AI Core 完成完整 PQC 并端到端加速」为目标的后续研究投入。\\
+  & 若业务仍需利用该 AI Core：仅建议保留「NTT 等代数子图卸载 + 降低调用开销」的工程收口，明确其定位为代数加速组件，\textbf{不承诺}原实验目标。 \\
+\addlinespace
+研究重心调整
+  & 将主要投入转向下一代含 AI Core 的平台定义与预研。未满足下列门槛条件前，不建议再次立项「整链加速」类课题。 \\
+\addlinespace
+达成原目标的门槛条件（P0）
+  & （1）Host$\leftrightarrow$Device 调用开销足够低，并宜支持一次 API 批处理多请求；\\
+  & （2）哈希/采样与代数运算可在同一设备执行面内完成，避免主机--设备频繁往返；\\
+  & （3）具备高性能片上驻留（寄存器或等价机制）及可编程设备侧工具链，以支撑可融合热路径。 \\
+\addlinespace
+增强条件（P1）
+  & （4）多核或跨请求批调度，以摊薄启动开销并建立吞吐口径；\\
+  & （5）以向量计算为主、矩阵计算为辅（NTT/噪声可分流），避免将完整 PQC 绑定为单一大图 MatMul 方案。 \\
+\addlinespace
+已验证参照
+  & Ascend950 批处理定型（\texttt{independent\_batch} + \texttt{RegTensor}）表明：当覆盖面、低税调度与寄存器热路径同时具备时，AI Core 路径上的高性能 PQC \textbf{可以实现}。现平台与该闭合条件集之间存在代际差距，非单次试验可弥合。 \\
 \bottomrule
 \end{tabularx}}
 
 \vspace{0.35em}
-\noindent\textbf{表 1 读完就一句话：}
-能动手的主要是「少花钱式调用」；这一项解决了，\textbf{原目标照样达不到}。其余硬伤在现有设备上基本动不了。所以不必再在这台设备上硬冲「整链加速」。
-
-\section*{表 2：那怎么办？下一代要具备什么，才值得再立这个目标？}
-
-{\footnotesize
-\renewcommand{\arraystretch}{1.28}
-\begin{tabularx}{\linewidth}{@{}L{2.4cm}X@{}}
-\toprule
-\textbf{项} & \textbf{说明} \\
-\midrule
-对现有设备的建议
-  & \textbf{别再排「单 AI Core 整链加速 PQC」这类研究了}，免得继续耗排期。\\
-  & 如果业务上还想用这颗核：最多做成「NTT 等代数小帮手 + 把调用开销压下去」，\textbf{别再承诺原来的大目标}。\\
-\addlinespace
-主攻方向
-  & 精力转到\textbf{下一代}带 AI Core 的产品。下一代没凑齐下面几条，就不要再立「整链加速」课题。 \\
-\addlinespace
-下一代必须有（没有就别立题）
-  & ① 主 CPU 调 AI Core 要便宜，最好一次调用能吃一批请求。\\
-  & ② 哈希/采样和代数计算要能在设备侧一起做完，不能老是主机采一点、板子算一点来回倒。\\
-  & ③ 要有好用的片上驻留（类似 RegTensor）和能写细的现代工具链，热路径才能拉长。 \\
-\addlinespace
-有更好（高性能更站得住）
-  & ④ 最好别只押单核：多核或跨请求批处理，启动开销才摊得薄。\\
-  & ⑤ 向量能力是主菜，矩阵能力是配菜（NTT/噪声可以分流），别指望一张大矩阵图吞掉整条 PQC。 \\
-\addlinespace
-参照
-  & Ascend950 批处理说明：上面这些条件齐了，\textbf{AI Core 上做高性能 PQC 是可行的}。某型号缺的是这组条件，不是「再试一次」能补上的。 \\
-\bottomrule
-\end{tabularx}}
-
-\vspace{0.45em}
-\noindent\textbf{给领导拍板的三句：}
-\begin{enumerate}[leftmargin=1.5em,itemsep=0.15em]
-  \item 没达标，主要是：费时间的部分进不了核、调用太贵、单核/存储/工具链撑不起整链。
-  \item 现有设备上，调用问题能改善；\textbf{改善完也到不了原目标}。
-  \item \textbf{现有设备上别再冲原目标}；去抓下一代，并按表 2 的条件验收。现有机只适合当代数小帮手收个尾。
-\end{enumerate}
+\noindent{\footnotesize
+\textbf{结论摘要.}
+未达标的主因是热点覆盖、调用开销与平台形态/工具链的联合限制；现平台可改善调用，但不足以达成原目标；建议终止现平台上的原目标研究，按下表门槛条件推进下一代平台工作。\\[0.2em]
+\textbf{主要依据.}
+\texttt{thirdparty/ntt\_onnx} 实机交付与纪要（NTT 百微秒量级；行 18 乘加约 17\,s；\texttt{cq\_recv} 等）；
+\texttt{docs/notes/ntt\_onnx与Ascend950批处理对照简报}；
+\texttt{ascend950-tests}（默认大批次 Host API 吞吐口径）。汇报采用量级结论；正式对外数字以对应交付快照为准。}
 \end{document}
