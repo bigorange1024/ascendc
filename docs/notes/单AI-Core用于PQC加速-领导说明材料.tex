@@ -1,0 +1,190 @@
+% 领导说明材料：某型号单 AI Core 用于 PQC 加速——能力边界与改进提案
+% 编译：cd docs/notes && xelatex -interaction=nonstopmode 单AI-Core用于PQC加速-领导说明材料.tex
+% 依据：docs/notes/ntt_onnx与Ascend950批处理对照简报.* · thirdparty/ntt_onnx · ascend950-tests · F203 Ascend950 章
+\documentclass[UTF8,a4paper,10.5pt]{ctexart}
+\usepackage{amsmath,amssymb,booktabs,geometry,hyperref,xurl,array,enumitem,tabularx,multirow,makecell}
+\geometry{margin=1.5cm,top=1.3cm,bottom=1.3cm}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\setlist[itemize]{leftmargin=1.2em,itemsep=0.06em,topsep=0.1em}
+\setlist[enumerate]{leftmargin=1.35em,itemsep=0.08em,topsep=0.1em}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\repo}[1]{{\footnotesize\ttfamily\path{#1}}}
+\pagestyle{plain}
+\title{\vspace{-1.2em}\textbf{某型号设备单 AI Core 用于 PQC 加速}\\[-0.12em]
+\large 实验结论、能力边界与改进提案（领导说明材料）}
+\author{\small 依据：\texttt{ntt\_onnx} 目标机实验 · Ascend950 批处理定型方案 · 上周对照简报}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-1.6em}
+
+\noindent{\footnotesize
+\textbf{读法}：先看 \S1 诉求与结论口径，再读三张主表（\S3--\S5），最后看改进提案（\S6）。
+本文\textbf{不}用「算力不够」单因收口；也不把结果写成对设备的甩锅——目标是把\textbf{能做什么、卡在哪、解哪一层能得到什么、未来选型要什么}说清楚。}
+
+\section*{1.\quad 初始诉求与实验后的结论口径}
+
+\paragraph{初始诉求（可理解、也合理）}
+希望某型号设备上的\textbf{单颗 AI Core}承担 PQC 加速：理想形态是「整条 PQC 算法丢给 AI Core，而且相对主 CPU 有可见加速」。
+
+\paragraph{实验后结论口径（建议对外统一这样说）}
+\begin{itemize}
+  \item \textbf{已验证可行}：把 PQC 中\textbf{适合 AI Core 的代数段}（以 NTT/INTT 为代表）做成可对拍、可上板的计算图，并在目标机跑通（\texttt{ntt\_onnx} 交付线）。
+  \item \textbf{未验证为「整链加速」}：把完整 KeyGen/Encaps/Decaps（含哈希、采样、编解码、FO 等）一次性、低开销地交给单 AI Core，并相对主 CPU 端到端变快——\textbf{当前路径未闭合}。
+  \item \textbf{原因是多层组合}，不是单一硬件失败：算法覆盖面、Host$\leftrightarrow$AI Core 调度税、单核无法吃到的流水/并行、片上存储与工具链灵活性、以及「即使调度修好后卸载收益有多大」共同决定结果。
+  \item \textbf{对照参照}：Ascend950 批处理方案表明，当「热路径设备化 + 低税外部调度 + 寄存器级执行面」同时成立时，\textbf{端到端加速可以做成}；这是改进提案的参照，不是用来贬低某型号。
+\end{itemize}
+
+\section*{2.\quad 为何不能指望「单核吞下整条 PQC」——分层事实}
+
+\begin{enumerate}
+  \item \textbf{计算适合度有限}：单 AI Core 擅长稠密、规则、可向量/矩阵化的代数变换；PQC 端到端墙往往在 \textbf{XOF/SHAKE、拒绝采样、CBD} 等控制密集段，而非仅在 NTT。
+  \item \textbf{性能大头在哈希/采样}：即便 950 批处理把 Keccak 放进设备积木，仍需大量与拒绝采样相关的标量/位级逻辑；「高度向量化一锅端」在算法结构上就难。
+  \item \textbf{单核吃不到系统级优化}：组件流水、多核并行、跨请求批调度，是把启动税摊薄的主杠杆；\textbf{单核场景天然拿不到}这些收益。
+  \item \textbf{算力与片上存储上限}：老型号算力有限，且缺少类似 \texttt{RegTensor} 的高性能寄存器驻留面时，热路径易退化成「算一段、倒一遍存储」。
+  \item \textbf{工具链年代}：偏旧的开发 toolkit / 图编译路径，对完整 PQC 所需的融合边界、取模路径、图规模更敏感（\texttt{ntt\_onnx} 最终落到「NTT OM + 主机其余」是工程自洽结果）。
+  \item \textbf{调度穿刺税}：AI Core 相对主 CPU 为独立组件时，任务穿刺与返回经多层中转，量级可达\textbf{数百微秒}；若不在驱动/运行时把调用做短，子图再快也难进端到端账本。
+  \item \textbf{调度修好 $\neq$ 自动够快}：还要问——能卸载多少计算？卸载段是否正是主 CPU 的瓶颈？往返次数能否降到一次（或少数）API？
+\end{enumerate}
+
+\section*{3.\quad 主表 A：某型号单 AI Core —— 目前能做到 / 做不到 / 为什么}
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}L{2.15cm}L{3.55cm}L{3.55cm}X@{}}
+\toprule
+\textbf{维度} & \textbf{目前能做到} & \textbf{目前做不到（或未闭合）} & \textbf{为什么会是现在这样} \\
+\midrule
+代数变换
+  & NTT/INTT 正确上板；批多项式变换可对拍（百微秒量级子图）
+  & 把 NTT 收益稳定转成「整算子比主 CPU 更快」
+  & 子图快 $\neq$ 端到端快；前后仍有 Host 准备/回收 \\
+\addlinespace
+算法覆盖
+  & 以变换为中心的研究交付；内积等可在主机完成
+  & 完整 KEM/DSA 热路径（哈希$\to$采样$\to$变换$\to$基乘$\to$编码$\to$FO）全进单核
+  & 哈希/采样是性能大头且难高度向量化；全图曾出现调度不稳 \\
+\addlinespace
+外部调度
+  & OM/ACL 路径拉起 AI Core 做指定子图
+  & 一次（或少数）低税 API 吞完整算子
+  & 独立组件穿刺/往返税高（数百 µs 量级）；多次乒乓吞噬收益 \\
+\addlinespace
+并行与流水
+  & 单核内把变换做成 MatMul 友好管道
+  & 跨请求批、多核并行、组件级流水摊薄启动税
+  & \textbf{单核命题本身}不含这些杠杆 \\
+\addlinespace
+执行面 / 存储
+  & 图编译映出的编码--MatMul--合并类管道
+  & 寄存器级长热路径（Keccak/蝶形/basemul 同驻留）
+  & 缺高性能片上驻留面时，融合与往返成本更高 \\
+\addlinespace
+工具链
+  & ONNX$\to$ATC$\to$OM 可跑、可对拍
+  & 灵活承载完整 PQC 设备流水与细粒度融合
+  & 图规模/融合/取模路径受旧 toolkit 约束明显 \\
+\bottomrule
+\end{tabularx}}
+
+\paragraph{对外一句话}
+某型号单 AI Core \textbf{已经证明「PQC 代数核可卸载」}；\textbf{尚未证明「单核即可端到端加速整条 PQC」}——后者需要调度、覆盖面与执行面同时升级，而不是再加一句算力口号。
+
+\section*{4.\quad 主表 B：若解决调度/穿刺等问题 —— 多大程度可用？}
+
+假设驱动/运行时把「主 CPU $\to$ AI Core」调用税降到可忽略（或可批处理摊薄），其它条件不变时：
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}L{2.4cm}L{3.6cm}X@{}}
+\toprule
+\textbf{情景} & \textbf{预期可用程度} & \textbf{仍存在的硬边界} \\
+\midrule
+只修穿刺/启动税，仍单核、仍只卸 NTT
+  & 子图「往返亏本」缓解；\textbf{端到端可能从不值当 $\to$ 边缘可用}
+  & 哈希/采样仍在主 CPU；加速上限 $\approx$ NTT 段占比 \\
+\addlinespace
+修调度 + 把更多代数段（基乘等）留在核上
+  & 中等：对「变换+域内积」偏重的路径更有帮助
+  & 采样/哈希大头不动则整体加速仍有限；需减少 Host 往返次数 \\
+\addlinespace
+修调度 + 工具链允许更大融合图
+  & 较好：有机会接近「一次 API 一段算子」
+  & 单核算力与缺寄存器驻留仍限制峰值；拒绝采样仍难吃满向量单元 \\
+\addlinespace
+上述皆有 + 可多核/可跨请求批
+  & \textbf{高（参照 950 闭合路径）}：启动税可摊薄，吞吐口径才立得住
+  & 已超出「单 AI Core」原命题；需产品形态与软件栈同步 \\
+\bottomrule
+\end{tabularx}}
+
+\paragraph{判断要点}
+\begin{itemize}
+  \item \textbf{调度是门槛，不是全部答案}：不修调度，AI Core 很难进账；修好调度，还要看卸载比例是否打在主 CPU 瓶颈上。
+  \item \textbf{卸载收益粗估}：若设备侧只吃 NTT，而端到端时间由 SHAKE/采样主导，则即便 NTT「免费」，端到端加速也只是「去掉一个中等分项」。
+  \item \textbf{建议评估口径}：同时报（1）子图时延、（2）调用税、（3）端到端相对纯主 CPU 的墙钟——三张数缺一不可。
+\end{itemize}
+
+\section*{5.\quad 主表 C：未来在其他含 AI Core 的设备上做高性能 PQC —— 建议条件}
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}L{2.5cm}C{1.35cm}X@{}}
+\toprule
+\textbf{条件} & \textbf{优先级} & \textbf{说明（为何需要）} \\
+\midrule
+低税 Host$\leftrightarrow$Device 调用（驱动/运行时）
+  & P0 & 穿刺若达数百 µs，子图优化进不了端到端；最好支持一次 API 多请求 \\
+可把哈希/采样与代数段放在\textbf{同一设备执行面}
+  & P0 & 否则永远「主机采样 + 板端 NTT 乒乓」 \\
+高性能片上驻留（寄存器/等价物，类 \texttt{RegTensor}）
+  & P0 & 支撑 Keccak/NTT/basemul 热路径，避免步步倒存储 \\
+现代、可编程的设备侧工具链（非仅大图 ATC）
+  & P0 & 需要细粒度控制融合、取模、同步；灵活应对拒绝采样等控制流 \\
+多核或至少可跨请求批调度
+  & P1 & 摊薄启动税；单核难以支撑「高性能」产品口径 \\
+向量 + 适度矩阵能力（NTT/噪声可分流）
+  & P1 & 代数段要吃满；矩阵单元不必也不应被当成整条 PQC 的唯一答案 \\
+可验证的黄金对照与分段验收
+  & P1 & 先子图正确，再谈闭包；避免「能跑但不对」或「对但不快」混谈 \\
+\bottomrule
+\end{tabularx}}
+
+\section*{6.\quad 改进提案（客观、可执行）}
+
+\begin{enumerate}
+  \item \textbf{近端（某型号现实路径）}
+  \begin{itemize}
+    \item 产品定位改为：\textbf{AI Core $=$ 代数加速附件}（NTT 等），主 CPU 保留哈希/采样；用三张数（子图/调用税/端到端）决定是否值得默认开启。
+    \item 同步推动\textbf{驱动/运行时降调用税}与「少往返」编排；这是把已有 NTT 能力用起来的第一杠杆。
+    \item 不建议继续以「单核吞整链」为唯一成功标准——该标准与平台形态不匹配。
+  \end{itemize}
+  \item \textbf{中端（软件方案）}
+  \begin{itemize}
+    \item 在工具链允许范围内，扩大可融合段（变换域乘加等），减少 Host 乒乓；对无法高效向量化的采样保持主机或标量核实现，\textbf{承认结构边界}。
+    \item 建立与 950 同构的评估表：覆盖面 / 外部调度 / 执行面 / 批语义 / 工具链——分层讨论，禁止单因叙事。
+  \end{itemize}
+  \item \textbf{远端（下一款含 AI Core 的设备）}
+  \begin{itemize}
+    \item 按 \S5 条件做选型与联合定义：低税调用、寄存器级热路径、可编程设备栈、可批调度。
+    \item 以 Ascend950 批处理闭合经验为\textbf{正向参照}：先保证「完整热路径可设备化」，再谈峰值算力。
+  \end{itemize}
+\end{enumerate}
+
+\section*{7.\quad 收口（可直接口述）}
+
+\begin{itemize}
+  \item 领导希望「单 AI Core 加速整条 PQC」——方向正确；实验表明：\textbf{代数核可做，整链单核加速未闭合}。
+  \item 未达预期，主因是\textbf{覆盖面 + 调度税 + 单核形态 + 执行面/工具链}的组合，而不是「大家不肯用 AI Core」。
+  \item 改进分两层：对某型号——降调度税、诚实定位代数附件、用端到端口径决策；对下一代——按 \S5 把高性能 PQC 需要的 AI Core/系统条件写进需求。
+  \item Ascend950 证明：条件凑齐时，\textbf{高性能 PQC 在 AI Core 上可以做成}；问题转化为「如何让目标平台具备同一组闭合条件」。
+\end{itemize}
+
+\vspace{0.35em}
+\noindent{\scriptsize
+依据摘录：上周对照简报（\texttt{docs/notes/ntt\_onnx...对照简报.tex}）；
+\texttt{thirdparty/ntt\_onnx} 交付与纪要（NTT 百微秒量级、行 18 约 17\,s、\texttt{cq\_recv} 等）；
+\texttt{ascend950-tests}；F203 Ascend950 章（\texttt{independent\_batch} + \texttt{RegTensor}）。
+数字以各交付快照为准，汇报时按需替换为最新实测。}
+\end{document}
