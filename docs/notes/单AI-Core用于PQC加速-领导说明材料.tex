@@ -1,119 +1,91 @@
-% 领导决策材料（围绕三问）：原因 → 现有问题解了能否达标 → 达不到则下一代条件
+% 领导材料：2页、2表；人话
 % 编译：cd docs/notes && xelatex -interaction=nonstopmode 单AI-Core用于PQC加速-领导说明材料.tex
 \documentclass[UTF8,a4paper,11pt]{ctexart}
-\usepackage{amsmath,booktabs,geometry,array,enumitem,tabularx,xcolor,colortbl}
-\geometry{margin=1.6cm,top=1.4cm,bottom=1.4cm}
-\setlist[itemize]{leftmargin=1.2em,itemsep=0.12em,topsep=0.15em}
-\setlist[enumerate]{leftmargin=1.35em,itemsep=0.12em,topsep=0.15em}
+\usepackage{booktabs,geometry,array,tabularx,enumitem}
+\geometry{margin=1.55cm,top=1.35cm,bottom=1.35cm}
+\setlist[itemize]{leftmargin=1.15em,itemsep=0.08em,topsep=0.1em}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \pagestyle{empty}
-\title{\vspace{-1.2em}\textbf{某型号单 AI Core 用于 PQC 加速}\\[-0.1em]
-\large 领导决策说明（三问）}
-\author{\small 实验目标：整条 PQC 交由 AI Core，并相对主 CPU 有可见加速}
+\title{\vspace{-1.3em}\textbf{某型号单 AI Core 做 PQC 加速}\\[-0.12em]
+\large 给领导的两页说明}
+\author{\small 原来想做的事：整条 PQC 丢给这一颗 AI Core，还要比主 CPU 快}
 \date{}
 \begin{document}
 \maketitle
-\vspace{-1.4em}
+\vspace{-1.5em}
 
-\noindent{\footnotesize
-\textbf{读法}：只围绕领导三问。细节与过程材料见上周对照简报；本文给\textbf{结论与决策建议}。}
+\noindent
+原先的目标很直接：某型号上那一颗 AI Core，把整条 PQC 跑起来，而且端到端比主 CPU 更快。\\
+\textbf{结论先说：按现在的硬件和软件，这个目标做不到。}下面两张表把「为什么」「哪些还能救」「救完能不能达标」「以后设备要啥」说完。细节过程不在这里展开。
 
-\section*{实验目标（对齐预期）}
-希望某型号设备上的\textbf{单颗 AI Core}承担 PQC 加速：理想是「整条算法进 AI Core，且端到端比主 CPU 更快」。
-
-\noindent\textbf{实验结论（先说清楚）}：该目标在\textbf{现有设备 + 现有软件路径上达不到}。
-不是「再努努力就能到」，而是目标与平台能力不匹配。下面按三问答清，并给出是否继续在现有设备上投入研究的建议。
-
-\section*{问 1：未达预期，原因是什么？}
-
-不是单一原因。按对「整链加速」杀伤力从大到小：
+\section*{表 1：为什么没达标？哪些问题还能解？解完能不能达标？}
 
 {\footnotesize
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\linewidth}{@{}L{2.6cm}X@{}}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{@{}L{2.55cm}L{3.35cm}L{2.0cm}X@{}}
 \toprule
-\textbf{原因} & \textbf{含义（领导版）} \\
+\textbf{卡在哪} & \textbf{白话} & \textbf{现有设备还能不能改} & \textbf{改完对原目标有没有用} \\
 \midrule
-① 算法覆盖面不够
-  & 适合 AI Core 的主要是 NTT 等代数段；性能大头在哈希/采样，难高度向量化，没法「整条丢进去」。 \\
-② 调度/穿刺税太高
-  & AI Core 相对主 CPU 是独立组件；一次调用往返可达数百微秒。子图再快，端到端也难记账。 \\
-③ 单核吃不到系统杠杆
-  & 多核并行、跨请求批处理、组件流水是把启动税摊薄的主手段；\textbf{单核命题本身没有这些}。 \\
-④ 片上执行面不足
-  & 缺高性能寄存器驻留（类 RegTensor）时，热路径做不长，易「算一段倒一遍」。 \\
-⑤ 工具链偏旧
-  & 旧开发栈难灵活融合完整 PQC；工程上落到「板端只做 NTT，其余回主机」是自洽结果，不是偷懒。 \\
+真正费时间的不在 NTT
+  & AI Core 擅长的是 NTT 这类规整计算；PQC 大量时间在哈希和采样上，很难整段塞进这颗核。
+  & 基本改不了
+  & 大头仍在核外，\textbf{原目标够不着} \\
+\addlinespace
+调用太贵
+  & AI Core 和主 CPU 是两套东西，穿过去再回来，一次就可能几百微秒。核里算得再快，来回一趟账就亏了。
+  & \textbf{能改一部分}（驱动/运行时减开销、少来回）
+  & 必要，但不够。最多让 NTT 更值得用；\textbf{仍达不到}「整条进核还更快」 \\
+\addlinespace
+就一颗核
+  & 多核一起干、一次扔一批请求，才能把启动开销摊薄。只有一颗核，这些办法用不上。
+  & 改不了（命题就是单核）
+  & 原目标仍够不着 \\
+\addlinespace
+核上待不住、工具又老
+  & 没有好用的寄存器驻留（类似 RegTensor），算一段就得倒一遍数据；老工具链也很难把整条 PQC 灵活焊在一起。
+  & 基本改不了（代差）
+  & 软件修修补补变不成下一代那套做法 \\
 \bottomrule
 \end{tabularx}}
 
-\noindent\textit{一句话}：未达标 =「能卸的不是大头」+「调用太贵」+「单核/存储/工具链撑不起整链」——组合结果，不是一句「算力不够」。
+\vspace{0.35em}
+\noindent\textbf{表 1 读完就一句话：}
+能动手的主要是「少花钱式调用」；这一项解决了，\textbf{原目标照样达不到}。其余硬伤在现有设备上基本动不了。所以不必再在这台设备上硬冲「整链加速」。
 
-\section*{问 2：提出的问题能解决哪些？解决后能否达到目标？}
+\section*{表 2：那怎么办？下一代要具备什么，才值得再立这个目标？}
 
 {\footnotesize
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\linewidth}{@{}L{3.4cm}L{2.2cm}X@{}}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{@{}L{2.4cm}X@{}}
 \toprule
-\textbf{问题} & \textbf{现有设备上} & \textbf{解决后对「整链加速」目标的影响} \\
+\textbf{项} & \textbf{说明} \\
 \midrule
-调度/穿刺税过高
-  & \textbf{有望缓解}（靠驱动/运行时改造）
-  & 必要，但不够。修好后 NTT 子图更「用得起来」；\textbf{仍达不到}整条进核并端到端加速。 \\
-只卸 NTT、覆盖面不足
-  & \textbf{基本不可解}
-  & 哈希/采样结构上难完全向量化进该核；扩大卸载也吃不满「大头」。 \\
-单核无批/无流水
-  & \textbf{不可解}（命题限制）
-  & 不换「多核/批处理」产品形态，摊薄启动税的主杠杆拿不到。 \\
-缺寄存器级热路径 / 工具链旧
-  & \textbf{基本不可解}（平台代差）
-  & 软件能做有限修补，变不成 950 那类闭合热路径。 \\
+对现有设备的建议
+  & \textbf{别再排「单 AI Core 整链加速 PQC」这类研究了}，免得继续耗排期。\\
+  & 如果业务上还想用这颗核：最多做成「NTT 等代数小帮手 + 把调用开销压下去」，\textbf{别再承诺原来的大目标}。\\
+\addlinespace
+主攻方向
+  & 精力转到\textbf{下一代}带 AI Core 的产品。下一代没凑齐下面几条，就不要再立「整链加速」课题。 \\
+\addlinespace
+下一代必须有（没有就别立题）
+  & ① 主 CPU 调 AI Core 要便宜，最好一次调用能吃一批请求。\\
+  & ② 哈希/采样和代数计算要能在设备侧一起做完，不能老是主机采一点、板子算一点来回倒。\\
+  & ③ 要有好用的片上驻留（类似 RegTensor）和能写细的现代工具链，热路径才能拉长。 \\
+\addlinespace
+有更好（高性能更站得住）
+  & ④ 最好别只押单核：多核或跨请求批处理，启动开销才摊得薄。\\
+  & ⑤ 向量能力是主菜，矩阵能力是配菜（NTT/噪声可以分流），别指望一张大矩阵图吞掉整条 PQC。 \\
+\addlinespace
+参照
+  & Ascend950 批处理说明：上面这些条件齐了，\textbf{AI Core 上做高性能 PQC 是可行的}。某型号缺的是这组条件，不是「再试一次」能补上的。 \\
 \bottomrule
 \end{tabularx}}
 
-\paragraph{问 2 的直接回答}
-\begin{itemize}
-  \item \textbf{能解决的}：主要是调度侧（降低穿刺/启动税、减少往返）——值得做，能把已有 NTT 能力用得更合理。
-  \item \textbf{解决后能否达到实验目标？不能。} 目标要求「整条进 AI Core + 可见加速」；即便调度修好，覆盖面、单核形态、执行面代差仍卡死整链目标。
-  \item 因此：\textbf{继续在现有设备上冲刺原实验目标 = 投入产出不匹配}；调度改造最多把目标降级为「代数附件可用」，不是原目标。
-\end{itemize}
-
-\section*{问 3：达不到则建议是什么？未来设备要具备哪些条件？}
-
-\paragraph{决策建议（给领导拍板）}
-\begin{itemize}
-  \item \textbf{现有设备}：\textbf{不再安排以「单 AI Core 整链加速 PQC」为目标的研究投入}；避免继续消耗排期。
-  \item 若业务仍要用现有机：最多保留「NTT 等代数卸载 + 降调用税」的\textbf{工程收口}，定位为附件，\textbf{不承诺}原实验目标。
-  \item \textbf{主投入转向下一代}含 AI Core 的产品定义与预研，按下列条件验收，否则不要再立「整链加速」课题。
-\end{itemize}
-
-\paragraph{未来设备条件（达到原实验目标的门槛）}
-{\footnotesize
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}L{0.9cm}L{5.0cm}X@{}}
-\toprule
-\textbf{级} & \textbf{条件} & \textbf{缺了会怎样} \\
-\midrule
-P0 & 低税 Host$\leftrightarrow$Device 调用（最好一次 API 可批）
-  & 子图再快也进不了端到端口径 \\
-P0 & 哈希/采样与代数可在\textbf{同一设备执行面}完成
-  & 永远主机采样 + 板端乒乓，整链进不了核 \\
-P0 & 高性能片上驻留（类 RegTensor）+ 可编程设备工具链
-  & 热路径做不长；融合/控制流做不细 \\
-P1 & 多核或跨请求批调度（不只单核）
-  & 启动税摊不薄，「高性能」口径难立 \\
-P1 & 向量为主、矩阵为辅（NTT/噪声可分流）
-  & 代数段吃不满，或误把整链赌在矩阵图上 \\
-\bottomrule
-\end{tabularx}}
-
-\noindent\textit{对照}：Ascend950 批处理说明——上表条件凑齐时，\textbf{高性能 PQC 在 AI Core 上可以做成}；现有某型号缺的是这组闭合条件，不是「再试一次」能补上的缺口。
-
-\section*{一页决策摘要}
-\begin{enumerate}
-  \item \textbf{为何未达标}：覆盖面（大头不在 NTT）+ 调度税 + 单核/存储/工具链代差，组合导致。
-  \item \textbf{现有问题解了能否达标}：调度可改善；\textbf{仍达不到}原目标。其余关键缺口在现有设备上基本不可解。
-  \item \textbf{建议}：\textbf{停掉}现有设备上冲刺原目标的研究；精力转向下一代，按 P0/P1 条件定义产品。现有机仅可选做「代数附件」收口，不冒充原目标。
+\vspace{0.45em}
+\noindent\textbf{给领导拍板的三句：}
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.15em]
+  \item 没达标，主要是：费时间的部分进不了核、调用太贵、单核/存储/工具链撑不起整链。
+  \item 现有设备上，调用问题能改善；\textbf{改善完也到不了原目标}。
+  \item \textbf{现有设备上别再冲原目标}；去抓下一代，并按表 2 的条件验收。现有机只适合当代数小帮手收个尾。
 \end{enumerate}
 \end{document}
