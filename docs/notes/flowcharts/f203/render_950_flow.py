@@ -303,72 +303,133 @@ def render_ntt():
     save_tight(c, ["fig-950-ntt"], y)
 
 
-def render_noise():
-    """左右顶齐平；两列底各自竖箭直入加宽写出框顶（无横梁折角）。"""
-    c = R.roomy(1200, 2100, "950 噪声核：CBD 与可选 Cube 正向 NTT")
-    cx = 520
-    lx, rx = 280, 760
+def _xy(x, y):
+    return int(round(x)), int(round(y))
 
-    c.add("s", "oval", cx, 95, "开始")
-    c.place_below("h", "box", "s", "Host launch\nencnoise / noise_cube", cx=cx, opt=1, edge=70)
+
+def _v_line(c: R.C, x, y0, y1):
+    x, y0, y1 = int(round(x)), int(round(y0)), int(round(y1))
+    c.d.line([(x, y0), (x, y1)], fill="#111", width=3)
+
+
+def _v_tip(c: R.C, x, y0, y1):
+    """竖直箭头；线停在箭头前 3px，避免箭头处黑块叠线。"""
+    x, y0, y1 = int(round(x)), int(round(y0)), int(round(y1))
+    if y1 - y0 > 6:
+        c.d.line([(x, y0), (x, y1 - 3)], fill="#111", width=3)
+    c.tip(x, y1, 0, 1)
+
+
+def _h_line(c: R.C, x0, x1, y):
+    y = int(round(y))
+    c.d.line([(int(round(x0)), y), (int(round(x1)), y)], fill="#111", width=3)
+
+
+def _fan_down(c: R.C, x_spine, y_bot, fan_y, targets, labels):
+    """菱形底 ↓ 到 fan_y，再左右横梁分叉，各列竖直落入框顶中心。
+
+    中轴列：菱形底到框顶一条连续竖线（横梁从中轴左右伸出，不把中轴画成断箭）。
+    标签放在 fan→框顶 长竖段落中段外侧，远离框顶角标。
+    """
+    x_spine, y_bot, fan_y = int(round(x_spine)), int(round(y_bot)), int(round(fan_y))
+    xs = [int(round(x)) for x, _ in targets]
+    left_xs = [x for x in xs if x < x_spine - 1]
+    right_xs = [x for x in xs if x > x_spine + 1]
+    mid = next(
+        ((int(round(x)), box) for x, box in targets if abs(int(round(x)) - x_spine) < 2),
+        None,
+    )
+
+    # 横梁：左右臂接到中轴
+    if left_xs:
+        _h_line(c, min(left_xs), x_spine, fan_y)
+    if right_xs:
+        _h_line(c, x_spine, max(right_xs), fan_y)
+    if not left_xs and not right_xs and xs:
+        _h_line(c, min(xs), max(xs), fan_y)
+
+    # 中轴：一笔直下（有中轴目标）或只到横梁（无中轴目标）
+    if mid is not None:
+        _v_tip(c, x_spine, y_bot, int(round(mid[1].top())))
+    else:
+        _v_line(c, x_spine, y_bot, fan_y)
+
+    # 左右列：从横梁竖直落入框顶
+    for (x_col, box), lab in zip(targets, labels):
+        x_col = int(round(x_col))
+        y_top = int(round(box.top()))
+        is_mid = abs(x_col - x_spine) < 2
+        if not is_mid:
+            _v_tip(c, x_col, fan_y, y_top)
+        if not lab:
+            continue
+        tw, th = R.ts(c.d, lab, c.Flab)
+        ly = int(round((fan_y + y_top) / 2 - th / 2))
+        if is_mid:
+            # 中轴标签再偏右，避免压竖线（KeyGen 曾被看成断箭）
+            c.d.text((x_col + 28, ly), lab, fill="#C62828", font=c.Flab)
+        elif x_col < x_spine:
+            c.d.text((x_col - tw - 14, ly), lab, fill="#C62828", font=c.Flab)
+        else:
+            c.d.text((x_col + 14, ly), lab, fill="#C62828", font=c.Flab)
+
+
+def render_noise():
+    """适度竖向拉开：菱形→横梁→框顶够用即可，避免过长空白。"""
+    c = R.roomy(1300, 3000, "950 噪声核：CBD 与可选 Cube 正向 NTT")
+    cx = 560
+    arm = 260
+    lx, rx = cx - arm, cx + arm
+    V = 120  # 适中：能躲开断箭/压字，又不至于整图过长
+
+    c.add("s", "oval", cx, 100, "开始")
+    c.place_below("h", "box", "s", "Host launch\nencnoise / noise_cube", cx=cx, opt=1, edge=V)
     c.down("s", "h")
-    c.place_below("d", "dia", "h", "启用 Cube 噪声 NTT？\n（mode 2/4）", cx=cx, edge=70)
+    c.place_below("d", "dia", "h", "启用 Cube 噪声 NTT？\n（mode 2/4）", cx=cx, edge=V)
     c.down("h", "d")
 
+    # 菱形底 → 横梁 → 再留一段空白到框顶（约 1.5×V）
+    fan_y = int(c.n["d"].bot() + V + 20)
     only_t = "仅 AIV：PRF → CBD\n噪声留在系数域"
     aiv_t = "AIV：SoA Keccak PRF\nCBD / PackTile（RegTensor）"
     only_rw, only_rh = c.measure(only_t)
     aiv_rw, aiv_rh = c.measure(aiv_t)
-    # 两框顶边对齐，避免左右高低错位
-    top1 = c.n["d"].bot() + 55
+    top1 = fan_y + V + 40
     c.add("only", "box", lx, top1 + only_rh, only_t, rw=only_rw, rh=only_rh, opt=2)
     c.add("aiv", "box", rx, top1 + aiv_rh, aiv_t, rw=aiv_rw, rh=aiv_rh, opt=2)
 
-    # 短 L：菱形左右 → 列心 → 框顶
-    c.poly(
-        [(c.n["d"].left(), c.n["d"].cy), (lx, c.n["d"].cy), (lx, c.n["only"].top())],
-        (0, 1),
-        lab="否",
-        lab_at=(lx + 8, c.n["d"].cy - 26),
-    )
-    c.poly(
-        [(c.n["d"].right(), c.n["d"].cy), (rx, c.n["d"].cy), (rx, c.n["aiv"].top())],
-        (0, 1),
-        lab="是",
-        lab_at=(c.n["d"].right() + 8, c.n["d"].cy - 26),
+    _fan_down(
+        c,
+        c.n["d"].cx,
+        c.n["d"].bot(),
+        fan_y,
+        [(lx, c.n["only"]), (rx, c.n["aiv"])],
+        ["否", "是"],
     )
 
     c.place_below(
-        "aic", "box", "aiv", "AIC：LoadData\nMmad(m×64×128)\nFixpipe → UB", cx=rx, opt=3, edge=65
+        "aic", "box", "aiv", "AIC：LoadData\nMmad(m×64×128)\nFixpipe → UB", cx=rx, opt=3, edge=V
     )
     c.down("aiv", "aic")
     c.place_below(
-        "x", "box", "aic", "CrossCore 同步\nPack 与 CubeTile 握手", cx=rx, opt=3, edge=65
+        "x", "box", "aic", "CrossCore 同步\nPack 与 CubeTile 握手", cx=rx, opt=3, edge=V
     )
     c.down("aic", "x")
 
-    # 加宽写出框，盖住两列；左右各自竖箭直入框顶
     out_t = "写出 rhat / 噪声缓存；主核可 SkipRForward"
-    gap = 36
-    out_top = c.n["x"].bot() + gap
-    # 半宽盖住 only 左缘到 x 右缘
-    out_left = c.n["only"].left() - 8
-    out_right = c.n["x"].right() + 8
-    out_rw = (out_right - out_left) / 2
+    out_left = min(c.n["only"].left(), c.n["x"].left()) - 12
+    out_right = max(c.n["only"].right(), c.n["x"].right()) + 12
     out_cx = (out_left + out_right) / 2
+    out_rw = (out_right - out_left) / 2
     _, out_rh = c.measure(out_t)
-    # 强制半宽
     out_rh = max(out_rh, 28)
+    out_top = c.n["x"].bot() + V
     c.add("out", "box", out_cx, out_top + out_rh, out_t, rw=out_rw, rh=out_rh, opt=1)
 
-    # 左：only 底 → 向下到 out.top（若 only 高于 x，先落到 out.top）
-    c.d.line([(c.n["only"].cx, c.n["only"].bot()), (c.n["only"].cx, c.n["out"].top())], fill="#111", width=3)
-    c.tip(c.n["only"].cx, c.n["out"].top(), 0, 1)
-    # 右：x 底 → out.top
-    c.d.line([(c.n["x"].cx, c.n["x"].bot()), (c.n["x"].cx, c.n["out"].top())], fill="#111", width=3)
-    c.tip(c.n["x"].cx, c.n["out"].top(), 0, 1)
+    _v_tip(c, c.n["only"].cx, c.n["only"].bot(), c.n["out"].top())
+    _v_tip(c, c.n["x"].cx, c.n["x"].bot(), c.n["out"].top())
 
-    c.place_below("e", "oval", "out", "结束", cx=out_cx, edge=65)
+    c.place_below("e", "oval", "out", "结束", cx=out_cx, edge=V)
     c.down("out", "e")
 
     y = c.legend(
@@ -377,103 +438,89 @@ def render_noise():
             (2, "AIV CBD", "PRF + 位操作"),
             (3, "AIC Cube", "仅噪声正向 NTT"),
         ],
-        c.n["e"].bot() + 40,
+        c.n["e"].bot() + 48,
     )
     save_tight(c, ["fig-950-noise"], y)
 
 
 def render_launch():
-    """三列上移贴菱形；左/右短 L、中直下；底边短竖线汇横梁。"""
-    c = R.roomy(1400, 2100, "950 Host：按算子选择 launch 序列（alg:950-flow）")
-    cx = 660
-    span = 340
+    """适度竖向拉开：KeyGen 中轴一笔直下；行对齐；空白适中。"""
+    c = R.roomy(1600, 3200, "950 Host：按算子选择 launch 序列（alg:950-flow）")
+    cx = 720
+    span = 380
     col_d, col_k, col_e = cx - span, cx, cx + span
+    V = 120
 
-    c.add("s", "oval", cx, 95, "开始")
-    c.place_below("op", "dia", "s", "op 类型？", cx=cx, edge=65)
+    c.add("s", "oval", cx, 100, "开始")
+    c.place_below("op", "dia", "s", "op 类型？", cx=cx, edge=V)
     c.down("s", "op")
 
-    # 列顶紧贴菱形底，缩短引出竖线
-    y0 = c.n["op"].bot() + 70
+    # 菱形底 → 横梁 → 再留适中空白到框顶（够躲开断箭/压字即可）
+    fan_y = int(c.n["op"].bot() + V + 20)
+    hdr_top = fan_y + V + 40
 
-    def fill_col(prefix, x, title, steps):
-        c.add(f"{prefix}0", "box", x, y0, title, opt=1)
-        prev = f"{prefix}0"
-        for i, (text, opt) in enumerate(steps, 1):
-            key = f"{prefix}{i}"
-            c.place_below(key, "box", prev, text, cx=x, opt=opt, edge=65)
-            c.down(prev, key)
-            prev = key
-        return prev
-
-    last_d = fill_col(
-        "d",
-        col_d,
-        "Decaps",
+    rows = [
+        [("d0", col_d, "Decaps", 1), ("k0", col_k, "KeyGen", 1), ("e0", col_e, "Encaps", 1)],
         [
-            ("Launch decrypt", 2),
-            ("重 Encaps（复用积木）", 2),
-            ("Launch select（FO）", 2),
+            ("d1", col_d, "Launch decrypt", 2),
+            ("k1", col_k, "Launch matrix_batch\nSampleNTT(A)", 2),
+            ("e1", col_e, "Launch prepare/hash", 2),
         ],
-    )
-    last_k = fill_col(
-        "k",
-        col_k,
-        "KeyGen",
         [
-            ("Launch matrix_batch\nSampleNTT(A)", 2),
-            ("Launch noise[+cube]\nCBD ± NTT", 3),
-            ("Launch keygen_flow\nNTT/基乘/编码", 2),
+            ("d2", col_d, "重 Encaps（复用积木）", 2),
+            ("k2", col_k, "Launch noise[+cube]\nCBD ± NTT", 3),
+            ("e2", col_e, "Launch encnoise[+cube]", 3),
         ],
-    )
-    last_e = fill_col(
-        "e",
-        col_e,
-        "Encaps",
         [
-            ("Launch prepare/hash", 2),
-            ("Launch encnoise[+cube]", 3),
-            ("Launch encaps_main\n热路径积木", 2),
+            ("d3", col_d, "Launch select（FO）", 2),
+            ("k3", col_k, "Launch keygen_flow\nNTT/基乘/编码", 2),
+            ("e3", col_e, "Launch encaps_main\n热路径积木", 2),
         ],
+    ]
+    y_cursor = hdr_top
+    row_keys = []
+    for row in rows:
+        measured = [(key, x, text, opt, *c.measure(text)) for key, x, text, opt in row]
+        max_rh = max(rh for *_, rh in measured)
+        cy = y_cursor + max_rh
+        keys = []
+        for key, x, text, opt, rw, rh in measured:
+            c.add(key, "box", x, cy, text, rw=rw, rh=rh, opt=opt)
+            keys.append(key)
+        row_keys.append(keys)
+        y_cursor = cy + max_rh + V
+    for col in zip(*row_keys):
+        for a, b in zip(col, col[1:]):
+            c.down(a, b)
+    last_d, last_k, last_e = row_keys[-1]
+
+    assert abs(c.n["op"].cx - c.n["k0"].cx) < 1.0, (c.n["op"].cx, c.n["k0"].cx)
+    # 横梁到 KeyGen 顶至少 V（适中竖线，避免再贴死）
+    assert c.n["k0"].top() - fan_y >= V, (c.n["k0"].top(), fan_y, V)
+
+    _fan_down(
+        c,
+        c.n["op"].cx,
+        c.n["op"].bot(),
+        fan_y,
+        [(col_d, c.n["d0"]), (col_k, c.n["k0"]), (col_e, c.n["e0"])],
+        ["Decaps", "KeyGen", "Encaps"],
     )
 
-    # 扇出：先水平离开菱形，再短竖落入列顶
-    c.poly(
-        [(c.n["op"].left(), c.n["op"].cy), (col_d, c.n["op"].cy), (col_d, c.n["d0"].top())],
-        (0, 1),
-        lab="Decaps",
-        lab_at=(col_d + 6, c.n["op"].cy - 26),
-    )
-    c.poly(
-        [(c.n["op"].cx, c.n["op"].bot()), (c.n["op"].cx, c.n["k0"].top())],
-        (0, 1),
-        lab="KeyGen",
-        lab_at=(c.n["op"].cx + 12, (c.n["op"].bot() + c.n["k0"].top()) / 2 - 8),
-    )
-    c.poly(
-        [(c.n["op"].right(), c.n["op"].cy), (col_e, c.n["op"].cy), (col_e, c.n["e0"].top())],
-        (0, 1),
-        lab="Encaps",
-        lab_at=(c.n["op"].right() + 8, c.n["op"].cy - 26),
-    )
-
-    # 加宽 Synchronize，三列各自竖箭直入框顶（无底边折角横梁）
     bot = max(c.n[last_d].bot(), c.n[last_k].bot(), c.n[last_e].bot())
-    gap = 28
     syn_t = "Synchronize（各分支汇合）"
-    syn_left = c.n[last_d].left() - 6
-    syn_right = c.n[last_e].right() + 6
+    syn_left = min(c.n[last_d].left(), c.n[last_k].left(), c.n[last_e].left()) - 10
+    syn_right = max(c.n[last_d].right(), c.n[last_k].right(), c.n[last_e].right()) + 10
     syn_cx = (syn_left + syn_right) / 2
     syn_rw = (syn_right - syn_left) / 2
     _, syn_rh = c.measure(syn_t)
     syn_rh = max(syn_rh, 26)
-    c.add("syn", "box", syn_cx, bot + gap + syn_rh, syn_t, rw=syn_rw, rh=syn_rh, opt=1)
+    c.add("syn", "box", syn_cx, bot + V + syn_rh, syn_t, rw=syn_rw, rh=syn_rh, opt=1)
     for key in (last_d, last_k, last_e):
         n = c.n[key]
-        c.d.line([(n.cx, n.bot()), (n.cx, c.n["syn"].top())], fill="#111", width=3)
-        c.tip(n.cx, c.n["syn"].top(), 0, 1)
+        _v_tip(c, n.cx, n.bot(), c.n["syn"].top())
 
-    c.place_below("end", "oval", "syn", "结束", cx=syn_cx, edge=65)
+    c.place_below("end", "oval", "syn", "结束", cx=syn_cx, edge=V)
     c.down("syn", "end")
 
     y = c.legend(
@@ -482,7 +529,7 @@ def render_launch():
             (2, "AIV 积木 launch", "matrix / flow / decrypt / select"),
             (3, "噪声 launch", "可带 Cube"),
         ],
-        c.n["end"].bot() + 40,
+        c.n["end"].bot() + 48,
     )
     save_tight(c, ["fig-950-launch"], y)
 
