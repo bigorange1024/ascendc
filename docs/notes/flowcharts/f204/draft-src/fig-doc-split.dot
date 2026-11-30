@@ -1,0 +1,12 @@
+digraph {
+  rankdir=LR;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.5, ranksep=0.7];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=12];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  root [label="ML-DSA 优化文档", fillcolor="#D6EAF8"];
+  a910 [label="Ascend910B3\n单次时延 ΣTD / 分片 T_pipe", fillcolor="#D5F5E3"];
+  a950 [label="Ascend950\n另章；口径不混写", fillcolor="#FCF3CF"];
+  root -> a910;
+  root -> a950;
+}

@@ -1,0 +1,18 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.35, ranksep=0.4];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#616161", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  start [label="输入 poly（UB）", shape=ellipse, fillcolor="#E3F2FD", color="#3090E0"];
+  stage [label="stage = 0..L-1 ?", shape=diamond, fillcolor="#FDEBD0", color="#E67E22"];
+  gather [label="Gather 按布局表取操作数"];
+  butter [label="半长向量 Butterfly\n(Mul / Add / Sub)"];
+  barrett [label="层末或出口约简"];
+  out [label="写出 NTT/INTT 结果", shape=ellipse, fillcolor="#E8F8F0", color="#10D090"];
+
+  start -> stage;
+  stage -> gather [label="是"];
+  gather -> butter -> barrett -> stage;
+  stage -> out [label="否"];
+}

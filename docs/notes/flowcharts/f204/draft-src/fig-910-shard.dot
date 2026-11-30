@@ -1,0 +1,21 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.4, ranksep=0.5];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  job [label="一份完整用例", fillcolor="#D6EAF8"];
+  h [label="Host 多 launch 编排\n主口径 T_pipe", fillcolor="#FFF8E1", color="#F0C050"];
+  c0 [label="核上分片 0", fillcolor="#D5F5E3"];
+  c1 [label="核上分片 …", fillcolor="#D5F5E3"];
+  c2 [label="核上分片 N-1", fillcolor="#D5F5E3"];
+  vis [label="跨 launch 显式保证全局可见性", fillcolor="#FADBD8"];
+
+  job -> h;
+  h -> c0;
+  h -> c1;
+  h -> c2;
+  c0 -> vis;
+  c1 -> vis;
+  c2 -> vis;
+}

@@ -1,0 +1,24 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.35, ranksep=0.45];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#616161", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei", color="#1A1A1A"];
+
+  start [label="开始", shape=ellipse, fillcolor="#E8F8F0", color="#10D090"];
+  host [label="Host：拼 M' / 备 sk、rnd", fillcolor="#FFF8E1", color="#F0C050"];
+  launch [label="一次 Launch（AIV，blockDim=1）", fillcolor="#FAD7A0", color="#E67E22", shape=diamond];
+  decode [label="解码密钥；设备 ExpandA(ρ)"];
+  hash [label="算 μ、ρ''；κ ← 0"];
+  mask [label="ExpandMask / SampleInBall"];
+  ntt [label="NTT 域乘加 → INTT"];
+  check [label="范数 / hint 检查通过？", shape=diamond, fillcolor="#FDEBD0", color="#E67E22"];
+  encode [label="编码写出签名"];
+  bump [label="κ += ℓ；回到采样"];
+  end [label="结束", shape=ellipse, fillcolor="#E8F8F0", color="#10D090"];
+
+  start -> host -> launch -> decode -> hash -> mask -> ntt -> check;
+  check -> encode [label="是"];
+  check -> bump [label="否"];
+  bump -> mask;
+  encode -> end;
+}
