@@ -6,25 +6,27 @@
 |----------------------|---------------|------|
 | `fig-doc-split` | `fig:doc-split` | 910 / 950 文档结构 |
 | `fig-910-aiv-e2e` | `fig:910-aiv-e2e` | 单核 AIV 全链调度 |
-| `fig-910-o1-launch` | `fig:910-o1-launch` | O1 launch 对比 |
-| `fig-910-o2-ntt` | `fig:910-o2-ntt` | O2 Gather + Butterfly |
+| `fig-910-o1-launch` | `fig:910-o1-launch` | O1 launch |
+| `fig-910-o2-solution-ops-v5_2-opt-marks` | `fig:910-o2-ntt` | **O2 正文用图**（流程 + ①②③ 落点） |
 | `fig-910-o3-ub` | `fig:910-o3-ub` | O3 UB 驻留 |
+| `fig-910-o4-samplentt` | `fig:910-o4-samplentt` | O4 设备侧采样 |
+| `fig-910-o5-compress` | `fig:910-o5-compress` | O5 同核压缩打包 |
 | `fig-910-fullchip-flow` | `fig:910-fullchip-flow` | 满核一次 launch |
 | `fig-910-cube-flow` | `fig:910-cube-flow` | Cube Tag5T |
+| `fig-950-opt-map` | `fig:950-opt-map` | 950 Encaps 总览 |
 | `fig-950-arch` | `fig:950-arch` | 950 调用链 |
 | `fig-950-batch` | `fig:950-batch` | 950 分请求 |
+| `fig-950-launch` | `fig:950-launch` | 950 分段 launch |
 | `fig-950-reg` | `fig:950-reg` | 950 寄存器热路径 |
+| `fig-950-noise` | `fig:950-noise` | 950 噪声 / Cube |
+| `fig-950-ntt` | `fig:950-ntt` | 950 寄存器 NTT |
 
-当前目录下的 PDF/PNG 仅为占位草稿；正式图定画法后再替换。
-`draft-src/` 里是 Graphviz `.dot`，可删可留，**不是**终稿要求。
-
-## 风格确认稿（O2，讨论中 · 先不嵌 TeX）
+## 讨论稿（不嵌正文）
 
 | 文件 | 含义 |
 |------|------|
-| `fig-910-o2-solution-ops-v5_2-opt-marks` | **现行**：纯流程 + ①②③ 优化落点标注 |
-| `fig-910-o2-solution-ops-v5-flow-only` | 同内容指针（已同步为 v5.2） |
-| `fig-910-o2-solution-ops-v4-components` | 试套 GM/MTE/UB/Vector（后续泳道参考） |
-| `fig-910-o2-solution-ops-v3` | 纯操作序列初稿 |
+| `fig-910-o2-ntt` | 旧 O2 嵌入稿（已由 v5.2 取代） |
+| `fig-910-o2-solution-ops-v3` / `v4` / `v5-flow-only` | 风格迭代中间稿 |
+| `fig-910-o2-ntt-complete` / `opt-process-classic` | 早期完整/经典对照 |
 
-计划：确认落点标注 → 再画「泳道 + 流程」完整图。
+重建草稿：`bash docs/notes/flowcharts/f203/build.sh`（仅 `draft-src/*.dot`）。

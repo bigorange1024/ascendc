@@ -304,8 +304,8 @@ NTT/INTT 段占用的单核时延下降，从而拉低依赖多次变换的 Encr
 
 \begin{figure}[H]
 \centering
-\optfig[0.78\linewidth]{fig-910-o2-ntt}
-\caption{O2 解决方案流程：FwdNtt 各步具体操作（Gather / Butterfly / Barrett）}
+\optfig[0.82\linewidth]{fig-910-o2-solution-ops-v5_2-opt-marks}
+\caption{O2：正向 NTT 操作流与优化落点（双缓冲、半长蝶形、层间 Gather）。}
 \label{fig:910-o2-ntt}
 \end{figure}
 
@@ -476,7 +476,14 @@ Host 只下发短种子/公钥字节。内嵌 SHAKE 时本地 $\mathrm{blockIdx}
 \paragraph{性能收益}
 收益主要在主机--设备传输与启动结构：Host 不再准备并拷贝整幅矩阵，
 H2D 体积与拷贝时间下降；采样结果可直接进入后续变换，减少「采样在主机、算术在设备」的往返，
-并支撑 O1 把采样留在同一次设备执行中。
+并支撑 O1 把采样留在同一次设备执行中。见图~\ref{fig:910-o4-samplentt}。
+
+\begin{figure}[H]
+\centering
+\optfig{fig-910-o4-samplentt}
+\caption{O4：设备侧由种子展开矩阵多项式（吸收、挤出与拒绝采样）。}
+\label{fig:910-o4-samplentt}
+\end{figure}
 
 \begin{algo}{SampleNTT（单 poly；FIPS Alg.\,7）\label{alg:910-samplentt}}
 \KwIn{$\rho\in\{0,1\}^{32}$；下标 $(j,i)$；$q=3329$；$N=256$}
@@ -525,6 +532,14 @@ H2D 体积与拷贝时间下降；采样结果可直接进入后续变换，减�
 \paragraph{性能收益}
 收益落在尾段调度：压缩与打包不再单独启动，也不必把未压缩多项式拉回主机，
 避免尾段再次引入同步与搬运，使 O1--O4 已取得的时延收益不被尾部抵消。
+见图~\ref{fig:910-o5-compress}。
+
+\begin{figure}[H]
+\centering
+\optfig{fig-910-o5-compress}
+\caption{O5：压缩与字节打包接在同一设备执行末尾，一次写出密文。}
+\label{fig:910-o5-compress}
+\end{figure}
 
 %------------------------------------------------------------------------------
 
@@ -793,6 +808,15 @@ $\mathrm{ops/s}=\mathrm{batch}/(\mathrm{mean\_host\_api\_us}\times10^{-6})$。
 \end{enumerate}
 950PR 约 28 AIC + 56 AIV；CANN 9.1。\textbf{禁止}用 910 \texttt{run.sh -r sim/npu} 验收本树。
 
+图~\ref{fig:950-opt-map} 给出 Encaps 设备主路径总览；后文按编排、分核与寄存器热路径展开。
+
+\begin{figure}[H]
+\centering
+\optfig[0.55\linewidth]{fig-950-opt-map}
+\caption{950 Encaps 主路径总览。}
+\label{fig:950-opt-map}
+\end{figure}
+
 \subsection{总体架构：Host 编排 + independent\_batch}
 
 \begin{figure}[H]
@@ -911,6 +935,27 @@ Host runtime 按 env 选择 launch 组合。设计动机：
   \item Decaps 的 decrypt 与 select 分核，便于正确性与常数时间路径隔离；
   \item 吞吐路径可走 fast\_flow 变体（如 quotient/karatsuba 配置），与调试用小 flow 分离。
 \end{itemize}
+
+\begin{figure}[H]
+\centering
+\optfig[0.72\linewidth]{fig-950-launch}
+\caption{950：Host 按算子选择分段启动顺序。}
+\label{fig:950-launch}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\optfig[0.68\linewidth]{fig-950-noise}
+\caption{950：噪声采样；可选由矩阵单元完成正向变换。}
+\label{fig:950-noise}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\optfig[0.62\linewidth]{fig-950-ntt}
+\caption{950：寄存器上的七级 NTT 循环。}
+\label{fig:950-ntt}
+\end{figure}
 
 \begin{algo}{HostSelectLaunchSeq\label{alg:950-flow}}
 \KwIn{算子 $\mathrm{op}$；开关 $F_{\mathrm{fast}}\in\{0,1\}$；批大小 $B$}
