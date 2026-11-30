@@ -611,6 +611,18 @@ stable-port \textbf{原样继承}第~\ref{sec:opt910}~节 O1--O5：
 收益是\textbf{可发布的同级性能}，不是代差跃迁：MI=1 上 DSA 相对 910 约慢数个到十几个百分点，
 说明优化能力来自已验证的 O1--O5，而不是芯片名。后续若要再压单核，须另开重写战役，不得与移植混谈。
 
+\begin{algo}{StablePort\_SignMI1（950；继承 O1--O5）\label{alg:950-s1}}
+\KwIn{$sk$、$M'$、$\mathit{rnd}$；参数组 $\in\{44,65,87\}$}
+\KwOut{签名编码；主口径 $\Sigma\mathrm{TD}$}
+\KwReq{\texttt{aiv-ntt}；$\mathtt{MULTI\_INST}=1$；禁止 Host 预扩 Â；禁止在移植时插入全仓寄存器重写。}
+\begin{algosteps}
+  \item Host：拼 $M'$；下发薄输入；\texttt{aclrtLaunchKernel}（$\mathrm{blockDim}=1$）
+  \item Device：按算法~\ref{alg:910-sign} 跑完整 Sign\_internal
+        （ExpandA$\to$拒采环$\to$编码；满墙见算法~\ref{alg:910-rej}）
+  \item Host：\texttt{Synchronize}；以 lean $\Sigma\mathrm{TD}$ 入表；与 910 同口径对照，不报「代差」
+\end{algosteps}
+\end{algo}
+
 %------------------------------------------------------------------------------
 \subsection{S2：多核单用例分片}
 \label{sec:950-s2}
@@ -626,6 +638,21 @@ stable-port \textbf{原样继承}第~\ref{sec:opt910}~节 O1--O5：
 \paragraph{性能收益}
 收益落在单次延迟：设备侧 lean 分片相对单核常见有数倍量级的 $\Sigma\mathrm{TD}$ 下降（随算子/参数而变）；
 $T_{\mathrm{pipe}}$ 仍含 Host 间隙。不得用分片数字冒充 1-launch 主栏。
+
+\begin{algo}{StablePort\_ShardPipe（$N{=}16$）\label{alg:950-s2}}
+\KwIn{一份完整用例；分片宽 $N{=}16$；有序阶段列表 $P[1..m]$（如 ExpandA 行片、算术段）}
+\KwOut{$T_{\mathrm{pipe}}$；旁注 lean $\Sigma\mathrm{TD}$}
+\KwReq{独立 \texttt{aiv-ntt-shard} 树；每段 launch 后执行算法~\ref{alg:950-s5}。}
+\begin{algosteps}
+  \item $t_0\leftarrow\mathrm{now}()$
+  \item \textbf{for} $p\leftarrow 1$ \textbf{to} $m$ \textbf{do}
+  \item \quad Host：\texttt{Launch}（阶段 $P[p]$，$\mathrm{blockDim}=N$）
+  \item \quad 设备：各核只处理本片下标区间；写出约定 GM 条带
+  \item \quad $\textsc{EnsureGmVisible}(P[p]\to P[p+1])$ \Comment{算法~\ref{alg:950-s5}}
+  \item $T_{\mathrm{pipe}}\leftarrow\mathrm{now}()-t_0$；旁注汇总各段 $\Sigma\mathrm{TD}$
+  \item \textbf{return}；禁止把 $T_{\mathrm{pipe}}$ 填进 MI=1 $\Sigma\mathrm{TD}$ 栏
+\end{algosteps}
+\end{algo}
 
 %------------------------------------------------------------------------------
 \subsection{S3：Cube 对照与设备 ExpandA}
@@ -643,6 +670,19 @@ KeyGen 无 Host-Â 债，其 Cube vs AIV 画像单独读。
 诚实对照：ExpandA 计入后，Cube Sign/Verify 相对同表 AIV \textbf{大体更慢}
 （仅个别格点略快，构不成整体优势）。因此 950 与 910 一样：单用例主看 AIV。
 
+\begin{algo}{CubeSV\_WithDeviceExpandA\label{alg:950-s3}}
+\KwIn{与 AIV 相同的正确性窗；$sk$/$pk$、$M'$、$\mathit{rnd}$}
+\KwOut{$\Sigma\mathrm{TD}_{\mathrm{cube}}$；与 $\Sigma\mathrm{TD}_{\mathrm{aiv}}$ 对照}
+\KwReq{关闭 Host $A\_expand$ 输入；设备 launch 内完成 ExpandA。}
+\begin{algosteps}
+  \item 断言输入中无预写 Â 缓冲区（或忽略该字段）
+  \item \texttt{Launch} \texttt{cube-ntt} Sign/Verify（$\mathrm{blockDim}=1$）
+  \item Device：ExpandA$(\rho)$ $\to$ MIX 变换/乘加 $\to$（Sign 则拒采满墙）$\to$ 编码
+  \item 记录 $\Sigma\mathrm{TD}_{\mathrm{cube}}$；与同参数 AIV（算法~\ref{alg:950-s1}）并列读表
+  \item \textbf{if} 仅个别格点更快 \textbf{then} 仍保持「主看 AIV」选型
+\end{algosteps}
+\end{algo}
+
 %------------------------------------------------------------------------------
 \subsection{S4：满核每核一份}
 \label{sec:950-s4}
@@ -658,6 +698,18 @@ AIV 满核 $N{=}56$，Cube 满核 $N{=}28$。每核一份完整实例，与 910 
 收益落在卡级吞吐：AIV 满核 $\eta$ 常接近 $1$，说明扩展性良好。
 \textbf{禁止}用「56 路更高」证明单核算法变快；也禁止与 910 的 $40/20$ 满核 op/s 直接换算。
 
+\begin{algo}{Fullchip\_PerCoreInstance\label{alg:950-s4}}
+\KwIn{实例数 $N$（AIV：$56$；Cube：$28$）；每实例输入基址 $In[0..N)$}
+\KwOut{$T_N$；$\eta=T_1/T_N$；卡级 $\mathrm{op/s}=N/(T_N\cdot 10^{-6})$}
+\begin{algosteps}
+  \item Host：为 $b=0..N-1$ 准备独立 $In[b],Out[b]$（条带不重叠）
+  \item $T_N\leftarrow$ 计时 $\{$ \texttt{Launch}($K$, $\mathrm{blockDim}=N$)；\texttt{Synchronize} $\}$
+  \item Device：$\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$；\textbf{if} $\mathrm{bid}\ge N$ \textbf{then} \textbf{return}
+  \item $\textsc{RunOneInstance}(In[\mathrm{bid}],Out[\mathrm{bid}])$ \Comment{与 MI=1 同构；Sign 含设备 ExpandA}
+  \item Host：$\eta\leftarrow T_1/T_N$；\textbf{return}；禁止用 $\eta$ 或满核 op/s 冒充单核优化成功
+\end{algosteps}
+\end{algo}
+
 %------------------------------------------------------------------------------
 \subsection{S5：跨 launch 全局可见性}
 \label{sec:950-s5}
@@ -671,6 +723,17 @@ AIV 满核 $N{=}56$，Cube 满核 $N{=}28$。每核一份完整实例，与 910 
 
 \paragraph{性能收益}
 不直接贡献吞吐数字；没有它，分片与多段流不可发布。把它写成「优化加速手段」是错误归因。
+
+\begin{algo}{EnsureGmVisible（阶段 $p\to p{+}1$）\label{alg:950-s5}}
+\KwIn{上一阶段写出的 GM 区 $G_p$；下一阶段将读的区 $G_{p+1}$（可与 $G_p$ 重叠）}
+\KwOut{下一 launch 启动前，$G_p$ 对全体核可见}
+\begin{algosteps}
+  \item Host：等待上一 \texttt{Launch} 完成（设备侧同步点已闭合）
+  \item 按平台约定做跨 launch 可见性保证（显式 sync / 禁止假设「写完即可见」）
+  \item 断言：$G_p$ 中本阶段契约字段已提交；无半更新签名/矩阵缓冲
+  \item 允许启动阶段 $p{+}1$；本步骤\textbf{不计}为吞吐优化项
+\end{algosteps}
+\end{algo}
 
 %------------------------------------------------------------------------------
 \subsection{B1：跨请求批调度（independent\_batch）}
@@ -690,6 +753,32 @@ Host 一次 API 覆盖 $B$ 条请求（KeyGen 默认大 batch 常取 $3584$，Si
 \caption{950 batch：一次 API 分核处理 $B$ 条独立请求。}
 \label{fig:950-batch}
 \end{figure}
+
+\begin{algo}{MeasureHostBatchThroughput\label{alg:950-host}}
+\KwIn{算子 $\mathrm{op}\in\{\mathrm{KeyGen},\mathrm{Sign},\mathrm{Verify}\}$；参数组；batch $B$；warmups $W$；iters $I$}
+\KwOut{$\overline{t}$（µs）；$\mathrm{ops/s}=B/(\overline{t}\cdot 10^{-6})$}
+\begin{algosteps}
+  \item 解压 runtime；设置 $B,W,I$；预分配 $\mathrm{Req}[0..B)$（计时外）
+  \item \textbf{for} $w\leftarrow 1$ \textbf{to} $W$ \textbf{do} $\textsc{HostApi}(\mathrm{op},\mathrm{Req})$ \Comment{丢弃}
+  \item \textbf{for} $i\leftarrow 1$ \textbf{to} $I$ \textbf{do}
+  \item \quad $t_0\leftarrow\mathrm{now}()$；$\textsc{HostApi}(\mathrm{op},\mathrm{Req})$；$t_i\leftarrow\mathrm{now}()-t_0$
+        \Comment{含打包/H2D/核/同步/D2H}
+  \item $\overline{t}\leftarrow\frac{1}{I}\sum t_i$；$\mathrm{ops/s}\leftarrow B/(\overline{t}\cdot 10^{-6})$
+  \item \textbf{return}；禁止写入 stable lean / 910 表
+\end{algosteps}
+\end{algo}
+
+\begin{algo}{IndependentBatchKernel\label{alg:950-batch}}
+\KwIn{$\mathrm{tiling}=(B,\mathrm{blocks},T)$；GM 输入/输出基址}
+\KwOut{$B$ 条请求的输出条带}
+\begin{algosteps}
+  \item $\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$；\textbf{if} $\mathrm{bid}\ge B$ \textbf{then} \textbf{return}
+  \item \textbf{for} $\mathrm{tile}\leftarrow\mathrm{bid}\cdot T$ \textbf{to} $B-1$ \textbf{step} $\mathrm{blocks}\cdot T$ \textbf{do}
+  \item \quad \textbf{for} $s\leftarrow 0$ \textbf{to} $T-1$ \textbf{do}
+  \item \quad\quad $r\leftarrow\mathrm{tile}+s$；\textbf{if} $r\ge B$ \textbf{then} \textbf{break}
+  \item \quad\quad $\textsc{ProcessOneRequest}(r)$ \Comment{算法~\ref{alg:950-req}}
+\end{algosteps}
+\end{algo}
 
 \paragraph{性能收益}
 收益主要在吞吐与启动开销摊销：启动/同步成本被批内请求分摊，$\mathrm{ops/s}$ 由批处理墙钟决定。
@@ -714,6 +803,20 @@ Sign 热路径概念上仍是 ExpandA$\to$拒采环$\to$编码（图~\ref{fig:95
 \label{fig:950-sign}
 \end{figure}
 
+\begin{algo}{HostSelectLaunchSeq（DSA batch）\label{alg:950-flow}}
+\KwIn{算子 $\mathrm{op}$；批大小 $B$}
+\KwOut{有序 launch 列表后一次同步}
+\begin{algosteps}
+  \item \textbf{if} $\mathrm{op}=\mathrm{KeyGen}$ \textbf{then}
+  \item \quad $\textsc{Launch}(\texttt{matrix}/\mathrm{ExpandA\_batch})$；$\textsc{Launch}(\texttt{keygen\_arith})$；…
+  \item \textbf{else if} $\mathrm{op}=\mathrm{Sign}$ \textbf{then}
+  \item \quad $\textsc{Launch}(\texttt{expandA}/\mathrm{hash})$；$\textsc{Launch}(\texttt{sign\_arith}{+}\mathrm{reject})$；…
+  \item \textbf{else} $\textsc{Launch}(\texttt{verify\_flow})$ \Comment{含设备 ExpandA}
+  \item 各核内按算法~\ref{alg:950-batch} 分请求；段间若跨 launch 则调用算法~\ref{alg:950-s5}
+  \item \texttt{Synchronize}；外层计时见算法~\ref{alg:950-host}
+\end{algosteps}
+\end{algo}
+
 \paragraph{性能收益}
 收益落在段与硬件的匹配：采样墙与算术墙可分别铺满，避免「一种编排硬跑全流程」的局部空转；
 批处理墙钟时间下降。组件可独立重编，不必全树重链 Host。
@@ -731,6 +834,31 @@ DSA 的 ExpandA/SHAKE 墙往往比 KEM 更显眼。
 在\textbf{批处理树}内对哈希/采样/变换等热循环做寄存器向量级重写（与 KEM 批处理树同族手段）。
 这与 stable-port 的「继承 910、零寄存器跃迁假设」是\textbf{另一条叉}：
 提速等于积木重写加对拍，不是给 LocalTensor 换名。
+
+\begin{algo}{ProcessOneRequest（Sign；batch 热路径）\label{alg:950-req}}
+\KwIn{请求下标 $r$；GM 条带；参数 $(k,\ell)$}
+\KwOut{写出该请求的签名}
+\KwReq{批处理树；与 stable-port 源码隔离。}
+\begin{algosteps}
+  \item 取 $sk,M',\mathit{rnd}$ 条带；设备 ExpandA$(\rho)$ \Comment{可用向量/寄存器哈希管道}
+  \item $\mu\leftarrow H(\mathit{tr}\parallel M')$；$\rho''\leftarrow H(K\parallel\mathit{rnd}\parallel\mu)$；$\kappa\leftarrow 0$
+  \item \textbf{重复}：ExpandMask$\to$NTT 域乘加$\to$INTT$\to$范数/hint；
+        失败则 $\kappa\mathrel{+}=\ell$；成功则编码写出 $Out[r]$
+  \item 热循环中间量尽量留在寄存器向量通道；禁止把本核收益写进 stable MI=1 表
+\end{algosteps}
+\end{algo}
+
+\begin{algo}{AcceptBatchHotpathRewrite\label{alg:950-b3}}
+\KwIn{改写前后同一 Host API 口径下的 $(\overline{t},\mathrm{ops/s})$}
+\KwOut{是否接受该热路径重写}
+\begin{algosteps}
+  \item 固定 $B$、warmups、iters、参数组与算子
+  \item 跑算法~\ref{alg:950-host} 得改写前/后 $\mathrm{ops/s}$
+  \item \textbf{if} 正确性矩阵未全过 \textbf{then} \textbf{拒绝}
+  \item \textbf{if} 仅 stable $\Sigma\mathrm{TD}$ 变化、无同口径 batch 对照 \textbf{then} \textbf{拒绝}（禁混表）
+  \item \textbf{return} 接受或拒绝
+\end{algosteps}
+\end{algo}
 
 \paragraph{性能收益}
 收益主要在单请求算术密度，再经 B1 放大为 Host API $\mathrm{ops/s}$。
