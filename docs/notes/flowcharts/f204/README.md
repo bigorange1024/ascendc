@@ -11,5 +11,9 @@
 | `fig-910-reject` | O5：拒采满墙 |
 | `fig-910-shard` | 多核单用例分片 |
 | `fig-910-expanda` | 设备 ExpandA vs Host 预扩 |
+| `fig-950-fork` | 950 stable-port / batch 分叉 |
+| `fig-950-port` | 950 继承 910 栈后的主读表 |
+| `fig-950-batch` | 950 independent\_batch |
+| `fig-950-sign` | 950 batch 上 Sign 热路径 |
 
 重建：`bash docs/notes/flowcharts/f204/build.sh`

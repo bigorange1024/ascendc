@@ -1,0 +1,16 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.4, ranksep=0.55];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  root [label="Ascend950 上的 ML-DSA", fillcolor="#D6EAF8"];
+  port [label="stable-port\n继承 910 栈；主口径 ΣTD / T_pipe", fillcolor="#D5F5E3"];
+  batch [label="batch 树\nindependent_batch；主口径 ops/s", fillcolor="#FCF3CF"];
+  ban [label="禁止混表 / 禁 merge 源码", fillcolor="#FADBD8"];
+
+  root -> port;
+  root -> batch;
+  port -> ban [style=dashed];
+  batch -> ban [style=dashed];
+}

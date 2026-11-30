@@ -1,0 +1,22 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.35, ranksep=0.45];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#616161", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  start [label="910 已验证栈\nO1–O5 / shard / Cube 对照", shape=ellipse, fillcolor="#E3F2FD", color="#3090E0"];
+  adapt [label="950 适配：拓扑 56 AIV / 28 AIC\n跨 launch GM 可见性门禁"];
+  mi1 [label="S1 单核 AIV（MI=1）\n主读表"];
+  shard [label="S2 分片 T_pipe\n辅助降延迟"];
+  cube [label="S3 Cube 对照\n须设备 ExpandA"];
+  full [label="S4 满核每核一份\n卡级吞吐"];
+  end [label="选型：主看 AIV", shape=ellipse, fillcolor="#E8F8F0", color="#10D090"];
+
+  start -> adapt -> mi1;
+  mi1 -> shard;
+  mi1 -> cube;
+  mi1 -> full;
+  shard -> end;
+  cube -> end;
+  full -> end;
+}

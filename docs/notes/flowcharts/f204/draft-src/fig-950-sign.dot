@@ -1,0 +1,19 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.32, ranksep=0.4];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#616161", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  start [label="请求 r：取 sk / M' / rnd", shape=ellipse, fillcolor="#E3F2FD", color="#3090E0"];
+  ea [label="设备 ExpandA(ρ)"];
+  hash [label="μ、ρ''；κ ← 0"];
+  loop [label="ExpandMask → NTT 乘加 → INTT", fillcolor="#E8F8F0", color="#10D090"];
+  chk [label="范数/hint 通过？", shape=diamond, fillcolor="#FDEBD0", color="#E67E22"];
+  out [label="编码写出 sig", shape=ellipse, fillcolor="#E8F8F0", color="#10D090"];
+  back [label="κ += ℓ", fillcolor="#FADBD8"];
+
+  start -> ea -> hash -> loop -> chk;
+  chk -> out [label="是"];
+  chk -> back [label="否"];
+  back -> loop;
+}
