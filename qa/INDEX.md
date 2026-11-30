@@ -10,6 +10,12 @@
 
 ## 按时间（新→旧）
 
+### 2026-11-30 — [cann/crypto 开源流程摸底](2026-11/2026-11-30-cann-crypto开源流程摸底.md)
+关键字：**gitcode.com/cann/crypto** · CLA · CONTRIBUTING · 950 批处理开源（对象未定）
+
+### 2026-11-30 — [PQC→FHE 能力与 Skills 抽象草案](2026-11/2026-11-30-PQC到FHE-能力与Skills抽象草案.md)
+关键字：**lattice-npu-core** · 模式卡 · domain-pqc/fhe 分装 · 未改 Skill 文件
+
 ### 2026-11-12 — [F203 优化文按 AIV 主线重排](2026-11/2026-11-12-F203优化文按AIV主线重排.md)
 关键字：**针对 ML-KEM** · 910 先单核 AIV · PDF 重编
 
