@@ -11,7 +11,8 @@
 ## 按时间（新→旧）
 
 ### 2026-11-30 — [cann/crypto 开源流程摸底](2026-11/2026-11-30-cann-crypto开源流程摸底.md)
-关键字：**gitcode.com/cann/crypto** · CLA · CONTRIBUTING · 950 批处理开源（对象未定）
+关键字：**gitcode.com/cann/crypto** · CLA · CONTRIBUTING · 950 批处理开源（对象未定）  
+**执行 playbook**：[`docs/engineering/cann-crypto开源操作指导.md`](../docs/engineering/cann-crypto开源操作指导.md)
 
 ### 2026-11-30 — [PQC→FHE 能力与 Skills 抽象草案](2026-11/2026-11-30-PQC到FHE-能力与Skills抽象草案.md)
 关键字：**lattice-npu-core** · 模式卡 · domain-pqc/fhe 分装 · 未改 Skill 文件

@@ -16,7 +16,7 @@
 
 | # | 事项 | 摸底稿 |
 |---|------|--------|
-| 1 | **950 批处理 → cann/crypto 开源流程**（未必上传本仓代码） | [`qa/2026-11/2026-11-30-cann-crypto开源流程摸底.md`](qa/2026-11/2026-11-30-cann-crypto开源流程摸底.md) |
+| 1 | **950 批处理 → cann/crypto 开源**（未必上传本仓代码） | **执行指导**：[`docs/engineering/cann-crypto开源操作指导.md`](docs/engineering/cann-crypto开源操作指导.md)；摸底：[`qa/2026-11/2026-11-30-cann-crypto开源流程摸底.md`](qa/2026-11/2026-11-30-cann-crypto开源流程摸底.md) |
 | 2 | **950 开发 PQC→FHE**：抽象格密码工程知识与 Skills | [`qa/2026-11/2026-11-30-PQC到FHE-能力与Skills抽象草案.md`](qa/2026-11/2026-11-30-PQC到FHE-能力与Skills抽象草案.md) |
 
 **注意**：改 `.cursor/skills/**` 须用户当次确认；草案未改 Skill 文件。

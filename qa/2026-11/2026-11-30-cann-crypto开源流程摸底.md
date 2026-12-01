@@ -4,6 +4,9 @@
 **目的**：先摸清把 **950 批处理算子**（本仓现版 **或** 第三方新代码）开到 CANN 密码仓的流程与要求；不预设必须上传本仓实现。  
 **上游仓**：[`https://gitcode.com/cann/crypto`](https://gitcode.com/cann/crypto)（Crypto SIG；原 Gitee CANN 仓已迁 GitCode，Gitee 侧只读）
 
+> **给执行开源的 Agent 的详细 playbook**（优先读这个）：  
+> [`docs/engineering/cann-crypto开源操作指导.md`](../../docs/engineering/cann-crypto开源操作指导.md)
+
 ---
 
 ## 1. 仓是什么
