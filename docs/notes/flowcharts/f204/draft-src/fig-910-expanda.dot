@@ -1,0 +1,15 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.4, ranksep=0.55];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  rho [label="种子 ρ", shape=ellipse, fillcolor="#E3F2FD", color="#3090E0"];
+  bad [label="Host 预扩 Â（禁止当生产性能）", fillcolor="#FADBD8", color="#E74C3C"];
+  good [label="设备 ExpandA（生产路径）", fillcolor="#D5F5E3", color="#1E8449"];
+  mat [label="后续 matvec / 验签算术", fillcolor="#FFFFFF"];
+
+  rho -> bad [style=dashed, color="#999999", label="作废捷径"];
+  rho -> good [label="合法"];
+  good -> mat;
+}

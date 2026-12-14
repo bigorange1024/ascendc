@@ -1,0 +1,21 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.35, ranksep=0.45];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  host [label="Host API：一次吞 B 条独立请求", fillcolor="#FFF8E1", color="#F0C050"];
+  tile [label="按 GetBlockIdx 分请求条带", fillcolor="#D6EAF8"];
+  kg [label="KeyGen 组件流", fillcolor="#D5F5E3"];
+  sg [label="Sign 组件流（含拒采）", fillcolor="#D5F5E3"];
+  vf [label="Verify 组件流", fillcolor="#D5F5E3"];
+  sync [label="同步后 D2H；计 Host API 窗", fillcolor="#FADBD8"];
+
+  host -> tile;
+  tile -> kg;
+  tile -> sg;
+  tile -> vf;
+  kg -> sync;
+  sg -> sync;
+  vf -> sync;
+}

@@ -1,7 +1,7 @@
 % FIPS 204 / ML-DSA 在 Ascend 上的优化实现
 % 编译：bash scripts/xelatex-clean.sh docs/notes/F204-ML-DSA-优化方法.tex
 % 跟踪：qa/TODO.md · T-f204-opt-docs
-% 写法：技术总结写作模板（原理优先）；910 先单核 AIV，再多核，后 Cube
+% 写法：技术总结写作模板；910 先单核 AIV，再多核，后 Cube
 % 字体：禁写「昇腾」（Fandol 缺字）→ Ascend
 \documentclass[UTF8,a4paper,11pt]{ctexart}
 \usepackage{amsmath,amssymb,amsthm}
@@ -15,8 +15,7 @@
 \usepackage{enumitem}
 \usepackage[most]{tcolorbox}
 \usepackage{graphicx}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,chains}
+\graphicspath{{flowcharts/f204/}{../flowcharts/f204/}{docs/notes/flowcharts/f204/}}
 \geometry{margin=2.2cm}
 \hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
 \setlist[itemize]{leftmargin=1.6em}
@@ -29,12 +28,15 @@
 \theoremstyle{remark}
 \newtheorem{remark}{注}[section]
 \newcommand{\repo}[1]{{\footnotesize\ttfamily\path{#1}}}
+% 宽、高同时约束，避免竖图超出版心
+\newcommand{\optfig}[2][0.88\linewidth]{\includegraphics[width=#1,height=0.62\textheight,keepaspectratio]{#2}}
 
 \newcounter{algocounter}
 \renewcommand{\thealgocounter}{\arabic{algocounter}}
 \newcommand{\KwIn}[1]{\textbf{输入：}#1\par}
 \newcommand{\KwOut}[1]{\textbf{输出：}#1\par}
 \newcommand{\KwReq}[1]{\textbf{前提：}#1\par}
+\newcommand{\Comment}[1]{\textcolor{black!55}{$\triangleright$ #1}}
 \newtcolorbox{pcalgo}[1]{%
   colback=black!3, colframe=black!55, boxrule=0.6pt, arc=1.5pt,
   left=6pt, right=6pt, top=4pt, bottom=4pt,
@@ -56,23 +58,11 @@
   \end{enumerate}%
 }
 
-\tikzset{
-  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
-              inner sep=4pt, minimum height=0.8cm},
-  hw/.style={box, fill=blue!8},
-  alg/.style={box, fill=orange!12},
-  mem/.style={box, fill=green!10},
-  bad/.style={box, fill=red!10},
-  arr/.style={-{Latex}, thick},
-  soft/.style={-{Latex}, thick, dashed},
-  lab/.style={font=\scriptsize\sffamily, text=black!70}
-}
-
 \title{Ascend AI Core 上的 ML-DSA（FIPS\,204）优化实现\\
 {\large 以单核 AIV 为主线的设计、对照路线与评测}}
 \author{Ye Yuan\\
 \small\url{yuanye44@huawei.com}}
-\date{2026-11-12}
+\date{2026-11-30}
 
 \begin{document}
 \maketitle
@@ -80,10 +70,10 @@
 \begin{abstract}
 ML-DSA（FIPS\,204）在 Ascend 上的稳定实现，以单核 AIV 上的 KeyGen / Sign\_internal / Verify\_internal 为主路径；
 多核单用例分片用于压低单次延迟；Cube 路线保留作对照，而非默认快路径。
-本文按「原理—平台落地—实验」组织：先交代环上算术、ExpandA、拒采墙等与实现正交的契约；
-再在 Ascend910B3 上按\textbf{单核 AIV $\to$ 多核分片 $\to$ Cube 对照}的顺序写清优化设计；
-Ascend950PR 另章讨论，口径与源码均不与 910 混用。
-设备端 ExpandA 计入墙后，Cube Sign/Verify 相对同参数 AIV 不再具有整体优势——这一结论直接决定了叙述主次。
+本文按技术总结习惯组织：先交代环上算术、ExpandA、拒采等与平台无关的契约，
+再在 Ascend910B3 上按\textbf{单核 AIV $\to$ 多核分片 $\to$ Cube 对照}写优化设计与性能收益；
+Ascend950PR 另章写清 \textbf{stable-port（S1--S5）}与\textbf{batch（B1--B3）}两套优化方法，口径与源码均不与 910 混用。
+设备端 ExpandA 计入墙后，Cube Sign/Verify 相对同参数 AIV 不再具有整体优势——这一结论直接决定叙述主次。
 \end{abstract}
 
 \noindent\textbf{Key words：}ML-DSA；FIPS\,204；Ascend910B3；Ascend950；AIV-NTT；拒采；ExpandA；分片
@@ -103,16 +93,16 @@ Ascend950PR 另章讨论，口径与源码均不与 910 混用。
 
 相对 ML-KEM，ML-DSA 多了两处结构性难点。
 其一，公开矩阵 $\hat{\mathbf{A}}$ 须由种子 $\rho$ 展开（ExpandA），体积大、哈希占比高。
-其二，签名存在拒采环：范数或 hint 不合格则整轮作废，同步与公平性约束不能随便「聪明跳过」。
+其二，签名存在拒采环：范数或 hint 不合格则整轮作废，同步与公平性约束不能随便跳过。
 
-本文的写法遵循技术总结习惯：先讲清数学与工程不变量，再落到 AscendC；探针路径与战役编号放附录。
+本文写法遵循技术总结习惯：先讲清数学与工程不变量，再落到 AscendC；探针路径放附录。
 910 与 950 分章；910 优化章\textbf{先写单核 AIV}，再写多核单用例，最后写 Cube 对照。
 这样安排，是因为完整生产路径下单核 AIV 已是更稳妥的默认读表与实现入口。
 
 \paragraph{贡献}
-（1）给出以单核 AIV 为主线的 ML-DSA 优化设计（1-launch、Gather 变换、向量算术取舍、拒采满墙）；
+（1）给出以单核 AIV 为主线的 ML-DSA 优化点（一次 launch、向量变换、设备 ExpandA、拒采满墙）及性能收益；
 （2）说明多核分片与 Cube 的角色边界及口径（$T_{\mathrm{pipe}}$ / $\Sigma\mathrm{TD}$ / 设备 ExpandA）；
-（3）用 910B3 与 950PR 的分离实验表支持「主看 AIV」的选型，而不是把对照路线写成主角。
+（3）在 950 上分别给出 stable-port 与 batch 的优化点及实验表，支持「主看 AIV、分叉记账」。
 
 %==============================================================================
 \section{算法与数据契约}
@@ -135,7 +125,7 @@ $M'\leftarrow 0x00\parallel |ctx|\parallel ctx\parallel M$。
 验签同理：Host 拼 $M'$，设备跑 \texttt{Verify\_internal}。
 \end{definition}
 
-把变长消息吸收塞进 AI Core，在 CPU/GPU 软件栈上常见，但与本工程的 Host--Device 分工及 UB 驻留模型不合。
+把变长消息吸收塞进 AI Core，与本工程的 Host--Device 分工及片上缓冲驻留模型不合。
 稳定交付一律按 internal 边界验收。
 
 \subsection{ExpandA 与拒采}
@@ -154,7 +144,7 @@ $\to$ 高位/挑战/范数与 hint 检查；失败则增大 $\kappa$ 重来。
 \begin{enumerate}
   \item 同域衔接（NTT 域乘加后直接 INTT）可减少中间落全局内存；
   \item ExpandA / SHAKE 与蝶形算术是不同瓶颈，不可用同一种向量化口号一起「加速」；
-  \item 拒采轮数是随机变量：单次测量要固定公平的 $\kappa$ 对照设计，端到端表报期望路径下的设备时延。
+  \item 拒采轮数是随机变量：单次测量要固定公平的 $\kappa$ 对照，端到端表报期望路径下的设备时延。
 \end{enumerate}
 
 %==============================================================================
@@ -164,7 +154,7 @@ $\to$ 高位/挑战/范数与 hint 检查；失败则增大 $\kappa$ 重来。
 
 \begin{table}[H]
 \centering
-\caption{910B3 稳定算子与 950 批处理的分野}
+\caption{910B3 稳定算子与 950 的分野}
 \label{tab:split}
 \begin{tabular}{@{}p{0.22\textwidth}p{0.35\textwidth}p{0.35\textwidth}@{}}
 \toprule
@@ -181,19 +171,8 @@ $\to$ 高位/挑战/范数与 hint 检查；失败则增大 $\kappa$ 重来。
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.55cm and 1.0cm]
-  \node[alg] (algo) {ML-DSA 契约\\internal / ExpandA / 拒采};
-  \node[hw, below left=1.0cm and 0.2cm of algo] (n910) {910 优化章\\先单核 AIV};
-  \node[hw, below right=1.0cm and 0.2cm of algo] (n950) {950 优化章\\移植 + 拓扑};
-  \node[mem, below=0.9cm of n910] (e910) {910 实验\\$\Sigma\mathrm{TD}$ / $T_{\mathrm{pipe}}$};
-  \node[mem, below=0.9cm of n950] (e950) {950 实验\\lean 分表};
-  \draw[arr] (algo) -- (n910);
-  \draw[arr] (algo) -- (n950);
-  \draw[arr] (n910) -- (e910);
-  \draw[arr] (n950) -- (e950);
-  \draw[soft] (n910) -- node[lab, midway, above, sloped] {禁止混表} (n950);
-\end{tikzpicture}
-\caption{文档结构示意（草图）：共享契约后按平台分轨}
+\optfig[0.72\linewidth]{fig-doc-split}
+\caption{文档结构：共享契约后按平台分轨。}
 \label{fig:doc-split}
 \end{figure}
 
@@ -203,6 +182,7 @@ $\to$ 高位/挑战/范数与 hint 检查；失败则增大 $\kappa$ 重来。
 %==============================================================================
 
 本节是正文重心。顺序固定：\textbf{单核 AIV}（主线）$\to$ \textbf{多核单用例} $\to$ \textbf{Cube 对照}。
+单核部分按「计算任务 $\to$ 瓶颈 $\to$ 原因 $\to$ 手段 $\to$ 性能收益」展开。
 
 \begin{definition}[910 优化目标]
 优先降低单实例设备 Task Duration（$\Sigma\mathrm{TD}$）。
@@ -210,97 +190,207 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测但不当主栏。
 分片路径改用 $T_{\mathrm{pipe}}$，不得与 $\Sigma\mathrm{TD}$ 直接横比。
 \end{definition}
 
+\begin{table}[H]
+\centering
+\caption{单核 AIV：每个优化点对应的计算任务}
+\label{tab:910-aiv-opts}
+\footnotesize
+\begin{tabular}{@{}p{0.7cm}p{4.2cm}p{3.6cm}p{4.2cm}@{}}
+\toprule
+编号 & 计算任务 & 主要瓶颈 & 优化手段 \\
+\midrule
+O1 & KeyGen/Sign/Verify 设备全链编排 & 段间多次 launch/同步 & 一次 launch 覆盖采样到编码 \\
+O2 & 多项式 NTT/INTT & 标量蝶形吃不满向量单元 & Gather 布局 + 半长向量蝶形 \\
+O3 & 点积/分解与有限融合 & 中间结果反复落全局内存 & 同域衔接；INTT 出口有限融合 \\
+O4 & ExpandA / SHAKE 采样 & Host 预扩或大块回读 & 设备侧展开；哈希与算术分画像 \\
+O5 & 拒采环检查与写出 & 跳墙假快、半更新缓冲 & 满墙检查 + 公平 $\kappa$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 %------------------------------------------------------------------------------
-\subsection{单核 AIV：总体流程}
-\label{sec:aiv-flow}
+\subsubsection{O1：端到端一次 launch}
+\label{sec:aiv-o1}
 %------------------------------------------------------------------------------
 
-单核 AIV 路径（\texttt{aiv-ntt}，$\mathtt{MULTI\_INST}=1$）把一次完整 KeyGen / Sign / Verify
-放进\textbf{一次}设备 launch。中间多项式尽量留在 UB；需要落全局内存时，契约收窄到阶段边界。
+\noindent\textbf{计算任务}：Ops 单实例下，KeyGen / Sign\_internal / Verify\_internal 的设备侧全链编排
+（从解码密钥或读入到写出 pk/sk/sig），不是某一条蝶形或某一个哈希原语本身。
+
+\paragraph{性能瓶颈}
+若按「采样一段、回 Host、再 launch 下一段」编排，端到端 $\Sigma\mathrm{TD}$ 中
+$T_{\mathrm{io}}$ 占比偏高，设备在段间空等。
+
+\paragraph{原因}
+瓶颈在控制与数据调度：ExpandA、变换、拒采、编码被切成多次 Host API，
+每次强制同步；中间结果若再经全局内存，往返叠加。
+
+\paragraph{优化手段}
+把 ExpandA$\to$变换/乘加$\to$拒采$\to$编码收进\textbf{同一个}
+\texttt{KERNEL\_TYPE\_AIV\_ONLY} launch（$\mathtt{blockDim}=1$）。
+Host 只备薄输入（$sk$/$pk$、$M'$、$\mathit{rnd}$）与输出槽，不在段间二次启动。
+中间多项式尽量留在片上缓冲；需要落全局内存时，契约收窄到阶段边界。
+
+\paragraph{性能收益}
+主要落在调度开销：段间多次启动与同步改为一次后，$T_{\mathrm{io}}$ 占比下降，
+单次签名/验签的端到端时延缩短。这也为 O3--O5 在同一次设备执行中衔接创造条件。
+见图~\ref{fig:910-o1-launch}、\ref{fig:910-aiv-e2e}。
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.35cm and 0.45cm, start chain=going right]
-  \node[alg, on chain] (h) {Host\\拼 $M'$ / 备料};
-  \node[hw, on chain] (l) {单 launch\\AIV};
-  \node[mem, on chain] (s) {采样\\SHAKE};
-  \node[hw, on chain] (n) {Gather\\NTT/INTT};
-  \node[alg, on chain] (a) {点积/分解\\hint/打包};
-  \node[mem, on chain] (o) {写出\\pk/sk/sig};
-  \draw[arr] (h) -- (l);
-  \draw[arr] (l) -- (s);
-  \draw[arr] (s) -- (n);
-  \draw[arr] (n) -- (a);
-  \draw[arr] (a) -- (o);
-\end{tikzpicture}
-\caption{单核 AIV 端到端示意（草图；Sign 在算术段外还含拒采环）}
-\label{fig:aiv-e2e}
+\optfig{fig-910-o1-launch}
+\caption{O1：一次 launch 覆盖 ExpandA、变换、拒采与编码。}
+\label{fig:910-o1-launch}
 \end{figure}
 
-\begin{algo}{单核 AIV · 一次 Sign\_internal（概念）}
+\begin{figure}[H]
+\centering
+\optfig{fig-910-aiv-e2e}
+\caption{单核 AIV 上 Sign\_internal 主循环（含拒采回边）。}
+\label{fig:910-aiv-e2e}
+\end{figure}
+
+\begin{algo}{单核 AIV · 一次 Sign\_internal（概念）\label{alg:910-sign}}
 \KwReq{Host 已提供 $sk$、$M'$、$\mathit{rnd}$；设备侧禁止再拼变长 $ctx$。}
-\KwOut{签名编码，或按标准语义失败（实现上由拒采环保证终止策略）。}
+\KwOut{签名编码，或按标准语义失败（由拒采环保证终止策略）。}
 \begin{algosteps}
-  \item 解码密钥；由 $\rho$ 在设备上 ExpandA 得 $\hat{\mathbf{A}}$（生产路径禁止 Host 预扩捷径冒充端到端）。
-  \item $\mu\leftarrow H(\mathit{tr}\parallel M')$，$\rho''\leftarrow H(K\parallel\mathit{rnd}\parallel\mu)$；$\kappa\leftarrow 0$。
+  \item 解码密钥；由 $\rho$ 在设备上 ExpandA 得 $\hat{\mathbf{A}}$ \Comment{禁止 Host 预扩冒充端到端}
+  \item $\mu\leftarrow H(\mathit{tr}\parallel M')$，$\rho''\leftarrow H(K\parallel\mathit{rnd}\parallel\mu)$；$\kappa\leftarrow 0$
   \item \textbf{重复}：ExpandMask$\to$NTT 域乘加$\to$INTT$\to$高位与挑战$\to$范数/hint 检查；
-        失败则 $\kappa\mathrel{+}=\ell$ 并继续；成功则编码输出。
-  \item 全程保持阶段间同步纪律；不得按「本轮可能成功」跳过检查墙。
+        失败则 $\kappa\mathrel{+}=\ell$ 并继续；成功则编码输出
+  \item 全程保持阶段间同步；不得按「本轮可能成功」跳过检查
 \end{algosteps}
 \end{algo}
 
 %------------------------------------------------------------------------------
-\subsection{单核 AIV：变换与算术}
-\label{sec:aiv-arith}
+\subsubsection{O2：多项式 NTT/INTT（向量 Gather）}
+\label{sec:aiv-o2}
 %------------------------------------------------------------------------------
 
-AIV 路线的 NTT/INTT 采用 Gather 布局上的向量蝶形，而不是把 Cube 的 Tag5T/批矩阵习惯硬搬进来。
-积木级对照表明：在 DSA 的 $q$ 与系数位宽下，AIV 抽离核的仿真开销可明显低于早期旁路实现；
-端到端是否变快，仍须看 Sign/Verify 整链，而不是只看孤立蝶形。
+\noindent\textbf{计算任务}：环上单个（及向量内多个）多项式的 NTT/INTT；
+被 KeyGen/Sign/Verify 反复调用。
 
-向量化改造遵循与 ML-KEM 相同的谨慎原则：
+\paragraph{性能瓶颈}
+若走标量逐系数蝶形，向量通道利用率低，变换段在单核时延里偏贵。
+
+\paragraph{原因}
+代码形态不匹配硬件：标量循环无法一次处理半长向量操作数；
+层间若靠标量重排，也形不成稳定的向量车道。
+
+\paragraph{优化手段}
+采用 Gather 布局上的向量蝶形：半长向量 Montgomery Butterfly，
+层间用预计算布局表 Gather；\texttt{data}/\texttt{spare} 交替，避免原地覆盖。
+不把 Cube 的批矩阵习惯硬搬进 AIV 主路径。
+
+\paragraph{性能收益}
+收益主要在计算单元利用率：一次处理多系数后，NTT/INTT 段时延下降，
+从而拉低依赖多次变换的 Sign/Verify 端到端时间。见图~\ref{fig:910-o2-ntt}。
+
+\begin{figure}[H]
+\centering
+\optfig{fig-910-o2-ntt}
+\caption{O2：Gather 布局上的多级向量蝶形。}
+\label{fig:910-o2-ntt}
+\end{figure}
+
+向量化改造的边界：
 \begin{itemize}
   \item 能跑通不等于该合并——点积蒙哥马利若强行截断向量乘，会得到错误或更慢的核；
-  \item AscendC 整数逻辑指令位宽受限时，勿用「按位拼」冒充缺失的宽整数矢量；
-  \item SHAKE/Keccak 本阶段不以「全面向量化哈希」为主杠杆；优先保证算术段正确且可融合。
+  \item 整数逻辑指令位宽受限时，勿用「按位拼」冒充缺失的宽整数矢量；
+  \item SHAKE 本阶段不以全面向量化哈希为主杠杆；优先保证算术段正确且可融合。
 \end{itemize}
 
-已采纳的方向包括：Reduce32 / Caddq 一类模约简的向量化，以及 Sign 在 INTT 出口做有限融合；
-独立「写出再读回」的往返式包装曾让整包变慢，故拒绝作为默认接线方式。
+%------------------------------------------------------------------------------
+\subsubsection{O3：同域衔接与有限融合}
+\label{sec:aiv-o3}
+%------------------------------------------------------------------------------
+
+\noindent\textbf{计算任务}：NTT 域矩阵--向量乘加、分解/高位提取，以及与 INTT 的衔接。
+
+\paragraph{性能瓶颈}
+若每段变换后把中间多项式写出全局内存再读回，带宽与同步吃掉算术收益。
+
+\paragraph{原因}
+把「可融合的同域步骤」拆成独立落盘阶段，存储往返成为热路径。
+
+\paragraph{优化手段}
+NTT 域乘加后直接 INTT，中间权威结果留在片上缓冲；
+Sign 在 INTT 出口做有限融合（例如与后续检查相关的就地处理）。
+独立「写出再读回」的包装曾让整包变慢，不作默认接线。
 KeyGen 出口强行融合 Power2Round 的整包尝试亦曾回退。
 
-%------------------------------------------------------------------------------
-\subsection{单核 AIV：哈希、采样与驻留}
-\label{sec:aiv-hash}
-%------------------------------------------------------------------------------
-
-ExpandA、ExpandMask、SampleInBall 等依赖 SHAKE。
-它们与 NTT 算术抢的是不同资源画像：前者偏吸收/挤出与内存流量，后者偏蝶形与模运算。
-优化时把二者分开画像：哈希侧做共享微内核与必要的流水重叠；算术侧做 UB 驻留与融合。
-不要假设「换一版更快的 Keccak 排列」会自动变成端到端数量级收益——共享哈希微优化在 KEM 上已出现过「积木有降、整表持平」的情况，DSA 同样适用这道警惕。
-
-大对象（例如参数组 65 的密钥材料）需要分墙驻留，避免无脑拼批导致局部内存溢出或错误别名。
-阶段边界上的全局写出须满足可见性约定；多实例场景另有字粒度写出纪律，单核路径亦应沿用同一套安全写法，以免日后抬 $\mathtt{MULTI\_INST}$ 时复发。
+\paragraph{性能收益}
+收益主要在片上数据搬运：去掉热路径上的全局内存中转后，
+乘加与逆变换之间的等待减少，Sign/Verify 热段时延缩短。
 
 %------------------------------------------------------------------------------
-\subsection{单核 AIV：拒采环}
-\label{sec:aiv-rej}
+\subsubsection{O4：ExpandA 与哈希采样}
+\label{sec:aiv-o4}
 %------------------------------------------------------------------------------
 
-拒采是 Sign 区别于 KeyGen/Verify 的主结构。
-工程上有两条纪律：
+\noindent\textbf{计算任务}：由 $\rho$ 展开 $\hat{\mathbf{A}}$（ExpandA），以及 ExpandMask / SampleInBall 等 SHAKE 采样。
 
-\begin{enumerate}
-  \item \textbf{满墙}：每轮对该做的范数与 hint 检查完整执行，并与核间/阶段同步对齐；
-  \item \textbf{公平 $\kappa$}：性能对照固定种子与 $\kappa$ 步进语义，避免「少跑几轮」造成假快。
-\end{enumerate}
+\paragraph{性能瓶颈}
+若 Host 预生成整幅 $\hat{\mathbf{A}}$ 再下发，备料与拷贝进入端到端，且无法与后续算术同核衔接；
+即便拷贝可忍，也会把 Sign/Verify 的「设备 ExpandA」墙藏掉，造成对照假快。
 
-\begin{algo}{拒采环上的同步纪律（概念）}
+\paragraph{原因}
+把「由种子展开矩阵」放在 Host，使大块公开矩阵成为传输对象；
+设备核只能被动消费。哈希与蝶形又是不同资源画像，不能用同一种改法一起压。
+
+\paragraph{优化手段}
+生产路径在设备 launch 内完成 ExpandA；Host 只下发短种子。
+哈希侧做共享微内核与必要的流水重叠；算术侧做驻留与融合——二者分开画像。
+大对象（例如参数组 65 的密钥材料）分墙驻留，避免单脑拼批导致局部溢出。
+
+\paragraph{性能收益}
+收益落在传输结构与对照诚实性：去掉大块矩阵 H2D 后，启动结构与 O1 一致；
+更重要的是，Sign/Verify 主表必须计入设备 ExpandA，避免用 Host 预扩写出「假快」结论。
+见图~\ref{fig:910-expanda}。
+
+\begin{figure}[H]
+\centering
+\optfig{fig-910-expanda}
+\caption{O4：生产路径只认设备 ExpandA。}
+\label{fig:910-expanda}
+\end{figure}
+
+%------------------------------------------------------------------------------
+\subsubsection{O5：拒采满墙}
+\label{sec:aiv-o5}
+%------------------------------------------------------------------------------
+
+\noindent\textbf{计算任务}：Sign 每轮的范数/hint 检查、失败回退与成功编码写出。
+
+\paragraph{性能瓶颈}
+「少跑几道检查」或半更新写出，会在对照上显得更快，但破坏语义与可复现性；
+真机上也可能挂死或留下脏缓冲。
+
+\paragraph{原因}
+把拒采当成可裁剪的后处理，而不是标准要求的完整环。
+
+\paragraph{优化手段}
+两条纪律：\textbf{满墙}——每轮对该做的范数与 hint 检查完整执行，并与同步点对齐；
+\textbf{公平 $\kappa$}——性能对照固定种子与 $\kappa$ 步进语义。
+失败路径增大 $\kappa$ 回到采样，不留下半更新的全局签名缓冲。
+
+\paragraph{性能收益}
+收益不在「少做检查」，而在\textbf{可发布的正确时延}：
+主表数字对应完整语义路径，后续分片/对照才有资格比较。
+见图~\ref{fig:910-reject}。
+
+\begin{figure}[H]
+\centering
+\optfig{fig-910-reject}
+\caption{O5：拒采环上的满墙检查与回退。}
+\label{fig:910-reject}
+\end{figure}
+
+\begin{algo}{拒采环上的同步纪律（概念）\label{alg:910-rej}}
 \KwReq{本轮已得到候选 $\mathbf{z}$、$r_0$、hint 等。}
 \begin{algosteps}
-  \item 在约定同步点之后读取检查所需的全部中间量。
-  \item 按标准完成 $\infty$-范数与 hint 计数检查；任一项失败则增大 $\kappa$ 并回到采样，不得短路后续墙。
-  \item 成功路径才进入编码写出；失败路径不留下半更新的全局签名缓冲。
+  \item 在约定同步点之后读取检查所需的全部中间量
+  \item 按标准完成 $\infty$-范数与 hint 计数检查；任一项失败则增大 $\kappa$ 并回到采样
+  \item 成功路径才进入编码写出；失败路径不留下半更新缓冲
 \end{algosteps}
 \end{algo}
 
@@ -309,36 +399,35 @@ ExpandA、ExpandMask、SampleInBall 等依赖 SHAKE。
 \label{sec:shard}
 %------------------------------------------------------------------------------
 
-当目标从「单核跑完整份」转为「把一份用例拆到多核以降延迟」时，使用独立目录
-\texttt{aiv-ntt-shard}，而不是在原 \texttt{aiv-ntt} 树里用宏切换双模。
-这样可避免把多 launch 编排倒灌进已经稳定的单核交付树。
+\noindent\textbf{计算任务}：把\textbf{一份}完整用例拆到多核，降低单次延迟（不是卡上跑多份独立实例）。
+
+\paragraph{性能瓶颈}
+单核 $\Sigma\mathrm{TD}$ 压下后，若仍要更低单次延迟，单靠单核算术优化不够；
+但若在原单核交付树里用宏切换「单核/分片」双模，编排与可见性错误容易倒灌进稳定树。
+
+\paragraph{优化手段}
+使用独立目录 \texttt{aiv-ntt-shard}。Host 多 launch 编排；设计宽常用 $N=16$。
+KeyGen 可按行/预备阶段分片；Sign/Verify 可对 $\hat{\mathbf{A}}$ 相关阶段分片。
+跨 launch 的全局可见性必须在适配层显式保证。
+
+\paragraph{性能收益}
+收益落在单次延迟：设备侧 lean $\Sigma\mathrm{TD}$ 常见约 $1.3\times$--$4.8\times$ 量级的分片收益（随算子与参数而变）；
+端到端主栏改为 $T_{\mathrm{pipe}}$，仍含 Host 间隙，故与纯设备加速比不必强行一致。
+分片是辅助：先有正确可维护的单核 AIV，再谈拆核。见图~\ref{fig:910-shard}。
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[node distance=0.5cm and 0.8cm]
-  \node[alg] (job) {一份完整用例};
-  \node[hw, below left=0.9cm and 0.1cm of job] (c0) {核上分片};
-  \node[hw, below right=0.9cm and 0.1cm of job] (c1) {核上分片};
-  \node[mem, below=1.1cm of job] (host) {Host 多 launch\\主口径 $T_{\mathrm{pipe}}$};
-  \draw[arr] (job) -- (c0);
-  \draw[arr] (job) -- (c1);
-  \draw[soft] (c0) -- (host);
-  \draw[soft] (c1) -- (host);
-\end{tikzpicture}
-\caption{多核单用例示意（草图）：分片降单次延迟，口径改为 $T_{\mathrm{pipe}}$}
-\label{fig:shard}
+\optfig{fig-910-shard}
+\caption{多核单用例：一份用例分片，主口径 $T_{\mathrm{pipe}}$。}
+\label{fig:910-shard}
 \end{figure}
 
-设计宽常用 $N=16$，这是分片宽度，不是「吃满整卡」的宣传口径。
-KeyGen 可按行/预备阶段分片；Sign/Verify 可对 $\hat{\mathbf{A}}$ 相关阶段分片。
-跨 launch 的全局可见性必须在适配层显式保证；这是正确性门禁，不是吞吐技巧。
-
-\begin{algo}{分片路径的评测口径}
+\begin{algo}{分片路径的评测口径\label{alg:910-shard}}
 \KwReq{同一参数组、同一分片开关。}
 \begin{algosteps}
-  \item 记录 Host 编排下掐头去尾的流水时延 $T_{\mathrm{pipe}}$ 作为主栏。
-  \item 可旁注设备 $\Sigma\mathrm{TD}$ 分解，但不得单独冒充端到端主栏。
-  \item 与单核 $\Sigma\mathrm{TD}$ 比较时，先声明模型差异（1-launch vs 多 launch）。
+  \item 记录 Host 编排下掐头去尾的流水时延 $T_{\mathrm{pipe}}$ 作为主栏
+  \item 可旁注设备 $\Sigma\mathrm{TD}$ 分解，但不得单独冒充端到端主栏
+  \item 与单核 $\Sigma\mathrm{TD}$ 比较时，先声明模型差异（1-launch vs 多 launch）
 \end{algosteps}
 \end{algo}
 
@@ -347,34 +436,28 @@ KeyGen 可按行/预备阶段分片；Sign/Verify 可对 $\hat{\mathbf{A}}$ 相�
 \label{sec:cube}
 %------------------------------------------------------------------------------
 
-\texttt{cube-ntt} 复用 KEM 式 MIX 壳与 bat16 变换批，强调短 CrossCore、禁止松散软同步。
-它适合回答「矩阵类变换在 Cube 上能否换一种成本画像」，但在 ML-DSA 单用例选型里定位为\textbf{对照}。
+\noindent\textbf{计算任务}：与 O2 同层次的变换，以及 Sign/Verify 路径上的矩阵类计算；载体改为 \texttt{cube-ntt}（MIX）。
 
-关键约束：Sign/Verify 的生产路径必须在设备上完成 ExpandA，禁止把 Host 预写的 $A\_expand$ 当作端到端性能。
-旧表在 Host 预扩捷径下曾显示 Cube Sign/Verify「多数更快」；把 ExpandA 计回设备墙后，该结论作废。
-KeyGen 并不依赖这条 Host-Â 捷径，其 Cube 相对 AIV 略慢，属于既有画像，不是 ExpandA 债。
+\paragraph{性能瓶颈}
+早期在 Host 预扩 $\hat{\mathbf{A}}$ 的捷径下，Cube Sign/Verify 曾显示「多数更快」；
+把 ExpandA 计回设备墙后，该优势消失，继续把 Cube 当默认快路径会选错实现入口。
 
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[node distance=0.45cm and 0.7cm]
-  \node[alg] (rho) {$\rho$};
-  \node[bad, right=1.2cm of rho] (host) {Host 预扩 Â\\（禁止当生产）};
-  \node[hw, below=1.0cm of rho] (dev) {设备 ExpandA};
-  \node[mem, right=1.2cm of dev] (mat) {后续 matvec\\/ 验签算术};
-  \draw[soft] (rho) -- (host);
-  \draw[arr] (rho) -- (dev);
-  \draw[arr] (dev) -- (mat);
-\end{tikzpicture}
-\caption{ExpandA 路径示意（草图）：生产只认设备展开}
-\label{fig:expanda}
-\end{figure}
+\paragraph{优化手段}
+\texttt{cube-ntt} 复用 KEM 式 MIX 壳与短 CrossCore，定位为\textbf{对照}：
+回答「矩阵类变换在 Cube 上能否换一种成本画像」。
+生产路径必须在设备上完成 ExpandA。KeyGen 本就不依赖 Host-Â 捷径，其 Cube 相对 AIV 略慢属于既有画像。
 
-\begin{algo}{Cube Sign/Verify 的合法对照}
+\paragraph{性能收益}
+对照价值在于诚实读表，而不是再压一档默认路径：
+设备 ExpandA 计入后，Cube Sign/Verify 全面慢于同参数 AIV（表~\ref{tab:910-mi1}），
+因此单用例实现与读表以 AIV 为主。见图~\ref{fig:910-expanda}。
+
+\begin{algo}{Cube Sign/Verify 的合法对照\label{alg:910-cube}}
 \KwReq{与 AIV 使用同一正确性窗与同一主口径定义。}
 \begin{algosteps}
-  \item 关闭 Host $A\_expand$ 输入；在设备 launch 内完成 ExpandA。
-  \item 以 $\Sigma\mathrm{TD}$ 报告单核；满核实例数按平台 AIC 计数（910 上 Cube 满核 20）。
-  \item 解释结果时，先对齐是否含设备 ExpandA，再谈与 AIV 的快慢。
+  \item 关闭 Host $A\_expand$ 输入；在设备 launch 内完成 ExpandA
+  \item 以 $\Sigma\mathrm{TD}$ 报告单核；满核实例数按平台 AIC 计数（910 上 Cube 满核 20）
+  \item 解释结果时，先对齐是否含设备 ExpandA，再谈与 AIV 的快慢
 \end{algosteps}
 \end{algo}
 
@@ -399,7 +482,7 @@ KeyGen 并不依赖这条 Host-Â 捷径，其 Cube 相对 AIV 略慢，属于�
 \subsection{口径}
 
 1-launch（单核或满核每核一份）：主栏 $\Sigma\mathrm{TD}$（µs），吞吐 $\approx 10^6/\Sigma\mathrm{TD}$。
-分片：主栏 $T_{\mathrm{pipe}}$。平台：Ascend910B3。详细源表见性能册；此处给支撑选型所需的摘要。
+分片：主栏 $T_{\mathrm{pipe}}$。平台：Ascend910B3。
 
 \subsection{单核 AIV 与 Cube 对照}
 
@@ -457,32 +540,419 @@ Cube 满核 $N=20$（AIC 数不同），\textbf{禁止}用满核 op/s 与 AIV �
 \end{tabular}
 \end{table}
 
-相对关闭分片的单核基线，设备侧 lean $\Sigma\mathrm{TD}$ 常见约 $1.3\times$--$4.8\times$ 量级的分片收益（随算子与参数而变）；
-端到端 $T_{\mathrm{pipe}}$ 仍含 Host 间隙，故与纯设备加速比不必强行一致。
-分片是 auxiliary：先有正确且可维护的单核 AIV，再谈拆核。
+相对关闭分片的单核基线，设备侧 lean $\Sigma\mathrm{TD}$ 常见约 $1.3\times$--$4.8\times$ 量级的分片收益；
+端到端 $T_{\mathrm{pipe}}$ 仍含 Host 间隙。分片是 auxiliary：先有正确且可维护的单核 AIV，再谈拆核。
 
 %==============================================================================
-\section{Ascend950 上的优化与实验}
-\label{sec:950}
+\section{Ascend950 优化实现设计}
+\label{sec:opt950}
 %==============================================================================
 
-\subsection{设计要点}
+本节只讨论 950。与第~\ref{sec:opt910}~节\textbf{源码隔离、口径不可混用}。
+950 上 ML-DSA 有两条必须分叉记账的路径（图~\ref{fig:950-fork}）：
 
-950 上的稳定移植树复用 910 的优化栈，不在树内插入 \texttt{RegTensor} 作为「换 SoC 就变快」的假设。
-单核相对 910 大致同量级（DSA 约慢数个到十几个百分点的画像），符合「适配不等于单核代差」。
-拓扑上满核按 56 个 AIV / 28 个 AIC 计数；分片宽度仍可保持设计宽 16。
-跨 launch 全局可见性是正确性门禁。
+\begin{itemize}
+  \item \textbf{stable-port}：把 910 已验证的单核/分片/Cube 对照栈迁到 950；主口径 $\Sigma\mathrm{TD}$ / $T_{\mathrm{pipe}}$；
+  \item \textbf{batch}：跨请求大 batch 的 Host API 吞吐；主口径 $\mathrm{ops/s}$。
+\end{itemize}
+「已经换到 950」本身\textbf{不}等于单核代差；单核相对 910 约同量级（DSA lean 画像约 $1.05\times$--$1.15\times$）。
+批处理峰值\textbf{禁止}写入 stable lean 主栏，也禁止回填 910 表。
 
-批处理大 batch 与 \texttt{RegTensor} 向量核属于另一棵树、另一张表，本文不把它的 $\mathrm{ops/s}$
-写进稳定 lean 主栏。
+\begin{figure}[H]
+\centering
+\optfig{fig-950-fork}
+\caption{950：stable-port 与 batch 分叉，禁止混表。}
+\label{fig:950-fork}
+\end{figure}
 
-\subsection{实验摘要}
+\begin{table}[H]
+\centering
+\caption{950 优化点一览}
+\label{tab:950-opts}
+\footnotesize
+\begin{tabular}{@{}p{0.8cm}p{3.4cm}p{3.8cm}p{4.6cm}@{}}
+\toprule
+编号 & 针对的计算 / 形态 & 优化设计 & 主要落点 \\
+\midrule
+S1 & 单核 KeyGen/Sign/Verify & 继承 910 O1--O5；主看 AIV & \texttt{probe-stable-ops-950/.../aiv-ntt} \\
+S2 & 一份用例拆多核 & 独立 shard 树；$T_{\mathrm{pipe}}$ & \texttt{aiv-ntt-shard}；$N{=}16$ \\
+S3 & Cube 变换对照 & 设备 ExpandA；不作默认快路径 & \texttt{cube-ntt} \\
+S4 & 卡级多实例 & 满核 56 AIV / 28 AIC & \texttt{MULTI\_INST} 满配 \\
+S5 & 跨 launch 正确性 & GM 可见性门禁（非吞吐技巧） & 适配层显式同步/可见 \\
+B1 & $B$ 条独立请求吞吐 & independent\_batch 分核 & Host API + tiling \\
+B2 & KeyGen/Sign/Verify 多段 & 按段拆 launch，匹配资源 & batch 组件流 \\
+B3 & 单请求热循环 & 批处理树内寄存器/向量热路径 & 与 stable-port \textbf{分树} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-950 lean 表与 910 对齐口径。Cube Sign/Verify 同样要求设备 ExpandA；重测后相对旧 Host 预扩表升高，
-相对同表 AIV 大体更慢（仅个别格点略快，构不成整体优势）。
-真满核档 AIV $N=56$、Cube $N=28$ 已单独采数；与 910 的 $40/20$ 满核吞吐不可直接换算比较。
+%------------------------------------------------------------------------------
+\subsection{S1：继承 910 单核栈（stable-port 主路径）}
+\label{sec:950-s1}
+%------------------------------------------------------------------------------
 
-选型与 910 相同：单用例主看 AIV；分片辅助；Cube 对照。
+\paragraph{计算问题}
+单次签名/验签在 950 上要多久？若把「换 SoC」当成优化本身，会误判适配收益。
+
+\paragraph{优化设计}
+stable-port \textbf{原样继承}第~\ref{sec:opt910}~节 O1--O5：
+一次 launch、Gather 向量变换、同域衔接、设备 ExpandA、拒采满墙。
+编程模型仍是 UB / LocalTensor 主叙事，\textbf{不}在移植时插入「全仓改成寄存器向量」赌单核代差。
+选型与 910 相同：主看 AIV（图~\ref{fig:950-port}）。
+
+\begin{figure}[H]
+\centering
+\optfig{fig-950-port}
+\caption{950 stable-port：继承 910 栈后的主读表关系。}
+\label{fig:950-port}
+\end{figure}
+
+\paragraph{性能收益}
+收益是\textbf{可发布的同级性能}，不是代差跃迁：MI=1 上 DSA 相对 910 约慢数个到十几个百分点，
+说明优化能力来自已验证的 O1--O5，而不是芯片名。后续若要再压单核，须另开重写战役，不得与移植混谈。
+
+\begin{algo}{StablePort\_SignMI1（950；继承 O1--O5）\label{alg:950-s1}}
+\KwIn{$sk$、$M'$、$\mathit{rnd}$；参数组 $\in\{44,65,87\}$}
+\KwOut{签名编码；主口径 $\Sigma\mathrm{TD}$}
+\KwReq{\texttt{aiv-ntt}；$\mathtt{MULTI\_INST}=1$；禁止 Host 预扩 Â；禁止在移植时插入全仓寄存器重写。}
+\begin{algosteps}
+  \item Host：拼 $M'$；下发薄输入；\texttt{aclrtLaunchKernel}（$\mathrm{blockDim}=1$）
+  \item Device：按算法~\ref{alg:910-sign} 跑完整 Sign\_internal
+        （ExpandA$\to$拒采环$\to$编码；满墙见算法~\ref{alg:910-rej}）
+  \item Host：\texttt{Synchronize}；以 lean $\Sigma\mathrm{TD}$ 入表；与 910 同口径对照，不报「代差」
+\end{algosteps}
+\end{algo}
+
+%------------------------------------------------------------------------------
+\subsection{S2：多核单用例分片}
+\label{sec:950-s2}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+单核 $\Sigma\mathrm{TD}$ 已可用后，仍可能要求更低单次延迟。
+
+\paragraph{优化设计}
+独立 \texttt{aiv-ntt-shard} 树；设计宽 $N{=}16$（不是「吃满 56」的宣传口径）。
+主栏 $T_{\mathrm{pipe}}$；旁注设备 $\Sigma\mathrm{TD}$。跨 launch 必须满足 S5。
+
+\paragraph{性能收益}
+收益落在单次延迟：设备侧 lean 分片相对单核常见有数倍量级的 $\Sigma\mathrm{TD}$ 下降（随算子/参数而变）；
+$T_{\mathrm{pipe}}$ 仍含 Host 间隙。不得用分片数字冒充 1-launch 主栏。
+
+\begin{algo}{StablePort\_ShardPipe（$N{=}16$）\label{alg:950-s2}}
+\KwIn{一份完整用例；分片宽 $N{=}16$；有序阶段列表 $P[1..m]$（如 ExpandA 行片、算术段）}
+\KwOut{$T_{\mathrm{pipe}}$；旁注 lean $\Sigma\mathrm{TD}$}
+\KwReq{独立 \texttt{aiv-ntt-shard} 树；每段 launch 后执行算法~\ref{alg:950-s5}。}
+\begin{algosteps}
+  \item $t_0\leftarrow\mathrm{now}()$
+  \item \textbf{for} $p\leftarrow 1$ \textbf{to} $m$ \textbf{do}
+  \item \quad Host：\texttt{Launch}（阶段 $P[p]$，$\mathrm{blockDim}=N$）
+  \item \quad 设备：各核只处理本片下标区间；写出约定 GM 条带
+  \item \quad $\textsc{EnsureGmVisible}(P[p]\to P[p+1])$ \Comment{算法~\ref{alg:950-s5}}
+  \item $T_{\mathrm{pipe}}\leftarrow\mathrm{now}()-t_0$；旁注汇总各段 $\Sigma\mathrm{TD}$
+  \item \textbf{return}；禁止把 $T_{\mathrm{pipe}}$ 填进 MI=1 $\Sigma\mathrm{TD}$ 栏
+\end{algosteps}
+\end{algo}
+
+%------------------------------------------------------------------------------
+\subsection{S3：Cube 对照与设备 ExpandA}
+\label{sec:950-s3}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+Cube 能否作为 Sign/Verify 默认快路径？
+
+\paragraph{优化设计}
+保留 \texttt{cube-ntt} 作对照；生产路径强制设备 ExpandA。
+KeyGen 无 Host-Â 债，其 Cube vs AIV 画像单独读。
+
+\paragraph{性能收益}
+诚实对照：ExpandA 计入后，Cube Sign/Verify 相对同表 AIV \textbf{大体更慢}
+（仅个别格点略快，构不成整体优势）。因此 950 与 910 一样：单用例主看 AIV。
+
+\begin{algo}{CubeSV\_WithDeviceExpandA\label{alg:950-s3}}
+\KwIn{与 AIV 相同的正确性窗；$sk$/$pk$、$M'$、$\mathit{rnd}$}
+\KwOut{$\Sigma\mathrm{TD}_{\mathrm{cube}}$；与 $\Sigma\mathrm{TD}_{\mathrm{aiv}}$ 对照}
+\KwReq{关闭 Host $A\_expand$ 输入；设备 launch 内完成 ExpandA。}
+\begin{algosteps}
+  \item 断言输入中无预写 Â 缓冲区（或忽略该字段）
+  \item \texttt{Launch} \texttt{cube-ntt} Sign/Verify（$\mathrm{blockDim}=1$）
+  \item Device：ExpandA$(\rho)$ $\to$ MIX 变换/乘加 $\to$（Sign 则拒采满墙）$\to$ 编码
+  \item 记录 $\Sigma\mathrm{TD}_{\mathrm{cube}}$；与同参数 AIV（算法~\ref{alg:950-s1}）并列读表
+  \item \textbf{if} 仅个别格点更快 \textbf{then} 仍保持「主看 AIV」选型
+\end{algosteps}
+\end{algo}
+
+%------------------------------------------------------------------------------
+\subsection{S4：满核每核一份}
+\label{sec:950-s4}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+一张 950 卡能并行跑多少份完整算子？
+
+\paragraph{优化设计}
+AIV 满核 $N{=}56$，Cube 满核 $N{=}28$。每核一份完整实例，与 910 满核同构，只改拓扑计数。
+
+\paragraph{性能收益}
+收益落在卡级吞吐：AIV 满核 $\eta$ 常接近 $1$，说明扩展性良好。
+\textbf{禁止}用「56 路更高」证明单核算法变快；也禁止与 910 的 $40/20$ 满核 op/s 直接换算。
+
+\begin{algo}{Fullchip\_PerCoreInstance\label{alg:950-s4}}
+\KwIn{实例数 $N$（AIV：$56$；Cube：$28$）；每实例输入基址 $In[0..N)$}
+\KwOut{$T_N$；$\eta=T_1/T_N$；卡级 $\mathrm{op/s}=N/(T_N\cdot 10^{-6})$}
+\begin{algosteps}
+  \item Host：为 $b=0..N-1$ 准备独立 $In[b],Out[b]$（条带不重叠）
+  \item $T_N\leftarrow$ 计时 $\{$ \texttt{Launch}($K$, $\mathrm{blockDim}=N$)；\texttt{Synchronize} $\}$
+  \item Device：$\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$；\textbf{if} $\mathrm{bid}\ge N$ \textbf{then} \textbf{return}
+  \item $\textsc{RunOneInstance}(In[\mathrm{bid}],Out[\mathrm{bid}])$ \Comment{与 MI=1 同构；Sign 含设备 ExpandA}
+  \item Host：$\eta\leftarrow T_1/T_N$；\textbf{return}；禁止用 $\eta$ 或满核 op/s 冒充单核优化成功
+\end{algosteps}
+\end{algo}
+
+%------------------------------------------------------------------------------
+\subsection{S5：跨 launch 全局可见性}
+\label{sec:950-s5}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+分片或多段 launch 时，后段能否读到前段写出的全局结果？
+
+\paragraph{优化设计}
+在适配层显式保证跨 launch 的 GM 可见性（同步/屏障约定）。这是正确性门禁。
+
+\paragraph{性能收益}
+不直接贡献吞吐数字；没有它，分片与多段流不可发布。把它写成「优化加速手段」是错误归因。
+
+\begin{algo}{EnsureGmVisible（阶段 $p\to p{+}1$）\label{alg:950-s5}}
+\KwIn{上一阶段写出的 GM 区 $G_p$；下一阶段将读的区 $G_{p+1}$（可与 $G_p$ 重叠）}
+\KwOut{下一 launch 启动前，$G_p$ 对全体核可见}
+\begin{algosteps}
+  \item Host：等待上一 \texttt{Launch} 完成（设备侧同步点已闭合）
+  \item 按平台约定做跨 launch 可见性保证（显式 sync / 禁止假设「写完即可见」）
+  \item 断言：$G_p$ 中本阶段契约字段已提交；无半更新签名/矩阵缓冲
+  \item 允许启动阶段 $p{+}1$；本步骤\textbf{不计}为吞吐优化项
+\end{algosteps}
+\end{algo}
+
+%------------------------------------------------------------------------------
+\subsection{B1：跨请求批调度（independent\_batch）}
+\label{sec:950-b1}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+服务侧要一次 API 吞下数千独立 KeyGen/Sign/Verify；每请求单独 launch 会被启动税淹没。
+
+\paragraph{优化设计}
+Host 一次 API 覆盖 $B$ 条请求（KeyGen 默认大 batch 常取 $3584$，Sign/Verify 常取 $4096$）。
+设备按 \texttt{GetBlockIdx} 与 tile 遍历自己的请求子集；每请求独立输入/输出条带（图~\ref{fig:950-batch}）。
+
+\begin{figure}[H]
+\centering
+\optfig{fig-950-batch}
+\caption{950 batch：一次 API 分核处理 $B$ 条独立请求。}
+\label{fig:950-batch}
+\end{figure}
+
+\begin{algo}{MeasureHostBatchThroughput\label{alg:950-host}}
+\KwIn{算子 $\mathrm{op}\in\{\mathrm{KeyGen},\mathrm{Sign},\mathrm{Verify}\}$；参数组；batch $B$；warmups $W$；iters $I$}
+\KwOut{$\overline{t}$（µs）；$\mathrm{ops/s}=B/(\overline{t}\cdot 10^{-6})$}
+\begin{algosteps}
+  \item 解压 runtime；设置 $B,W,I$；预分配 $\mathrm{Req}[0..B)$（计时外）
+  \item \textbf{for} $w\leftarrow 1$ \textbf{to} $W$ \textbf{do} $\textsc{HostApi}(\mathrm{op},\mathrm{Req})$ \Comment{丢弃}
+  \item \textbf{for} $i\leftarrow 1$ \textbf{to} $I$ \textbf{do}
+  \item \quad $t_0\leftarrow\mathrm{now}()$；$\textsc{HostApi}(\mathrm{op},\mathrm{Req})$；$t_i\leftarrow\mathrm{now}()-t_0$
+        \Comment{含打包/H2D/核/同步/D2H}
+  \item $\overline{t}\leftarrow\frac{1}{I}\sum t_i$；$\mathrm{ops/s}\leftarrow B/(\overline{t}\cdot 10^{-6})$
+  \item \textbf{return}；禁止写入 stable lean / 910 表
+\end{algosteps}
+\end{algo}
+
+\begin{algo}{IndependentBatchKernel\label{alg:950-batch}}
+\KwIn{$\mathrm{tiling}=(B,\mathrm{blocks},T)$；GM 输入/输出基址}
+\KwOut{$B$ 条请求的输出条带}
+\begin{algosteps}
+  \item $\mathrm{bid}\leftarrow\texttt{GetBlockIdx()}$；\textbf{if} $\mathrm{bid}\ge B$ \textbf{then} \textbf{return}
+  \item \textbf{for} $\mathrm{tile}\leftarrow\mathrm{bid}\cdot T$ \textbf{to} $B-1$ \textbf{step} $\mathrm{blocks}\cdot T$ \textbf{do}
+  \item \quad \textbf{for} $s\leftarrow 0$ \textbf{to} $T-1$ \textbf{do}
+  \item \quad\quad $r\leftarrow\mathrm{tile}+s$；\textbf{if} $r\ge B$ \textbf{then} \textbf{break}
+  \item \quad\quad $\textsc{ProcessOneRequest}(r)$ \Comment{算法~\ref{alg:950-req}}
+\end{algosteps}
+\end{algo}
+
+\paragraph{性能收益}
+收益主要在吞吐与启动开销摊销：启动/同步成本被批内请求分摊，$\mathrm{ops/s}$ 由批处理墙钟决定。
+该口径与 stable-port 的 $\Sigma\mathrm{TD}$ \textbf{不可换算}。
+
+%------------------------------------------------------------------------------
+\subsection{B2：按算子拆 launch}
+\label{sec:950-b2}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+KeyGen / Sign / Verify 对采样、变换、拒采的资源需求不同；塞进单一巨核不利于匹配硬件。
+
+\paragraph{优化设计}
+Host 按算子选择组件 launch 序列（采样/矩阵、算术流、拒采相关段等），再一次同步。
+Sign 热路径概念上仍是 ExpandA$\to$拒采环$\to$编码（图~\ref{fig:950-sign}），但可按段落到不同设备核。
+
+\begin{figure}[H]
+\centering
+\optfig{fig-950-sign}
+\caption{950 batch 上单请求 Sign 热路径（概念）。}
+\label{fig:950-sign}
+\end{figure}
+
+\begin{algo}{HostSelectLaunchSeq（DSA batch）\label{alg:950-flow}}
+\KwIn{算子 $\mathrm{op}$；批大小 $B$}
+\KwOut{有序 launch 列表后一次同步}
+\begin{algosteps}
+  \item \textbf{if} $\mathrm{op}=\mathrm{KeyGen}$ \textbf{then}
+  \item \quad $\textsc{Launch}(\texttt{matrix}/\mathrm{ExpandA\_batch})$；$\textsc{Launch}(\texttt{keygen\_arith})$；…
+  \item \textbf{else if} $\mathrm{op}=\mathrm{Sign}$ \textbf{then}
+  \item \quad $\textsc{Launch}(\texttt{expandA}/\mathrm{hash})$；$\textsc{Launch}(\texttt{sign\_arith}{+}\mathrm{reject})$；…
+  \item \textbf{else} $\textsc{Launch}(\texttt{verify\_flow})$ \Comment{含设备 ExpandA}
+  \item 各核内按算法~\ref{alg:950-batch} 分请求；段间若跨 launch 则调用算法~\ref{alg:950-s5}
+  \item \texttt{Synchronize}；外层计时见算法~\ref{alg:950-host}
+\end{algosteps}
+\end{algo}
+
+\paragraph{性能收益}
+收益落在段与硬件的匹配：采样墙与算术墙可分别铺满，避免「一种编排硬跑全流程」的局部空转；
+批处理墙钟时间下降。组件可独立重编，不必全树重链 Host。
+
+%------------------------------------------------------------------------------
+\subsection{B3：批处理树内的热路径重写}
+\label{sec:950-b3}
+%------------------------------------------------------------------------------
+
+\paragraph{计算问题}
+大 batch 下若每步都经片上缓冲搬进搬出，单请求设备时间偏长，批吞吐上不去。
+DSA 的 ExpandA/SHAKE 墙往往比 KEM 更显眼。
+
+\paragraph{优化设计}
+在\textbf{批处理树}内对哈希/采样/变换等热循环做寄存器向量级重写（与 KEM 批处理树同族手段）。
+这与 stable-port 的「继承 910、零寄存器跃迁假设」是\textbf{另一条叉}：
+提速等于积木重写加对拍，不是给 LocalTensor 换名。
+
+\begin{algo}{ProcessOneRequest（Sign；batch 热路径）\label{alg:950-req}}
+\KwIn{请求下标 $r$；GM 条带；参数 $(k,\ell)$}
+\KwOut{写出该请求的签名}
+\KwReq{批处理树；与 stable-port 源码隔离。}
+\begin{algosteps}
+  \item 取 $sk,M',\mathit{rnd}$ 条带；设备 ExpandA$(\rho)$ \Comment{可用向量/寄存器哈希管道}
+  \item $\mu\leftarrow H(\mathit{tr}\parallel M')$；$\rho''\leftarrow H(K\parallel\mathit{rnd}\parallel\mu)$；$\kappa\leftarrow 0$
+  \item \textbf{重复}：ExpandMask$\to$NTT 域乘加$\to$INTT$\to$范数/hint；
+        失败则 $\kappa\mathrel{+}=\ell$；成功则编码写出 $Out[r]$
+  \item 热循环中间量尽量留在寄存器向量通道；禁止把本核收益写进 stable MI=1 表
+\end{algosteps}
+\end{algo}
+
+\begin{algo}{AcceptBatchHotpathRewrite\label{alg:950-b3}}
+\KwIn{改写前后同一 Host API 口径下的 $(\overline{t},\mathrm{ops/s})$}
+\KwOut{是否接受该热路径重写}
+\begin{algosteps}
+  \item 固定 $B$、warmups、iters、参数组与算子
+  \item 跑算法~\ref{alg:950-host} 得改写前/后 $\mathrm{ops/s}$
+  \item \textbf{if} 正确性矩阵未全过 \textbf{then} \textbf{拒绝}
+  \item \textbf{if} 仅 stable $\Sigma\mathrm{TD}$ 变化、无同口径 batch 对照 \textbf{then} \textbf{拒绝}（禁混表）
+  \item \textbf{return} 接受或拒绝
+\end{algosteps}
+\end{algo}
+
+\paragraph{性能收益}
+收益主要在单请求算术密度，再经 B1 放大为 Host API $\mathrm{ops/s}$。
+验收必须在同一 Host API 口径下前后对比；\textbf{禁止}用 batch $\mathrm{ops/s}$ 证明 stable MI=1 变快。
+
+%------------------------------------------------------------------------------
+\subsection{工程隔离纪律}
+\label{sec:950-iso}
+%------------------------------------------------------------------------------
+
+\begin{itemize}
+  \item stable-port（\repo{ascend950-tests/probe-stable-ops-950/}）与 batch 树源码、主表分离；
+  \item 默认 CANN 9.0 / 910 仿真通过不计入 950 验收；
+  \item 禁止把 batch $\mathrm{ops/s}$ 或满核核数增益写入 910 / stable lean 主栏。
+\end{itemize}
+
+%==============================================================================
+\section{Ascend950 实验方法与结果}
+\label{sec:eval950}
+%==============================================================================
+
+\subsection{口径}
+
+\begin{itemize}
+  \item stable-port：MI=1 / 满核用 $\Sigma\mathrm{TD}$；分片用 $T_{\mathrm{pipe}}$（与 910 同构，拓扑计数不同）；
+  \item batch：Host API $\mathrm{ops/s}$；warmups$=3$，iterations$=10$。
+\end{itemize}
+
+\subsection{stable-port：MI=1 摘要}
+
+\begin{table}[H]
+\centering
+\caption{950PR lean：ML-DSA MI=1 $\Sigma\mathrm{TD}$（µs；Cube SV 为设备 ExpandA 后）}
+\label{tab:950-mi1}
+\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+参数 & 算子 & AIV & Cube & AIV op/s & Cube op/s \\
+\midrule
+44 & KeyGen & 848.8 & 981.6 & 1178 & 1019 \\
+44 & Sign & 3279.0 & 3087.2 & 305 & 324 \\
+44 & Verify & 1046.8 & 1267.4 & 955 & 789 \\
+65 & KeyGen & 1428.3 & 1579.4 & 700 & 633 \\
+65 & Sign & 2135.1 & 2383.7 & 468 & 420 \\
+65 & Verify & 1734.2 & 2003.6 & 577 & 499 \\
+87 & KeyGen & 2456.9 & 2555.8 & 407 & 391 \\
+87 & Sign & 3202.1 & 3649.2 & 312 & 274 \\
+87 & Verify & 2618.6 & 2965.5 & 382 & 337 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+读数：相对 910 同口径，AIV 约慢 $5\%$--$15\%$ 量级，符合「适配无代差」。
+Cube Sign/Verify 相对 AIV 大体更慢；44 Sign 略快属个别格点，不改变「主看 AIV」。
+
+\subsection{stable-port：满核与分片}
+
+AIV 满核 $N{=}56$ 时 KeyGen/Sign/Verify 的 $\eta$ 多在 $0.997$--$1.002$；
+Cube 满核 $N{=}28$。分片 $N{=}16$ 的 $T_{\mathrm{pipe}}$ 见 lean §5（例如 44 Sign $2580$\,µs、65 Sign $2000$\,µs）。
+与 910 分片表一样：先声明多 launch 模型，再谈与 MI=1 的关系。
+
+\subsection{batch：峰值 ops/s}
+
+\begin{table}[H]
+\centering
+\caption{950PR suite-all：ML-DSA 峰值 ops/s（stamp \texttt{20261102-101604}）}
+\label{tab:950-batch}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+算子 & 参数 & 峰值 ops/s & batch \\
+\midrule
+KeyGen & 44 & $1.102\times10^6$ & 3584 \\
+KeyGen & 65 & $7.151\times10^5$ & 3584 \\
+KeyGen & 87 & $5.148\times10^5$ & 3584 \\
+Sign & 44 & $2.440\times10^5$ & 4096 \\
+Sign & 65 & $1.715\times10^5$ & 1792 \\
+Sign & 87 & $1.509\times10^5$ & 4096 \\
+Verify & 44 & $7.598\times10^5$ & 1792 \\
+Verify & 65 & $5.832\times10^5$ & 1792 \\
+Verify & 87 & $4.167\times10^5$ & 896 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+与仓内第三方同 batch 比率约 $0.96$--$1.07$。Sign 明显重于 Verify/KeyGen，与拒采结构一致。
+
+\subsection{950 实验读数要点}
+
+\begin{enumerate}
+  \item stable 与 batch 分表；满核核数增益 $\neq$ 单核优化成功。
+  \item Cube SV 必须含设备 ExpandA；Host 预扩表作废。
+  \item 批处理热路径重写的收益，只在同一 Host API 口径下前后对比。
+\end{enumerate}
 
 %==============================================================================
 \section{可复用模式}
@@ -496,7 +966,8 @@ Cube 满核 $N=20$（AIC 数不同），\textbf{禁止}用满核 op/s 与 AIV �
   \item \textbf{P-拒采}：满墙 + 公平 $\kappa$；跳墙不做生产优化。
   \item \textbf{P-ExpandA}：Sign/Verify 生产路径设备展开；Host 预扩只可作历史探针。
   \item \textbf{P-参数}：44/65/87 补参数影响与验收，不重写技术栈。
-  \item \textbf{P-分树}：shard / cube / aiv 分目录，避免宏双模污染交付树。
+  \item \textbf{P-分树}：shard / cube / aiv / batch 分目录，避免宏双模与混表。
+  \item \textbf{P-950分叉}：stable-port 继承 910；batch 另树追吞吐；适配 $\neq$ 单核代差。
 \end{enumerate}
 
 %==============================================================================
@@ -504,13 +975,23 @@ Cube 满核 $N=20$（AIC 数不同），\textbf{禁止}用满核 op/s 与 AIV �
 \label{sec:concl}
 %==============================================================================
 
-ML-DSA 在 Ascend 上的优化，宜以单核 AIV 的设备全链为主干：把 ExpandA、变换、拒采与编码放进清晰的
-1-launch 契约，再用向量化与驻留处理真正的算术与内存墙。
-多核分片用于降低单次延迟，Cube 用于对照不同硬件画像；二者都不能替代主路径的可维护性。
-设备 ExpandA 计入墙之后，Cube Sign/Verify 相对 AIV 失去整体性能优势——这不是叙事偏好，而是测数约束下的选型。
+ML-DSA 在 Ascend 上的优化须按平台分轨，但选型一致：\textbf{单用例主看单核 AIV}。
 
-后续若续写，优先加厚单核 AIV 各积木的逐步消融与伪代码细节；图示可单独重绘。
-FIPS\,205 另文，优先级低于本文与 ML-KEM 篇。
+\paragraph{910B3}
+主杠杆在调度、设备 ExpandA 与拒采纪律。
+O1--O5 构成单核主路径；分片降单次延迟；Cube 仅作对照。
+表~\ref{tab:910-mi1}--\ref{tab:910-shard} 支撑该选型。
+
+\paragraph{Ascend950}
+写清两条优化路径：stable-port（S1--S5）把 910 栈迁到 56/28 拓扑并守住可见性门禁；
+batch（B1--B3）用 independent\_batch 与组件化 launch 追 Host API $\mathrm{ops/s}$。
+表~\ref{tab:950-mi1} 说明适配无代差；表~\ref{tab:950-batch} 给出批处理峰值。
+两者禁止混表。
+
+\paragraph{可迁移与不可迁移}
+「一次启动覆盖整段」「中间结果留在更快存储」「生产路径计入真实 ExpandA/拒采墙」可迁移；
+「换 SoC 就更快」「用 batch 峰值证明 stable 单核变快」「Host 预扩当生产」不可迁移。
+与 FIPS\,203 篇交叉引用、互不混表。
 
 %==============================================================================
 \section{附录：案例索引}
@@ -528,12 +1009,14 @@ FIPS\,205 另文，优先级低于本文与 ML-KEM 篇。
 单核 AIV 稳定树 & \repo{examples/stable/ml-dsa/*/aiv-ntt/} \\
 分片稳定树 & \repo{examples/stable/ml-dsa/*/aiv-ntt-shard/} \\
 Cube 对照树 & \repo{examples/stable/ml-dsa/*/cube-ntt/} \\
-910 性能册 & \repo{qa/pqc_operators_perf_910B3.md}（§5--§6）；by-route §3/§4/§7 \\
+950 stable-port & \repo{ascend950-tests/probe-stable-ops-950/ml-dsa/} \\
+950 batch 峰值 & \repo{ascend950-tests/PERF-950PR-2026-11-02.md} \\
 950 lean & \repo{ascend950-tests/PERF-950PR-probe-stable-ops-lean.md} \\
-选型纪要 & \texttt{qa/2026-11/} 目录下「单用例主看 AIV」纪要 \\
-写法模板 & \texttt{docs/notes/} 下「技术总结写作模板」 \\
+流程图 & \repo{docs/notes/flowcharts/f204/} \\
+910 性能册 & \repo{qa/pqc_operators_perf_910B3.md}（§5--§6） \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \end{document}
+

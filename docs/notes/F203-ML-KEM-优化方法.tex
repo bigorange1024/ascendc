@@ -31,9 +31,8 @@
 \newtheorem{remark}{注}[section]
 \newcommand{\repo}[1]{{\footnotesize\ttfamily\path{#1}}}
 % 流程图外置：docs/notes/flowcharts/f203/（正式图覆盖同名 PDF/PNG）
-\newcommand{\optfig}[2][0.92\linewidth]{\includegraphics[width=#1,keepaspectratio]{#2}}
-% 优化落点编号（与图中角标 1/2/3 一致；避免 Unicode \optn{1} 缺字）
-\newcommand{\optn}[1]{\textbf{(#1)}}
+% 宽、高同时约束，避免竖图超出版心
+\newcommand{\optfig}[2][0.88\linewidth]{\includegraphics[width=#1,height=0.62\textheight,keepaspectratio]{#2}}
 
 % 伪代码算法框（无 algorithm2e 时自建；行号用 enumerate）
 \newcounter{algocounter}
@@ -184,7 +183,7 @@ $T_{\mathrm{io}}$（含 Host launch、同步、回读）同测，但不当主栏
 \label{sec:aiv}
 %------------------------------------------------------------------------------
 
-本节按「\textbf{计算任务 $\to$ 瓶颈 $\to$ 原因 $\to$ 手段 $\to$ 效果}」叙述单核 AIV 上的优化。
+本节按「\textbf{计算任务 $\to$ 瓶颈 $\to$ 原因 $\to$ 手段 $\to$ 性能收益}」叙述单核 AIV 上的优化。
 每个 O$i$ 先标明优化的是哪一块计算，再写过程；伪代码只作手段说明。
 总览见表~\ref{tab:910-aiv-opts}；串联调度见图~\ref{fig:910-aiv-e2e}。
 
@@ -237,8 +236,11 @@ $T_{\mathrm{io}}$（launch、同步、可能的中间回读）占比偏高，设
 \end{itemize}
 Host 只备薄输入（$ek,m,r$）与输出槽；Encaps 的 FO 头尾亦落在同核，避免再开二次全链。
 
-\paragraph{效果}
-段间 Host sync 从多次降为一次。控制流见图~\ref{fig:910-o1-launch}；FIPS 步骤对照见算法~\ref{alg:910-aiv}。
+\paragraph{性能收益}
+主要落在调度开销：段间多次启动与同步改为一次后，$T_{\mathrm{io}}$ 占比下降，
+设备在段间空等减少，单次密钥操作的端到端 $\Sigma\mathrm{TD}$ 随之缩短。
+采样到压缩在同一次设备执行中完成，也为后续去掉中间回读创造条件。
+见图~\ref{fig:910-o1-launch}。
 
 \begin{figure}[H]
 \centering
@@ -303,17 +305,15 @@ Host 只备薄输入（$ek,m,r$）与输出槽；Encaps 的 FO 头尾亦落在�
         （INTT 对称，含 $\times 2^{-1}$，不另开整 poly 标量扫遍）。
 \end{itemize}
 
-\paragraph{效果}
-变换段从「标量主路径」变为「AIV 向量主路径」，成为 O1 全链里可插拔的积木；
-与 Cube 的 Tag5T 形成对照组件（Decrypt 等场景可偏本组件）。
-操作序列见图~\ref{fig:910-o2-ntt}；逐步细节见算法~\ref{alg:910-aiv-ntt}。
+\paragraph{性能收益}
+收益主要在计算单元利用率：半长向量蝶形与层间重排一次处理多系数后，
+NTT/INTT 段占用的单核时延下降，从而拉低依赖多次变换的 Encrypt/KeyGen 端到端时间。
+该实现可在全链中复用，并与 Cube 路线形成可选对照。见图~\ref{fig:910-o2-ntt}。
 
 \begin{figure}[H]
 \centering
-\optfig[\linewidth]{fig-910-o2-ntt}
-\caption{O2：\textsc{FwdNtt} 与算法~\ref{alg:910-aiv-ntt} 同名同序
-（$stage=0..6$；\texttt{useSpare} 选缓冲；层间与末次 \texttt{Gather}）。
-\optn{1}~\texttt{data}/\texttt{spare}；\optn{2}~半长128 \textsc{Butterfly}（微操作串一框）；\optn{3}~\texttt{Gather}。}
+\optfig[0.82\linewidth]{fig-910-o2-solution-ops-v5_2-opt-marks}
+\caption{O2：正向 NTT 操作流与优化落点（双缓冲、半长蝶形、层间 Gather）。}
 \label{fig:910-o2-ntt}
 \end{figure}
 
@@ -411,8 +411,10 @@ $\texttt{Gather}(\cdot,\,\texttt{imap}[(stage-1)\cdot 256])$（\optn{3}），末
   \item \optn{3}~\textbf{同核 InvNtt}：积完立即逆变换；$stage$ 递减，仅在需要时做逆层间 \texttt{Gather}。
 \end{itemize}
 
-\paragraph{效果}
-NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub}；对照算法~\ref{alg:910-fuse}。
+\paragraph{性能收益}
+收益主要在片上数据搬运：去掉 $\hat y$ 写入全局内存再读回之后，
+内积与逆变换之间的等待和搬运减少，热路径上「算得少、等存储多」的情况缓解，
+Encrypt 热段时延缩短。见图~\ref{fig:910-o3-ub}。
 
 \begin{figure}[H]
 \centering
@@ -468,14 +470,15 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
 \end{itemize}
 内嵌 SHAKE 时本地 $\mathrm{blockIdx}=0$，避免与外层多核下标争用。
 
-\paragraph{效果}
-去掉大块 $\hat A$ 的 Host 备料与 H2D。见图~\ref{fig:910-o4-samplentt}；对照算法~\ref{alg:910-samplentt}。
+\paragraph{性能收益}
+收益主要在主机--设备传输与启动结构：Host 不再准备并拷贝整幅矩阵，
+H2D 体积与拷贝时间下降；采样结果可直接进入后续变换，减少「采样在主机、算术在设备」的往返，
+并支撑 O1 把采样留在同一次设备执行中。见图~\ref{fig:910-o4-samplentt}。
 
 \begin{figure}[H]
 \centering
-\optfig[\linewidth]{fig-910-o4-samplentt}
-\caption{O4：设备侧 SampleNTT 的 AscendC/XOF 操作流（含 rej 回边）。
-\optn{1}~薄输入 $\rho,(j,i)$；\optn{2}~Absorb/Squeeze$\to Z$；\optn{3}~$a[n]\leftarrow d$（直到 $n=N$）。}
+\optfig{fig-910-o4-samplentt}
+\caption{O4：设备侧由种子展开矩阵多项式（吸收、挤出与拒绝采样）。}
 \label{fig:910-o4-samplentt}
 \end{figure}
 
@@ -519,14 +522,15 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
   \item \optn{3}~\textbf{一次写出}：结果落入 GM 输出槽，无尾段二次 Launch/Synchronize。
 \end{itemize}
 
-\paragraph{效果}
-尾段不再打洞。见图~\ref{fig:910-o5-compress}。
+\paragraph{性能收益}
+收益落在尾段调度：压缩与打包不再单独启动，也不必把未压缩多项式拉回主机，
+避免尾段再次引入同步与搬运，使 O1--O4 已取得的时延收益不被尾部抵消。
+见图~\ref{fig:910-o5-compress}。
 
 \begin{figure}[H]
 \centering
-\optfig[\linewidth]{fig-910-o5-compress}
-\caption{O5：同核 Compress 的 AscendC 操作流（含 $p$ 回边）。
-\optn{1}~同核承接；\optn{2}~PackCompress*；\optn{3}~一次写出。}
+\optfig{fig-910-o5-compress}
+\caption{O5：压缩与字节打包接在同一设备执行末尾，一次写出密文。}
 \label{fig:910-o5-compress}
 \end{figure}
 
@@ -555,8 +559,10 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
   \item \optn{3}~\textbf{一次 \texttt{Synchronize}} 后统一计 $T_N,\eta,\mathrm{op/s}$。
 \end{itemize}
 
-\paragraph{效果}
-启动税与实例数解耦。见图~\ref{fig:910-fullchip-flow}；细节见算法~\ref{alg:910-fullchip}。
+\paragraph{性能收益}
+收益落在卡级吞吐：一次启动覆盖 $N$ 份实例后，启动开销不再随实例数线性累加；
+扩展效率 $\eta$ 与每秒完成次数主要受多核并行度约束，而不是反复 Host 启动。
+见图~\ref{fig:910-fullchip-flow}。
 
 \begin{figure}[H]
 \centering
@@ -595,7 +601,7 @@ NTT$\to$内积$\to$INTT 在同 UB 地图连续完成。见图~\ref{fig:910-o3-ub
 
 \paragraph{原因}
 Stage2 本质是固定形状的 int8 大矩阵乘，适合 AIC；硬用 AIV 向量蝶形扛整段变换，
-算力与数据布局都不在刀刃上。反之 Decrypt 等场景 Cube 握手/等待又可能不划算。
+算力与数据布局都不合适。反之 Decrypt 等场景 Cube 握手与等待又可能不划算。
 
 \paragraph{优化手段}
 针对写密文路径上纯 AIV 蝶形偏贵，而 Stage2 本质是固定形状 int8 矩阵乘，按算子选型构造 Tag5T/2s1e：
@@ -606,8 +612,10 @@ Stage2 本质是固定形状的 int8 大矩阵乘，适合 AIC；硬用 AIV 向�
 \end{itemize}
 并行单位锁定整 poly（禁止 Gather 拼半 poly）。路由上 Decrypt 可偏 aiv-ntt，写密文可偏 cube-ntt。
 
-\paragraph{效果}
-写密文路径可落到更短 cube $\Sigma\mathrm{TD}$。见图~\ref{fig:910-cube-flow}；细节见算法~\ref{alg:910-ntt}。
+\paragraph{性能收益}
+收益主要在写密文类算子的变换段时延：把主干从向量蝶形换成矩阵乘后，
+Encrypt/Encaps 等路径上 NTT 相关单核时间缩短，从而压低这些算子的端到端 $\Sigma\mathrm{TD}$。
+Decrypt 等对握手更敏感的路径仍可选用向量实现。见图~\ref{fig:910-cube-flow}。
 
 \begin{figure}[H]
 \centering
@@ -798,9 +806,16 @@ $\mathrm{ops/s}=\mathrm{batch}/(\mathrm{mean\_host\_api\_us}\times10^{-6})$
 真机：Ascend950PR（约 56 AIV / 28 AIC）+ CANN 9.1，$\mathtt{\_\_NPU\_ARCH\_\_=3510}$。
 峰值见表~\ref{tab:950-peak}。
 
-图~\ref{fig:950-opt-map} 是 Encaps 设备主路径总览：Host 一次 launch 后，
-各 AIV 按请求 $r$ 循环执行 G/H、噪声、NTT、基乘、编解码；
-角标对应表~\ref{tab:950-opts} 的 O1--O9。后文按编号展开计算、设计与代码落点。
+图~\ref{fig:950-opt-map} 给出 Encaps 设备主路径总览；后文按编排、分核与寄存器热路径展开。
+
+\begin{figure}[H]
+\centering
+\optfig[0.55\linewidth]{fig-950-opt-map}
+\caption{950 Encaps 主路径总览。}
+\label{fig:950-opt-map}
+\end{figure}
+
+\subsection{总体架构：Host 编排 + independent\_batch}
 
 \begin{figure}[H]
 \centering
@@ -852,6 +867,39 @@ $\mathrm{tile}=\mathrm{bid}\cdot T$、步长 $\mathrm{blocks}\cdot T$ 遍历自�
 \caption{O1：Host 编排到设备核的调用链}
 \label{fig:950-arch}
 \end{figure}
+
+\begin{algo}{MeasureHostBatchThroughput\label{alg:950-host}}
+\KwIn{算子 $\mathrm{op}$；参数组；batch $B$；warmups $W$；iters $I$}
+\KwOut{$\overline{t}$（$\mu$s）；$\mathrm{ops/s}=B/(\overline{t}\cdot 10^{-6})$}
+\begin{algosteps}
+  \item 解压 \texttt{runtime.tar.gz}；设置环境 $B,W,I$；可选 $\mathrm{LD\_PRELOAD}$ 组件 \texttt{.so}
+  \item $\mathrm{Req}[0..B)\leftarrow$ 预分配并填充（计时外）
+  \item \textbf{for} $w\leftarrow 1$ \textbf{to} $W$ \textbf{do} $\textsc{HostApi}(\mathrm{op},\mathrm{Req})$ \Comment{丢弃}
+  \item \textbf{for} $i\leftarrow 1$ \textbf{to} $I$ \textbf{do}
+  \item \quad $t_0\leftarrow\mathrm{now}()$；$\textsc{HostApi}(\mathrm{op},\mathrm{Req})$；$t_i\leftarrow(\mathrm{now}()-t_0)$ \Comment{$\mu$s；含打包/H2D/核/同步/D2H}
+  \item $\overline{t}\leftarrow\frac{1}{I}\sum_{i=1}^{I}t_i$；$\mathrm{ops/s}\leftarrow B/(\overline{t}\cdot 10^{-6})$
+  \item 正确性路径对照 portable；\textbf{return} $(\overline{t},\mathrm{ops/s})$
+\end{algosteps}
+\end{algo}
+
+与 910 满核的本质区别：910 满核是「$N$ 份完整算子同时跑、测 $\Sigma\mathrm{TD}$」；
+950 是「$B$ 个请求的数据排布进同一次（或少数）批处理 launch、测 Host API 窗」。
+勿把 MULTI\_INST 与 \texttt{PQC\_BENCH\_BATCH} 混读。
+
+\paragraph{性能收益}
+收益主要在吞吐与启动开销摊销：一次 API 覆盖 $B$ 条请求后，
+启动和同步成本被批内请求分摊，$\mathrm{ops/s}$ 不再被「每请求一次 launch」拖死；
+多核同时处理不同请求，卡级完成次数随可用核数扩展。
+
+\subsection{请求分核与 tiling}
+
+设备主核典型逻辑：
+\begin{enumerate}
+  \item $\mathrm{bid}=\texttt{GetBlockIdx()}$；若 $\mathrm{bid}\ge B$ 则返回；
+  \item 按 tile 步进覆盖 $[0,B)$：$\mathrm{tile}=\mathrm{bid}\cdot\mathrm{tileRequests}$，步长 $\mathrm{blocks}\cdot\mathrm{tileRequests}$；
+  \item 每请求用 InputStride/OutputStride 取独立密钥/密文条带。
+\end{enumerate}
+tiling ABI 含 parameterSet、operation、$B$、blocks。Cube 混合任务再按 AIV/2 形成 AIC 组（满配约 28）。
 
 \begin{figure}[H]
 \centering
@@ -1061,10 +1109,12 @@ Host 开关如 \texttt{PQC\_MLKEM\_ENCAPS\_NOISE}、\texttt{KEYGEN\_CUBE}。
 \texttt{mlkem\_register\_ntt.hpp}；\texttt{register\_butterfly\_layout.hpp}；
 \texttt{DeviceOperators::transform} 在 \texttt{fusedNtt} 时调用。
 
-%------------------------------------------------------------------------------
-\subsection{O8：NTT 域基乘与矩阵点积}
-\label{sec:950-o8}
-%------------------------------------------------------------------------------
+\paragraph{性能收益}
+收益主要在单请求算术密度：热循环少做片上缓冲读写后，
+哈希、NTT、基乘、编解码的指令更容易连续发出，单请求设备时间缩短，
+再经批调度放大为更高的 Host API $\mathrm{ops/s}$。
+
+\subsection{算子流分解（Encaps / KeyGen / Decaps）}
 
 \paragraph{计算问题}
 Encrypt/KeyGen 需计算
@@ -1081,41 +1131,30 @@ $\hat u_i=\sum_j \hat A_{ij}\circ\hat y_j$（及 KeyGen 的 $\hat t_i=\sum_j\hat
   \item 主核循环 $p,j<k$ 累加到 \texttt{packedAcc}，再进 INTT。
 \end{itemize}
 
-\paragraph{代码落点}
-\texttt{mlkem\_basemul\_vf.hpp}、\texttt{mlkem\_matrix\_dot\_vf.hpp}；
-\texttt{DeviceFastOperators::tryMatrixProduct}；语义引擎
-\texttt{mlkem\_encaps\_vdot\_core.hpp} 中 \texttt{pke\_encrypt}/\texttt{keygen}。
+\begin{figure}[H]
+\centering
+\optfig[0.72\linewidth]{fig-950-launch}
+\caption{950：Host 按算子选择分段启动顺序。}
+\label{fig:950-launch}
+\end{figure}
 
-%------------------------------------------------------------------------------
-\subsection{O9：编解码与 Decaps FO 选择}
-\label{sec:950-o9}
-%------------------------------------------------------------------------------
+\begin{figure}[H]
+\centering
+\optfig[0.68\linewidth]{fig-950-noise}
+\caption{950：噪声采样；可选由矩阵单元完成正向变换。}
+\label{fig:950-noise}
+\end{figure}
 
-\paragraph{计算问题}
-Compress/Decompress、ByteEncode/Decode、CBD 打包、SampleNTT 拒绝，以及 Decaps 的
-恒定时间 $c{\neq}c'\Rightarrow$ 选择拒绝密钥，都是逐系数/逐字节热路径。
+\begin{figure}[H]
+\centering
+\optfig[0.62\linewidth]{fig-950-ntt}
+\caption{950：寄存器上的七级 NTT 循环。}
+\label{fig:950-ntt}
+\end{figure}
 
-\paragraph{优化设计}
-\begin{itemize}
-  \item \texttt{mlkem\_codec\_vf.hpp}：\texttt{MlKemQuantizeVF}/\texttt{PackVF}/\texttt{UnpackVF}/
-        \texttt{CbdVF}/\texttt{RejectVF} 等纯 RegTensor 实现；
-  \item Decaps 拆成 \texttt{mlkem\_decaps\_decrypt}（复用 Encaps 算术积木）与
-        \texttt{mlkem\_decaps\_select}（密文差分 + 掩码混合，无秘密分支），
-        避免 FO 逻辑打断解密热循环。
-\end{itemize}
-
-\paragraph{代码落点}
-\texttt{mlkem\_codec\_vf.hpp}；\texttt{mlkem\_decaps\_decrypt.cpp}；
-\texttt{mlkem\_decaps\_select.cpp}（\texttt{CiphertextDifference}/\texttt{SelectSecret}）。
-
-%------------------------------------------------------------------------------
-\subsection{单请求 Encaps 如何串起 O3--O9}
-\label{sec:950-req}
-%------------------------------------------------------------------------------
-
-\begin{algo}{ProcessOneRequest（Encaps）\label{alg:950-req}}
-\KwIn{请求下标 $r$；GM 条带；参数 $k$}
-\KwOut{写出 $c\|K$}
+\begin{algo}{HostSelectLaunchSeq\label{alg:950-flow}}
+\KwIn{算子 $\mathrm{op}$；开关 $F_{\mathrm{fast}}\in\{0,1\}$；批大小 $B$}
+\KwOut{有序 launch 列表 $L[1..m]$；随后一次同步}
 \begin{algosteps}
   \item 取 $ek,m$ 条带；$(K,r_{\mathrm{coins}})\leftarrow\mathrm{G}(\mathrm{H}(ek)\|m)$ \Comment{O4}
   \item 采样 $y,e_1,e_2\leftarrow\textsc{CBD}$（可来自 O6 缓存）；$\hat y\leftarrow\textsc{NttVf}(y)$ \Comment{O6,O7}
@@ -1237,12 +1276,30 @@ Sign/Verify 已现饱和/过峰。910 侧没有同执行面的可比主表：差
 \label{sec:conc}
 %==============================================================================
 
-ML-KEM 在 Ascend 上按平台给出各自的\textbf{定型方案}：
-910B 为 UB/Gather 与 Tag5T 包络内的单实例与满核路径；
-950PR 批处理以 O1--O9 闭合：跨请求批调度 + 按段 launch + RegTensor 热路径
-（Keccak/SampleNTT/噪声 Cube/寄存器蝶形/基乘/编解码），Host API 吞吐可与公开 cuPQC 做同量级粗对照。
-O1 调度思想可迁到 910；O3--O9 的寄存器 VF 能力面\textbf{迁不过}（表~\ref{tab:950-port-factors}）。
-stable-port「仅换 SoC、不用 VF $\Rightarrow$ MI=1$\approx$910」是反证。
+ML-KEM 在 Ascend 上的优化必须按平台分轨：两边共享环上算术与 FIPS\,203 数据契约，
+但问题定义、源码树、计时口径与主表都不可混写。
+
+\paragraph{910B3}
+单次密钥操作的主杠杆在调度与驻留，而不在改写标准公式。
+单核侧把采样到压缩收进一次 launch，并用向量变换与片上缓冲衔接内积，
+使 $T_{\mathrm{io}}$ 与热路径全局内存往返同时下降；满核侧一次启动多份完整实例，
+把启动开销从实例数上解耦。写密文类算子可再选用 Cube 矩阵变换压低 $\Sigma\mathrm{TD}$，
+Decrypt 等路径仍可保留向量变换。表~\ref{tab:910-ops12}--\ref{tab:910-full} 表明：
+AIV 上 Decrypt 最短，Encrypt/Encaps/Decaps 在 Cube 上往往更短；
+满核扩展效率 $\eta$ 多在 $0.86$--$0.99$，卡级吞吐随核数放大，但不得用不同 $N$ 的满核
+op/s 直接裁定路线优劣。
+
+\paragraph{Ascend950}
+服务形态问的是大 batch 下 Host API 每秒完成次数。
+independent\_batch 把启动税摊到数千请求上，\texttt{RegTensor} 热路径减少片上缓冲往返，
+矩阵/噪声等段可按硬件匹配拆开启动。表~\ref{tab:950-peak} 在默认大 batch 下给出
+KeyGen/Encaps/Decaps 量级约 $10^5$--$10^6$\,ops/s 的峰值读数；
+该数字只在同一 Host API 口径下有意义，禁止与 910 的 $\Sigma\mathrm{TD}$ 换算。
+
+\paragraph{可迁移与不可迁移}
+「一次启动覆盖整段计算」「中间结果尽量留在更快存储」「按算子选变换实现」可迁移到其它加速器叙事；
+910 的 UB 长驻留融合与 950 的寄存器向量热路径是不同执行层次，实现不可合并。
+验收时：910 用 lean $\Sigma\mathrm{TD}$ 与满核 $\eta$，950 用 Host API $\mathrm{ops/s}$ 扫点曲线。
 
 \appendix
 \section{可追溯入口}

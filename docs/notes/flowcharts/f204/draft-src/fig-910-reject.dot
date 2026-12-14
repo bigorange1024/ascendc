@@ -1,0 +1,22 @@
+digraph {
+  rankdir=TB;
+  graph [fontname="WenQuanYi Micro Hei", bgcolor="white", nodesep=0.35, ranksep=0.45];
+  node [fontname="WenQuanYi Micro Hei", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#616161", fontsize=11];
+  edge [fontname="WenQuanYi Micro Hei"];
+
+  start [label="本轮候选 z / r0 / hint", shape=ellipse, fillcolor="#E3F2FD", color="#3090E0"];
+  sync [label="约定同步点后读齐中间量"];
+  norm [label="∞-范数检查"];
+  hint [label="hint 计数检查"];
+  ok [label="全部通过？", shape=diamond, fillcolor="#FDEBD0", color="#E67E22"];
+  enc [label="编码写出签名"];
+  fail [label="κ += ℓ；不留下半更新缓冲"];
+  back [label="回到 ExpandMask", shape=ellipse, fillcolor="#FADBD8", color="#E74C3C"];
+  end [label="成功返回", shape=ellipse, fillcolor="#E8F8F0", color="#10D090"];
+
+  start -> sync -> norm -> hint -> ok;
+  ok -> enc [label="是"];
+  ok -> fail [label="否"];
+  enc -> end;
+  fail -> back;
+}
