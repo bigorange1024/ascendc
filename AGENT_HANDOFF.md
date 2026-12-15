@@ -1,26 +1,22 @@
 # AGENT_HANDOFF
 
-**日期**：2026-11-30  
-**分支 / tip**：`cursor/f204-opt-docs-align`（已 push；含 F203 定稿图嵌回 + F204 加厚）  
-**当日刀**：文档推送收口；开源流程摸底 + PQC→FHE 能力抽象草案起稿。
+**日期**：2026-12-15  
+**分支 / tip**：`main`（FHE 子项目与自举推理图）  
+**当日刀**：CKKS 自举资料收进 `ascend950-tests/test_fhe/`；自举实现图已 `rg_validate` 通过。
 
-## ★ 文档
+## ★ 下一刀
 
-| 优先级 | ID | 状态 |
-|--------|-----|------|
-| P1 | **T-f203-opt-docs** | 定稿图已嵌回正文；性能收益+结论已推 |
-| P1 | **T-f204-opt-docs** | 对齐 F203；910 O1–O5；950 S1–S5/B1–B3 + 伪代码；PDF ~24 页 |
-| P3 | **T-f205-impl-doc** | 最后做 |
+在 **950** 上讨论并实现 CKKS 自举：先读子项目知识库和推理图，再对照 NiFHE 与 NPUFHE 论文（复现，再谈加速）。
 
-## ★ 下一主线（用户 2026-11-30）
+| 先读 | 路径 |
+|------|------|
+| 知识库 | `ascend950-tests/test_fhe/docs/kb/fhe-950-知识库.md` |
+| 推理图 | `ascend950-tests/test_fhe/docs/graphs/rg-fhe-ckks-bootstrap-950.yaml`（可视化同名 `.viz.html`） |
+| 代码 | `thirdparty/NiFHE-main/`（本机已解压，不进 Git） |
+| 图谱工具 | `thirdparty/reasoning-graph-skill/`（本机已解压，不进 Git） |
 
-| # | 事项 | 摸底稿 |
-|---|------|--------|
-| 1 | **950 批处理 → cann/crypto 开源**（未必上传本仓代码） | **执行指导**：[`docs/engineering/cann-crypto开源操作指导.md`](docs/engineering/cann-crypto开源操作指导.md)；摸底：[`qa/2026-11/2026-11-30-cann-crypto开源流程摸底.md`](qa/2026-11/2026-11-30-cann-crypto开源流程摸底.md) |
-| 2 | **950 开发 PQC→FHE**：抽象格密码工程知识与 Skills | [`qa/2026-11/2026-11-30-PQC到FHE-能力与Skills抽象草案.md`](qa/2026-11/2026-11-30-PQC到FHE-能力与Skills抽象草案.md) |
+开放问题：`Q-EXPORT-QP`、`Q-EXPORT-EVALMOD`、`Q-950-LATENCY`。
 
-**注意**：改 `.cursor/skills/**` 须用户当次确认；草案未改 Skill 文件。
+## ★ 不做
 
-## ★ 机时
-
-文档 / 流程预研；默认可关机（**不用了**）。
+不把 PQC 的 `rg-*-950.yaml` 当自举图。不改 `.cursor/skills/`（未获当次确认）。不走 `examples/` 晋级。

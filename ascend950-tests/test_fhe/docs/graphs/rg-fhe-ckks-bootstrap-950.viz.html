@@ -1,0 +1,2199 @@
+<!-- charset 必须在最前面:本文件通篇中文,少了它,凡是不带 charset 响应头的
+     静态服务器(python -m http.server、nginx 默认配置…)提供本页时中文全是乱码。
+     file:// 打开时浏览器往往能猜对,所以这个坑很容易漏掉。 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>项目推理图谱 · DAG</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #0a1512;
+    --surface: #101d19;
+    --surface-2: #17251f;
+    --surface-3: #1e2f27;
+    --line: #2e453a;
+    --line-soft: #1a2b23;
+    --edge: #557a64;
+    --band: #16261e;
+    --ink: #e6f1ea;
+    --ink-dim: #93a89c;
+    --ink-faint: #7c9187;
+    --accent: #4dd8ff;
+    --hl-up: #e0322f;
+    --hl-down: #2f6fe0;
+    /* 生效/活节点:各给鲜明独立色相(边框一眼区分) */
+    --st-verified: #3ddc84;   --st-verified-ink: #062f18;   /* 绿 */
+    --st-active:   #4d9bff;   --st-active-ink:   #04203f;   /* 蓝 */
+    --st-answered: #c08cff;   --st-answered-ink: #1c1033;   /* 紫 */
+    --st-unverified: #f5a524; --st-unverified-ink: #331e00; /* 琥珀 */
+    --st-open:     #f472b6;   --st-open-ink:     #4a0424;   /* 品红(离绿最远,不再和绿撞) */
+    /* 死节点:统一灰(默认隐藏,颜色不重要) */
+    --st-retracted: #7c8a92;  --st-retracted-ink: #ffffff;
+    --st-inactive:  #6b7880;  --st-inactive-ink:  #ffffff;
+    --st-dropped:   #5a666d;  --st-dropped-ink:   #ffffff;
+    /* 现场验证终端面板。终端惯例是深色,但既然整个 viewer 支持明暗切换,
+       它也得跟着走 —— 亮色主题下配一套亮色终端,而不是留一块突兀的黑。 */
+    --term-bg: #0e1117;
+    --term-ink: #d7dde5;
+    --term-line: #2a3140;
+    --term-line-soft: #1d2430;
+    --term-btn-bg: #1b2230;
+    --term-btn-ink: #9fb0c4;
+    --term-cmd: #7ee787;
+    --term-file: #6e7681;
+    --term-note: #58a6ff;
+    --term-err: #f85149;
+    --term-ok: #3fb950;
+    --term-chip-run-bg: rgba(210,170,60,.18);  --term-chip-run-ink: #d2aa3c;
+    --term-chip-ok-bg:  rgba(46,160,67,.18);   --term-chip-ok-ink:  #3fb950;
+    --term-chip-bad-bg: rgba(220,70,70,.18);   --term-chip-bad-ink: #f85149;
+    --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+    --font-display: "Segoe UI Semibold", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+  }
+
+  :root[data-theme="light"] {
+    --bg: #f2f6f3;
+    --surface: #ffffff;
+    --surface-2: #eaf1ec;
+    --surface-3: #dfe9e2;
+    --line: #d2ded7;
+    --line-soft: #e2ebe5;
+    --edge: #79918a;
+    --band: #e3ebe5;
+    --ink: #12211a;
+    --ink-dim: #4d6259;
+    --ink-faint: #5f736b;
+    --accent: #077088;
+    --hl-up: #f2665f;
+    --hl-down: #6aa5f5;
+    /* 生效/活节点:鲜明独立色相 */
+    --st-verified: #157f4a;   --st-verified-ink: #ffffff;   /* 绿 */
+    --st-active:   #1f6feb;   --st-active-ink:   #ffffff;   /* 蓝 */
+    --st-answered: #7c3aed;   --st-answered-ink: #ffffff;   /* 紫 */
+    --st-unverified: #97600a; --st-unverified-ink: #ffffff; /* 琥珀 */
+    --st-open:     #db2777;   --st-open-ink:     #ffffff;   /* 品红(离绿最远,不再和绿撞) */
+    /* 死节点:统一灰 */
+    --st-retracted: #6b7680;  --st-retracted-ink: #ffffff;
+    --st-inactive:  #5b666e;  --st-inactive-ink:  #ffffff;
+    --st-dropped:   #4b555c;  --st-dropped-ink:   #ffffff;
+    --term-bg: #f7faf8;
+    --term-ink: #1f2a24;
+    --term-line: #d2ded7;
+    --term-line-soft: #e2ebe5;
+    --term-btn-bg: #eaf1ec;
+    --term-btn-ink: #4d6259;
+    --term-cmd: #1a7f37;
+    --term-file: #6e7781;
+    --term-note: #0969da;
+    --term-err: #cf222e;
+    --term-ok: #1a7f37;
+    --term-chip-run-bg: rgba(154,103,0,.14);   --term-chip-run-ink: #9a6700;
+    --term-chip-ok-bg:  rgba(26,127,55,.14);   --term-chip-ok-ink:  #1a7f37;
+    --term-chip-bad-bg: rgba(207,34,46,.13);   --term-chip-bad-ink: #cf222e;
+    --shadow: 0 12px 28px -14px rgba(20, 40, 30, 0.28);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f2f6f3;
+      --surface: #ffffff;
+      --surface-2: #eaf1ec;
+      --surface-3: #dfe9e2;
+      --line: #d2ded7;
+      --line-soft: #e2ebe5;
+      --edge: #79918a;
+      --band: #e3ebe5;
+      --ink: #12211a;
+      --ink-dim: #4d6259;
+      --ink-faint: #5f736b;
+      --accent: #077088;
+      --hl-up: #077088;
+      --hl-down: #c2318a;
+      /* 生效/活节点:鲜明独立色相 */
+      --st-verified: #157f4a;   --st-verified-ink: #ffffff;   /* 绿 */
+      --st-active:   #1f6feb;   --st-active-ink:   #ffffff;   /* 蓝 */
+      --st-answered: #7c3aed;   --st-answered-ink: #ffffff;   /* 紫 */
+      --st-unverified: #97600a; --st-unverified-ink: #ffffff; /* 琥珀 */
+      --st-open:     #db2777;   --st-open-ink:     #ffffff;   /* 品红(离绿最远,不再和绿撞) */
+      /* 死节点:统一灰 */
+      --st-retracted: #6b7680;  --st-retracted-ink: #ffffff;
+      --st-inactive:  #5b666e;  --st-inactive-ink:  #ffffff;
+      --st-dropped:   #4b555c;  --st-dropped-ink:   #ffffff;
+      --term-bg: #f7faf8;
+      --term-ink: #1f2a24;
+      --term-line: #d2ded7;
+      --term-line-soft: #e2ebe5;
+      --term-btn-bg: #eaf1ec;
+      --term-btn-ink: #4d6259;
+      --term-cmd: #1a7f37;
+      --term-file: #6e7781;
+      --term-note: #0969da;
+      --term-err: #cf222e;
+      --term-ok: #1a7f37;
+      --term-chip-run-bg: rgba(154,103,0,.14);   --term-chip-run-ink: #9a6700;
+      --term-chip-ok-bg:  rgba(26,127,55,.14);   --term-chip-ok-ink:  #1a7f37;
+      --term-chip-bad-bg: rgba(207,34,46,.13);   --term-chip-bad-ink: #cf222e;
+      --shadow: 0 12px 28px -14px rgba(20, 40, 30, 0.28);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+  button, input { font-family: inherit; color: inherit; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; min-height: 560px; }
+
+  .topbar {
+    display: flex; align-items: baseline; gap: 14px;
+    padding: 7px 20px;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(6px);
+    flex-wrap: wrap;
+    position: relative; z-index: 50;  /* 移动端抽屉(z-index 40)之上,顶栏/☰按钮不被盖 */
+  }
+  .theme-toggle { align-self: center; flex-shrink: 0; }
+  .topbar h1 {
+    font-family: var(--font-display); font-size: 17px; letter-spacing: 0.02em;
+    margin: 0; font-weight: 700; white-space: nowrap;
+  }
+  .topbar h1 .kw { color: var(--accent); }
+  .topbar .subtitle {
+    font-size: 11.5px; color: var(--ink-dim); margin: 0;
+    max-width: 64ch; line-height: 1.3;
+  }
+  .stat-strip { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; font-family: var(--font-mono); }
+  .stat-chip {
+    font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--line);
+    color: var(--ink-dim); white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .stat-chip b { color: var(--ink); font-weight: 600; }
+
+  .body {
+    flex: 1; display: grid; grid-template-columns: 272px 1fr; min-height: 0;
+    transition: grid-template-columns 0.3s ease;
+  }
+  .app.nav-collapsed .body { grid-template-columns: 0 1fr; }
+
+  .sidebar {
+    border-right: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    overflow: hidden;
+    transition: border-color 0.3s ease;
+  }
+  .app.nav-collapsed .sidebar { border-right-color: transparent; }
+  /* 固定宽度的内层：外层 grid track 收到 0 时把它裁掉，内容不 reflow → 平滑滑出 */
+  .sidebar-inner {
+    width: 272px; height: 100%; box-sizing: border-box;
+    overflow-y: auto; overflow-x: hidden; padding: 16px 14px 24px;
+    display: flex; flex-direction: column; gap: 17px;
+  }
+
+  .nav-toggle { align-self: center; flex-shrink: 0; }
+  .field-label {
+    font-family: var(--font-display); font-size: 10.5px; letter-spacing: 0.11em;
+    text-transform: uppercase; color: var(--ink-faint); margin: 0 0 8px;
+  }
+  .search input {
+    width: 100%; padding: 9px 11px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--surface-2);
+    color: var(--ink); font-size: 13px; outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .search input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  .filter-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 6px; border-radius: 7px; cursor: pointer;
+    font-size: 12.5px; user-select: none;
+  }
+  .filter-row:hover { background: var(--surface-2); }
+  .filter-row input { accent-color: var(--accent); width: 14px; height: 14px; flex-shrink: 0; }
+  .filter-row .swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; border: 1.5px solid transparent; }
+  .filter-row .swatch.ring { border-radius: 50%; background: transparent; }
+  .filter-row .lbl { flex: 1; color: var(--ink); }
+  .filter-row .cnt { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+  .legend { display: flex; flex-direction: column; gap: 6px; }
+  .legend-item { display: flex; align-items: center; gap: 9px; font-size: 11.5px; color: var(--ink-dim); }
+  .legend-shape { width: 20px; height: 20px; flex-shrink: 0; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+  .nodelist { display: flex; flex-direction: column; gap: 3px; }
+  .node-row {
+    display: flex; align-items: center; gap: 8px; padding: 6px 7px;
+    border-radius: 7px; cursor: pointer; font-size: 12px;
+    border: 1px solid transparent; background: transparent; text-align: left; width: 100%;
+  }
+  .node-row:hover { background: var(--surface-2); }
+  .node-row.active {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .node-row .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .node-row .id { font-family: var(--font-mono); font-weight: 700; color: var(--ink); width: 30px; flex-shrink: 0; }
+  .node-row .txt { color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .node-row.faded { opacity: 0.35; }
+
+  .canvas-wrap {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 55%),
+      linear-gradient(var(--line-soft) 1px, transparent 1px) 0 0 / 36px 36px,
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) 0 0 / 36px 36px;
+  }
+  .canvas-toolbar { position: absolute; top: 12px; right: 14px; display: flex; gap: 6px; z-index: 5; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 7px;
+    border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 85%, transparent);
+    color: var(--ink-dim); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 15px; backdrop-filter: blur(4px);
+  }
+  .icon-btn:hover { color: var(--ink); border-color: var(--accent); }
+
+  svg#graph { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  svg#graph.grabbing { cursor: grabbing; }
+
+  .domain-blob { transition: opacity 0.25s ease; }
+
+  .level-band { opacity: 0.9; }
+  .level-label {
+    font-family: var(--font-mono); font-weight: 700; font-size: 15px;
+    fill: var(--ink-faint); text-anchor: middle; dominant-baseline: middle;
+  }
+  .level-count {
+    font-family: var(--font-body); font-size: 9.5px;
+    fill: var(--ink-faint); opacity: 0.75; text-anchor: middle; dominant-baseline: middle;
+  }
+
+  .rg-edge {
+    fill: none; stroke: var(--edge); stroke-width: 1.5;
+    transition: opacity 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease;
+  }
+  .rg-edge.dim { opacity: 0.06; }
+  .rg-edge.up { stroke: var(--hl-up); stroke-width: 2.4; opacity: 0.95; }
+  .rg-edge.down { stroke: var(--hl-down); stroke-width: 2.4; opacity: 0.95; }
+  /* targets:立项/推论"瞄准"要解决的问题——非依赖边,画成紫色虚线以区别于实线依赖边 */
+  .rg-edge.target { stroke: #a06cd5; stroke-width: 1.4; stroke-dasharray: 6 5; opacity: 0.6; animation: none; }
+  .rg-edge.target.dim { opacity: 0.06; }
+
+  .rg-node { cursor: pointer; }
+  .rg-node .shape {
+    /* non-scaling-stroke:边框(= status 颜色)不随画布缩放变细,拉远后仍恒定 2.5px、清晰醒目 */
+    stroke-width: 2.5; vector-effect: non-scaling-stroke; transition: filter 0.15s ease;
+  }
+  .rg-node .pulse {
+    fill: none; stroke-width: 2.4;
+    transform-box: fill-box; transform-origin: center;
+    animation: pulse 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.55; }
+    55% { transform: scale(1.55); opacity: 0; }
+  }
+  .rg-node .id-label {
+    font-family: var(--font-mono); font-weight: 700; font-size: 12px;
+    fill: var(--ink);  /* 用 CSS 变量而非渲染时字面量 → 跟随明暗主题实时变色(浅色模式不再白字看不见) */
+    text-anchor: middle; dominant-baseline: middle; pointer-events: none;
+  }
+  .rg-node .cap-label {
+    font-family: var(--font-body); font-size: 10px; text-anchor: middle;
+    fill: var(--ink-dim); pointer-events: none;
+  }
+  .rg-node.dim { opacity: 0.14; }
+  .rg-node.dim .pulse { animation-play-state: paused; }
+  .rg-node.selected .shape { filter: drop-shadow(0 0 3px var(--ink)); }
+  .rg-node.selected .id-label { fill: var(--ink); }
+  .rg-node.up .shape { filter: drop-shadow(0 0 8px var(--hl-up)); }
+  .rg-node.down .shape { filter: drop-shadow(0 0 8px var(--hl-down)); }
+  .rg-node.lit-in .shape { animation: pop 0.4s ease; }
+  @keyframes pop { 0% { filter: brightness(2.2); } 100% { filter: none; } }
+
+  /* detail panel */
+  .detail-panel {
+    position: absolute; top: 14px; right: 14px; width: 322px;
+    /* 终端面板是 fixed 在底部的，会盖住详情面板下半截。--console-h 由 JS 在
+       面板开关/拖动时更新，这里实时扣掉，保证详情面板始终完整可滚。 */
+    max-height: calc(100% - 28px - var(--console-h, 0px)); overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--shadow); padding: 16px; z-index: 8;
+  }
+  .detail-panel[hidden] { display: none; }
+  .detail-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .detail-id { font-family: var(--font-mono); font-weight: 800; font-size: 20px; }
+  .detail-title { font-size: 15px; font-weight: 700; color: var(--ink); margin: 2px 0 4px; line-height: 1.4; }
+  .pill {
+    display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap;
+  }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+  /* 详情面板「×」= 关闭详情(不取消选中) */
+  .detail-close {
+    margin-left: auto; background: none; border: none; color: var(--ink-faint);
+    font-size: 18px; cursor: pointer; line-height: 1; padding: 2px 4px;
+    border-radius: 6px; align-self: flex-start;
+  }
+  .detail-close:hover { color: var(--ink); background: var(--surface-2); }
+
+  /* 悬停预览:面板临时显示悬停节点内容 —— 虚线描边 + 角标,区别于"已固定选中" */
+  .detail-panel.preview { border-style: dashed; border-color: var(--accent); }
+  .detail-preview-tag {
+    margin-left: auto; align-self: flex-start; white-space: nowrap;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+    padding: 3px 9px; border-radius: 999px;
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+
+  /* 标题栏「锁定视角」按钮:选中节点后才出现(默认 hidden) */
+  .lock-btn {
+    flex-shrink: 0; align-self: center;
+    font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+    padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-dim);
+    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .lock-btn:hover { color: var(--ink); border-color: var(--accent); }
+  .lock-btn.active {
+    color: var(--st-active-ink); border-color: transparent;
+    background: var(--accent);
+  }
+  .lock-btn[hidden] { display: none; }
+
+  .detail-section { margin-top: 13px; }
+  .detail-section .field-label { margin-bottom: 6px; }
+  .detail-statement { font-size: 13.5px; line-height: 1.65; color: var(--ink); }
+  .detail-evidence {
+    font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6;
+    color: var(--ink-dim); background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  .detail-evidence.empty { font-style: italic; color: var(--ink-faint); font-family: var(--font-body); }
+  /* ---- 机器验证(可选字段 verification;老图没有这个字段则整块不渲染) ---- */
+  .verif-item {
+    font-family: var(--font-mono); font-size: 11.5px; line-height: 1.55;
+    color: var(--ink-dim); background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 6px;
+  }
+  .verif-item .verif-method {
+    display: inline-block; font-family: var(--font-body); font-size: 10.5px;
+    padding: 1px 7px; border-radius: 999px; margin-bottom: 4px;
+    background: var(--surface-3); color: var(--ink);
+  }
+  .verif-item .verif-loc { display: block; word-break: break-all; }
+  /* 证明来源角标:上游自带 vs 本项目补证 —— 形式化他人成果时这个区分是承重的 */
+  .verif-origin {
+    display: inline-block; font-family: var(--font-body); font-size: 10.5px;
+    padding: 1px 7px; border-radius: 999px; margin-left: 6px; margin-bottom: 4px;
+  }
+  .verif-origin.upstream { background: rgba(140,110,220,.20); color: #8c6edc; border: 1px solid rgba(140,110,220,.45); }
+  .verif-origin.own      { background: rgba(46,160,67,.16);  color: #2ea043; border: 1px solid rgba(46,160,67,.40); }
+  .verif-skip { font-size: 10.5px; color: var(--ink-faint); font-family: var(--font-body); display: block; margin-top: 3px; }
+  /* 节点在画布上的证明来源标记 */
+  .detail-verif-summary {
+    font-family: var(--font-body); font-size: 11px; color: var(--ink-dim);
+    margin-bottom: 6px;
+  }
+  /* ---- 底部终端面板:现场验证时显示工具链的实时输出 ---- */
+  #verifConsole {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    display: none; flex-direction: column;
+    height: 260px; min-height: 90px; max-height: 85vh;
+    background: var(--term-bg); color: var(--term-ink);
+    border-top: 1px solid var(--term-line);
+    box-shadow: var(--shadow);
+  }
+  #verifConsole.open { display: flex; }
+  #verifConsoleGrip {
+    height: 6px; cursor: ns-resize; background: transparent; flex: 0 0 auto;
+  }
+  #verifConsoleGrip:hover { background: var(--term-line); }
+  #verifConsoleHead {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+    padding: 6px 12px; border-bottom: 1px solid var(--term-line-soft);
+    font-family: var(--font-body); font-size: 12px; color: var(--term-btn-ink);
+  }
+  #verifConsoleHead .vc-title { font-weight: 600; color: var(--term-ink); }
+  #verifConsoleHead .vc-status { font-size: 11px; padding: 1px 8px; border-radius: 999px; }
+  .vc-status.running { background: var(--term-chip-run-bg); color: var(--term-chip-run-ink); }
+  .vc-status.ok      { background: var(--term-chip-ok-bg);  color: var(--term-chip-ok-ink); }
+  .vc-status.bad     { background: var(--term-chip-bad-bg); color: var(--term-chip-bad-ink); }
+  #verifConsoleHead .vc-spacer { flex: 1 1 auto; }
+  #verifConsoleHead button {
+    background: var(--term-btn-bg); color: var(--term-btn-ink); border: 1px solid var(--term-line);
+    border-radius: 6px; font-size: 11px; padding: 3px 9px; cursor: pointer;
+    font-family: var(--font-body);
+  }
+  #verifConsoleHead button:hover { filter: brightness(0.95); color: var(--term-ink); }
+  #verifConsoleBody {
+    /* overscroll-behavior: contain —— 滚到边界时不要把滚动链给下层(画布/页面) */
+    flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; padding: 8px 12px 12px;
+    font-family: var(--font-mono); font-size: 11.5px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  #verifConsoleBody .l-cmd  { color: var(--term-cmd); }   /* $ 开头的命令 */
+  #verifConsoleBody .l-file { color: var(--term-file); }  /* | 开头的探针文件内容 */
+  #verifConsoleBody .l-note { color: var(--term-note); }  /* # 开头的说明 */
+  #verifConsoleBody .l-err  { color: var(--term-err); }
+  #verifConsoleBody .l-ok   { color: var(--term-ok); }
+  /* 心跳行:原地刷新的"状态栏",不进滚动历史 */
+  #verifConsoleBody .l-beat {
+    color: var(--term-file); font-style: italic; opacity: .9;
+  }
+  /* 「现场验证」按钮。可用/不可用必须一眼分得出,而且不能和它所在的
+     .verif-item 卡片(--surface-2)糊在一起 —— 早先用 --surface-3 做底色,
+     两者只差一档,按钮实际上是隐形的。
+     可用 = 实心强调色 + 反白字(明确的行动召唤);
+     不可用 = 无填充 + 虚线框 + 弱化文字(一眼看出是"现在不能点")。 */
+  .verif-run {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-body); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; padding: 6px 14px; border-radius: 7px;
+    margin-top: 6px; letter-spacing: .2px;
+    background: var(--st-verified); color: var(--st-verified-ink);
+    border: 1px solid var(--st-verified);
+    box-shadow: 0 1px 3px rgba(0,0,0,.18);
+    transition: filter .12s ease, box-shadow .12s ease;
+  }
+  .verif-run:hover { filter: brightness(1.12); box-shadow: 0 2px 7px rgba(0,0,0,.26); }
+  .verif-run:active { filter: brightness(.94); box-shadow: none; }
+  .verif-run[disabled] { opacity: .6; cursor: progress; filter: none; }
+  /* 未连接本地服务:不是"坏了",是"这台机器上还没开" —— 所以仍可点(弹说明),
+     但视觉上必须和可用态区分开。 */
+  .verif-run.disabled {
+    background: transparent; color: var(--ink-faint);
+    border: 1px dashed var(--line); font-weight: 500; box-shadow: none;
+  }
+  .verif-run.disabled:hover {
+    filter: none; color: var(--ink-dim);
+    border-color: var(--ink-faint); background: var(--surface-3);
+  }
+  .verif-hint { font-size: 10.5px; color: var(--ink-faint); font-family: var(--font-body); margin-top: 4px; }
+  .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    padding: 4px 8px; border-radius: 7px; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--ink); cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .detail-empty { font-size: 11px; color: var(--ink-faint); font-style: italic; }
+
+  .hint {
+    position: absolute; left: 14px; bottom: 12px; font-size: 11px;
+    color: var(--ink-faint); background: color-mix(in srgb, var(--surface) 80%, transparent);
+    padding: 5px 10px; border-radius: 7px; border: 1px solid var(--line-soft); pointer-events: none;
+  }
+
+  @media (max-width: 860px) {
+    .body { grid-template-columns: 1fr; }  /* 单列，画布占满宽度 */
+    /* 移动端：侧栏改成从左**滑入/滑出**的抽屉（fixed 覆盖画布上方）*/
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 40;
+      width: min(300px, 85vw); max-height: none;
+      border-right: 1px solid var(--line); border-bottom: none;
+      background: var(--surface);
+      box-shadow: 6px 0 26px -8px rgba(0, 0, 0, 0.45);
+      transform: translateX(0); transition: transform 0.3s ease;
+    }
+    .app.nav-collapsed .body { grid-template-columns: 1fr; }
+    .app.nav-collapsed .sidebar { transform: translateX(-100%); }  /* 滑出到左侧屏外 */
+    /* 整个抽屉是**一个**滚动容器:触摸 momentum + 内容超屏可上下滑(用户 2026-07-13)*/
+    .sidebar-inner {
+      width: 100%; height: 100%; padding-top: 54px;  /* 让开顶栏 */
+      flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 16px;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    /* 让节点列表**不再内部滚动**(否则过滤区超屏就滚不动)——整段随抽屉一起滚 */
+    .sidebar-inner > div { flex: none !important; min-width: 0; min-height: 0 !important; }
+    .nodelist { display: flex; }
+    #nodeList { overflow: visible !important; max-height: none !important; }
+    .detail-panel { width: min(322px, calc(100% - 28px)); }
+  }
+
+  /* 窄屏可读性：更大触摸目标、更大字号、简化 chrome */
+  @media (max-width: 768px) {
+    .topbar { padding: 8px 14px; gap: 10px; }
+    .topbar h1 { font-size: 16px; }
+    .topbar .subtitle { display: none; }
+    .field-label { font-size: 11px; }
+    .filter-row { padding: 9px 6px; font-size: 13.5px; }
+    .filter-row input { width: 18px; height: 18px; }
+    .filter-row .swatch { width: 14px; height: 14px; }
+    .filter-row .cnt { font-size: 11.5px; }
+    .search input { padding: 11px; font-size: 16px; }  /* 16px 防 iOS 聚焦自动放大 */
+    .icon-btn { width: 38px; height: 38px; font-size: 17px; }
+    .canvas-toolbar { top: 10px; right: 10px; gap: 8px; }
+    .detail-panel { left: 10px; right: 10px; top: 10px; width: auto; max-height: 60%; padding: 14px; }
+    .detail-id { font-size: 22px; }
+    .detail-statement { font-size: 14px; }
+    .chip { font-size: 12px; padding: 6px 9px; }
+    .hint { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rg-edge { animation: none; stroke-dasharray: none; }
+    .rg-node .pulse { animation: none; opacity: 0.4; }
+    .rg-node.lit-in .shape { animation: none; }
+    * { transition: none !important; }
+  }
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <button class="icon-btn nav-toggle" id="navToggle" type="button" title="收起 / 展开侧栏" aria-label="收起或展开侧栏" aria-expanded="true">☰</button>
+    <h1><span class="kw" id="brandTitle">项目推理图谱</span> · 有向无环图</h1>
+    <div class="stat-strip" id="statStrip"></div>
+    <button class="lock-btn" id="lockBtn" type="button" hidden>🔒 锁定视角</button>
+    <button class="icon-btn theme-toggle" id="themeToggle" type="button" title="切换明暗" aria-label="切换明暗主题">🌙</button>
+  </header>
+
+  <div class="body">
+    <aside class="sidebar" id="sidebar">
+     <div class="sidebar-inner">
+      <div class="search">
+        <p class="field-label">搜索</p>
+        <input id="searchInput" type="text" placeholder="搜 id / 陈述关键词…" autocomplete="off" />
+      </div>
+      <div>
+        <p class="field-label">按 domain 过滤</p>
+        <div id="domainFilters"></div>
+      </div>
+      <div>
+        <p class="field-label">按 kind 过滤（形状）</p>
+        <div id="kindFilters"></div>
+      </div>
+      <div>
+        <p class="field-label">按 status 过滤（边框色）</p>
+        <div id="statusFilters"></div>
+      </div>
+      <div>
+        <p class="field-label">全部节点</p>
+        <!-- 不再让节点列表单独内部滚动:整个 .sidebar-inner 作为唯一滚动容器,
+             过滤区 + 节点列表一起滚(桌面与移动端行为统一) -->
+        <div class="nodelist" id="nodeList"></div>
+      </div>
+     </div>
+    </aside>
+
+    <main class="canvas-wrap" id="canvasWrap">
+      <div class="canvas-toolbar">
+        <button class="icon-btn" id="zoomInBtn" title="放大">+</button>
+        <button class="icon-btn" id="zoomOutBtn" title="缩小">−</button>
+        <button class="icon-btn" id="reheatBtn" title="重新整理布局（节点归位到各自层）">✦</button>
+        <button class="icon-btn" id="resetBtn" title="归位 + 回正视图">⤾</button>
+      </div>
+      <svg id="graph" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="goo">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="13" result="blur" />
+            <feColorMatrix in="blur" mode="matrix"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+            <feBlend in="SourceGraphic" in2="goo" />
+          </filter>
+        </defs>
+        <g id="viewport">
+          <g id="domainLayer" filter="url(#goo)"></g>
+          <g id="edgeLayer"></g>
+          <g id="nodeLayer"></g>
+        </g>
+      </svg>
+      <div class="detail-panel" id="detailPanel" hidden></div>
+      <!-- 现场验证的终端面板:静态 markup,默认隐藏;只有点「▶ 现场验证」才 .open -->
+      <div id="verifConsole" role="log" aria-live="polite" aria-label="形式化验证输出">
+        <div id="verifConsoleGrip" title="拖动调整高度"></div>
+        <div id="verifConsoleHead">
+          <span class="vc-title" id="vcTitle">形式化验证</span>
+          <span class="vc-status running" id="vcStatus">运行中…</span>
+          <span class="vc-spacer"></span>
+          <button type="button" id="vcClear">清空</button>
+          <button type="button" id="vcClose">关闭</button>
+        </div>
+        <div id="verifConsoleBody"></div>
+      </div>
+      <p class="hint">层次依赖图（L0 基础事实在底、越往上 level 越高）· 节点固定不可拖 · 点节点看详情 · 拖空白平移 · 滚轮缩放 · 悬停看依赖链 · Esc 取消</p>
+    </main>
+  </div>
+</div>
+
+<div id="dropZone" style="display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;font-size:20px;flex-direction:column;gap:12px;">
+  <div>把 reasoning-graph.yaml 拖到这里</div>
+  <div style="font-size:14px;opacity:.7;">或用 ?yaml=&lt;file/同源 URL&gt; 加载</div>
+</div>
+
+<script>
+/* ---- js-yaml 4.1.0 (vendored, offline; 供拖拽区解析 yaml 用，不接外网 CDN) ---- */
+/*! js-yaml 4.1.0 https://github.com/nodeca/js-yaml @license MIT */
+!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(exports):"function"==typeof define&&define.amd?define(["exports"],t):t((e="undefined"!=typeof globalThis?globalThis:e||self).jsyaml={})}(this,(function(e){"use strict";function t(e){return null==e}var n={isNothing:t,isObject:function(e){return"object"==typeof e&&null!==e},toArray:function(e){return Array.isArray(e)?e:t(e)?[]:[e]},repeat:function(e,t){var n,i="";for(n=0;n<t;n+=1)i+=e;return i},isNegativeZero:function(e){return 0===e&&Number.NEGATIVE_INFINITY===1/e},extend:function(e,t){var n,i,r,o;if(t)for(n=0,i=(o=Object.keys(t)).length;n<i;n+=1)e[r=o[n]]=t[r];return e}};function i(e,t){var n="",i=e.reason||"(unknown reason)";return e.mark?(e.mark.name&&(n+='in "'+e.mark.name+'" '),n+="("+(e.mark.line+1)+":"+(e.mark.column+1)+")",!t&&e.mark.snippet&&(n+="\n\n"+e.mark.snippet),i+" "+n):i}function r(e,t){Error.call(this),this.name="YAMLException",this.reason=e,this.mark=t,this.message=i(this,!1),Error.captureStackTrace?Error.captureStackTrace(this,this.constructor):this.stack=(new Error).stack||""}r.prototype=Object.create(Error.prototype),r.prototype.constructor=r,r.prototype.toString=function(e){return this.name+": "+i(this,e)};var o=r;function a(e,t,n,i,r){var o="",a="",l=Math.floor(r/2)-1;return i-t>l&&(t=i-l+(o=" ... ").length),n-i>l&&(n=i+l-(a=" ...").length),{str:o+e.slice(t,n).replace(/\t/g,"→")+a,pos:i-t+o.length}}function l(e,t){return n.repeat(" ",t-e.length)+e}var c=function(e,t){if(t=Object.create(t||null),!e.buffer)return null;t.maxLength||(t.maxLength=79),"number"!=typeof t.indent&&(t.indent=1),"number"!=typeof t.linesBefore&&(t.linesBefore=3),"number"!=typeof t.linesAfter&&(t.linesAfter=2);for(var i,r=/\r?\n|\r|\0/g,o=[0],c=[],s=-1;i=r.exec(e.buffer);)c.push(i.index),o.push(i.index+i[0].length),e.position<=i.index&&s<0&&(s=o.length-2);s<0&&(s=o.length-1);var u,p,f="",d=Math.min(e.line+t.linesAfter,c.length).toString().length,h=t.maxLength-(t.indent+d+3);for(u=1;u<=t.linesBefore&&!(s-u<0);u++)p=a(e.buffer,o[s-u],c[s-u],e.position-(o[s]-o[s-u]),h),f=n.repeat(" ",t.indent)+l((e.line-u+1).toString(),d)+" | "+p.str+"\n"+f;for(p=a(e.buffer,o[s],c[s],e.position,h),f+=n.repeat(" ",t.indent)+l((e.line+1).toString(),d)+" | "+p.str+"\n",f+=n.repeat("-",t.indent+d+3+p.pos)+"^\n",u=1;u<=t.linesAfter&&!(s+u>=c.length);u++)p=a(e.buffer,o[s+u],c[s+u],e.position-(o[s]-o[s+u]),h),f+=n.repeat(" ",t.indent)+l((e.line+u+1).toString(),d)+" | "+p.str+"\n";return f.replace(/\n$/,"")},s=["kind","multi","resolve","construct","instanceOf","predicate","represent","representName","defaultStyle","styleAliases"],u=["scalar","sequence","mapping"];var p=function(e,t){if(t=t||{},Object.keys(t).forEach((function(t){if(-1===s.indexOf(t))throw new o('Unknown option "'+t+'" is met in definition of "'+e+'" YAML type.')})),this.options=t,this.tag=e,this.kind=t.kind||null,this.resolve=t.resolve||function(){return!0},this.construct=t.construct||function(e){return e},this.instanceOf=t.instanceOf||null,this.predicate=t.predicate||null,this.represent=t.represent||null,this.representName=t.representName||null,this.defaultStyle=t.defaultStyle||null,this.multi=t.multi||!1,this.styleAliases=function(e){var t={};return null!==e&&Object.keys(e).forEach((function(n){e[n].forEach((function(e){t[String(e)]=n}))})),t}(t.styleAliases||null),-1===u.indexOf(this.kind))throw new o('Unknown kind "'+this.kind+'" is specified for "'+e+'" YAML type.')};function f(e,t){var n=[];return e[t].forEach((function(e){var t=n.length;n.forEach((function(n,i){n.tag===e.tag&&n.kind===e.kind&&n.multi===e.multi&&(t=i)})),n[t]=e})),n}function d(e){return this.extend(e)}d.prototype.extend=function(e){var t=[],n=[];if(e instanceof p)n.push(e);else if(Array.isArray(e))n=n.concat(e);else{if(!e||!Array.isArray(e.implicit)&&!Array.isArray(e.explicit))throw new o("Schema.extend argument should be a Type, [ Type ], or a schema definition ({ implicit: [...], explicit: [...] })");e.implicit&&(t=t.concat(e.implicit)),e.explicit&&(n=n.concat(e.explicit))}t.forEach((function(e){if(!(e instanceof p))throw new o("Specified list of YAML types (or a single Type object) contains a non-Type object.");if(e.loadKind&&"scalar"!==e.loadKind)throw new o("There is a non-scalar type in the implicit list of a schema. Implicit resolving of such types is not supported.");if(e.multi)throw new o("There is a multi type in the implicit list of a schema. Multi tags can only be listed as explicit.")})),n.forEach((function(e){if(!(e instanceof p))throw new o("Specified list of YAML types (or a single Type object) contains a non-Type object.")}));var i=Object.create(d.prototype);return i.implicit=(this.implicit||[]).concat(t),i.explicit=(this.explicit||[]).concat(n),i.compiledImplicit=f(i,"implicit"),i.compiledExplicit=f(i,"explicit"),i.compiledTypeMap=function(){var e,t,n={scalar:{},sequence:{},mapping:{},fallback:{},multi:{scalar:[],sequence:[],mapping:[],fallback:[]}};function i(e){e.multi?(n.multi[e.kind].push(e),n.multi.fallback.push(e)):n[e.kind][e.tag]=n.fallback[e.tag]=e}for(e=0,t=arguments.length;e<t;e+=1)arguments[e].forEach(i);return n}(i.compiledImplicit,i.compiledExplicit),i};var h=d,g=new p("tag:yaml.org,2002:str",{kind:"scalar",construct:function(e){return null!==e?e:""}}),m=new p("tag:yaml.org,2002:seq",{kind:"sequence",construct:function(e){return null!==e?e:[]}}),y=new p("tag:yaml.org,2002:map",{kind:"mapping",construct:function(e){return null!==e?e:{}}}),b=new h({explicit:[g,m,y]});var A=new p("tag:yaml.org,2002:null",{kind:"scalar",resolve:function(e){if(null===e)return!0;var t=e.length;return 1===t&&"~"===e||4===t&&("null"===e||"Null"===e||"NULL"===e)},construct:function(){return null},predicate:function(e){return null===e},represent:{canonical:function(){return"~"},lowercase:function(){return"null"},uppercase:function(){return"NULL"},camelcase:function(){return"Null"},empty:function(){return""}},defaultStyle:"lowercase"});var v=new p("tag:yaml.org,2002:bool",{kind:"scalar",resolve:function(e){if(null===e)return!1;var t=e.length;return 4===t&&("true"===e||"True"===e||"TRUE"===e)||5===t&&("false"===e||"False"===e||"FALSE"===e)},construct:function(e){return"true"===e||"True"===e||"TRUE"===e},predicate:function(e){return"[object Boolean]"===Object.prototype.toString.call(e)},represent:{lowercase:function(e){return e?"true":"false"},uppercase:function(e){return e?"TRUE":"FALSE"},camelcase:function(e){return e?"True":"False"}},defaultStyle:"lowercase"});function w(e){return 48<=e&&e<=55}function k(e){return 48<=e&&e<=57}var C=new p("tag:yaml.org,2002:int",{kind:"scalar",resolve:function(e){if(null===e)return!1;var t,n,i=e.length,r=0,o=!1;if(!i)return!1;if("-"!==(t=e[r])&&"+"!==t||(t=e[++r]),"0"===t){if(r+1===i)return!0;if("b"===(t=e[++r])){for(r++;r<i;r++)if("_"!==(t=e[r])){if("0"!==t&&"1"!==t)return!1;o=!0}return o&&"_"!==t}if("x"===t){for(r++;r<i;r++)if("_"!==(t=e[r])){if(!(48<=(n=e.charCodeAt(r))&&n<=57||65<=n&&n<=70||97<=n&&n<=102))return!1;o=!0}return o&&"_"!==t}if("o"===t){for(r++;r<i;r++)if("_"!==(t=e[r])){if(!w(e.charCodeAt(r)))return!1;o=!0}return o&&"_"!==t}}if("_"===t)return!1;for(;r<i;r++)if("_"!==(t=e[r])){if(!k(e.charCodeAt(r)))return!1;o=!0}return!(!o||"_"===t)},construct:function(e){var t,n=e,i=1;if(-1!==n.indexOf("_")&&(n=n.replace(/_/g,"")),"-"!==(t=n[0])&&"+"!==t||("-"===t&&(i=-1),t=(n=n.slice(1))[0]),"0"===n)return 0;if("0"===t){if("b"===n[1])return i*parseInt(n.slice(2),2);if("x"===n[1])return i*parseInt(n.slice(2),16);if("o"===n[1])return i*parseInt(n.slice(2),8)}return i*parseInt(n,10)},predicate:function(e){return"[object Number]"===Object.prototype.toString.call(e)&&e%1==0&&!n.isNegativeZero(e)},represent:{binary:function(e){return e>=0?"0b"+e.toString(2):"-0b"+e.toString(2).slice(1)},octal:function(e){return e>=0?"0o"+e.toString(8):"-0o"+e.toString(8).slice(1)},decimal:function(e){return e.toString(10)},hexadecimal:function(e){return e>=0?"0x"+e.toString(16).toUpperCase():"-0x"+e.toString(16).toUpperCase().slice(1)}},defaultStyle:"decimal",styleAliases:{binary:[2,"bin"],octal:[8,"oct"],decimal:[10,"dec"],hexadecimal:[16,"hex"]}}),x=new RegExp("^(?:[-+]?(?:[0-9][0-9_]*)(?:\\.[0-9_]*)?(?:[eE][-+]?[0-9]+)?|\\.[0-9_]+(?:[eE][-+]?[0-9]+)?|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))$");var I=/^[-+]?[0-9]+e/;var S=new p("tag:yaml.org,2002:float",{kind:"scalar",resolve:function(e){return null!==e&&!(!x.test(e)||"_"===e[e.length-1])},construct:function(e){var t,n;return n="-"===(t=e.replace(/_/g,"").toLowerCase())[0]?-1:1,"+-".indexOf(t[0])>=0&&(t=t.slice(1)),".inf"===t?1===n?Number.POSITIVE_INFINITY:Number.NEGATIVE_INFINITY:".nan"===t?NaN:n*parseFloat(t,10)},predicate:function(e){return"[object Number]"===Object.prototype.toString.call(e)&&(e%1!=0||n.isNegativeZero(e))},represent:function(e,t){var i;if(isNaN(e))switch(t){case"lowercase":return".nan";case"uppercase":return".NAN";case"camelcase":return".NaN"}else if(Number.POSITIVE_INFINITY===e)switch(t){case"lowercase":return".inf";case"uppercase":return".INF";case"camelcase":return".Inf"}else if(Number.NEGATIVE_INFINITY===e)switch(t){case"lowercase":return"-.inf";case"uppercase":return"-.INF";case"camelcase":return"-.Inf"}else if(n.isNegativeZero(e))return"-0.0";return i=e.toString(10),I.test(i)?i.replace("e",".e"):i},defaultStyle:"lowercase"}),O=b.extend({implicit:[A,v,C,S]}),j=O,T=new RegExp("^([0-9][0-9][0-9][0-9])-([0-9][0-9])-([0-9][0-9])$"),N=new RegExp("^([0-9][0-9][0-9][0-9])-([0-9][0-9]?)-([0-9][0-9]?)(?:[Tt]|[ \\t]+)([0-9][0-9]?):([0-9][0-9]):([0-9][0-9])(?:\\.([0-9]*))?(?:[ \\t]*(Z|([-+])([0-9][0-9]?)(?::([0-9][0-9]))?))?$");var F=new p("tag:yaml.org,2002:timestamp",{kind:"scalar",resolve:function(e){return null!==e&&(null!==T.exec(e)||null!==N.exec(e))},construct:function(e){var t,n,i,r,o,a,l,c,s=0,u=null;if(null===(t=T.exec(e))&&(t=N.exec(e)),null===t)throw new Error("Date resolve error");if(n=+t[1],i=+t[2]-1,r=+t[3],!t[4])return new Date(Date.UTC(n,i,r));if(o=+t[4],a=+t[5],l=+t[6],t[7]){for(s=t[7].slice(0,3);s.length<3;)s+="0";s=+s}return t[9]&&(u=6e4*(60*+t[10]+ +(t[11]||0)),"-"===t[9]&&(u=-u)),c=new Date(Date.UTC(n,i,r,o,a,l,s)),u&&c.setTime(c.getTime()-u),c},instanceOf:Date,represent:function(e){return e.toISOString()}});var E=new p("tag:yaml.org,2002:merge",{kind:"scalar",resolve:function(e){return"<<"===e||null===e}}),M="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=\n\r";var L=new p("tag:yaml.org,2002:binary",{kind:"scalar",resolve:function(e){if(null===e)return!1;var t,n,i=0,r=e.length,o=M;for(n=0;n<r;n++)if(!((t=o.indexOf(e.charAt(n)))>64)){if(t<0)return!1;i+=6}return i%8==0},construct:function(e){var t,n,i=e.replace(/[\r\n=]/g,""),r=i.length,o=M,a=0,l=[];for(t=0;t<r;t++)t%4==0&&t&&(l.push(a>>16&255),l.push(a>>8&255),l.push(255&a)),a=a<<6|o.indexOf(i.charAt(t));return 0===(n=r%4*6)?(l.push(a>>16&255),l.push(a>>8&255),l.push(255&a)):18===n?(l.push(a>>10&255),l.push(a>>2&255)):12===n&&l.push(a>>4&255),new Uint8Array(l)},predicate:function(e){return"[object Uint8Array]"===Object.prototype.toString.call(e)},represent:function(e){var t,n,i="",r=0,o=e.length,a=M;for(t=0;t<o;t++)t%3==0&&t&&(i+=a[r>>18&63],i+=a[r>>12&63],i+=a[r>>6&63],i+=a[63&r]),r=(r<<8)+e[t];return 0===(n=o%3)?(i+=a[r>>18&63],i+=a[r>>12&63],i+=a[r>>6&63],i+=a[63&r]):2===n?(i+=a[r>>10&63],i+=a[r>>4&63],i+=a[r<<2&63],i+=a[64]):1===n&&(i+=a[r>>2&63],i+=a[r<<4&63],i+=a[64],i+=a[64]),i}}),_=Object.prototype.hasOwnProperty,D=Object.prototype.toString;var U=new p("tag:yaml.org,2002:omap",{kind:"sequence",resolve:function(e){if(null===e)return!0;var t,n,i,r,o,a=[],l=e;for(t=0,n=l.length;t<n;t+=1){if(i=l[t],o=!1,"[object Object]"!==D.call(i))return!1;for(r in i)if(_.call(i,r)){if(o)return!1;o=!0}if(!o)return!1;if(-1!==a.indexOf(r))return!1;a.push(r)}return!0},construct:function(e){return null!==e?e:[]}}),q=Object.prototype.toString;var Y=new p("tag:yaml.org,2002:pairs",{kind:"sequence",resolve:function(e){if(null===e)return!0;var t,n,i,r,o,a=e;for(o=new Array(a.length),t=0,n=a.length;t<n;t+=1){if(i=a[t],"[object Object]"!==q.call(i))return!1;if(1!==(r=Object.keys(i)).length)return!1;o[t]=[r[0],i[r[0]]]}return!0},construct:function(e){if(null===e)return[];var t,n,i,r,o,a=e;for(o=new Array(a.length),t=0,n=a.length;t<n;t+=1)i=a[t],r=Object.keys(i),o[t]=[r[0],i[r[0]]];return o}}),R=Object.prototype.hasOwnProperty;var B=new p("tag:yaml.org,2002:set",{kind:"mapping",resolve:function(e){if(null===e)return!0;var t,n=e;for(t in n)if(R.call(n,t)&&null!==n[t])return!1;return!0},construct:function(e){return null!==e?e:{}}}),K=j.extend({implicit:[F,E],explicit:[L,U,Y,B]}),P=Object.prototype.hasOwnProperty,W=/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/,H=/[\x85\u2028\u2029]/,$=/[,\[\]\{\}]/,G=/^(?:!|!!|![a-z\-]+!)$/i,V=/^(?:!|[^,\[\]\{\}])(?:%[0-9a-f]{2}|[0-9a-z\-#;\/\?:@&=\+\$,_\.!~\*'\(\)\[\]])*$/i;function Z(e){return Object.prototype.toString.call(e)}function J(e){return 10===e||13===e}function Q(e){return 9===e||32===e}function z(e){return 9===e||32===e||10===e||13===e}function X(e){return 44===e||91===e||93===e||123===e||125===e}function ee(e){var t;return 48<=e&&e<=57?e-48:97<=(t=32|e)&&t<=102?t-97+10:-1}function te(e){return 48===e?"\0":97===e?"":98===e?"\b":116===e||9===e?"\t":110===e?"\n":118===e?"\v":102===e?"\f":114===e?"\r":101===e?"":32===e?" ":34===e?'"':47===e?"/":92===e?"\\":78===e?"":95===e?" ":76===e?"\u2028":80===e?"\u2029":""}function ne(e){return e<=65535?String.fromCharCode(e):String.fromCharCode(55296+(e-65536>>10),56320+(e-65536&1023))}for(var ie=new Array(256),re=new Array(256),oe=0;oe<256;oe++)ie[oe]=te(oe)?1:0,re[oe]=te(oe);function ae(e,t){this.input=e,this.filename=t.filename||null,this.schema=t.schema||K,this.onWarning=t.onWarning||null,this.legacy=t.legacy||!1,this.json=t.json||!1,this.listener=t.listener||null,this.implicitTypes=this.schema.compiledImplicit,this.typeMap=this.schema.compiledTypeMap,this.length=e.length,this.position=0,this.line=0,this.lineStart=0,this.lineIndent=0,this.firstTabInLine=-1,this.documents=[]}function le(e,t){var n={name:e.filename,buffer:e.input.slice(0,-1),position:e.position,line:e.line,column:e.position-e.lineStart};return n.snippet=c(n),new o(t,n)}function ce(e,t){throw le(e,t)}function se(e,t){e.onWarning&&e.onWarning.call(null,le(e,t))}var ue={YAML:function(e,t,n){var i,r,o;null!==e.version&&ce(e,"duplication of %YAML directive"),1!==n.length&&ce(e,"YAML directive accepts exactly one argument"),null===(i=/^([0-9]+)\.([0-9]+)$/.exec(n[0]))&&ce(e,"ill-formed argument of the YAML directive"),r=parseInt(i[1],10),o=parseInt(i[2],10),1!==r&&ce(e,"unacceptable YAML version of the document"),e.version=n[0],e.checkLineBreaks=o<2,1!==o&&2!==o&&se(e,"unsupported YAML version of the document")},TAG:function(e,t,n){var i,r;2!==n.length&&ce(e,"TAG directive accepts exactly two arguments"),i=n[0],r=n[1],G.test(i)||ce(e,"ill-formed tag handle (first argument) of the TAG directive"),P.call(e.tagMap,i)&&ce(e,'there is a previously declared suffix for "'+i+'" tag handle'),V.test(r)||ce(e,"ill-formed tag prefix (second argument) of the TAG directive");try{r=decodeURIComponent(r)}catch(t){ce(e,"tag prefix is malformed: "+r)}e.tagMap[i]=r}};function pe(e,t,n,i){var r,o,a,l;if(t<n){if(l=e.input.slice(t,n),i)for(r=0,o=l.length;r<o;r+=1)9===(a=l.charCodeAt(r))||32<=a&&a<=1114111||ce(e,"expected valid JSON character");else W.test(l)&&ce(e,"the stream contains non-printable characters");e.result+=l}}function fe(e,t,i,r){var o,a,l,c;for(n.isObject(i)||ce(e,"cannot merge mappings; the provided source object is unacceptable"),l=0,c=(o=Object.keys(i)).length;l<c;l+=1)a=o[l],P.call(t,a)||(t[a]=i[a],r[a]=!0)}function de(e,t,n,i,r,o,a,l,c){var s,u;if(Array.isArray(r))for(s=0,u=(r=Array.prototype.slice.call(r)).length;s<u;s+=1)Array.isArray(r[s])&&ce(e,"nested arrays are not supported inside keys"),"object"==typeof r&&"[object Object]"===Z(r[s])&&(r[s]="[object Object]");if("object"==typeof r&&"[object Object]"===Z(r)&&(r="[object Object]"),r=String(r),null===t&&(t={}),"tag:yaml.org,2002:merge"===i)if(Array.isArray(o))for(s=0,u=o.length;s<u;s+=1)fe(e,t,o[s],n);else fe(e,t,o,n);else e.json||P.call(n,r)||!P.call(t,r)||(e.line=a||e.line,e.lineStart=l||e.lineStart,e.position=c||e.position,ce(e,"duplicated mapping key")),"__proto__"===r?Object.defineProperty(t,r,{configurable:!0,enumerable:!0,writable:!0,value:o}):t[r]=o,delete n[r];return t}function he(e){var t;10===(t=e.input.charCodeAt(e.position))?e.position++:13===t?(e.position++,10===e.input.charCodeAt(e.position)&&e.position++):ce(e,"a line break is expected"),e.line+=1,e.lineStart=e.position,e.firstTabInLine=-1}function ge(e,t,n){for(var i=0,r=e.input.charCodeAt(e.position);0!==r;){for(;Q(r);)9===r&&-1===e.firstTabInLine&&(e.firstTabInLine=e.position),r=e.input.charCodeAt(++e.position);if(t&&35===r)do{r=e.input.charCodeAt(++e.position)}while(10!==r&&13!==r&&0!==r);if(!J(r))break;for(he(e),r=e.input.charCodeAt(e.position),i++,e.lineIndent=0;32===r;)e.lineIndent++,r=e.input.charCodeAt(++e.position)}return-1!==n&&0!==i&&e.lineIndent<n&&se(e,"deficient indentation"),i}function me(e){var t,n=e.position;return!(45!==(t=e.input.charCodeAt(n))&&46!==t||t!==e.input.charCodeAt(n+1)||t!==e.input.charCodeAt(n+2)||(n+=3,0!==(t=e.input.charCodeAt(n))&&!z(t)))}function ye(e,t){1===t?e.result+=" ":t>1&&(e.result+=n.repeat("\n",t-1))}function be(e,t){var n,i,r=e.tag,o=e.anchor,a=[],l=!1;if(-1!==e.firstTabInLine)return!1;for(null!==e.anchor&&(e.anchorMap[e.anchor]=a),i=e.input.charCodeAt(e.position);0!==i&&(-1!==e.firstTabInLine&&(e.position=e.firstTabInLine,ce(e,"tab characters must not be used in indentation")),45===i)&&z(e.input.charCodeAt(e.position+1));)if(l=!0,e.position++,ge(e,!0,-1)&&e.lineIndent<=t)a.push(null),i=e.input.charCodeAt(e.position);else if(n=e.line,we(e,t,3,!1,!0),a.push(e.result),ge(e,!0,-1),i=e.input.charCodeAt(e.position),(e.line===n||e.lineIndent>t)&&0!==i)ce(e,"bad indentation of a sequence entry");else if(e.lineIndent<t)break;return!!l&&(e.tag=r,e.anchor=o,e.kind="sequence",e.result=a,!0)}function Ae(e){var t,n,i,r,o=!1,a=!1;if(33!==(r=e.input.charCodeAt(e.position)))return!1;if(null!==e.tag&&ce(e,"duplication of a tag property"),60===(r=e.input.charCodeAt(++e.position))?(o=!0,r=e.input.charCodeAt(++e.position)):33===r?(a=!0,n="!!",r=e.input.charCodeAt(++e.position)):n="!",t=e.position,o){do{r=e.input.charCodeAt(++e.position)}while(0!==r&&62!==r);e.position<e.length?(i=e.input.slice(t,e.position),r=e.input.charCodeAt(++e.position)):ce(e,"unexpected end of the stream within a verbatim tag")}else{for(;0!==r&&!z(r);)33===r&&(a?ce(e,"tag suffix cannot contain exclamation marks"):(n=e.input.slice(t-1,e.position+1),G.test(n)||ce(e,"named tag handle cannot contain such characters"),a=!0,t=e.position+1)),r=e.input.charCodeAt(++e.position);i=e.input.slice(t,e.position),$.test(i)&&ce(e,"tag suffix cannot contain flow indicator characters")}i&&!V.test(i)&&ce(e,"tag name cannot contain such characters: "+i);try{i=decodeURIComponent(i)}catch(t){ce(e,"tag name is malformed: "+i)}return o?e.tag=i:P.call(e.tagMap,n)?e.tag=e.tagMap[n]+i:"!"===n?e.tag="!"+i:"!!"===n?e.tag="tag:yaml.org,2002:"+i:ce(e,'undeclared tag handle "'+n+'"'),!0}function ve(e){var t,n;if(38!==(n=e.input.charCodeAt(e.position)))return!1;for(null!==e.anchor&&ce(e,"duplication of an anchor property"),n=e.input.charCodeAt(++e.position),t=e.position;0!==n&&!z(n)&&!X(n);)n=e.input.charCodeAt(++e.position);return e.position===t&&ce(e,"name of an anchor node must contain at least one character"),e.anchor=e.input.slice(t,e.position),!0}function we(e,t,i,r,o){var a,l,c,s,u,p,f,d,h,g=1,m=!1,y=!1;if(null!==e.listener&&e.listener("open",e),e.tag=null,e.anchor=null,e.kind=null,e.result=null,a=l=c=4===i||3===i,r&&ge(e,!0,-1)&&(m=!0,e.lineIndent>t?g=1:e.lineIndent===t?g=0:e.lineIndent<t&&(g=-1)),1===g)for(;Ae(e)||ve(e);)ge(e,!0,-1)?(m=!0,c=a,e.lineIndent>t?g=1:e.lineIndent===t?g=0:e.lineIndent<t&&(g=-1)):c=!1;if(c&&(c=m||o),1!==g&&4!==i||(d=1===i||2===i?t:t+1,h=e.position-e.lineStart,1===g?c&&(be(e,h)||function(e,t,n){var i,r,o,a,l,c,s,u=e.tag,p=e.anchor,f={},d=Object.create(null),h=null,g=null,m=null,y=!1,b=!1;if(-1!==e.firstTabInLine)return!1;for(null!==e.anchor&&(e.anchorMap[e.anchor]=f),s=e.input.charCodeAt(e.position);0!==s;){if(y||-1===e.firstTabInLine||(e.position=e.firstTabInLine,ce(e,"tab characters must not be used in indentation")),i=e.input.charCodeAt(e.position+1),o=e.line,63!==s&&58!==s||!z(i)){if(a=e.line,l=e.lineStart,c=e.position,!we(e,n,2,!1,!0))break;if(e.line===o){for(s=e.input.charCodeAt(e.position);Q(s);)s=e.input.charCodeAt(++e.position);if(58===s)z(s=e.input.charCodeAt(++e.position))||ce(e,"a whitespace character is expected after the key-value separator within a block mapping"),y&&(de(e,f,d,h,g,null,a,l,c),h=g=m=null),b=!0,y=!1,r=!1,h=e.tag,g=e.result;else{if(!b)return e.tag=u,e.anchor=p,!0;ce(e,"can not read an implicit mapping pair; a colon is missed")}}else{if(!b)return e.tag=u,e.anchor=p,!0;ce(e,"can not read a block mapping entry; a multiline key may not be an implicit key")}}else 63===s?(y&&(de(e,f,d,h,g,null,a,l,c),h=g=m=null),b=!0,y=!0,r=!0):y?(y=!1,r=!0):ce(e,"incomplete explicit mapping pair; a key node is missed; or followed by a non-tabulated empty line"),e.position+=1,s=i;if((e.line===o||e.lineIndent>t)&&(y&&(a=e.line,l=e.lineStart,c=e.position),we(e,t,4,!0,r)&&(y?g=e.result:m=e.result),y||(de(e,f,d,h,g,m,a,l,c),h=g=m=null),ge(e,!0,-1),s=e.input.charCodeAt(e.position)),(e.line===o||e.lineIndent>t)&&0!==s)ce(e,"bad indentation of a mapping entry");else if(e.lineIndent<t)break}return y&&de(e,f,d,h,g,null,a,l,c),b&&(e.tag=u,e.anchor=p,e.kind="mapping",e.result=f),b}(e,h,d))||function(e,t){var n,i,r,o,a,l,c,s,u,p,f,d,h=!0,g=e.tag,m=e.anchor,y=Object.create(null);if(91===(d=e.input.charCodeAt(e.position)))a=93,s=!1,o=[];else{if(123!==d)return!1;a=125,s=!0,o={}}for(null!==e.anchor&&(e.anchorMap[e.anchor]=o),d=e.input.charCodeAt(++e.position);0!==d;){if(ge(e,!0,t),(d=e.input.charCodeAt(e.position))===a)return e.position++,e.tag=g,e.anchor=m,e.kind=s?"mapping":"sequence",e.result=o,!0;h?44===d&&ce(e,"expected the node content, but found ','"):ce(e,"missed comma between flow collection entries"),f=null,l=c=!1,63===d&&z(e.input.charCodeAt(e.position+1))&&(l=c=!0,e.position++,ge(e,!0,t)),n=e.line,i=e.lineStart,r=e.position,we(e,t,1,!1,!0),p=e.tag,u=e.result,ge(e,!0,t),d=e.input.charCodeAt(e.position),!c&&e.line!==n||58!==d||(l=!0,d=e.input.charCodeAt(++e.position),ge(e,!0,t),we(e,t,1,!1,!0),f=e.result),s?de(e,o,y,p,u,f,n,i,r):l?o.push(de(e,null,y,p,u,f,n,i,r)):o.push(u),ge(e,!0,t),44===(d=e.input.charCodeAt(e.position))?(h=!0,d=e.input.charCodeAt(++e.position)):h=!1}ce(e,"unexpected end of the stream within a flow collection")}(e,d)?y=!0:(l&&function(e,t){var i,r,o,a,l,c=1,s=!1,u=!1,p=t,f=0,d=!1;if(124===(a=e.input.charCodeAt(e.position)))r=!1;else{if(62!==a)return!1;r=!0}for(e.kind="scalar",e.result="";0!==a;)if(43===(a=e.input.charCodeAt(++e.position))||45===a)1===c?c=43===a?3:2:ce(e,"repeat of a chomping mode identifier");else{if(!((o=48<=(l=a)&&l<=57?l-48:-1)>=0))break;0===o?ce(e,"bad explicit indentation width of a block scalar; it cannot be less than one"):u?ce(e,"repeat of an indentation width identifier"):(p=t+o-1,u=!0)}if(Q(a)){do{a=e.input.charCodeAt(++e.position)}while(Q(a));if(35===a)do{a=e.input.charCodeAt(++e.position)}while(!J(a)&&0!==a)}for(;0!==a;){for(he(e),e.lineIndent=0,a=e.input.charCodeAt(e.position);(!u||e.lineIndent<p)&&32===a;)e.lineIndent++,a=e.input.charCodeAt(++e.position);if(!u&&e.lineIndent>p&&(p=e.lineIndent),J(a))f++;else{if(e.lineIndent<p){3===c?e.result+=n.repeat("\n",s?1+f:f):1===c&&s&&(e.result+="\n");break}for(r?Q(a)?(d=!0,e.result+=n.repeat("\n",s?1+f:f)):d?(d=!1,e.result+=n.repeat("\n",f+1)):0===f?s&&(e.result+=" "):e.result+=n.repeat("\n",f):e.result+=n.repeat("\n",s?1+f:f),s=!0,u=!0,f=0,i=e.position;!J(a)&&0!==a;)a=e.input.charCodeAt(++e.position);pe(e,i,e.position,!1)}}return!0}(e,d)||function(e,t){var n,i,r;if(39!==(n=e.input.charCodeAt(e.position)))return!1;for(e.kind="scalar",e.result="",e.position++,i=r=e.position;0!==(n=e.input.charCodeAt(e.position));)if(39===n){if(pe(e,i,e.position,!0),39!==(n=e.input.charCodeAt(++e.position)))return!0;i=e.position,e.position++,r=e.position}else J(n)?(pe(e,i,r,!0),ye(e,ge(e,!1,t)),i=r=e.position):e.position===e.lineStart&&me(e)?ce(e,"unexpected end of the document within a single quoted scalar"):(e.position++,r=e.position);ce(e,"unexpected end of the stream within a single quoted scalar")}(e,d)||function(e,t){var n,i,r,o,a,l,c;if(34!==(l=e.input.charCodeAt(e.position)))return!1;for(e.kind="scalar",e.result="",e.position++,n=i=e.position;0!==(l=e.input.charCodeAt(e.position));){if(34===l)return pe(e,n,e.position,!0),e.position++,!0;if(92===l){if(pe(e,n,e.position,!0),J(l=e.input.charCodeAt(++e.position)))ge(e,!1,t);else if(l<256&&ie[l])e.result+=re[l],e.position++;else if((a=120===(c=l)?2:117===c?4:85===c?8:0)>0){for(r=a,o=0;r>0;r--)(a=ee(l=e.input.charCodeAt(++e.position)))>=0?o=(o<<4)+a:ce(e,"expected hexadecimal character");e.result+=ne(o),e.position++}else ce(e,"unknown escape sequence");n=i=e.position}else J(l)?(pe(e,n,i,!0),ye(e,ge(e,!1,t)),n=i=e.position):e.position===e.lineStart&&me(e)?ce(e,"unexpected end of the document within a double quoted scalar"):(e.position++,i=e.position)}ce(e,"unexpected end of the stream within a double quoted scalar")}(e,d)?y=!0:!function(e){var t,n,i;if(42!==(i=e.input.charCodeAt(e.position)))return!1;for(i=e.input.charCodeAt(++e.position),t=e.position;0!==i&&!z(i)&&!X(i);)i=e.input.charCodeAt(++e.position);return e.position===t&&ce(e,"name of an alias node must contain at least one character"),n=e.input.slice(t,e.position),P.call(e.anchorMap,n)||ce(e,'unidentified alias "'+n+'"'),e.result=e.anchorMap[n],ge(e,!0,-1),!0}(e)?function(e,t,n){var i,r,o,a,l,c,s,u,p=e.kind,f=e.result;if(z(u=e.input.charCodeAt(e.position))||X(u)||35===u||38===u||42===u||33===u||124===u||62===u||39===u||34===u||37===u||64===u||96===u)return!1;if((63===u||45===u)&&(z(i=e.input.charCodeAt(e.position+1))||n&&X(i)))return!1;for(e.kind="scalar",e.result="",r=o=e.position,a=!1;0!==u;){if(58===u){if(z(i=e.input.charCodeAt(e.position+1))||n&&X(i))break}else if(35===u){if(z(e.input.charCodeAt(e.position-1)))break}else{if(e.position===e.lineStart&&me(e)||n&&X(u))break;if(J(u)){if(l=e.line,c=e.lineStart,s=e.lineIndent,ge(e,!1,-1),e.lineIndent>=t){a=!0,u=e.input.charCodeAt(e.position);continue}e.position=o,e.line=l,e.lineStart=c,e.lineIndent=s;break}}a&&(pe(e,r,o,!1),ye(e,e.line-l),r=o=e.position,a=!1),Q(u)||(o=e.position+1),u=e.input.charCodeAt(++e.position)}return pe(e,r,o,!1),!!e.result||(e.kind=p,e.result=f,!1)}(e,d,1===i)&&(y=!0,null===e.tag&&(e.tag="?")):(y=!0,null===e.tag&&null===e.anchor||ce(e,"alias node should not have any properties")),null!==e.anchor&&(e.anchorMap[e.anchor]=e.result)):0===g&&(y=c&&be(e,h))),null===e.tag)null!==e.anchor&&(e.anchorMap[e.anchor]=e.result);else if("?"===e.tag){for(null!==e.result&&"scalar"!==e.kind&&ce(e,'unacceptable node kind for !<?> tag; it should be "scalar", not "'+e.kind+'"'),s=0,u=e.implicitTypes.length;s<u;s+=1)if((f=e.implicitTypes[s]).resolve(e.result)){e.result=f.construct(e.result),e.tag=f.tag,null!==e.anchor&&(e.anchorMap[e.anchor]=e.result);break}}else if("!"!==e.tag){if(P.call(e.typeMap[e.kind||"fallback"],e.tag))f=e.typeMap[e.kind||"fallback"][e.tag];else for(f=null,s=0,u=(p=e.typeMap.multi[e.kind||"fallback"]).length;s<u;s+=1)if(e.tag.slice(0,p[s].tag.length)===p[s].tag){f=p[s];break}f||ce(e,"unknown tag !<"+e.tag+">"),null!==e.result&&f.kind!==e.kind&&ce(e,"unacceptable node kind for !<"+e.tag+'> tag; it should be "'+f.kind+'", not "'+e.kind+'"'),f.resolve(e.result,e.tag)?(e.result=f.construct(e.result,e.tag),null!==e.anchor&&(e.anchorMap[e.anchor]=e.result)):ce(e,"cannot resolve a node with !<"+e.tag+"> explicit tag")}return null!==e.listener&&e.listener("close",e),null!==e.tag||null!==e.anchor||y}function ke(e){var t,n,i,r,o=e.position,a=!1;for(e.version=null,e.checkLineBreaks=e.legacy,e.tagMap=Object.create(null),e.anchorMap=Object.create(null);0!==(r=e.input.charCodeAt(e.position))&&(ge(e,!0,-1),r=e.input.charCodeAt(e.position),!(e.lineIndent>0||37!==r));){for(a=!0,r=e.input.charCodeAt(++e.position),t=e.position;0!==r&&!z(r);)r=e.input.charCodeAt(++e.position);for(i=[],(n=e.input.slice(t,e.position)).length<1&&ce(e,"directive name must not be less than one character in length");0!==r;){for(;Q(r);)r=e.input.charCodeAt(++e.position);if(35===r){do{r=e.input.charCodeAt(++e.position)}while(0!==r&&!J(r));break}if(J(r))break;for(t=e.position;0!==r&&!z(r);)r=e.input.charCodeAt(++e.position);i.push(e.input.slice(t,e.position))}0!==r&&he(e),P.call(ue,n)?ue[n](e,n,i):se(e,'unknown document directive "'+n+'"')}ge(e,!0,-1),0===e.lineIndent&&45===e.input.charCodeAt(e.position)&&45===e.input.charCodeAt(e.position+1)&&45===e.input.charCodeAt(e.position+2)?(e.position+=3,ge(e,!0,-1)):a&&ce(e,"directives end mark is expected"),we(e,e.lineIndent-1,4,!1,!0),ge(e,!0,-1),e.checkLineBreaks&&H.test(e.input.slice(o,e.position))&&se(e,"non-ASCII line breaks are interpreted as content"),e.documents.push(e.result),e.position===e.lineStart&&me(e)?46===e.input.charCodeAt(e.position)&&(e.position+=3,ge(e,!0,-1)):e.position<e.length-1&&ce(e,"end of the stream or a document separator is expected")}function Ce(e,t){t=t||{},0!==(e=String(e)).length&&(10!==e.charCodeAt(e.length-1)&&13!==e.charCodeAt(e.length-1)&&(e+="\n"),65279===e.charCodeAt(0)&&(e=e.slice(1)));var n=new ae(e,t),i=e.indexOf("\0");for(-1!==i&&(n.position=i,ce(n,"null byte is not allowed in input")),n.input+="\0";32===n.input.charCodeAt(n.position);)n.lineIndent+=1,n.position+=1;for(;n.position<n.length-1;)ke(n);return n.documents}var xe={loadAll:function(e,t,n){null!==t&&"object"==typeof t&&void 0===n&&(n=t,t=null);var i=Ce(e,n);if("function"!=typeof t)return i;for(var r=0,o=i.length;r<o;r+=1)t(i[r])},load:function(e,t){var n=Ce(e,t);if(0!==n.length){if(1===n.length)return n[0];throw new o("expected a single document in the stream, but found more")}}},Ie=Object.prototype.toString,Se=Object.prototype.hasOwnProperty,Oe=65279,je={0:"\\0",7:"\\a",8:"\\b",9:"\\t",10:"\\n",11:"\\v",12:"\\f",13:"\\r",27:"\\e",34:'\\"',92:"\\\\",133:"\\N",160:"\\_",8232:"\\L",8233:"\\P"},Te=["y","Y","yes","Yes","YES","on","On","ON","n","N","no","No","NO","off","Off","OFF"],Ne=/^[-+]?[0-9_]+(?::[0-9_]+)+(?:\.[0-9_]*)?$/;function Fe(e){var t,i,r;if(t=e.toString(16).toUpperCase(),e<=255)i="x",r=2;else if(e<=65535)i="u",r=4;else{if(!(e<=4294967295))throw new o("code point within a string may not be greater than 0xFFFFFFFF");i="U",r=8}return"\\"+i+n.repeat("0",r-t.length)+t}function Ee(e){this.schema=e.schema||K,this.indent=Math.max(1,e.indent||2),this.noArrayIndent=e.noArrayIndent||!1,this.skipInvalid=e.skipInvalid||!1,this.flowLevel=n.isNothing(e.flowLevel)?-1:e.flowLevel,this.styleMap=function(e,t){var n,i,r,o,a,l,c;if(null===t)return{};for(n={},r=0,o=(i=Object.keys(t)).length;r<o;r+=1)a=i[r],l=String(t[a]),"!!"===a.slice(0,2)&&(a="tag:yaml.org,2002:"+a.slice(2)),(c=e.compiledTypeMap.fallback[a])&&Se.call(c.styleAliases,l)&&(l=c.styleAliases[l]),n[a]=l;return n}(this.schema,e.styles||null),this.sortKeys=e.sortKeys||!1,this.lineWidth=e.lineWidth||80,this.noRefs=e.noRefs||!1,this.noCompatMode=e.noCompatMode||!1,this.condenseFlow=e.condenseFlow||!1,this.quotingType='"'===e.quotingType?2:1,this.forceQuotes=e.forceQuotes||!1,this.replacer="function"==typeof e.replacer?e.replacer:null,this.implicitTypes=this.schema.compiledImplicit,this.explicitTypes=this.schema.compiledExplicit,this.tag=null,this.result="",this.duplicates=[],this.usedDuplicates=null}function Me(e,t){for(var i,r=n.repeat(" ",t),o=0,a=-1,l="",c=e.length;o<c;)-1===(a=e.indexOf("\n",o))?(i=e.slice(o),o=c):(i=e.slice(o,a+1),o=a+1),i.length&&"\n"!==i&&(l+=r),l+=i;return l}function Le(e,t){return"\n"+n.repeat(" ",e.indent*t)}function _e(e){return 32===e||9===e}function De(e){return 32<=e&&e<=126||161<=e&&e<=55295&&8232!==e&&8233!==e||57344<=e&&e<=65533&&e!==Oe||65536<=e&&e<=1114111}function Ue(e){return De(e)&&e!==Oe&&13!==e&&10!==e}function qe(e,t,n){var i=Ue(e),r=i&&!_e(e);return(n?i:i&&44!==e&&91!==e&&93!==e&&123!==e&&125!==e)&&35!==e&&!(58===t&&!r)||Ue(t)&&!_e(t)&&35===e||58===t&&r}function Ye(e,t){var n,i=e.charCodeAt(t);return i>=55296&&i<=56319&&t+1<e.length&&(n=e.charCodeAt(t+1))>=56320&&n<=57343?1024*(i-55296)+n-56320+65536:i}function Re(e){return/^\n* /.test(e)}function Be(e,t,n,i,r,o,a,l){var c,s,u=0,p=null,f=!1,d=!1,h=-1!==i,g=-1,m=De(s=Ye(e,0))&&s!==Oe&&!_e(s)&&45!==s&&63!==s&&58!==s&&44!==s&&91!==s&&93!==s&&123!==s&&125!==s&&35!==s&&38!==s&&42!==s&&33!==s&&124!==s&&61!==s&&62!==s&&39!==s&&34!==s&&37!==s&&64!==s&&96!==s&&function(e){return!_e(e)&&58!==e}(Ye(e,e.length-1));if(t||a)for(c=0;c<e.length;u>=65536?c+=2:c++){if(!De(u=Ye(e,c)))return 5;m=m&&qe(u,p,l),p=u}else{for(c=0;c<e.length;u>=65536?c+=2:c++){if(10===(u=Ye(e,c)))f=!0,h&&(d=d||c-g-1>i&&" "!==e[g+1],g=c);else if(!De(u))return 5;m=m&&qe(u,p,l),p=u}d=d||h&&c-g-1>i&&" "!==e[g+1]}return f||d?n>9&&Re(e)?5:a?2===o?5:2:d?4:3:!m||a||r(e)?2===o?5:2:1}function Ke(e,t,n,i,r){e.dump=function(){if(0===t.length)return 2===e.quotingType?'""':"''";if(!e.noCompatMode&&(-1!==Te.indexOf(t)||Ne.test(t)))return 2===e.quotingType?'"'+t+'"':"'"+t+"'";var a=e.indent*Math.max(1,n),l=-1===e.lineWidth?-1:Math.max(Math.min(e.lineWidth,40),e.lineWidth-a),c=i||e.flowLevel>-1&&n>=e.flowLevel;switch(Be(t,c,e.indent,l,(function(t){return function(e,t){var n,i;for(n=0,i=e.implicitTypes.length;n<i;n+=1)if(e.implicitTypes[n].resolve(t))return!0;return!1}(e,t)}),e.quotingType,e.forceQuotes&&!i,r)){case 1:return t;case 2:return"'"+t.replace(/'/g,"''")+"'";case 3:return"|"+Pe(t,e.indent)+We(Me(t,a));case 4:return">"+Pe(t,e.indent)+We(Me(function(e,t){var n,i,r=/(\n+)([^\n]*)/g,o=(l=e.indexOf("\n"),l=-1!==l?l:e.length,r.lastIndex=l,He(e.slice(0,l),t)),a="\n"===e[0]||" "===e[0];var l;for(;i=r.exec(e);){var c=i[1],s=i[2];n=" "===s[0],o+=c+(a||n||""===s?"":"\n")+He(s,t),a=n}return o}(t,l),a));case 5:return'"'+function(e){for(var t,n="",i=0,r=0;r<e.length;i>=65536?r+=2:r++)i=Ye(e,r),!(t=je[i])&&De(i)?(n+=e[r],i>=65536&&(n+=e[r+1])):n+=t||Fe(i);return n}(t)+'"';default:throw new o("impossible error: invalid scalar style")}}()}function Pe(e,t){var n=Re(e)?String(t):"",i="\n"===e[e.length-1];return n+(i&&("\n"===e[e.length-2]||"\n"===e)?"+":i?"":"-")+"\n"}function We(e){return"\n"===e[e.length-1]?e.slice(0,-1):e}function He(e,t){if(""===e||" "===e[0])return e;for(var n,i,r=/ [^ ]/g,o=0,a=0,l=0,c="";n=r.exec(e);)(l=n.index)-o>t&&(i=a>o?a:l,c+="\n"+e.slice(o,i),o=i+1),a=l;return c+="\n",e.length-o>t&&a>o?c+=e.slice(o,a)+"\n"+e.slice(a+1):c+=e.slice(o),c.slice(1)}function $e(e,t,n,i){var r,o,a,l="",c=e.tag;for(r=0,o=n.length;r<o;r+=1)a=n[r],e.replacer&&(a=e.replacer.call(n,String(r),a)),(Ve(e,t+1,a,!0,!0,!1,!0)||void 0===a&&Ve(e,t+1,null,!0,!0,!1,!0))&&(i&&""===l||(l+=Le(e,t)),e.dump&&10===e.dump.charCodeAt(0)?l+="-":l+="- ",l+=e.dump);e.tag=c,e.dump=l||"[]"}function Ge(e,t,n){var i,r,a,l,c,s;for(a=0,l=(r=n?e.explicitTypes:e.implicitTypes).length;a<l;a+=1)if(((c=r[a]).instanceOf||c.predicate)&&(!c.instanceOf||"object"==typeof t&&t instanceof c.instanceOf)&&(!c.predicate||c.predicate(t))){if(n?c.multi&&c.representName?e.tag=c.representName(t):e.tag=c.tag:e.tag="?",c.represent){if(s=e.styleMap[c.tag]||c.defaultStyle,"[object Function]"===Ie.call(c.represent))i=c.represent(t,s);else{if(!Se.call(c.represent,s))throw new o("!<"+c.tag+'> tag resolver accepts not "'+s+'" style');i=c.represent[s](t,s)}e.dump=i}return!0}return!1}function Ve(e,t,n,i,r,a,l){e.tag=null,e.dump=n,Ge(e,n,!1)||Ge(e,n,!0);var c,s=Ie.call(e.dump),u=i;i&&(i=e.flowLevel<0||e.flowLevel>t);var p,f,d="[object Object]"===s||"[object Array]"===s;if(d&&(f=-1!==(p=e.duplicates.indexOf(n))),(null!==e.tag&&"?"!==e.tag||f||2!==e.indent&&t>0)&&(r=!1),f&&e.usedDuplicates[p])e.dump="*ref_"+p;else{if(d&&f&&!e.usedDuplicates[p]&&(e.usedDuplicates[p]=!0),"[object Object]"===s)i&&0!==Object.keys(e.dump).length?(!function(e,t,n,i){var r,a,l,c,s,u,p="",f=e.tag,d=Object.keys(n);if(!0===e.sortKeys)d.sort();else if("function"==typeof e.sortKeys)d.sort(e.sortKeys);else if(e.sortKeys)throw new o("sortKeys must be a boolean or a function");for(r=0,a=d.length;r<a;r+=1)u="",i&&""===p||(u+=Le(e,t)),c=n[l=d[r]],e.replacer&&(c=e.replacer.call(n,l,c)),Ve(e,t+1,l,!0,!0,!0)&&((s=null!==e.tag&&"?"!==e.tag||e.dump&&e.dump.length>1024)&&(e.dump&&10===e.dump.charCodeAt(0)?u+="?":u+="? "),u+=e.dump,s&&(u+=Le(e,t)),Ve(e,t+1,c,!0,s)&&(e.dump&&10===e.dump.charCodeAt(0)?u+=":":u+=": ",p+=u+=e.dump));e.tag=f,e.dump=p||"{}"}(e,t,e.dump,r),f&&(e.dump="&ref_"+p+e.dump)):(!function(e,t,n){var i,r,o,a,l,c="",s=e.tag,u=Object.keys(n);for(i=0,r=u.length;i<r;i+=1)l="",""!==c&&(l+=", "),e.condenseFlow&&(l+='"'),a=n[o=u[i]],e.replacer&&(a=e.replacer.call(n,o,a)),Ve(e,t,o,!1,!1)&&(e.dump.length>1024&&(l+="? "),l+=e.dump+(e.condenseFlow?'"':"")+":"+(e.condenseFlow?"":" "),Ve(e,t,a,!1,!1)&&(c+=l+=e.dump));e.tag=s,e.dump="{"+c+"}"}(e,t,e.dump),f&&(e.dump="&ref_"+p+" "+e.dump));else if("[object Array]"===s)i&&0!==e.dump.length?(e.noArrayIndent&&!l&&t>0?$e(e,t-1,e.dump,r):$e(e,t,e.dump,r),f&&(e.dump="&ref_"+p+e.dump)):(!function(e,t,n){var i,r,o,a="",l=e.tag;for(i=0,r=n.length;i<r;i+=1)o=n[i],e.replacer&&(o=e.replacer.call(n,String(i),o)),(Ve(e,t,o,!1,!1)||void 0===o&&Ve(e,t,null,!1,!1))&&(""!==a&&(a+=","+(e.condenseFlow?"":" ")),a+=e.dump);e.tag=l,e.dump="["+a+"]"}(e,t,e.dump),f&&(e.dump="&ref_"+p+" "+e.dump));else{if("[object String]"!==s){if("[object Undefined]"===s)return!1;if(e.skipInvalid)return!1;throw new o("unacceptable kind of an object to dump "+s)}"?"!==e.tag&&Ke(e,e.dump,t,a,u)}null!==e.tag&&"?"!==e.tag&&(c=encodeURI("!"===e.tag[0]?e.tag.slice(1):e.tag).replace(/!/g,"%21"),c="!"===e.tag[0]?"!"+c:"tag:yaml.org,2002:"===c.slice(0,18)?"!!"+c.slice(18):"!<"+c+">",e.dump=c+" "+e.dump)}return!0}function Ze(e,t){var n,i,r=[],o=[];for(Je(e,r,o),n=0,i=o.length;n<i;n+=1)t.duplicates.push(r[o[n]]);t.usedDuplicates=new Array(i)}function Je(e,t,n){var i,r,o;if(null!==e&&"object"==typeof e)if(-1!==(r=t.indexOf(e)))-1===n.indexOf(r)&&n.push(r);else if(t.push(e),Array.isArray(e))for(r=0,o=e.length;r<o;r+=1)Je(e[r],t,n);else for(r=0,o=(i=Object.keys(e)).length;r<o;r+=1)Je(e[i[r]],t,n)}function Qe(e,t){return function(){throw new Error("Function yaml."+e+" is removed in js-yaml 4. Use yaml."+t+" instead, which is now safe by default.")}}var ze=p,Xe=h,et=b,tt=O,nt=j,it=K,rt=xe.load,ot=xe.loadAll,at={dump:function(e,t){var n=new Ee(t=t||{});n.noRefs||Ze(e,n);var i=e;return n.replacer&&(i=n.replacer.call({"":i},"",i)),Ve(n,0,i,!0,!0)?n.dump+"\n":""}}.dump,lt=o,ct={binary:L,float:S,map:y,null:A,pairs:Y,set:B,timestamp:F,bool:v,int:C,merge:E,omap:U,seq:m,str:g},st=Qe("safeLoad","load"),ut=Qe("safeLoadAll","loadAll"),pt=Qe("safeDump","dump"),ft={Type:ze,Schema:Xe,FAILSAFE_SCHEMA:et,JSON_SCHEMA:tt,CORE_SCHEMA:nt,DEFAULT_SCHEMA:it,load:rt,loadAll:ot,dump:at,YAMLException:lt,types:ct,safeLoad:st,safeLoadAll:ut,safeDump:pt};e.CORE_SCHEMA=nt,e.DEFAULT_SCHEMA=it,e.FAILSAFE_SCHEMA=et,e.JSON_SCHEMA=tt,e.Schema=Xe,e.Type=ze,e.YAMLException=lt,e.default=ft,e.dump=at,e.load=rt,e.loadAll=ot,e.safeDump=pt,e.safeLoad=st,e.safeLoadAll=ut,e.types=ct,Object.defineProperty(e,"__esModule",{value:!0})}));
+</script>
+
+<script>
+"use strict";
+
+var HANDLERS = {};            // 静态元素(window/document/svg/canvasWrap 等)监听只挂一次，委托到当前 boot 轮次的处理函数
+var revealTimers = []; // reveal 定时器句柄，跨 boot 轮次共享，boot() 开头统一清场
+
+function boot(GRAPH_DATA) {
+  "use strict";
+
+  // ---- 可重入清场：清掉上一轮 boot 遗留的 DOM 渲染产物 + 定时器，防止二次 boot 叠加 ----
+  clearReveal();
+  (function resetPreviousRender() {
+    ["domainLayer", "edgeLayer", "nodeLayer"].forEach(function (id) {
+      var elx = document.getElementById(id);
+      if (elx) elx.innerHTML = "";
+    });
+    var oldLevelLayer = document.getElementById("levelLayer");
+    if (oldLevelLayer && oldLevelLayer.parentNode) oldLevelLayer.parentNode.removeChild(oldLevelLayer);
+    var defsEl = document.querySelector("#graph defs");
+    if (defsEl) {
+      Array.prototype.slice.call(defsEl.querySelectorAll('marker[id^="arrow-"]')).forEach(function (m) {
+        m.parentNode.removeChild(m);
+      });
+    }
+    ["statStrip", "domainFilters", "kindFilters", "statusFilters", "nodeList"].forEach(function (id) {
+      var elx = document.getElementById(id);
+      if (elx) elx.innerHTML = "";
+    });
+    var dp = document.getElementById("detailPanel");
+    if (dp) { dp.hidden = true; dp.innerHTML = ""; }
+  })();
+
+  var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // 移动端 = 侧栏改抽屉的断点(与 CSS @media max-width:860px 一致)。桌面/移动交互差异都读它。
+  function isMobile() { return !!(window.matchMedia && window.matchMedia("(max-width: 860px)").matches); }
+
+  // 形状按「角数」拉开区分度(2026-07-13 用户反馈:旧 hex/圆/圆角矩形都圆乎乎、糊在一起)：
+  //   fact=圆(0角,可复核的观察) / inference=三角(3角,由下推上) /
+  //   decision=菱形(4角旋转,一个抉择/枢纽) / question=方框(直角方块,待答的框)。
+  // label = 图例/详情用的"中文/英文";zh = 节点内标签用的短中文(避免节点里挤成"事实/fact5")
+  var KIND_META = {
+    fact:      { label: "事实/fact",      zh: "事实", shape: "circle" },
+    inference: { label: "推论/inference", zh: "推论", shape: "triangle" },
+    decision:  { label: "决策/decision",  zh: "决策", shape: "diamond" },
+    question:  { label: "问题/question",  zh: "问题", shape: "rect" }
+  };
+  var KIND_ORDER = ["fact", "inference", "decision", "question"];
+
+  // 节点/面板统一显示名:"中文 kind + id 里的数字"(如 D22→决策22、F5→事实5);取不到数字则回退原 id。
+  // 节点内标签、详情面板标题、依赖芯片都用它 → 处处一致。
+  function nodeLabel(n) {
+    if (!n) return "";
+    var num = (String(n.id).match(/\d+/g) || []).join("-");
+    return num ? (kindMeta(n.kind).zh + num) : n.id;
+  }
+
+  // 子类型角标:fact 的 provenance(来源) + decision 的 by(决策主体)。未知值(别的项目自定义的)
+  // 回退显示原字符串。
+  var SUBTYPE_GLYPH = {
+    "observation": "👁", "measurement": "📏", "env-api": "🔌", "doc": "📄", "math": "∑",
+    "human": "👤", "agent": "🤖", "deductive": "⊢", "defeasible": "≈"
+  };
+  var SUBTYPE_LABEL = {
+    "observation": "观察", "measurement": "实测", "env-api": "API", "doc": "文档", "math": "纯数学",
+    "human": "人决策", "agent": "agent决策", "deductive": "演绎", "defeasible": "可废止"
+  };
+
+  // status 按 kind 分词表(fact/inference: verified/unverified/retracted;decision: active/inactive;
+  // question: open/answered/dropped)。`dead:true` 的是"死节点"(已撤销/弃用/放弃),默认不勾选、
+  // 隐藏,排在过滤器最后。渲染时按节点实际值取;未知值回退显示原字符串。
+  var STATUS_META = {
+    verified:   { label: "已验证/verified",   dash: "",    uncertain: false },
+    unverified: { label: "未证实/unverified", dash: "",    uncertain: true  },
+    active:     { label: "生效/active",       dash: "",    uncertain: false },
+    open:       { label: "待答/open",         dash: "2 3", uncertain: true  },
+    answered:   { label: "已答/answered",     dash: "",    uncertain: false },
+    retracted:  { label: "已撤销/retracted",  dash: "1 4", uncertain: true, dead: true },
+    inactive:   { label: "弃用/inactive",     dash: "1 4", uncertain: true, dead: true },
+    dropped:    { label: "已放弃/dropped",    dash: "1 4", uncertain: true, dead: true }
+  };
+  // 活节点排前面(默认显示),死节点排后面(默认不勾选、隐藏)
+  var STATUS_ORDER = ["verified", "active", "answered", "unverified", "open",
+                      "retracted", "inactive", "dropped"];
+
+  // ---- 坏数据兜底(viewer 是查看器不是校验器:坏数据要能看见,不能白屏) ----
+  // drag-drop 这条路径没有任何闸门(rg_render 的校验只管预烘焙),所以 viewer 是唯一防线,必须扛住:
+  //   ① 词表外的 kind/status(别的项目自定义、或写错了):直查 META[x].y → undefined → TypeError
+  //      → boot 整个挂掉 → 画布全空。一条记录的坏值炸掉全部 N 条,而且页面看着像"没数据"不像
+  //      "数据错了",极难归因。→ 一律走下面的访问器取值(未知值回退成带 ⚠ 的中性条目)。
+  //   ② 缺 deps:n.deps.forEach 直接抛 → 同样白屏。→ 归一化成空数组。
+  //   ③ 缺 kind/status:比崩更隐蔽——未知值若不在 ORDER 数组里就拿不到过滤器复选框,
+  //      structVisible 读到 undefined 当成"没勾中",节点**静默消失**。崩溃变消失,同样是丢数据、
+  //      还更难发现。→ 补成占位串并入 ORDER,让它照样可见可筛。
+  // 真正判合法性是 scripts/rg_validate.py 的活;这里只保证"错了也画得出来、还能一眼看见错在哪"。
+  function unknownMeta(v) { return { label: String(v) + " ⚠", zh: String(v), shape: "circle", dash: "", uncertain: true }; }
+  function statusMeta(s) { return STATUS_META[s] || unknownMeta(s); }
+  function kindMeta(k) { return KIND_META[k] || unknownMeta(k); }
+  GRAPH_DATA.forEach(function (n) {
+    if (n.kind == null) n.kind = "(缺 kind)";
+    if (n.status == null) n.status = "(缺 status)";
+    if (!Array.isArray(n.deps)) n.deps = [];
+    if (!Array.isArray(n.targets)) n.targets = [];
+    if (STATUS_ORDER.indexOf(n.status) === -1) STATUS_ORDER.push(n.status);
+    if (KIND_ORDER.indexOf(n.kind) === -1) KIND_ORDER.push(n.kind);
+  });
+
+  // domain 色相调色板（HSL 色相，两主题都可读）
+  var DOMAIN_HUES = [168, 275, 32, 210, 130, 342, 52, 190];
+
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function statusColor(s) { return cssVar("--st-" + s) || "#888"; }
+  function statusInk(s) { return cssVar("--st-" + s + "-ink") || "#000"; }
+
+  // ---- index ----
+  var byId = {};
+  GRAPH_DATA.forEach(function (n) { byId[n.id] = n; });
+
+  var dependents = {};
+  GRAPH_DATA.forEach(function (n) { dependents[n.id] = []; });
+  GRAPH_DATA.forEach(function (n) {
+    n.deps.forEach(function (d) { if (dependents[d]) dependents[d].push(n.id); });
+  });
+  // 反查:某 question 被哪些 decision/inference 瞄准(targets 的反向)
+  var targetedBy = {};
+  GRAPH_DATA.forEach(function (n) { targetedBy[n.id] = []; });
+  GRAPH_DATA.forEach(function (n) {
+    (n.targets || []).forEach(function (q) { if (targetedBy[q]) targetedBy[q].push(n.id); });
+  });
+
+  function bfsLevels(id, nextFn) {
+    // returns {nodeId: distance} excluding self
+    var dist = {}; var frontier = [id]; var d = 0;
+    var seen = {}; seen[id] = true;
+    while (frontier.length) {
+      var next = [];
+      frontier.forEach(function (cur) {
+        (nextFn(cur) || []).forEach(function (nb) {
+          if (!seen[nb]) { seen[nb] = true; dist[nb] = d + 1; next.push(nb); }
+        });
+      });
+      frontier = next; d++;
+    }
+    return dist;
+  }
+  function upLevels(id) { return bfsLevels(id, function (c) { return byId[c] ? byId[c].deps : []; }); }
+  function downLevels(id) { return bfsLevels(id, function (c) { return dependents[c] || []; }); }
+
+  // domains
+  var domains = [];
+  GRAPH_DATA.forEach(function (n) { if (domains.indexOf(n.domain) === -1) domains.push(n.domain); });
+  domains.sort();
+  var domainMeta = {};
+  domains.forEach(function (dm, i) {
+    var hue = DOMAIN_HUES[i % DOMAIN_HUES.length];
+    domainMeta[dm] = {
+      hue: hue,
+      blob: "hsla(" + hue + ", 62%, 52%, 0.16)",
+      fill: "hsla(" + hue + ", 55%, 52%, 0.20)",
+      solid: "hsl(" + hue + ", 62%, 52%)"
+    };
+  });
+
+  // ---- filter / selection state（提前声明，computeLayout 依赖 domainOn/kindOn/statusOn）----
+  var state = {
+    domainOn: {}, kindOn: {}, statusOn: {},
+    query: "", selected: null, hovered: null,
+    litUp: {}, litDown: {},
+    visibleSet: {},  // 当前结构过滤后可见的节点 id 集（domain/kind/status 三者都勾）
+    // 「锁定视角」(标题栏按钮):锁定后只看锚点节点的依赖链子图,**锚点固定**——
+    // 之后再选别的节点只换详情/高亮,不改变这个视角,直到显式解除。与"当前选中"完全解耦。
+    locked: false,      // 是否已锁定视角(隔离到 lockAnchor 的相关子图)
+    lockAnchor: null,   // 锁定时的锚点节点 id(相关集据它算,选中变化不影响)
+    relatedSet: null,   // 锁定态缓存的相关节点 id 集(锚点的上游祖先 + 下游后代 + 自身)
+    panelHidden: false  // 详情面板是否被 × 关掉:纯视图状态,**不取消选中**(节点仍选中、相关仍高亮)
+  };
+  domains.forEach(function (d) { state.domainOn[d] = true; });
+  KIND_ORDER.forEach(function (k) { state.kindOn[k] = true; });
+  // 死节点(retracted/inactive/dropped)默认不勾选 → 一进来就隐藏;活节点默认勾选、显示。
+  STATUS_ORDER.forEach(function (s) { state.statusOn[s] = !statusMeta(s).dead; });
+
+  // 结构可见 = domain / kind / status 三个复选框都勾中（决定"是否进入布局 + 是否渲染"）。
+  // 搜索(query)不参与结构可见性——它只在可见子集里做高亮/淡化，不触发重排（否则打字时图乱跳）。
+  function structVisible(n) {
+    return state.domainOn[n.domain] && state.kindOn[n.kind] && state.statusOn[n.status];
+  }
+
+  // 锁定视角过滤:未锁定 / 无锚点 / 该节点在锚点的依赖链相关集里 → 通过。
+  // 与 structVisible 叠加(AND)——被 domain/kind/status 隐藏的节点即便"相关"也不会冒出来。
+  // 注意口径是 lockAnchor(锁定时定的锚),不是 selected —— 锁定后再换选中不改变可见子图。
+  function passLock(n) {
+    return !state.locked || !state.relatedSet || !!state.relatedSet[n.id];
+  }
+  // 相关集 = 锚点节点自身 + 全部上游祖先(顺 deps 链) + 全部下游后代(顺 dependents 链)。
+  // 与选中时的链高亮口径一致;targets/被瞄准等非依赖关系不计入,保持"依赖链相关"的精确语义。
+  function computeRelatedSet(id) {
+    var s = {}; s[id] = true;
+    var up = upLevels(id), down = downLevels(id);
+    Object.keys(up).forEach(function (k) { s[k] = true; });
+    Object.keys(down).forEach(function (k) { s[k] = true; });
+    return s;
+  }
+
+  // ---- layered (Sugiyama-style) layout · 只对"结构可见"子集重排 ----
+  // level(n) = 0 若 n 在可见子集内无可见 deps；否则 1 + max(level(可见 dep))。
+  // 依赖被过滤掉的节点会"上浮"成该子图的根(level 0)。整套布局按当前可见节点 + 它们之间的边
+  // 重新计算——未勾选 domain 的节点从图里彻底移除(display:none)，剩下的重新铺开占满画布。
+  var NODE_R = 26;
+  var COL_GAP = 132;   // 同层内水平间距（留足、不重叠）
+  var ROW_GAP = 142;   // 层与层竖直间距
+  var PAD = 78;
+  // 以下六个由 computeLayout() 根据当前可见子集动态赋值
+  var levelRows = [], maxLevel = 0, maxRowLen = 1, W = 0, H = 0, CX = 0, CY = 0;
+  var prevVisible = {};   // 上一次可见集，用来识别"本次新出现"的节点(从中心飞入)
+
+  // 每个节点的目标层次坐标（level 0 在底部，越高 level 越靠上，决策/待定在顶）
+  function assignTargets() {
+    levelRows.forEach(function (row, L) {
+      var rowW = (row.length - 1) * COL_GAP;
+      var startX = (W - rowW) / 2;
+      var y = PAD + (maxLevel - L) * ROW_GAP;
+      row.forEach(function (id, idx) {
+        byId[id].tx = startX + idx * COL_GAP;
+        byId[id].ty = y;
+      });
+    });
+  }
+
+  // 核心：读当前 domain/kind/status 勾选 → 算可见子集 → 只用可见节点 + 可见边重排层次布局。
+  function computeLayout() {
+    // 可见子集 = 结构过滤(domain/kind/status)∩ 锁定视角(passLock)。
+    // 锁定时只保留锚点的依赖链,**其余节点从布局里彻底移除** → 剩下的节点重新按层次
+    // 补位、填掉空格、重新居中(和普通过滤同一套 Sugiyama),所以更紧凑、一屏看得全;
+    // 层带随新 maxLevel 同步重建 → 节点与 L0/L1/… 逐层对齐(两者同一公式 PAD+(maxLevel-L)*ROW_GAP)。
+    var newVisible = {}, visIds = [];
+    GRAPH_DATA.forEach(function (n) {
+      if (structVisible(n) && passLock(n)) { newVisible[n.id] = true; visIds.push(n.id); }
+    });
+
+    // 子图内的层深：只计可见 deps；依赖全被隐藏的节点 → level 0（成为子图的根）
+    var subDepth = {};
+    function sd(id) {
+      if (subDepth[id] !== undefined) return subDepth[id];
+      subDepth[id] = 0; // DAG 无环，占位防重入
+      var r = 0;
+      byId[id].deps.forEach(function (d) { if (newVisible[d]) r = Math.max(r, sd(d) + 1); });
+      subDepth[id] = r;
+      return r;
+    }
+    visIds.forEach(function (id) { sd(id); });
+
+    maxLevel = 0;
+    visIds.forEach(function (id) { if (subDepth[id] > maxLevel) maxLevel = subDepth[id]; });
+
+    levelRows = [];
+    for (var lv = 0; lv <= maxLevel; lv++) levelRows.push([]);
+    visIds.forEach(function (id) { levelRows[subDepth[id]].push(id); });
+    levelRows.forEach(function (r) { r.sort(); });
+
+    // barycenter 少量扫动降低连线交叉（只看可见邻居）
+    function omNow() {
+      var m = {};
+      levelRows.forEach(function (row) { row.forEach(function (id, i) { m[id] = i; }); });
+      return m;
+    }
+    function mean(ids, om, fallback) {
+      var s = 0, c = 0;
+      ids.forEach(function (id) { if (newVisible[id] && om[id] !== undefined) { s += om[id]; c++; } });
+      return c ? s / c : fallback;
+    }
+    for (var pass = 0; pass < 5; pass++) {
+      var om = omNow();
+      for (var L = 1; L <= maxLevel; L++) {
+        levelRows[L] = levelRows[L].map(function (id, i) { return { id: id, i: i }; })
+          .sort(function (a, b) {
+            var va = mean(byId[a.id].deps, om, a.i), vb = mean(byId[b.id].deps, om, b.i);
+            return va - vb || a.i - b.i;
+          }).map(function (o) { return o.id; });
+      }
+      om = omNow();
+      for (var L2 = maxLevel - 1; L2 >= 0; L2--) {
+        levelRows[L2] = levelRows[L2].map(function (id, i) { return { id: id, i: i }; })
+          .sort(function (a, b) {
+            var va = mean(dependents[a.id], om, a.i), vb = mean(dependents[b.id], om, b.i);
+            return va - vb || a.i - b.i;
+          }).map(function (o) { return o.id; });
+      }
+    }
+
+    maxRowLen = 1;
+    levelRows.forEach(function (r) { if (r.length > maxRowLen) maxRowLen = r.length; });
+    W = PAD * 2 + (maxRowLen - 1) * COL_GAP;
+    H = PAD * 2 + maxLevel * ROW_GAP;
+    CX = W / 2; CY = H / 2;
+
+    assignTargets();
+
+    // 本次"新出现"的节点从画布中心飞入；一直可见的节点保留当前坐标平滑移动到新目标。
+    // 关键:给"从未定位过"的节点(尤其默认隐藏的死节点——它们不进 newVisible、拿不到 tx/ty)
+    // 也补一个数值初值。否则 draw() 遍历全部 GRAPH_DATA 时读到 n.x=undefined →
+    // undefined.toFixed() 抛错 → draw() 从该节点起整体中断 → 其后所有节点停在 SVG 原点(0,0)
+    // → "全部节点挤左上角"。(死节点默认隐藏功能引入的坑,2026-07-14 修。)
+    GRAPH_DATA.forEach(function (n) {
+      if (typeof n.x !== "number" || isNaN(n.x)) { n.x = CX; n.y = CY; }
+      if (newVisible[n.id] && !prevVisible[n.id]) { n.x = CX; n.y = CY; }
+    });
+
+    prevVisible = newVisible;
+    state.visibleSet = newVisible;
+  }
+
+  computeLayout();   // 初次：全部可见 → 与旧全量布局等价
+
+  // ---- SVG build ----
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs) {
+    var e = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function shapeEl(kind, radius, cls) {
+    var shape = kindMeta(kind).shape;
+    if (shape === "diamond") {
+      var d = radius * 1.2;
+      return el("polygon", { points: "0,-" + d + " " + d + ",0 0," + d + " -" + d + ",0", class: cls });
+    }
+    if (shape === "rect") {
+      // 方框(直角、圆角很小)——刻意跟"圆/菱形/三角"区分:一眼是"方"的。
+      var w = radius * 1.75, h = radius * 1.75;
+      return el("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: 3, class: cls });
+    }
+    if (shape === "triangle") {
+      var r = radius * 1.2;
+      return el("polygon", {
+        points: "0," + (-r).toFixed(1) + " " + (r * 0.95).toFixed(1) + "," + (r * 0.72).toFixed(1)
+          + " " + (-r * 0.95).toFixed(1) + "," + (r * 0.72).toFixed(1),
+        class: cls
+      });
+    }
+    // circle (fact) 默认
+    return el("circle", { r: radius * 0.98, class: cls });
+  }
+
+  // 过滤栏用的迷你形状 SVG(2026-07-13 用户:kind 过滤行要画真形状,不用灰方块) —— 与节点同轮廓。
+  function shapeSwatchHtml(kind) {
+    var s = kindMeta(kind).shape, inner;
+    if (s === "diamond") inner = '<polygon points="0,-8 8,0 0,8 -8,0"/>';
+    else if (s === "rect") inner = '<rect x="-7" y="-7" width="14" height="14" rx="2.5"/>';
+    else if (s === "triangle") inner = '<polygon points="0,-8 7.6,5.8 -7.6,5.8"/>';
+    else inner = '<circle r="7.8"/>';
+    return '<svg class="legend-shape" width="16" height="16" viewBox="-10 -10 20 20" '
+      + 'fill="var(--surface-3)" stroke="var(--ink-dim)" stroke-width="1.7">' + inner + '</svg>';
+  }
+  function truncate(str, n) { if (!str) return ""; return str.length > n ? str.slice(0, n - 1) + "…" : str; }
+
+  // 节点 caption 换行(2026-07-13 用户:优先多换行、换到快遮住下面节点才省略号)。每行 perLine 字、
+  // 最多 maxLines 行(留足竖直空间不遮下一层节点),超出末行加省略号。
+  function wrapLabel(str, perLine, maxLines) {
+    if (!str) return [];
+    var lines = [], i = 0;
+    while (i < str.length && lines.length < maxLines) {
+      lines.push(str.slice(i, i + perLine));
+      i += perLine;
+    }
+    if (i < str.length) {
+      var last = lines[lines.length - 1];
+      lines[lines.length - 1] = last.slice(0, Math.max(0, perLine - 1)) + "…";
+    }
+    return lines;
+  }
+
+  var svg = document.getElementById("graph");
+  var viewport = document.getElementById("viewport");
+  var domainLayer = document.getElementById("domainLayer");
+  var edgeLayer = document.getElementById("edgeLayer");
+  var nodeLayer = document.getElementById("nodeLayer");
+  var canvasWrap = document.getElementById("canvasWrap");
+
+  // level bands（每层一条淡背景 + 左侧 L{n} 标签，一眼看清层级结构）
+  // 每次重排后按新的 maxLevel / levelRows 重建，随可见子集的层数变化。
+  var levelLayer = el("g", { id: "levelLayer" });
+  viewport.insertBefore(levelLayer, domainLayer);
+  function buildLevelBands() {
+    while (levelLayer.firstChild) levelLayer.removeChild(levelLayer.firstChild);
+    for (var bl = 0; bl <= maxLevel; bl++) {
+      var by = PAD + (maxLevel - bl) * ROW_GAP;
+      var band = el("rect", {
+        x: -PAD * 0.6, y: (by - ROW_GAP / 2).toFixed(1),
+        width: W + PAD * 1.2, height: ROW_GAP,
+        // 用实时 CSS 变量而非 cssVar() baked 值 → 明暗切换时层带跟着变(2026-07-13 用户:浅色下
+        // 层带太深没切过来的根因是 baked 了深色值)。
+        class: "level-band", fill: bl % 2 === 0 ? "var(--band)" : "transparent"
+      });
+      levelLayer.appendChild(band);
+      var lab = el("text", { x: (-PAD * 0.45).toFixed(1), y: by.toFixed(1), class: "level-label" });
+      lab.textContent = "L" + bl;
+      levelLayer.appendChild(lab);
+      var cnt = el("text", { x: (-PAD * 0.45).toFixed(1), y: (by + 16).toFixed(1), class: "level-count" });
+      cnt.textContent = (levelRows[bl] ? levelRows[bl].length : 0) + "个";
+      levelLayer.appendChild(cnt);
+    }
+  }
+  buildLevelBands();
+
+  // arrow markers
+  var defs = svg.querySelector("defs");
+  ["base", "up", "down"].forEach(function (kind) {
+    var marker = el("marker", {
+      id: "arrow-" + kind, viewBox: "0 0 10 10", refX: "9", refY: "5",
+      // userSpaceOnUse:箭头大小固定、不随 stroke-width 缩放 → 全局一致(深度只改线宽、不改箭头大小)
+      markerUnits: "userSpaceOnUse",
+      markerWidth: "12", markerHeight: "12", orient: "auto-start-reverse"
+    });
+    var path = el("path", { d: "M0,0 L10,5 L0,10 z" });
+    // context-stroke:箭头填充始终跟随所在连线的 stroke → 线与箭头永远同色(不再各自取色、避免对不上)。
+    path.setAttribute("fill", "context-stroke");
+    marker.appendChild(path);
+    defs.appendChild(marker);
+  });
+
+  // domain blobs (metaball circles behind everything)
+  var blobEls = {};
+  GRAPH_DATA.forEach(function (n) {
+    var c = el("circle", { r: 44, class: "domain-blob", fill: domainMeta[n.domain].blob, "data-id": n.id });
+    domainLayer.appendChild(c);
+    blobEls[n.id] = c;
+  });
+
+  // edges
+  var edgeEls = {};
+  GRAPH_DATA.forEach(function (n) {
+    n.deps.forEach(function (dep) {
+      var path = el("path", { class: "rg-edge", "marker-end": "url(#arrow-base)" });
+      edgeLayer.appendChild(path);
+      edgeEls[n.id + "->" + dep] = { path: path, fromId: n.id, toId: dep };
+    });
+    // targets:正向"瞄准"指针(decision/inference → question),画成虚线,不参与依赖链高亮
+    (n.targets || []).forEach(function (q) {
+      if (!byId[q]) return;
+      var path = el("path", { class: "rg-edge target", "marker-end": "url(#arrow-base)" });
+      edgeLayer.appendChild(path);
+      edgeEls[n.id + "~>" + q] = { path: path, fromId: n.id, toId: q, isTarget: true };
+    });
+  });
+
+  // nodes
+  var nodeEls = {};
+  GRAPH_DATA.forEach(function (n) {
+    var g = el("g", { class: "rg-node", "data-id": n.id });
+    if (statusMeta(n.status).uncertain) {
+      var halo = shapeEl(n.kind, NODE_R, "pulse");
+      halo.setAttribute("stroke", statusColor(n.status));
+      g.appendChild(halo);
+    }
+    var shape = shapeEl(n.kind, NODE_R, "shape");
+    shape.setAttribute("fill", domainMeta[n.domain].fill);
+    shape.setAttribute("stroke", statusColor(n.status));
+    var dash = statusMeta(n.status).dash;
+    if (dash) shape.setAttribute("stroke-dasharray", dash);
+    g.appendChild(shape);
+
+    // 节点内标签:显示"中文 kind + 编号"(与左侧图例一致),不再显示 F/J/D/Q 字母前缀。
+    // 编号取 id 里的数字串;取不到数字则回退显示原 id。fill 交给 .id-label CSS(跟随主题)。
+    var idText = el("text", { class: "id-label" });
+    idText.textContent = nodeLabel(n);
+    g.appendChild(idText);
+
+    // 单行 caption(2026-07-13 用户:换行占太多竖直空间,要单行) + 截短到 ~11 字,让单行宽度
+    // 压在 COL_GAP=132px 间距内(~11 中文≈110px)→ 既不横向撞邻居、也不占竖直空间。完整标题点节点看。
+    var capText = el("text", { class: "cap-label", y: NODE_R + 13 });
+    wrapLabel(n.title || n.statement, 9, 4).forEach(function (line, i) {
+      var ts = el("tspan", { x: 0, dy: i === 0 ? 0 : 11 });
+      ts.textContent = line;
+      capText.appendChild(ts);
+    });
+    g.appendChild(capText);
+
+    // 子类型(provenance/by)不画节点上(2026-07-13 用户:角标太丑),改成点开节点在详情面板显示。
+
+    g.addEventListener("mouseenter", function () { hoverNode(n.id); });
+    g.addEventListener("mouseleave", function () { hoverNode(null); });
+
+    nodeLayer.appendChild(g);
+    nodeEls[n.id] = g;
+  });
+
+  // ---- sidebar: stats, filters, legend, list ----
+  // （state 已在布局前声明；此处只建计数/UI）
+  var counts = { domain: {}, kind: {}, status: {} };
+  domains.forEach(function (d) { counts.domain[d] = 0; });
+  KIND_ORDER.forEach(function (k) { counts.kind[k] = 0; });
+  STATUS_ORDER.forEach(function (s) { counts.status[s] = 0; });
+  GRAPH_DATA.forEach(function (n) { counts.domain[n.domain]++; counts.kind[n.kind]++; counts.status[n.status]++; });
+
+  var edgeCount = GRAPH_DATA.reduce(function (s, n) { return s + n.deps.length; }, 0);
+  var statStrip = document.getElementById("statStrip");
+  [["节点", GRAPH_DATA.length], ["依赖边", edgeCount], ["domain", domains.length]].forEach(function (p) {
+    var chip = document.createElement("span");
+    chip.className = "stat-chip";
+    chip.innerHTML = p[0] + " <b>" + p[1] + "</b>";
+    statStrip.appendChild(chip);
+  });
+
+  function addFilter(container, key, label, swatchHtml, count, onToggle, checkedInit) {
+    var row = document.createElement("label");
+    row.className = "filter-row";
+    row.innerHTML =
+      '<input type="checkbox" ' + (checkedInit === false ? "" : "checked") + " />" + swatchHtml +
+      '<span class="lbl">' + label + '</span><span class="cnt">' + count + '</span>';
+    container.appendChild(row);
+    // domain / kind / status 三类过滤都是"结构过滤"→ 勾选变化触发隐藏+重排(relayout)，
+    // 不是单纯 dim。搜索走独立的 render()(仅 dim)。
+    row.querySelector("input").addEventListener("change", function (e) { onToggle(e.target.checked); relayout(); });
+  }
+
+  var domainFiltersEl = document.getElementById("domainFilters");
+  domains.forEach(function (d) {
+    addFilter(domainFiltersEl, d, d,
+      '<span class="swatch" style="background:' + domainMeta[d].solid + '"></span>',
+      counts.domain[d], function (on) { state.domainOn[d] = on; });
+  });
+
+  var kindFiltersEl = document.getElementById("kindFilters");
+  KIND_ORDER.forEach(function (k) {
+    addFilter(kindFiltersEl, k, kindMeta(k).label,
+      shapeSwatchHtml(k),  // 画真形状(不用灰方块)
+      counts.kind[k], function (on) { state.kindOn[k] = on; });
+  });
+
+  var statusFiltersEl = document.getElementById("statusFilters");
+  STATUS_ORDER.forEach(function (s) {
+    addFilter(statusFiltersEl, s, statusMeta(s).label,
+      '<span class="swatch ring" style="border:2px solid ' + statusColor(s) + '"></span>',
+      counts.status[s], function (on) { state.statusOn[s] = on; },
+      state.statusOn[s]);  // 死节点 statusOn=false → checkbox 初始不勾选
+  });
+
+
+  var nodeListEl = document.getElementById("nodeList");
+  var nodeListRows = {};
+  GRAPH_DATA.slice().sort(function (a, b) {
+    if (a.domain !== b.domain) return a.domain < b.domain ? -1 : 1;
+    var ki = KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind);
+    return ki !== 0 ? ki : a.id.localeCompare(b.id);
+  }).forEach(function (n) {
+    var row = document.createElement("button");
+    row.className = "node-row"; row.type = "button";
+    row.innerHTML =
+      '<span class="dot" style="background:' + statusColor(n.status) + '"></span>' +
+      '<span class="id">' + n.id + '</span>' +
+      '<span class="txt">' + truncate(n.title || n.statement, 30) + '</span>';
+    row.title = (n.title ? n.title + "\n\n" : "") + n.statement;
+    row.addEventListener("click", function () { selectNode(n.id); });
+    nodeListEl.appendChild(row);
+    nodeListRows[n.id] = row;
+  });
+
+  HANDLERS.onSearchInput = function (e) {
+    state.query = e.target.value.trim().toLowerCase(); render();
+  };
+
+  // ---- detail panel ----
+  var detailPanel = document.getElementById("detailPanel");
+  function chipRow(ids, label) {
+    var wrap = document.createElement("div");
+    wrap.className = "detail-section";
+    var lbl = document.createElement("p");
+    lbl.className = "field-label"; lbl.textContent = label;
+    wrap.appendChild(lbl);
+    if (!ids.length) {
+      var empty = document.createElement("p");
+      empty.className = "detail-empty"; empty.textContent = "（无）";
+      wrap.appendChild(empty); return wrap;
+    }
+    var list = document.createElement("div");
+    list.className = "chip-list";
+    ids.forEach(function (id) {
+      var chip = document.createElement("button");
+      chip.className = "chip"; chip.type = "button";
+      chip.title = byId[id] ? byId[id].statement : id;
+      chip.innerHTML = '<span class="dot" style="background:' + statusColor(byId[id].status) + '"></span>' + nodeLabel(byId[id]);
+      chip.addEventListener("click", function (ev) { ev.stopPropagation(); selectNode(id); });
+      list.appendChild(chip);
+    });
+    wrap.appendChild(list); return wrap;
+  }
+  // 渲染并显示详情面板(由 updateDetail 调用)。preview=true 时是"悬停预览"态:标一枚预览角标、不给×。
+  // ---- 机器验证（可选特性，纯增量）----
+  // 节点可带 `verification`（单个映射或映射数组）：登记该 claim 背后可**机器重跑**的
+  // 形式化证明。没有这个字段的图完全不受影响。
+  var VERIF_GLYPH = { lean: "∀", coq: "🐓", isabelle: "⊢", agda: "λ", "tla+": "◻" };
+
+  function normalizeVerification(v) {
+    if (!v) return [];
+    var arr = Array.isArray(v) ? v : [v];
+    return arr.filter(function (x) { return x && typeof x === "object"; });
+  }
+
+  // 本地 runner 探测结果。默认 down —— viewer 常从 file:// 打开，探测失败是常态，
+  // 必须静默降级：不弹错、不阻塞渲染、按钮直接不出现。
+  var RUNNER = { up: false, base: "", verifiable: [] };
+
+  // 服务经隧道暴露到公网时会要求 token。页面自己是带着 ?t=<token> 打开的，
+  // 但它内部发起的 ping / run / stream 不会自动继承查询串 —— 不透传的话
+  // 页面能开、按钮却一点就 401，且错得莫名其妙。这里统一补上。
+  function authQS() {
+    try {
+      var t = new URLSearchParams(location.search).get("t");
+      return t ? "t=" + encodeURIComponent(t) : "";
+    } catch (e) { return ""; }
+  }
+  function withAuth(url) {
+    var q = authQS();
+    if (!q) return url;
+    return url + (url.indexOf("?") >= 0 ? "&" : "?") + q;
+  }
+
+  function probeRunner(port) {
+    // 先试**同源**:用 `rg_verify --serve` 打开页面时,页面和接口在同一个源下,
+    // 没有跨域问题,这是推荐路径。同源探不到再退回 127.0.0.1:<port>
+    // (用户自己 render 了 HTML、用 file:// 打开的情形)。
+    var sameOrigin = (location.protocol === "http:" || location.protocol === "https:")
+      ? location.origin : null;
+    if (sameOrigin) {
+      return probeAt(sameOrigin).then(function (ok) {
+        return ok ? true : probeAt("http://127.0.0.1:" + (port || 7331));
+      });
+    }
+    return probeAt("http://127.0.0.1:" + (port || 7331));
+  }
+
+  function probeAt(base) {
+    try {
+      return fetch(withAuth(base + "/rg-verify/ping"), { mode: "cors" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d || !d.ok) return false;
+          RUNNER = { up: true, base: base, verifiable: d.verifiable || [] };
+          return true;
+        })
+        .catch(function () { return false; });
+    } catch (e) {
+      return Promise.resolve(false);
+    }
+  }
+
+  // ---- 底部终端面板 ----
+  // 「一键重跑」只给结论是不够的:证明跑几十秒,中间在干什么、卡在哪一步，
+  // 不给过程输出就只能干等。这里用 SSE 边跑边收，EventSource 不可用时退回
+  // 一次性的 /run 接口（至少还能看到最终输出）。
+  var VC = (function () {
+    var el = document.getElementById("verifConsole");
+    var body = document.getElementById("verifConsoleBody");
+    var titleEl = document.getElementById("vcTitle");
+    var statusEl = document.getElementById("vcStatus");
+    var src = null;                       // 当前 EventSource
+    if (!el) return { open: function () {}, close: function () {} };
+
+    function autoScroll() {
+      // 只在用户本来就贴着底部时才自动滚,免得他往回翻历史时被拽回去
+      var near = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
+      if (near) body.scrollTop = body.scrollHeight;
+    }
+    function cls(line) {
+      if (/^\$ /.test(line)) return "l-cmd";
+      if (/^\| /.test(line)) return "l-file";
+      if (/^# /.test(line)) return "l-note";
+      if (/error|Error|失败|✗/.test(line)) return "l-err";
+      if (/depends on axioms|✓|通过/.test(line)) return "l-ok";
+      return "";
+    }
+    function write(line) {
+      var d = document.createElement("div");
+      var c = cls(line);
+      if (c) d.className = c;
+      d.textContent = line;
+      body.appendChild(d);
+      if (beatEl) body.appendChild(beatEl);   // 心跳行始终保持在最后一行
+      autoScroll();
+    }
+
+    // 心跳:**同一个节点反复改文本**,不往下堆行。
+    // 一次验证要跑半分钟,每 5s 追加一行的话滚出来全是噪音;
+    // 原地刷新之后反而可以把间隔调密(1s),看着更像真在跑。
+    var beatEl = null;
+    function beat(text) {
+      if (!text) { if (beatEl) { beatEl.remove(); beatEl = null; } return; }
+      if (!beatEl) {
+        beatEl = document.createElement("div");
+        beatEl.className = "l-beat";
+      }
+      beatEl.textContent = "  … " + text;
+      body.appendChild(beatEl);               // 保证它待在最后
+      autoScroll();
+    }
+    function setStatus(text, kind) {
+      statusEl.textContent = text;
+      statusEl.className = "vc-status " + (kind || "running");
+    }
+    function stop() { if (src) { try { src.close(); } catch (e) {} src = null; } beat(""); }
+
+    // 把当前面板高度写进 --console-h,详情面板据此扣掉自己的 max-height,
+    // 于是终端面板再高也不会盖住详情内容(详情面板自己会出滚动条)。
+    function syncHeight() {
+      var h = el.classList.contains("open") ? el.offsetHeight : 0;
+      document.documentElement.style.setProperty("--console-h", h + "px");
+    }
+    function open() { el.classList.add("open"); syncHeight(); }
+    function close() { stop(); el.classList.remove("open"); syncHeight(); }
+
+    document.getElementById("vcClose").addEventListener("click", close);
+    document.getElementById("vcClear").addEventListener("click", function () { body.innerHTML = ""; beatEl = null; });
+
+    // 拖动上边缘调整高度
+    (function draggable() {
+      var grip = document.getElementById("verifConsoleGrip"), dragging = false, y0 = 0, h0 = 0;
+      grip.addEventListener("mousedown", function (e) {
+        dragging = true; y0 = e.clientY; h0 = el.offsetHeight; e.preventDefault();
+      });
+      document.addEventListener("mousemove", function (e) {
+        if (!dragging) return;
+        var h = Math.min(Math.max(h0 + (y0 - e.clientY), 90), window.innerHeight * 0.85);
+        el.style.height = h + "px";
+        syncHeight();
+      });
+      document.addEventListener("mouseup", function () { dragging = false; });
+    })();
+
+    function run(nodeId, label) {
+      stop();
+      open();
+      titleEl.textContent = "形式化验证 · " + nodeId + (label ? "（" + label + "）" : "");
+      setStatus("运行中…", "running");
+      write("");
+      write("=== " + new Date().toLocaleTimeString() + " 开始验证 " + nodeId + " ===");
+
+      var url = withAuth(RUNNER.base + "/rg-verify/stream?id=" + encodeURIComponent(nodeId));
+      var settled = false;
+      function finish(d) {
+        settled = true; stop();
+        if (typeof watchdog !== "undefined") clearInterval(watchdog);
+        var ok = d && d.ok;
+        setStatus(ok ? "通过" : "失败", ok ? "ok" : "bad");
+        (d && d.results ? d.results : []).forEach(function (r) {
+          write((r.ok ? "✓ " : "✗ ") + (r.target || r.path || "") +
+                (r.ok ? ("   公理: " + JSON.stringify(r.axioms || [])) : ("   " + (r.reason || ""))));
+        });
+        if (d && !d.results && d.reason) write("✗ " + d.reason);
+        write("=== 结束 ===");
+        // 结束时**强制**滚到最新一行:平时的自动滚动只在用户本就贴着底部时才触发
+        // (免得他往回翻历史被拽回去),但跑完那一刻结论是最该看见的东西。
+        body.scrollTop = body.scrollHeight;
+      }
+
+      // 看门狗:心跳是每秒一次,所以"十几秒没收到任何事件"= 连接静默死了。
+      // 没有它的话,SSE 一旦被中间环节掐掉(实测遇到过一次:机器被多个 Lean 进程
+      // 拖垮时 Chrome 掐了连接),面板会永远停在「运行中…」,既不报错也不结束。
+      var lastEventAt = Date.now();
+      var watchdog = setInterval(function () {
+        if (settled) { clearInterval(watchdog); return; }
+        if (Date.now() - lastEventAt > 15000) {
+          clearInterval(watchdog);
+          stop();
+          write("# 已 15 秒没有收到任何输出，连接可能已断开；改用一次性接口重试…");
+          fallback();
+        }
+      }, 3000);
+      function touch() { lastEventAt = Date.now(); }
+
+      if (typeof EventSource === "function") {
+        try {
+          src = new EventSource(url);
+          src.addEventListener("line", function (ev) { touch(); write(ev.data); });
+          src.addEventListener("beat", function (ev) { touch(); beat(ev.data); });
+          src.addEventListener("done", function (ev) {
+            touch();
+            var d = null;
+            try { d = JSON.parse(ev.data); } catch (e) {}
+            finish(d);
+          });
+          src.onerror = function () {
+            // 正常收完 done 后服务端会断开,这里的 error 是预期的;只有还没 settle
+            // 才算真出错。
+            if (settled) { stop(); return; }
+            stop(); write("# SSE 连接中断，回退到一次性接口…"); fallback();
+          };
+          return;
+        } catch (e) { /* 落到 fallback */ }
+      }
+      fallback();
+
+      function fallback() {
+        fetch(withAuth(RUNNER.base + "/rg-verify/run?id=" + encodeURIComponent(nodeId)))
+          .then(function (r) { return r.json(); })
+          .then(finish)
+          .catch(function (e) {
+            setStatus("失败", "bad");
+            write("✗ 调用本地服务失败：" + e);
+          });
+      }
+    }
+    // 没探测到本地服务时:把「怎么开」直接写进终端面板。
+    // 与其让按钮消失,不如让它告诉你缺什么 —— 消失的功能没人找得到。
+    function showHowTo(nodeId) {
+      stop();
+      open();
+      titleEl.textContent = "形式化验证 · 未连接本地服务";
+      setStatus("未连接", "bad");
+      body.innerHTML = "";
+      [
+        "# 这个节点登记了可机器重跑的形式化证明，但本页没有探测到本地验证服务。",
+        "#",
+        "# 开启方法（在项目仓库根执行）：",
+        "",
+        "$ python <skill>/scripts/rg_verify.py --yaml <你的图谱.yaml> --serve",
+        "",
+        "# 然后**用它打印出来的那个地址**打开图谱：",
+        "$ http://127.0.0.1:7331/",
+        "",
+        "# 注意：直接用 file:// 打开另外 render 出来的 HTML 是跨域的，",
+        "# 浏览器可能拦掉探测请求。--serve 会把页面和验证接口放在同一个源下，",
+        "# 那样开箱可用。",
+        "#",
+        "# 服务用别的端口时，在页面 URL 上加 ?rgverify=<port> 即可。",
+        "",
+        "# 也可以完全不开页面，直接在命令行验：",
+        "$ python <skill>/scripts/rg_verify.py --yaml <图谱> --node " + nodeId,
+      ].forEach(write);
+    }
+
+    window.addEventListener("resize", syncHeight);
+    return { run: run, close: close, showHowTo: showHowTo };
+  })();
+
+  function renderDetail(id, preview) {
+    if (!id) { detailPanel.hidden = true; detailPanel.innerHTML = ""; return; }
+    var n = byId[id];
+    detailPanel.hidden = false; detailPanel.innerHTML = "";
+    var head = document.createElement("div");
+    head.className = "detail-head";
+    var idBox = document.createElement("div");
+    // 子类型 pill(点开在详情说明):fact 的来源 provenance / inference 的 derivation / decision 的主体 by。
+    var _sub = n.provenance || n.derivation || n.by;
+    var _subTitle = n.provenance ? "fact 来源" : n.derivation ? "inference 推理类型" : "decision 主体";
+    // 已知子类型(示例方言)显示 glyph+中文标签;未知值(别的项目自定义)回退显示原字符串。
+    var _subPill = _sub
+      ? '<span class="pill" title="' + _subTitle + '" style="background:' +
+        cssVar("--surface-3") + ';color:' + cssVar("--ink") + '">' +
+        (SUBTYPE_GLYPH[_sub] ? SUBTYPE_GLYPH[_sub] + ' ' : '') + (SUBTYPE_LABEL[_sub] || _sub) + '</span>'
+      : '';
+    idBox.innerHTML =
+      '<div class="detail-id">' + nodeLabel(n) + '</div>' +
+      (n.title ? '<div class="detail-title"></div>' : '') +
+      '<div class="pill-row">' +
+      '<span class="pill" style="background:' + domainMeta[n.domain].solid + ';color:#fff">' + n.domain + '</span>' +
+      '<span class="pill" style="background:' + cssVar("--surface-2") + ';color:' + cssVar("--ink-dim") + '">' + kindMeta(n.kind).label + '</span>' +
+      _subPill +
+      '<span class="pill" style="background:' + statusColor(n.status) + ';color:' + statusInk(n.status) + '">' + statusMeta(n.status).label + '</span>' +
+      '</div>';
+    if (n.title) idBox.querySelector(".detail-title").textContent = n.title;
+    head.appendChild(idBox);
+    if (preview) {
+      // 悬停预览态:不给×(移开即恢复,无需手动关);标一枚角标提示"这是临时预览、点击可固定"。
+      var tag = document.createElement("span");
+      tag.className = "detail-preview-tag"; tag.textContent = "悬停预览";
+      tag.title = "临时预览;移开鼠标即恢复,点击节点可固定";
+      head.appendChild(tag);
+    } else {
+      // 右上角「×」= 关掉详情面板,**不取消选中**(节点仍选中、相关仍高亮)。要真正取消选中:点画布空白 / 按 Esc。
+      var close = document.createElement("button");
+      close.className = "detail-close"; close.innerHTML = "&times;"; close.title = "关闭详情（不取消选中）";
+      close.setAttribute("aria-label", "关闭详情面板");
+      close.addEventListener("click", function (ev) { ev.stopPropagation(); state.panelHidden = true; updateDetail(); });
+      head.appendChild(close);
+    }
+    detailPanel.appendChild(head);
+
+    var stSec = document.createElement("div");
+    stSec.className = "detail-section";
+    stSec.innerHTML = '<p class="field-label">陈述</p><p class="detail-statement"></p>';
+    stSec.querySelector(".detail-statement").textContent = n.statement;
+    detailPanel.appendChild(stSec);
+
+    var evSec = document.createElement("div");
+    evSec.className = "detail-section";
+    var evBox = document.createElement("div");
+    evBox.className = "detail-evidence" + (n.evidence ? "" : " empty");
+    evBox.textContent = n.evidence ? n.evidence : "无显式来源（推理得出，见依赖链）";
+    evSec.innerHTML = '<p class="field-label">证据 / 来源</p>';
+    evSec.appendChild(evBox);
+    detailPanel.appendChild(evSec);
+
+    // ---- 机器验证（可选字段 verification）----
+    // 老图没有这个字段 → 整块不渲染，行为与从前逐字一致。
+    var _ver = normalizeVerification(n.verification);
+    if (_ver.length) {
+      var vSec = document.createElement("div");
+      vSec.className = "detail-section";
+      vSec.innerHTML = '<p class="field-label">机器验证（形式化证明）</p>';
+      // 一句话概括这个节点的证明由谁写 —— 读者最先想知道的就是这个。
+      var _up = _ver.filter(function (v) { return v.origin === "upstream"; }).length;
+      var _own = _ver.filter(function (v) { return v.origin === "own"; }).length;
+      if (_up || _own) {
+        var sum = document.createElement("div");
+        sum.className = "detail-verif-summary";
+        var parts = [];
+        if (_up) parts.push("上游自带 " + _up + " 条");
+        if (_own) parts.push("本项目补证 " + _own + " 条");
+        sum.textContent = parts.join(" · ");
+        vSec.appendChild(sum);
+      }
+      _ver.forEach(function (v, i) {
+        var box = document.createElement("div");
+        box.className = "verif-item";
+        var mp = document.createElement("span");
+        mp.className = "verif-method";
+        mp.textContent = (VERIF_GLYPH[v.method] || "🔧") + " " + (v.method || "?");
+        box.appendChild(mp);
+        if (v.origin === "upstream" || v.origin === "own") {
+          var op = document.createElement("span");
+          op.className = "verif-origin " + v.origin;
+          op.textContent = v.origin === "upstream" ? "上游自带" : "本项目补证";
+          op.title = v.origin === "upstream"
+            ? "这条证明随被形式化的材料一起来的（不是本项目写的）"
+            : "这条证明是本项目补的（原材料里没有）";
+          box.appendChild(op);
+        }
+        if (v.origin_note) {
+          var on = document.createElement("span");
+          on.className = "verif-skip";
+          on.textContent = v.origin_note;
+          box.appendChild(on);
+        }
+        var loc = document.createElement("code");
+        loc.className = "verif-loc";
+        loc.textContent = (v.decl ? v.decl + "\n" : "") + (v.path || "");
+        box.appendChild(loc);
+        if (v.expect_axioms && v.expect_axioms.length) {
+          var ea = document.createElement("span");
+          ea.className = "verif-hint";
+          ea.textContent = "允许的公理：" + v.expect_axioms.join(", ");
+          box.appendChild(ea);
+        }
+        if (v.skip_run) {
+          var sk = document.createElement("span");
+          sk.className = "verif-skip";
+          sk.textContent = "⊘ 本机不跑：" + v.skip_run;
+          box.appendChild(sk);
+        }
+        vSec.appendChild(box);
+      });
+
+      // 按钮属于**整个节点**，不属于某一条证明：runner 是按节点批量跑的
+      // （同一批共用一个工具链进程，一次把这个节点的所有声明都验掉）。
+      // 早先把它挂在第一条上，多条证明时看着像"只有第一条能验"，是误导。
+      //
+      // 按钮**始终渲染**：功能不可用时干脆不显示，等于让用户既看不见它、
+      // 也无从知道该怎么开启。
+      var runnable = RUNNER.up && RUNNER.verifiable.indexOf(n.id) !== -1;
+      var btn = document.createElement("button");
+      btn.className = "verif-run" + (runnable ? "" : " disabled");
+      var howMany = _ver.length > 1 ? ("（一次跑完这 " + _ver.length + " 条）") : "（点击真跑一遍）";
+      btn.textContent = runnable ? ("▶ 现场验证" + howMany) : "⊘ 现场验证 · 未连接本地服务";
+      btn.title = runnable
+        ? "调用本地 rg_verify 服务，把本节点登记的 " + _ver.length +
+          " 条证明一次跑完；输出显示在页面底部的终端面板"
+        : "没有探测到本地 rg_verify 服务；点击查看如何开启";
+      btn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (runnable) { VC.run(n.id, _ver.length > 1 ? (_ver.length + " 条") : (_ver[0].decl || _ver[0].path || "")); }
+        else { VC.showHowTo(n.id); }
+      });
+      vSec.appendChild(btn);
+      if (!RUNNER.up) {
+        var hint = document.createElement("div");
+        hint.className = "verif-hint";
+        hint.textContent = "想在这里一键重跑？在仓库根执行：python rg_verify.py --yaml <图谱> --serve";
+        vSec.appendChild(hint);
+      }
+      detailPanel.appendChild(vSec);
+    }
+
+    detailPanel.appendChild(chipRow(n.deps, "依赖谁（上游 · " + n.deps.length + "）"));
+    detailPanel.appendChild(chipRow(dependents[n.id] || [], "谁依赖它（下游 · " + (dependents[n.id] || []).length + "）"));
+    if (n.targets && n.targets.length) detailPanel.appendChild(chipRow(n.targets, "瞄准的问题（targets · " + n.targets.length + "）"));
+    if ((targetedBy[n.id] || []).length) detailPanel.appendChild(chipRow(targetedBy[n.id], "被谁瞄准（targeted-by · " + targetedBy[n.id].length + "）"));
+  }
+
+  // ---- filtering + highlight ----
+  // 搜索匹配（结构可见之外的软过滤，仅 dim，不重排）
+  function matchesSearch(n) {
+    if (!state.query) return true;
+    var hay = (n.id + " " + (n.title || "") + " " + n.domain + " " + n.statement + " " + (n.evidence || "")).toLowerCase();
+    return hay.indexOf(state.query) !== -1;
+  }
+  // matchesFilter = 结构可见 && 搜索命中：applyHighlight 用它决定"淡不淡"。
+  // 结构不可见的节点已被 updateVisibility 设成 display:none（不占位、不参与布局），
+  // 这里对它们打 dim class 只是无害兜底。
+  function matchesFilter(n) {
+    return structVisible(n) && matchesSearch(n);
+  }
+  // 依可见集切换节点/边/blob 的 display（隐藏=彻底不渲染、不占位）
+  function updateVisibility() {
+    // visibleSet 已是"结构过滤 ∩ isolate"的最终可见集(computeLayout 里算好),这里直接据它 display 开合。
+    GRAPH_DATA.forEach(function (n) {
+      var vis = !!state.visibleSet[n.id];
+      nodeEls[n.id].style.display = vis ? "" : "none";
+      if (blobEls[n.id]) blobEls[n.id].style.display = vis ? "" : "none";
+    });
+    Object.keys(edgeEls).forEach(function (k) {
+      var e = edgeEls[k];
+      var vis = state.visibleSet[e.fromId] && state.visibleSet[e.toId];
+      e.path.style.display = vis ? "" : "none";
+    });
+  }
+
+  // 边配色按「方向 × 深度」:往上偏红、往下偏蓝;直接(1跳)最深,越间接越浅(与线宽渐变叠加,更易分层)。
+  var HL_UP = ["#e0322f", "#ef7a6d", "#f4b0a6"];   // 红:直接 / 间接 / 再间接
+  var HL_DOWN = ["#2f6fe0", "#5f9bf2", "#a7c8f7"]; // 蓝:直接 / 间接 / 再间接
+
+  function applyHighlight() {
+    var focus = state.hovered || state.selected;
+    // when a node is selected, chain reveal is progressive via state.litUp/litDown;
+    // on hover (no selection) reveal whole chain immediately.
+    var up, down;
+    if (state.selected && focus === state.selected) {
+      up = state.litUp; down = state.litDown;
+    } else if (focus) {
+      up = upLevels(focus); down = downLevels(focus);
+    } else { up = null; down = null; }
+
+    GRAPH_DATA.forEach(function (n) {
+      var g = nodeEls[n.id];
+      var visible = matchesFilter(n);
+      var inChain = focus && (n.id === focus || (up && up[n.id] !== undefined) || (down && down[n.id] !== undefined));
+      g.classList.toggle("dim", !visible || (!!focus && !inChain));
+      g.classList.toggle("selected", n.id === state.selected);
+      g.classList.toggle("up", !!focus && up && up[n.id] !== undefined);
+      g.classList.toggle("down", !!focus && down && down[n.id] !== undefined);
+      var row = nodeListRows[n.id];
+      if (row) { row.classList.toggle("faded", !visible); row.classList.toggle("active", n.id === state.selected); }
+      var blob = blobEls[n.id];
+      if (blob) blob.style.opacity = visible ? "1" : "0.12";
+    });
+
+    Object.keys(edgeEls).forEach(function (e) {
+      var edge = edgeEls[e]; var p = edge.path;
+      var visible = matchesFilter(byId[edge.fromId]) && matchesFilter(byId[edge.toId]);
+      // targets 是"瞄准"边、不属依赖链:只随可见性明暗,保持静态紫虚线,不参与 up/down 上色与 marker 切换
+      if (edge.isTarget) {
+        var litT = focus && (edge.fromId === focus || edge.toId === focus);
+        p.classList.toggle("dim", !visible || (!!focus && !litT));
+        return;
+      }
+      var fromLit = focus && (edge.fromId === focus || (up && up[edge.fromId] !== undefined));
+      var toLitUp = focus && (edge.toId === focus || (up && up[edge.toId] !== undefined));
+      var onUp = fromLit && toLitUp;
+      var fromLitDown = focus && (edge.fromId === focus || (down && down[edge.fromId] !== undefined));
+      var toLitDown = focus && (edge.toId === focus || (down && down[edge.toId] !== undefined));
+      var onDown = fromLitDown && toLitDown;
+      var isUp = !!onUp && !onDown, isDown = !!onDown && !onUp;
+      p.classList.toggle("dim", !visible || (!!focus && !onUp && !onDown));
+      p.classList.toggle("up", isUp);
+      p.classList.toggle("down", isDown);
+      p.setAttribute("marker-end", onUp ? "url(#arrow-up)" : onDown ? "url(#arrow-down)" : "url(#arrow-base)");
+      // 依赖链景深:**直接依赖(1 跳)粗且满**、往下每层**陡降**——一眼分"亲自依赖的"vs"再往下传递的"。
+      // 用 non-scaling-stroke 让直接边任何缩放下都恒定醒目(否则密图/拉远时全变细看不出)。
+      // depth = 深端节点到点击节点的跳数。
+      if (isUp || isDown) {
+        var depth = isDown ? (down[edge.toId] || 1) : (up[edge.fromId] || 1);
+        // 颜色按方向:被依赖(上游)=红、往下依赖(下游)=蓝;直接跳最深色,越间接越浅(箭头 context-stroke 自动同色)。
+        p.style.stroke = (isDown ? HL_DOWN : HL_UP)[Math.min(depth, HL_UP.length) - 1];
+        // 透明度/线宽随深度递减,但都有兜底 → 深层依赖也看得见,不会淡到消失。
+        p.style.opacity = Math.max(0.5, 1.0 - (depth - 1) * 0.22).toFixed(2);
+        p.style.strokeWidth = Math.max(1.6, 4.0 - (depth - 1) * 1.0).toFixed(2) + "px";
+        p.style.vectorEffect = "non-scaling-stroke";
+      } else {
+        p.style.stroke = ""; p.style.opacity = ""; p.style.strokeWidth = ""; p.style.vectorEffect = "";
+      }
+    });
+  }
+
+  // progressive chain-lighting on select
+  // revealTimers 是模块级共享变量（跨 boot 轮次），这里不再用 var 重新声明局部遮蔽——
+  // 赋值直接落到外层变量上，好让下一轮 boot() 开头的 clearReveal() 能清掉本轮挂起的定时器。
+  function clearReveal() { revealTimers.forEach(clearTimeout); revealTimers = []; }
+  function selectNode(id) {
+    clearReveal();
+    state.selected = id;
+    state.panelHidden = false;   // 新选中 → 详情默认打开(即便刚才用 × 关过也复位)
+    state.litUp = {}; state.litDown = {};
+    // 选中与"锁定视角"**解耦**:锁定态下换选中只更新详情/高亮,**不重算可见子图、锚点不变**。
+    updateDetail();       // 据 selected + panelHidden 显隐详情面板
+    updateLockBtn();      // 标题栏锁定按钮:选中后才出现,文案随锁定态
+    if (!id) { applyHighlight(); return; }
+
+    var up = upLevels(id), down = downLevels(id);
+    if (REDUCED) { state.litUp = up; state.litDown = down; applyHighlight(); return; }
+
+    // reveal level by level, upstream & downstream in parallel
+    var maxL = 0;
+    Object.keys(up).forEach(function (k) { maxL = Math.max(maxL, up[k]); });
+    Object.keys(down).forEach(function (k) { maxL = Math.max(maxL, down[k]); });
+    applyHighlight();
+    for (var lvl = 1; lvl <= maxL; lvl++) {
+      (function (L) {
+        revealTimers.push(setTimeout(function () {
+          Object.keys(up).forEach(function (k) { if (up[k] === L) { state.litUp[k] = L; flashIn(k); } });
+          Object.keys(down).forEach(function (k) { if (down[k] === L) { state.litDown[k] = L; flashIn(k); } });
+          applyHighlight();
+        }, L * 220));
+      })(lvl);
+    }
+  }
+  function flashIn(id) {
+    var g = nodeEls[id];
+    g.classList.add("lit-in");
+    setTimeout(function () { g.classList.remove("lit-in"); }, 400);
+  }
+
+  // 锁定/解除视角(标题栏按钮):锁定以当前**选中**节点为锚 → 隔离到它的相关子图并补位重排;
+  // 解除清空锚点/相关集 → 还原全图。锁定后再换选中不会走这里,故锚点(可见子图)保持不变。
+  function toggleLock() {
+    if (state.locked) {
+      state.locked = false; state.lockAnchor = null; state.relatedSet = null;
+    } else {
+      if (!state.selected) return;               // 没选中不给锁
+      state.lockAnchor = state.selected;
+      state.relatedSet = computeRelatedSet(state.lockAnchor);
+      state.locked = true;
+    }
+    relayout(450);      // computeLayout(据 passLock 隐藏无关)+ 补位重排 + fitToScreen + applyHighlight
+    updateLockBtn();
+  }
+
+  // 详情面板显隐。优先级:PC 端悬停预览 > 选中(未被×关) > 隐藏。
+  //   - hoverId(仅 PC 有效):鼠标悬停的节点 → 临时预览它的详情(带"悬停预览"标记、无×)。
+  //   - 无悬停时回落:selected 且未被×关 → 显示选中节点;否则隐藏(= 移开后"恢复原状")。
+  // 悬停不改 selected —— 所以移开即恢复:之前没选中→隐藏,之前选中→显示那个选中节点。
+  function updateDetail() {
+    var hoverId = (!isMobile() && state.hovered && byId[state.hovered]) ? state.hovered : null;
+    var showId = hoverId || (state.panelHidden ? null : state.selected);
+    if (!showId) { detailPanel.classList.remove("preview"); detailPanel.hidden = true; detailPanel.innerHTML = ""; return; }
+    // 预览态 = 正显示的是"悬停节点"、且它不是当前已固定展示的选中节点。
+    var preview = !!hoverId && !(hoverId === state.selected && !state.panelHidden);
+    detailPanel.classList.toggle("preview", preview);
+    renderDetail(showId, preview);
+  }
+
+  // 节点悬停(mouseenter=id / mouseleave=null):图上高亮其依赖链(所有端,原有行为)+
+  // **仅 PC** 让详情面板临时预览它;updateDetail 内部按端判定,移动端悬停不动详情。
+  function hoverNode(id) {
+    state.hovered = id;
+    applyHighlight();
+    updateDetail();
+  }
+
+  // 标题栏锁定按钮:选中任一节点后出现;已锁定→"解除视角",未锁定→"锁定视角";无选中且未锁定→隐藏。
+  function updateLockBtn() {
+    if (!lockBtn) return;
+    lockBtn.hidden = !(state.selected || state.locked);
+    lockBtn.classList.toggle("active", state.locked);
+    lockBtn.textContent = state.locked ? "🔓 解除视角" : "🔒 锁定视角";
+    lockBtn.title = state.locked
+      ? "解除锁定,恢复显示全部节点"
+      : "只看当前节点的相关子图(上游依赖 + 下游后代);锁定后可继续浏览其它节点而视角不变";
+  }
+
+  function render() { applyHighlight(); }
+
+  // 背景/节点的统一 click 处理见下方"pan / zoom"区（selectNode）。
+  HANDLERS.onKeydown = function (e) { if (e.key === "Escape") selectNode(null); };
+
+  // ---- rendering (static layered positions; no physics/spring) ----
+  function draw() {
+    GRAPH_DATA.forEach(function (n) {
+      // 防御:坐标未定/非有限时跳过该节点,别让一个坏坐标的 toFixed() 抛错拖垮整个 draw()
+      // (否则其后所有节点都定位不上、全落 SVG 原点)。
+      if (!isFinite(n.x) || !isFinite(n.y)) return;
+      nodeEls[n.id].setAttribute("transform", "translate(" + n.x.toFixed(2) + "," + n.y.toFixed(2) + ")");
+      var b = blobEls[n.id];
+      b.setAttribute("cx", n.x.toFixed(2)); b.setAttribute("cy", n.y.toFixed(2));
+    });
+    Object.keys(edgeEls).forEach(function (k) {
+      var e = edgeEls[k]; var from = byId[e.fromId], to = byId[e.toId];
+      if (!from || !to || !isFinite(from.x) || !isFinite(to.x)) return; // 端点坐标未定(隐藏节点)→ 跳过
+      // from = 下游(高 level, 偏上/小 y)；to = 上游/依赖(低 level, 偏下/大 y)。
+      // 竖向三次贝塞尔，从 from 底边接到 to 顶边，长跨层的边也基本沿竖直、易读。
+      var x1 = from.x, y1 = from.y + NODE_R;
+      var x2 = to.x, y2 = to.y - NODE_R;
+      if (y2 < y1) { y1 = from.y - NODE_R; y2 = to.y + NODE_R; } // 兜底：万一 to 在上方
+      var midY = (y1 + y2) / 2;
+      e.path.setAttribute("d",
+        "M" + x1.toFixed(1) + "," + y1.toFixed(1) +
+        " C" + x1.toFixed(1) + "," + midY.toFixed(1) +
+        " " + x2.toFixed(1) + "," + midY.toFixed(1) +
+        " " + x2.toFixed(1) + "," + y2.toFixed(1));
+    });
+  }
+
+  // 一次性入场动画：从画布中心展开到各自层里，之后固定、不再抖动
+  var animRaf = null;
+  function animateTo(dur) {
+    if (animRaf) cancelAnimationFrame(animRaf);
+    GRAPH_DATA.forEach(function (n) { n.sx = n.x; n.sy = n.y; });
+    var t0 = performance.now();
+    function step(now) {
+      var t = Math.min(1, (now - t0) / dur);
+      var e = 1 - Math.pow(1 - t, 3); // easeOutCubic，收得住、不回弹
+      GRAPH_DATA.forEach(function (n) {
+        n.x = n.sx + (n.tx - n.sx) * e;
+        n.y = n.sy + (n.ty - n.sy) * e;
+      });
+      draw();
+      if (t < 1) animRaf = requestAnimationFrame(step); else animRaf = null;
+    }
+    animRaf = requestAnimationFrame(step);
+  }
+  // relayout：按当前 domain/kind/status 勾选重算可见子集 + 层次布局 → 隐藏落选节点、
+  // 只让可见子图重新铺开占满画布 → 重建层带 → 适配视图。这是"隐藏+重排"的统一入口，
+  // domain/kind/status 过滤变化、以及 ✦/⤾ 按钮都走它。可逆：重新勾中的 domain 节点从中心飞回。
+  function relayout(dur) {
+    computeLayout();      // 只用可见节点 + 它们之间的边重算层次布局
+    buildLevelBands();    // 层带随新 maxLevel 重建
+    updateVisibility();   // 落选节点/边 display:none（彻底移除、不占位）
+    if (REDUCED) {
+      GRAPH_DATA.forEach(function (n) { if (state.visibleSet[n.id]) { n.x = n.tx; n.y = n.ty; } });
+      draw();
+    } else {
+      animateTo(dur || 620);
+    }
+    fitToScreen();        // 缩放/居中适配重排后的可见子图
+    applyHighlight();
+  }
+
+  updateVisibility();
+  if (REDUCED) {
+    GRAPH_DATA.forEach(function (n) { n.x = n.tx; n.y = n.ty; });
+    draw();
+  } else {
+    draw();
+    animateTo(820);
+  }
+  applyHighlight();
+
+  // ---- pan / zoom / node-drag ----
+  var view = { x: 0, y: 0, scale: 1 };
+  function applyView() { viewport.setAttribute("transform", "translate(" + view.x + "," + view.y + ") scale(" + view.scale + ")"); }
+  function fitToScreen() {
+    var r = canvasWrap.getBoundingClientRect();
+    // 容器尺寸还没被 flex 布局量出来(初次渲染/隐藏中/DOM 大布局慢)→ rect≈0,
+    // 此时算出的 view.x/y 会把图中心映射到屏幕原点 → 全部节点挤左上角。
+    // 下一帧重试到容器真有尺寸再适配(修"所有节点堆左上角"根因)。
+    if (r.width < 60 || r.height < 60) { requestAnimationFrame(fitToScreen); return; }
+    // W×H 已是当前可见子集(含 isolate 补位重排后)的实际范围 → 直接整体适配,isolate 后正好铺满、看得全。
+    var sx = (r.width - 60) / W, sy = (r.height - 60) / H;
+    // 最小缩放放到 0.15:节点很多的大图能整体缩进视野(用滚轮再放大),不再溢出到角落。
+    view.scale = Math.max(0.15, Math.min(1.4, Math.min(sx, sy)));
+    view.x = (r.width - W * view.scale) / 2;
+    view.y = (r.height - H * view.scale) / 2;
+    applyView();
+  }
+  HANDLERS.onResize = fitToScreen;
+  requestAnimationFrame(fitToScreen);            // 用 rAF 取代 setTimeout(0):确保布局后执行
+  window.addEventListener("load", fitToScreen);  // 兜底:页面完全加载后再适配一次
+
+  // 节点固定在各自计算层级位置、不可拖动。指针只负责空白处平移画布；
+  // 详情面板走独立、干净的 click 事件——不用 setPointerCapture（会把 click.target 抢成 svg、
+  // 吞掉节点点击），所以 click 的 e.target 一定是被点的节点子元素，closest(".rg-node") 可靠命中。
+  var panning = false, panStart = null, viewStart = null, panMoved = 0;
+
+  HANDLERS.onSvgPointerDown = function (e) {
+    // 触摸交给下面的 touch* 处理（支持单指平移 + 双指 pinch 缩放）；此处只管鼠标/触控笔。
+    if (e.pointerType === "touch") return;
+    // 无论按在节点还是空白，都只启动画布平移；节点本身不会被移动。
+    panning = true; panMoved = 0; svg.classList.add("grabbing");
+    panStart = { x: e.clientX, y: e.clientY };
+    viewStart = { x: view.x, y: view.y };
+  };
+  HANDLERS.onWindowPointerMove = function (e) {
+    if (!panning) return;
+    view.x = viewStart.x + (e.clientX - panStart.x);
+    view.y = viewStart.y + (e.clientY - panStart.y);
+    panMoved += Math.abs(e.clientX - panStart.x) + Math.abs(e.clientY - panStart.y);
+    applyView();
+  };
+  function endPointer() { panning = false; svg.classList.remove("grabbing"); }
+  HANDLERS.onWindowPointerUp = endPointer;
+  HANDLERS.onWindowPointerCancel = endPointer;
+
+  // 点节点 → 弹详情面板；点空白 → 关闭。只有"拖着平移了画布"（位移超阈值）才不当点击。
+  HANDLERS.onSvgClick = function (e) {
+    if (panMoved > 6) { panMoved = 0; return; }
+    var target = e.target.closest ? e.target.closest(".rg-node") : null;
+    if (target) {
+      // 点节点:只选中看依赖链。**不收侧栏、不 fitToScreen**——否则用户放大看某节点、
+      // 一点就把视图重置回整图适配,缩放全丢(用户反馈的坑)。
+      selectNode(target.getAttribute("data-id"));
+    } else {
+      // 点空白:取消选中。**仅移动端**顺手收起抽屉侧栏让出空间(保留当前缩放/平移,不 re-fit);
+      // PC 端侧栏是常驻过滤面板,点画布不再自动收它(用户 2026-07 反馈:桌面误收很烦)。
+      if (isMobile() && appEl && !appEl.classList.contains("nav-collapsed")) {
+        appEl.classList.add("nav-collapsed");
+        if (navToggle) navToggle.setAttribute("aria-expanded", "false");
+      }
+      selectNode(null);
+    }
+  };
+
+  function zoomBy(factor, cx, cy) {
+    var r = canvasWrap.getBoundingClientRect();
+    var px = cx !== undefined ? cx : r.width / 2;
+    var py = cy !== undefined ? cy : r.height / 2;
+    var ns = Math.max(0.3, Math.min(2.6, view.scale * factor));
+    view.x = px - ((px - view.x) / view.scale) * ns;
+    view.y = py - ((py - view.y) / view.scale) * ns;
+    view.scale = ns; applyView();
+  }
+  // 悬停在**可滚动的浮层面板**上时,滚轮该滚那个面板,而不是缩放背后的画布。
+  // 这些面板都叠在画布容器里,滚轮事件会冒泡到 canvasWrap 的处理器;
+  // 而该处理器无条件 preventDefault + 缩放,于是把面板的滚动整个劫持掉了。
+  // 判据用"这个面板**此刻确实能滚**"(scrollHeight > clientHeight):
+  // 内容没超出时仍然缩放画布 —— 否则鼠标划过一个短面板就莫名其妙失去缩放。
+  function scrollablePanelUnder(target) {
+    if (!target || !target.closest) return null;
+    var host = target.closest("#detailPanel, #verifConsole");
+    if (!host) return null;
+    // 终端面板的可滚区是它的 body,不是外壳
+    var sc = host.id === "verifConsole" ? host.querySelector("#verifConsoleBody") : host;
+    return (sc && sc.scrollHeight > sc.clientHeight + 1) ? sc : null;
+  }
+
+  HANDLERS.onWheel = function (e) {
+    if (scrollablePanelUnder(e.target)) return;   // 交还给浏览器:滚面板,不缩放
+    e.preventDefault();
+    var r = canvasWrap.getBoundingClientRect();
+    zoomBy(e.deltaY < 0 ? 1.1 : 0.9, e.clientX - r.left, e.clientY - r.top);
+  };
+
+  // ---- 触摸：单指平移 + 双指 pinch 缩放（与滚轮/按钮缩放共存，复用 view + panMoved 点击判定）----
+  // 双指距离比算缩放系数、双指中点作缩放锚点（锚点下的图坐标保持在手指中点，pinch 同时可平移）。
+  function touchDist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  function touchMid(t) { return { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 }; }
+  var touchMode = null, touchPan = null, pinch = null;
+  HANDLERS.onTouchStart = function (e) {
+    if (e.touches.length === 1) {
+      touchMode = "pan"; panMoved = 0;
+      touchPan = { x: e.touches[0].clientX, y: e.touches[0].clientY, vx: view.x, vy: view.y };
+    } else if (e.touches.length >= 2) {
+      e.preventDefault();
+      touchMode = "pinch"; panMoved = 999;   // pinch 后别误判成点击
+      var r = canvasWrap.getBoundingClientRect(), m = touchMid(e.touches);
+      pinch = {
+        d0: touchDist(e.touches), s0: view.scale,
+        gx: (m.x - r.left - view.x) / view.scale,
+        gy: (m.y - r.top - view.y) / view.scale
+      };
+    }
+  };
+  HANDLERS.onTouchMove = function (e) {
+    if (touchMode === "pan" && e.touches.length === 1) {
+      e.preventDefault();
+      var t = e.touches[0];
+      view.x = touchPan.vx + (t.clientX - touchPan.x);
+      view.y = touchPan.vy + (t.clientY - touchPan.y);
+      panMoved += Math.abs(t.clientX - touchPan.x) + Math.abs(t.clientY - touchPan.y);
+      applyView();
+    } else if (touchMode === "pinch" && e.touches.length >= 2) {
+      e.preventDefault();
+      var r = canvasWrap.getBoundingClientRect(), m = touchMid(e.touches);
+      var ns = Math.max(0.3, Math.min(2.6, pinch.s0 * (touchDist(e.touches) / pinch.d0)));
+      view.x = (m.x - r.left) - pinch.gx * ns;
+      view.y = (m.y - r.top) - pinch.gy * ns;
+      view.scale = ns; applyView();
+    }
+  };
+  function endTouch(e) {
+    if (e.touches.length === 0) { touchMode = null; }
+    else if (e.touches.length === 1) {
+      // 从 pinch 松到剩一指 → 转平移，且抑制这次的点击选中
+      touchMode = "pan"; panMoved = 999;
+      touchPan = { x: e.touches[0].clientX, y: e.touches[0].clientY, vx: view.x, vy: view.y };
+    }
+  }
+  HANDLERS.onTouchEnd = endTouch;
+  HANDLERS.onTouchCancel = endTouch;
+
+  HANDLERS.onZoomIn = function () { zoomBy(1.2); };
+  HANDLERS.onZoomOut = function () { zoomBy(0.83); };
+  HANDLERS.onReset = function () { relayout(600); };
+  HANDLERS.onReheat = function () { relayout(650); };
+
+  // ---- 侧栏收起 / 展开 ----
+  var appEl = document.querySelector(".app");
+  var navToggle = document.getElementById("navToggle");
+  HANDLERS.onNavToggle = function () {
+    var collapsed = appEl.classList.toggle("nav-collapsed");
+    navToggle.setAttribute("aria-expanded", String(!collapsed));
+    setTimeout(fitToScreen, 330);   // 收/展过渡结束后重新适配画布宽度
+  };
+  // 移动端默认收起，图先占满
+  if (window.matchMedia && window.matchMedia("(max-width: 860px)").matches) {
+    appEl.classList.add("nav-collapsed");
+    navToggle.setAttribute("aria-expanded", "false");
+  }
+
+  // ---- 标题栏「锁定视角」按钮(选中节点后才出现;锁定→只看相关子图,锚点固定) ----
+  var lockBtn = document.getElementById("lockBtn");
+  HANDLERS.onLockToggle = function () { toggleLock(); };
+  updateLockBtn();   // 初始:无选中 → 保持隐藏
+
+  // ---- 明暗手动切换(2026-07-13 用户:系统自动不一定看得清,支持手动) ----
+  var themeBtn = document.getElementById("themeToggle");
+  function currentTheme() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t) return t;
+    return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  }
+  // 切主题时重刷渲染期 baked 了 cssVar() 的颜色(节点 status 边框/光环 + 层带),否则不跟着变。
+  function refreshThemeColors() {
+    try {
+      Object.keys(nodeEls).forEach(function (id) {
+        var g = nodeEls[id], n = byId[id];
+        var sh = g.querySelector(".shape"); if (sh) sh.setAttribute("stroke", statusColor(n.status));
+        var pl = g.querySelector(".pulse"); if (pl) pl.setAttribute("stroke", statusColor(n.status));
+      });
+      buildLevelBands();
+    } catch (e) {}
+  }
+  function applyTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    if (themeBtn) themeBtn.textContent = (t === "dark") ? "☀️" : "🌙";  // 显示"点了会切到"的目标
+    refreshThemeColors();
+    try { localStorage.setItem("rg-theme", t); } catch (e) {}
+  }
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("rg-theme"); } catch (e) {}
+    applyTheme(saved || currentTheme());
+  })();
+  HANDLERS.onThemeToggle = function () {
+    applyTheme(currentTheme() === "dark" ? "light" : "dark");
+  };
+
+  // ---- 本地形式化验证服务探测（可选特性）----
+  // 只在图里真有 verification 字段时才探测，避免给完全用不到这个特性的项目
+  // 平白多打一次请求。探测失败 = 这台机器没起服务，静默降级（按钮不出现）。
+  // 端口可用 ?rgverify=<port> 覆盖。
+  (function initRunnerProbe() {
+    var anyVerif = GRAPH_DATA.some(function (n) { return normalizeVerification(n.verification).length; });
+    if (!anyVerif) return;
+    var port = 7331;
+    try {
+      var q = new URLSearchParams(location.search).get("rgverify");
+      if (q) port = parseInt(q, 10) || port;
+    } catch (e) {}
+    probeRunner(port).then(function (up) {
+      // 探测在渲染之后才回来，所以要把已打开的详情面板重刷一次让按钮出现。
+      if (up) { try { updateDetail(); } catch (e) {} }
+    });
+  })();
+}
+
+// ---- 静态元素监听：只挂一次，委托给 H（当前 boot 轮次的处理函数）----
+// 这里的元素(window/document/svg#graph/canvasWrap 等)全部来自静态 HTML markup，
+// 不随 boot() 重跑而重建，所以监听只在脚本加载时挂一次；每次 boot() 只是把 HANDLERS.onXxx
+// 换成新一轮的闭包，监听函数体（下面这层薄委托）本身不变、不重复挂载。
+(function wireStaticListeners() {
+  var svgEl = document.getElementById("graph");
+  var canvasWrapEl = document.getElementById("canvasWrap");
+  var searchInputEl = document.getElementById("searchInput");
+  var zoomInBtnEl = document.getElementById("zoomInBtn");
+  var zoomOutBtnEl = document.getElementById("zoomOutBtn");
+  var resetBtnEl = document.getElementById("resetBtn");
+  var reheatBtnEl = document.getElementById("reheatBtn");
+  var navToggleEl = document.getElementById("navToggle");
+  var themeToggleEl = document.getElementById("themeToggle");
+  var lockBtnEl = document.getElementById("lockBtn");
+
+  window.addEventListener("resize", function (e) { if (HANDLERS.onResize) HANDLERS.onResize(e); });
+  window.addEventListener("pointermove", function (e) { if (HANDLERS.onWindowPointerMove) HANDLERS.onWindowPointerMove(e); });
+  window.addEventListener("pointerup", function (e) { if (HANDLERS.onWindowPointerUp) HANDLERS.onWindowPointerUp(e); });
+  window.addEventListener("pointercancel", function (e) { if (HANDLERS.onWindowPointerCancel) HANDLERS.onWindowPointerCancel(e); });
+  document.addEventListener("keydown", function (e) { if (HANDLERS.onKeydown) HANDLERS.onKeydown(e); });
+
+  searchInputEl.addEventListener("input", function (e) { if (HANDLERS.onSearchInput) HANDLERS.onSearchInput(e); });
+
+  svgEl.addEventListener("pointerdown", function (e) { if (HANDLERS.onSvgPointerDown) HANDLERS.onSvgPointerDown(e); });
+  svgEl.addEventListener("click", function (e) { if (HANDLERS.onSvgClick) HANDLERS.onSvgClick(e); });
+  svgEl.addEventListener("touchstart", function (e) { if (HANDLERS.onTouchStart) HANDLERS.onTouchStart(e); }, { passive: false });
+  svgEl.addEventListener("touchmove", function (e) { if (HANDLERS.onTouchMove) HANDLERS.onTouchMove(e); }, { passive: false });
+  svgEl.addEventListener("touchend", function (e) { if (HANDLERS.onTouchEnd) HANDLERS.onTouchEnd(e); });
+  svgEl.addEventListener("touchcancel", function (e) { if (HANDLERS.onTouchCancel) HANDLERS.onTouchCancel(e); });
+
+  canvasWrapEl.addEventListener("wheel", function (e) { if (HANDLERS.onWheel) HANDLERS.onWheel(e); }, { passive: false });
+
+  zoomInBtnEl.addEventListener("click", function (e) { if (HANDLERS.onZoomIn) HANDLERS.onZoomIn(e); });
+  zoomOutBtnEl.addEventListener("click", function (e) { if (HANDLERS.onZoomOut) HANDLERS.onZoomOut(e); });
+  resetBtnEl.addEventListener("click", function (e) { if (HANDLERS.onReset) HANDLERS.onReset(e); });
+  reheatBtnEl.addEventListener("click", function (e) { if (HANDLERS.onReheat) HANDLERS.onReheat(e); });
+  navToggleEl.addEventListener("click", function (e) { if (HANDLERS.onNavToggle) HANDLERS.onNavToggle(e); });
+  themeToggleEl.addEventListener("click", function (e) { if (HANDLERS.onThemeToggle) HANDLERS.onThemeToggle(e); });
+  lockBtnEl.addEventListener("click", function (e) { if (HANDLERS.onLockToggle) HANDLERS.onLockToggle(e); });
+})();
+
+// ---- 数据引导：注入优先 → ?yaml= → 拖拽区 ----
+// 注入值可为节点数组(旧契约)或 {nodes, title}(新契约);拖拽/URL 读完整 yaml(含可选顶层 title)。
+var INJECTED = {"nodes":[{"id":"Q-BOOT-IMPL","domain":"goals","kind":"question","title":"950 上 CKKS 自举按什么次序实现？","statement":"在 Ascend 950 上实现与 NiFHE/OpenFHE 风格一致的 CKKS-RNS 自举时，第一刀到完整 EvalBootstrap 的积木顺序是什么？","deps":[],"status":"answered","answered_by":"D-IMPL-ORDER"},{"id":"Q-EXPORT-QP","domain":"contract","kind":"question","title":"Q/P 素数与各阶段塔数导出了吗？","statement":"历史参数只给出 55/60 bit 与 depth 37。写核前必须从 NiFHE 运行上下文导出完整 Q/P 列表、顺序和各阶段保留塔数。此项未导出则不能宣称参数对齐。","deps":[],"status":"open"},{"id":"Q-EXPORT-EVALMOD","domain":"stage","kind":"question","title":"Chebyshev 系数与倍角次数导出了吗？","statement":"EvalMod 的多项式次数、倍角次数、pre/post/correction 与旋转索引必须从运行上下文导出。未导出前不得猜次数或替换逼近函数。","deps":[],"status":"open"},{"id":"Q-950-LATENCY","domain":"metric","kind":"question","title":"950 热态自举时延是多少？","statement":"正确基线建立之后才测量设备完成同步内的热态时延。论文 910B4 的约 0.95 s 不是这个数。","deps":["D-IMPL-ORDER"],"status":"open"},{"id":"F-CKKS-RNS","domain":"contract","kind":"fact","title":"方案是 CKKS-RNS 自举","statement":"采用 OpenFHE CKKS-RNS 与 NiFHE 的执行路径。不是 BFV/BGV 自举，也不是 PQC 算法。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/昇腾NPU-CKKS自举任务书-20261126.txt"},{"id":"F-HIST-PARAMS","domain":"contract","kind":"fact","title":"历史参数不能当成已导出的模数链","statement":"环 N=65536，复数槽 32768，ScalingModSize=55 bit，FirstModSize=60 bit，FIXEDMANUAL，SPARSE_TERNARY，HYBRID，dnum=4，level budget=[3,3]。budget 是线性变换层预算，不是固定 3 次旋转。该清单不能标为 128 位安全。depth 37 不是输入塔数。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/昇腾NPU-CKKS自举任务书-20261126.txt"},{"id":"F-FLOW","domain":"stage","kind":"fact","title":"阶段顺序固定","statement":"离线准备之后：ModRaise，CoeffsToSlots，实虚分离，EvalMod，实虚合并，SlotsToCoeffs，尺度与层级对齐，在线偏差修正，设备同步后再评分。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/昇腾NPU-CKKS自举任务书-20261126.txt"},{"id":"F-MODRAISE","domain":"stage","kind":"fact","title":"ModRaise 提升密文而不是解密","statement":"提升保持中心化代表与 RNS。不读私钥。提升后的整数倍留给后续近似约减。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"thirdparty/NiFHE-main/python/nifhe/ckks/bootstrap.py"},{"id":"F-EVALMOD-APPROX","domain":"stage","kind":"fact","title":"EvalMod 是近似周期约减","statement":"对实虚两路分别做 Chebyshev（求值区间 [-1,1]）再做倍角。这不是精确取模。输入超出近似范围会产生系统误差。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/昇腾NPU-CKKS自举任务书-20261126.txt"},{"id":"F-FULL-SLOTS","domain":"stage","kind":"fact","title":"本基线是全槽","statement":"slots=N/2 走全槽分支。稀疏三元密钥不等于稀疏槽。FIXEDMANUAL 的因子 2 按源码 rescale，不自行补除 2。部分槽才有的旋转累加不要加到全槽基线。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/昇腾NPU-CKKS自举任务书-20261126.txt"},{"id":"F-EXACT-MOD","domain":"arith","kind":"fact","title":"宽模数用精确整数模","statement":"55/60 bit 或 NiFHE 的 56-bit 双 limb 用精确整数模与 RNS。没有误差证明时不用低精度浮点代替取模。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/昇腾NPU-CKKS自举任务书-20261126.txt"},{"id":"F-NTT-950","domain":"ntt","kind":"fact","title":"950 RegBase NTT 的几何","statement":"N=65536：每 limb 高 6 级为 4 条 64×256 条带，低 10 级为 64 个 1024 点 UB tile。正逆各两次 launch，趟间用 stream 排序。局部蝶形用寄存器 gather/scatter。正变换条带用 radix-2；逆变换高条带为两趟 radix-8。模数低于 2^31 时 Montgomery 基为 2^32。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"thirdparty/NiFHE-main/npu/README.md"},{"id":"F-RNS-950","domain":"ntt","kind":"fact","title":"950 基转换写回形状","statement":"常见素数带宽每 tile 128 个系数，Garner 留在 UB，基转换在寄存器累加。ModUp 按最终 Q/P 顺序写回。ModDown 把校正和乘 P 逆并进同一次写回。两 limb 的 scale 上，同一次 ModDown 做两次中心化 rescale。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"thirdparty/NiFHE-main/npu/README.md"},{"id":"F-BOOT-NTT","domain":"ntt","kind":"fact","title":"自举线性变换在 NTT 域累加","statement":"950 自举使用 block BSGS，明文对角乘积在 NTT 域累加。Hoisted 旋转和密钥变换只用当前 Q 前缀和 P。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"thirdparty/NiFHE-main/npu/README.md"},{"id":"F-NO-FLOAT-FFT","domain":"reject","kind":"fact","title":"密态线性变换不是明文 FFT","statement":"CoeffsToSlots / SlotsToCoeffs 复用参考的对角系数、分解和缩放。不能因为形状像 FFT 就改成浮点 FFT。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/昇腾NPU-CKKS自举任务书-20261126.txt"},{"id":"F-NO-PQC-KERNEL","domain":"reject","kind":"fact","title":"PQC 小模数核不是 CKKS 模运算","statement":"NTT 分块、驻留和搬运纪律可以借鉴。q=3329 一类 PQC 内核不能当作 55/60 bit 的实现。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/昇腾NPU-CKKS自举任务书-20261126.txt"},{"id":"F-PIPE","domain":"sync","kind":"fact","title":"只阻塞消费 pipe","statement":"拷入等 MTE2_V，写出等 V_MTE3。仍在飞的 store 若还有向量消费者，槽位同时交给 MTE3_MTE2 与 MTE3_V。vectorFence 默认空；NIFHE_STRICT_FENCES 只用于对照，不改变结果比特。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"thirdparty/NiFHE-main/npu/README.md"},{"id":"F-BIT-EXACT","domain":"metric","kind":"fact","title":"每一阶段对 CPU reference 逐比特","statement":"流水怎么重叠可以变，算出来的比特不能变。门禁是 npu/kernels/check.py 相对 CPU reference。CAModel 核对结果，时延用真机。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"thirdparty/NiFHE-main/npu/README.md"},{"id":"F-METRIC-SPLIT","domain":"metric","kind":"fact","title":"热态与主机制备分开计时","statement":"热态以设备完成同步为界。密钥生成、校准、预编码、输入克隆另报。stopAfterStage 插入的同步不计入优化后的互斥时间。论文在 910B4 上约 0.95 s 的 full-packing 自举单独列表。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/昇腾NPU-CKKS自举任务书-20261126.txt；library/documents/NPUFHE-Ascend-CKKS-2026.pdf"},{"id":"F-PAPER-LATER","domain":"deliver","kind":"fact","title":"论文三件设计排在正确基线之后","statement":"Boundary-Optimized NTT、Compact Shoup、Cost-Aware Parallel Tiling 是 NPUFHE 的后续优化名，不是第一刀的替换方案。引用时写明 910B4 还是 950。","deps":[],"status":"verified","provenance":"doc","basis":"stated","evidence":"library/documents/NPUFHE-Ascend-CKKS-2026.pdf"},{"id":"J-SUBSTRATE","domain":"arith","kind":"inference","title":"自举热路径的底座是精确模、NTT 和基转换","statement":"没有精确整数模、950 NTT 几何和 ModUp/ModDown，就无法核对 ModRaise 之后的密文状态。","deps":["F-EXACT-MOD","F-NTT-950","F-RNS-950","F-NO-PQC-KERNEL"],"status":"verified","derivation":"deductive","basis":"stated"},{"id":"J-STAGE-ORDER","domain":"stage","kind":"inference","title":"线性变换夹住 EvalMod","statement":"ModRaise 之后先 CoeffsToSlots，再 EvalMod，再 SlotsToCoeffs。线性变换必须沿用对角密文乘，不能换成明文 FFT。","deps":["F-FLOW","F-MODRAISE","F-EVALMOD-APPROX","F-NO-FLOAT-FFT","F-BOOT-NTT"],"status":"verified","derivation":"deductive","basis":"stated"},{"id":"J-FULL-SLOT-BRANCH","domain":"stage","kind":"inference","title":"实现落在全槽分支","statement":"N/2 个复数槽走全槽实虚分离与合并。不要误用 sparse 约减，也不要给全槽基线加部分槽的旋转累加。","deps":["F-FULL-SLOTS","F-HIST-PARAMS"],"status":"verified","derivation":"deductive","basis":"stated"},{"id":"J-GATE","domain":"metric","kind":"inference","title":"上一阶段逐比特通过才进入下一阶段","statement":"由逐比特门禁和固定阶段顺序得到：每一步先与同参数 CPU reference 核对，再接线。","deps":["F-BIT-EXACT","J-STAGE-ORDER","F-PIPE"],"status":"verified","derivation":"deductive","basis":"stated"},{"id":"J-EVALMOD-BLOCKED","domain":"stage","kind":"inference","title":"EvalMod 在系数导出前不能写死","statement":"近似约减的次数与系数不在已核实的历史参数里。图上不填猜测次数；开放问题 Q-EXPORT-EVALMOD 未关闭前，这一步保持未证。","deps":["F-EVALMOD-APPROX"],"status":"unverified","derivation":"defeasible","basis":"stated","targets":["Q-EXPORT-EVALMOD"]},{"id":"J-OPT-AFTER-BASELINE","domain":"deliver","kind":"inference","title":"优化开关晚于正确基线","statement":"BSGS、NTT 域累加和论文三件设计都在逐比特基线之后做 A/B。对照时密钥、输入和核数不变。时延数字不与 910B4 论文混加。","deps":["F-PAPER-LATER","F-METRIC-SPLIT","J-GATE","F-BOOT-NTT"],"status":"verified","derivation":"defeasible","basis":"stated"},{"id":"D-IMPL-ORDER","domain":"deliver","kind":"decision","title":"五步实现，资料只认本子项目图","statement":"1 精确模加模乘、NTT/INTT 与 RNS；2 基转换、rescale、重线性化、旋转与密钥切换；3 双向线性变换；4 Chebyshev 与倍角；5 串成完整自举并做输出对齐。写码与排错先读 test_fhe/docs/kb 与本图。","deps":["J-SUBSTRATE","J-STAGE-ORDER","J-FULL-SLOT-BRANCH","J-GATE"],"status":"active","by":"human"},{"id":"D-HOLD-EVALMOD","domain":"stage","kind":"decision","title":"第 4 步等待导出，不猜多项式","statement":"Chebyshev 次数或倍角次数未导出前，不写进内核常量。","deps":["J-EVALMOD-BLOCKED"],"status":"active","by":"agent","targets":["Q-EXPORT-EVALMOD"]},{"id":"D-HOLD-QP","domain":"contract","kind":"decision","title":"未导出 Q/P 前不宣称模数链一致","statement":"可以先搭 NTT/RNS 测试架，但不能把 55/60 两个比特数当成已对齐的素数表。","deps":["F-HIST-PARAMS","J-SUBSTRATE"],"status":"active","by":"agent","targets":["Q-EXPORT-QP"]},{"id":"D-AB-AFTER","domain":"metric","kind":"decision","title":"正确基线之后才动 950 优化开关","statement":"关闭 RegBase NTT/RNS、rescale 配对、BSGS 或 NTT 域累加时使用成对的 NIFHE_950_*，并同时记录 launch 次数、NTT、key-switch、自举时延、峰值内存和 CPU 误差。","deps":["J-OPT-AFTER-BASELINE"],"status":"active","by":"agent","targets":["Q-950-LATENCY"]}],"title":"Ascend950 · CKKS 自举实现 · 推理图"};
+
+// 顶层可选 title：项目自定义左上角标题(缺省保持模板通用的"项目推理图谱")。
+function applyTitle(t) {
+  if (!t) return;
+  var el = document.getElementById("brandTitle");
+  if (el) el.textContent = t;
+  try { document.title = t + " · DAG"; } catch (e) {}
+}
+
+function loadFromYamlText(text) {
+  var data = jsyaml.load(text);
+  applyTitle(data && data.title);
+  boot((data && data.nodes) || []);
+}
+
+var _injNodes = Array.isArray(INJECTED) ? INJECTED : ((INJECTED && INJECTED.nodes) || []);
+if (_injNodes.length) {
+  if (INJECTED && !Array.isArray(INJECTED)) applyTitle(INJECTED.title);
+  boot(_injNodes);
+} else if (location.search.indexOf("yaml=") !== -1) {
+  var u = new URLSearchParams(location.search).get("yaml");
+  fetch(u).then(function (r) { return r.text(); }).then(loadFromYamlText)
+    .catch(function (err) { console.error("加载 yaml 失败:", err); });
+} else {
+  showDropZone();
+}
+
+function showDropZone() {
+  var dz = document.getElementById("dropZone");
+  dz.style.display = "flex";
+}
+
+// 拖拽监听挂在 document 上、只挂一次：第一次(dropZone 可见时)和之后任意次重新拖入
+// 都能命中同一套逻辑，天然支持 re-drop（拖第二个 yaml 换图），不需要额外状态判断。
+document.addEventListener("dragover", function (e) { e.preventDefault(); });
+document.addEventListener("drop", function (e) {
+  e.preventDefault();
+  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var dz = document.getElementById("dropZone");
+    if (dz) dz.style.display = "none";
+    loadFromYamlText(reader.result);
+  };
+  reader.readAsText(f);
+});
+</script>

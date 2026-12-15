@@ -2,13 +2,16 @@
 
 **本 INDEX 的重点**：用**关键字 + 短句**概括**每一天**的讨论，便于定位当月纪要；细节见 `qa/YYYY-MM/YYYY-MM-DD-<关键词>.md`。
 
-遗留总表：[TODO.md](TODO.md)。当月目录：[2026-09/INDEX.md](2026-09/INDEX.md)、[2026-08/INDEX.md](2026-08/INDEX.md)、[2026-07/INDEX.md](2026-07/INDEX.md)、[2026-06/INDEX.md](2026-06/INDEX.md)、[2026-05/INDEX.md](2026-05/INDEX.md)。
+遗留总表：[TODO.md](TODO.md)。当月目录：[2026-12/INDEX.md](2026-12/INDEX.md)、[2026-11/INDEX.md](2026-11/INDEX.md)、[2026-09/INDEX.md](2026-09/INDEX.md)、[2026-08/INDEX.md](2026-08/INDEX.md)、[2026-07/INDEX.md](2026-07/INDEX.md)、[2026-06/INDEX.md](2026-06/INDEX.md)、[2026-05/INDEX.md](2026-05/INDEX.md)。
 
 正式交付文档见 `docs/`。
 
 ---
 
 ## 按时间（新→旧）
+
+### 2026-12-15 — [FHE Skills 与知识库梳理](2026-12/2026-12-15-FHE-Skills与知识库梳理.md)
+关键字：**FHE 可继承 Skill/KB** · NiFHE+任务书+论文 · 不含 PQC 包
 
 ### 2026-11-30 — [cann/crypto 开源流程摸底](2026-11/2026-11-30-cann-crypto开源流程摸底.md)
 关键字：**gitcode.com/cann/crypto** · CLA · CONTRIBUTING · 950 批处理开源（对象未定）  
