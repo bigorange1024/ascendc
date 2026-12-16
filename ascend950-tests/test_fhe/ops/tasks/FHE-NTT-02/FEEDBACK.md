@@ -1,18 +1,41 @@
 # FEEDBACK FHE-NTT-02
 
 ## 结果摘要
-- outcome: BLOCKED
-- one_liner: 云主机尚未启动，设备核未写。早先探活不能用来判断 subagent 能否连上。
+- outcome: PASS
+- one_liner: 950PR 上 N=65536 负循环 NTT/INTT 四条向量与 host_math_ntt_intt.py 逐项相同，正变换在 [0,q)。
+
+## 2026-12-16 设备端点
+
+新 Cloud Secret 探活 `CONNECT_OK`。卡是 Ascend950PR，逻辑设备 0，`npu-smi 25.7.rc1.10`，CANN 9.1.0（`/usr/local/Ascend/cann-9.1.0`；`ascend_cann_install.info` 不存在，版本在 `cann/share/info/runtime/version.info`）。`/dev/davinci4`。
+
+`ascend950-tests/test_fhe` 在 HiDevLab `/workspace/ascendc` 上：
+
+```text
+KERNEL_COMPUTE_BUDGET_SEC=420 bash run.sh
+[wall_sec] 7.215
+[PASS] all_zero / one_half / one_q_minus_one / random
+[SUCCESS] fhe negacyclic ntt/intt 端点与 Host 相同
+```
+
+跑完 `npu-smi`：Health OK，NPU Util 0%，No running processes。
+
+列蝶形在向量寄存器里做。和与原来的 u 不能共用寄存器，否则差支路变成原来的 u。64 点行 DIT 改标量：同一套 Gather/Scatter 在随机向量上有整行错误，标量 Shoup 与 Host 一致。N 与 q 没有改。
 
 ## 对图谱的影响
 | node_id | effect | evidence_path |
 |---------|--------|---------------|
-| F-MATH-ORACLE | n/a | 本刀不改变 Host 对照结论。设备核尚未开始。 |
+| F-MATH-ORACLE | 设备端点已对齐 Host | `ascend950-tests/test_fhe/src/fhe_negacyclic_ntt.cpp` |
 
-## 实际改动
-- 本文件。
-- 任务书改成与「云主机未启动、对调先不生效」一致。
-- 未写设备核，未改 `src/`、`include/`、`scripts/`。
+## 早先阻塞（保留）
+- 更换密钥之前：云主机未入网，设备核未写。下面两节是当时的记录。
+
+## 当时的图谱记录
+| node_id | effect | evidence_path |
+|---------|--------|---------------|
+| F-MATH-ORACLE | n/a | 更换密钥之前，设备核尚未开始。 |
+
+## 当时的实际改动
+- 只改了本文件和任务书。设备核是更换密钥之后才写的。
 
 ## 命令与关键日志
 本刀没有再跑探活。用户已说明云主机尚未启动。

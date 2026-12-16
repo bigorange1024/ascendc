@@ -160,9 +160,12 @@ def nodes() -> list[dict[str, Any]]:
             "ntt",
             "段内非规范剩余是否仍满足端点定义？",
             "论文允许段内只保持模 q 同余，端点恢复为 [0,q) 的规范剩余。"
-            "实验要确认：边界约减之后，端点是否仍等于数学 NTT。"
+            "FHE-NTT-03 在 950PR 上确认：64 lane 列蝶形的 Shoup 差 r 停在 [0,137445095]，"
+            "和 s=u+r 与差 t=u+(2q-r) 在 StoreAlign 前各最多减两次 q。"
+            "写出 GM 的值在 [0,q)，四条向量的正变换与 INTT 等于 Host 数学 NTT。"
             "NiFHE 每级约减得到的代表不参与这项判定。",
-            status="open",
+            status="answered",
+            answered_by="D-HOLD-LAZY",
         ),
         Q(
             "Q-EXPORT-QP",
@@ -263,6 +266,48 @@ def nodes() -> list[dict[str, Any]]:
             evidence=paper,
         ),
         F(
+            "F-LAZY-COL",
+            "ntt",
+            "列蝶形组的懒约减端点已对齐",
+            "N=65536、q=134348801。ColButterflyVF 不把 Shoup 差 r 折进 [0,q)。"
+            "s 与 t 小于 3q，写出前各折叠两次。GM 上的列中间值仍在 [0,q)，供下一级 Shoup 使用。"
+            "远端 bash run.sh 墙钟 8.002s，all_zero、one_half、one_q_minus_one、random 都与 Host 相同。",
+            provenance="measurement",
+            evidence="ascend950-tests/test_fhe/ops/tasks/FHE-NTT-03/FEEDBACK.md",
+        ),
+        F(
+            "F-FUSE-COL",
+            "ntt",
+            "列方向 length=2 与 length=4 的根已合并",
+            "stage 0 里 start%4==2 的差，在写 GM 前乘 stage 1 表第 1 号根。"
+            "stage 1 每一对改读 0 号槽（w=1）。stage>=2 仍按 pair 取根。"
+            "点乘 ω^{k2·j1} 仍显式。正逆两趟各读自己的表。"
+            "远端 bash run.sh 墙钟 8.041s，四条向量与 Host 相同，写出值在 [0,q)。",
+            provenance="measurement",
+            evidence="ascend950-tests/test_fhe/ops/tasks/FHE-NTT-04/FEEDBACK.md",
+        ),
+        F(
+            "F-LAZY-ROW",
+            "ntt",
+            "行方向六级写出前折叠已对齐",
+            "64 点行是另一方向。六级标量蝶形的 Shoup 差不先减 q，s=u+r 与 t=u+(2q-r) 在写回槽位前各最多减两次 q。"
+            "不用 Gather。列融合没有改。远端 bash run.sh 墙钟 8.205s，四条向量与 Host 相同。",
+            provenance="measurement",
+            evidence="ascend950-tests/test_fhe/ops/tasks/FHE-NTT-05/FEEDBACK.md",
+        ),
+        F(
+            "F-FOUR-PRIMES",
+            "ntt",
+            "四个 28 bit 素数的端点已对齐",
+            "蝶形配对和折叠次数没变，q 改由 launch 传入。"
+            "先跑 134348801 与 135135233，墙钟 14.646s。"
+            "再加 136314881 与 138412033，四条合计 29.027s。"
+            "每个素数的四条向量都等于该素数自己的 Host NTT，正变换在该素数的 [0,q)。"
+            "缺省 run.sh 仍只跑 134348801。自举链没有开。",
+            provenance="measurement",
+            evidence="ascend950-tests/test_fhe/ops/tasks/FHE-NTT-06/FEEDBACK.md",
+        ),
+        F(
             "F-CRYPTO-256",
             "reject",
             "cann/crypto 的 NTT 不是这条实验的模板",
@@ -349,8 +394,9 @@ def nodes() -> list[dict[str, Any]]:
             "ntt",
             "端点定义是唯一的 NTT 通过线",
             "阶段 2 的通过条件是写出的端点落在 [0,q) 且等于数学 NTT。"
-            "与 NiFHE 逐字不同并不失败。端点不等于数学定义才失败。",
-            ["J-CONGRUENT-NE-BIT"],
+            "与 NiFHE 逐字不同并不失败。端点不等于数学定义才失败。"
+            "2026-12-16 列蝶形组已满足这条通过线，见 F-LAZY-COL。行方向还没改。",
+            ["J-CONGRUENT-NE-BIT", "F-LAZY-COL"],
             targets=["Q-LAZY-VS-BIT"],
         ),
         D(
@@ -390,13 +436,13 @@ def main() -> None:
     doc = {
         "version": 1,
         "title": "Ascend950 · 逼近 NPUFHE · 复现实验推理图",
-        "updated": "2026-12-15",
+        "updated": "2026-12-16",
         "review": {
-            "last_reviewed": "2026-12-15",
+            "last_reviewed": "2026-12-16",
             "note": (
                 "论文三件优化如何落到现有 950 RegTensor NTT。"
-                "开放问题是端点懒约减是否仍等于数学 NTT、论文 Q/P 是否列明、950 时延。"
-                "NiFHE 不作为评价标准。",
+                "阶段 1 到 5 已在 950PR 上对齐数学端点，含四个 28 bit 素数。"
+                "仍开放的是论文 Q/P 与 950 时延。未列 Q/P 之前不开自举。NiFHE 不作为评价标准。",
                 "由 gen_repro_rg.py 生成。"
             ),
         },
@@ -413,6 +459,22 @@ def main() -> None:
             {
                 "date": "2026-12-15",
                 "change": "F-THREE-NUMS 指向自举图 F-MATH-ORACLE：单素数已锁定，本图不另立该节点。",
+            },
+            {
+                "date": "2026-12-16",
+                "change": "FHE-NTT-03：列蝶形组内 r 与写出前的 s、t 非规范，GM 仍在 [0,q)。四条向量与 Host 相同。Q-LAZY-VS-BIT 关闭。",
+            },
+            {
+                "date": "2026-12-16",
+                "change": "FHE-NTT-04：列方向 length=2 的部分差支路乘进 length=4 的根，length=4 改用 w=1。四条向量仍与 Host 相同。",
+            },
+            {
+                "date": "2026-12-16",
+                "change": "FHE-NTT-05：行方向六级在写槽前折叠。四条向量仍与 Host 相同。阶段 5 的多素数还没跑。",
+            },
+            {
+                "date": "2026-12-16",
+                "change": "FHE-NTT-06：2 个再 4 个 28 bit 素数，端点仍等于各自的 Host NTT。Q-EXPORT-QP 仍开放，自举未开。",
             },
         ],
         "nodes": nodes(),

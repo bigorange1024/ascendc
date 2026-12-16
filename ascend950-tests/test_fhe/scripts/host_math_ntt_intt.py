@@ -17,9 +17,10 @@
 
 锁定参数（任务书，不得在本文件里改掉来“跑通”）：
     N = 65536
-    q = 134348801
+    q 缺省 134348801；环境变量 FHE_Q 可换成另一条满足同样条件的素数
     系数代表区间 [0, q)
     N^{-1} 只在逆变换写出时乘，不折进蝶形旋转因子
+    单位根仍从底数 2 往上找第一个。NTT 函数不另写一套。
 
 随机向量的种子固定为 20261215（任务书日期）。生成器是
 CPython random.Random 的 MT19937，序列由该种子决定。
@@ -27,6 +28,7 @@ CPython random.Random 的 MT19937，序列由该种子决定。
 
 from __future__ import annotations
 
+import os
 import platform
 import random
 import sys
@@ -36,9 +38,26 @@ import time
 # 来源：FHE-NTT-01 锁定参数。
 N = 65536
 
-# 28 bit 素数。来源：FHE-NTT-01 锁定参数。
-# 须满足 2^27 < q < 2^28，并且 2N | (q-1)，2N = 131072。
-Q = 134348801
+
+def modulus_from_env() -> int:
+    """读取本次对照的模数。
+
+    输入：环境变量 FHE_Q，十进制。未设置或空字符串时用 134348801。
+    输出：q。后面的单位根搜索和 NTT 函数都用这个 Q，不另写变换。
+    前置：调用方还要过 require_modulus()，这里只解析整数。
+    """
+    raw = os.environ.get("FHE_Q", "").strip()
+    if raw == "":
+        return 134348801
+    try:
+        return int(raw, 10)
+    except ValueError as exc:
+        raise RuntimeError(f"FHE_Q={raw!r} 不是十进制整数") from exc
+
+
+# 28 bit 素数。缺省来自 FHE-NTT-01。FHE_Q 覆盖时仍须满足
+# 2^27 < q < 2^28，并且 2N | (q-1)，2N = 131072。
+Q = modulus_from_env()
 
 # 随机系数向量的固定种子。来源：任务书要求固定种子；取值用任务日期。
 RANDOM_SEED = 20261215
@@ -86,7 +105,7 @@ SAMPLE_INDICES = (
 def is_prime(n: int) -> bool:
     """试除法判断 n 是否为素数。
 
-    输入：整数 n。本程序只把它用在 q = 134348801 上。
+    输入：整数 n。本程序把它用在当前 Q 上。
     输出：n 为素数时 True。
     前置：q < 2^28，sqrt(q) 约 11591，奇数试除可以当场做完。
     这里不用概率素性测试，避免“可能是素数”留在对照程序里。

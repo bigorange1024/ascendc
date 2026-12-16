@@ -1,4 +1,8 @@
 build/
+out/
+input/
+output/
+golden/
 *.o
 *.so
 *.a
