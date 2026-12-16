@@ -94,4 +94,46 @@ CKKS / 自举代码不走 `examples/` 晋级。目录：[`ascend950-tests/test_f
 自举时优先阅读子项目内已归档的工作副本，不要从 PQC 的 `docs/specs/reasoning-graphs/rg-*-950.yaml` 开工：
 
 - 知识库：[`ascend950-tests/test_fhe/docs/kb/fhe-950-知识库.md`](../../ascend950-tests/test_fhe/docs/kb/fhe-950-知识库.md)
-- 知识图谱：[`ascend950-tests/test_fhe/docs/graphs/rg-fhe-ckks-bootstrap-950.yaml`](../../ascend950-tests/test_fhe/docs/graphs/rg-fhe-ckks-bootstrap-950.yaml)（`scripts/gen_bootstrap_rg.py` 生成，30 节点；三个开放问题：Q/P、EvalMod 系数、950 时延）
+- 知识图谱：[`ascend950-tests/test_fhe/docs/graphs/rg-fhe-ckks-bootstrap-950.yaml`](../../ascend950-tests/test_fhe/docs/graphs/rg-fhe-ckks-bootstrap-950.yaml)（`scripts/gen_bootstrap_rg.py` 生成，39 节点；三个开放问题：Q/P、EvalMod 系数、950 时延）
+
+---
+
+## 7. 逼近论文效果（2026-12-15 下午）
+
+论文没有公开源码。公开检索只见到同作者的 AscendFHE 算子库，不是文中的 OpenFHE 集成系统。检索到此停止。
+
+首要目标改为在 **950PR** 上理解并尽量逼近 NPUFHE 的三件优化（BO-NTT、Compact Shoup、CAPT）和整段自举效果。910B4 的 **0.95 s / 10.24 bit** 只作参照。热路径必须用 **RegTensor**，不把论文的 Cube INT8 矩阵 NTT 当 950 主路径。BO-NTT 改写成寄存器蝶形、边界才模恢复。
+
+计划：[`ascend950-tests/test_fhe/docs/plans/950-自举阶段性计划.md`](../../ascend950-tests/test_fhe/docs/plans/950-自举阶段性计划.md)。推理图已补 `F-BO-NTT`、`F-COMPACT-SHOUP`、`F-CAPT`、`J-REGTENSOR-RECAST`，`rg_validate` 通过。
+
+`git clone https://gitcode.com/cann/cannbot-skills.git` 本机返回 418。用户随后上传了 cannbot-skills 与 cannbot-knowledge 两份 zip，已解到 `thirdparty/`，不进 Git、不复制进 `.cursor/skills/`。
+
+两仓搭配：skills 定 RegBase 写法（先读 `ops/ascendc-regbase-best-practice`），knowledge 用 `knowledge-query` 按平台 `950` 检索知识卡。本机索引 12323 张卡。已核对的硬约束写进计划第 0 节和推理图 `F-REGTENSOR-CONTRACT`：VL 256 字节、最多 32 个寄存器、寿命只在单个 VF 内；64 位用 `RegTraitNumTwo` 拆高低 32 位。
+
+同日另收 cann/crypto 快照（`thirdparty/crypto-master/`，zip `95cca662`）。其 NTT 只作参考：dav-2201，单相 kernel N ≤256，大长度靠 four-step。不扩成 950 的 65536 点 RegTensor NTT，不把核搬进 `test_fhe`。图上记为 `F-CRYPTO-NTT-NOT-BASE`。
+
+## 8. 评价标准（2026-12-15）
+
+NiFHE 只供阅读，不作为评价标准。NTT 的通过线是 \(R_q\) 上的数学定义：端点为 \([0,q)\) 的规范剩余，INTT 回到原系数。自举用论文的最大绝对误差比特数。`check.py`、与 `ctx.ntt` 逐字相等、launch 次数都不进入通过线。
+
+实验计划：[`ascend950-tests/test_fhe/docs/plans/950-自举实验计划.md`](../../ascend950-tests/test_fhe/docs/plans/950-自举实验计划.md)。复现图：[`rg-fhe-paper-repro-950.yaml`](../../ascend950-tests/test_fhe/docs/graphs/rg-fhe-paper-repro-950.yaml)。
+
+## 9. 主控 / 编码分工（2026-12-15）
+
+沿用 Encrypt 重建的搭配：主控写任务书、做验收、刷知识库和推理图、定下一刀；编码 subagent 按任务书实现并交 `FEEDBACK.md`。同时只派一个。主控不写核。
+
+工作模式：[`ascend950-tests/test_fhe/docs/plans/950-自举工作模式.md`](../../ascend950-tests/test_fhe/docs/plans/950-自举工作模式.md)。
+
+第一刀 **FHE-NTT-01**：Host 数学对照，\(N=65536\)，\(q=134348801\)。设备核留到对照程序交回之后。任务书：`ascend950-tests/test_fhe/ops/tasks/FHE-NTT-01/TASK.md`。
+
+同日续：FHE-NTT-01 的 Host 对照通过。随后用户启动了 HiDevLab。`webide_start.sh` 在 2026-12-15 12:38（Asia/Singapore）失败：Tailscale 程序在，控制面返回 `invalid key: API key does not exist`，`hidevlab_ts` 退出码 13。日志里的 `rc=0` 是 `if !` 之后 `$?` 被冲掉，不是 up 成功。本会话 Secret 里的 `TAILSCALE_AUTHKEY` 前缀是 `tskey-auth`，探活被同一句拒绝。角色对调仍不生效。换 key 前不写设备核、不上 950。
+
+## 10. FHE-NTT-01 验收与 FHE-NTT-02（计划 subagent）
+
+FHE-NTT-01 的 `outcome` 是 PASS。对照脚本 `ascend950-tests/test_fhe/scripts/host_math_ntt_intt.py`：\(N=65536\)，\(q=134348801\)，四条向量往返一致，正变换端点在 \([0,q)\)。主会话重跑该脚本，退出码 0。
+
+`F-MATH-ORACLE` 在自举图 `docs/graphs/rg-fhe-ckks-bootstrap-950.yaml`。FHE-NTT-01 任务书的 `graph` 字段写成了复现图，节点实际不在那边。Host 对照已写入自举图该节点。复现图只在 `F-THREE-NUMS` 补一句，指向自举图，不另立同名节点。
+
+用户尚未启动云主机。早先探活退出码 5 与 `invalid key` 不作为 subagent 连不上的结论。本机只有 CANN 9.0.0。910B 与这份 9.0.0 不是 950 通过。
+
+FHE-NTT-02 只记录「云主机未启动、不写设备核」。\(N\) 保持 65536。角色对调先不生效。云主机启动后再探活，那时才决定由谁上机。

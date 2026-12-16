@@ -10,7 +10,8 @@
 | `src/` | 根 `src/` | 实现（Host / 设备侧源码） |
 | `include/` | 根 `include/` | 对外头文件 |
 | `docs/` | 根 `docs/` | 本子项目文档。自举 **先读** [`docs/kb/`](docs/kb/INDEX.md) 与 [`docs/graphs/`](docs/graphs/INDEX.md) |
-| `scripts/` | 根 `scripts/` | 本子项目构建、运行脚本 |
+| `scripts/` | 根 `scripts/` | 本子项目构建、运行脚本。Host 对照：`scripts/host_math_ntt_intt.py` |
+| `ops/tasks/` | — | 当刀 `TASK.md` 与 `FEEDBACK.md`。当前下一刀是 `ops/tasks/FHE-NTT-02/` |
 | `logs/` | （运行产物） | 编译与运行日志；大文件不必提交 |
 
 构建中间产物放 `build/`（已在本目录 `.gitignore`）。不要把产物写到 `ascend950-tests/` 根上。

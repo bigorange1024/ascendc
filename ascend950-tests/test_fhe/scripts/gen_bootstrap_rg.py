@@ -155,8 +155,8 @@ def nodes() -> list[dict[str, Any]]:
             "Q-BOOT-IMPL",
             "goals",
             "950 上 CKKS 自举按什么次序实现？",
-            "在 Ascend 950 上实现与 NiFHE/OpenFHE 风格一致的 CKKS-RNS 自举时，"
-            "第一刀到完整 EvalBootstrap 的积木顺序是什么？",
+            "在 Ascend 950 上实现 CKKS-RNS 自举时，"
+            "第一刀到完整 EvalBootstrap 的积木顺序是什么？评价标准是数学定义和论文口径。",
             status="answered",
             answered_by="D-IMPL-ORDER",
         ),
@@ -164,8 +164,8 @@ def nodes() -> list[dict[str, Any]]:
             "Q-EXPORT-QP",
             "contract",
             "Q/P 素数与各阶段塔数导出了吗？",
-            "历史参数只给出 55/60 bit 与 depth 37。写核前必须从 NiFHE 运行上下文"
-            "导出完整 Q/P 列表、顺序和各阶段保留塔数。此项未导出则不能宣称参数对齐。",
+            "论文没有给出 Q/P 列表。宣称对齐论文链之前，必须列出满足 2^27<q<2^28、"
+            "并且 2N 整除 q-1 的素数、顺序和各阶段塔数。NiFHE 的素数表只供阅读，不是这份列表。",
             status="open",
         ),
         Q(
@@ -189,7 +189,8 @@ def nodes() -> list[dict[str, Any]]:
             "F-CKKS-RNS",
             "contract",
             "方案是 CKKS-RNS 自举",
-            "采用 OpenFHE CKKS-RNS 与 NiFHE 的执行路径。不是 BFV/BGV 自举，也不是 PQC 算法。",
+            "方案是 CKKS-RNS 自举。不是 BFV/BGV，也不是 PQC。"
+            "NiFHE 只供阅读，不作为评价标准。",
             evidence=task,
         ),
         F(
@@ -237,7 +238,7 @@ def nodes() -> list[dict[str, Any]]:
             "F-EXACT-MOD",
             "arith",
             "宽模数用精确整数模",
-            "55/60 bit 或 NiFHE 的 56-bit 双 limb 用精确整数模与 RNS。"
+            "论文用 28 bit 余数，任务书的历史尺度更宽。两边都用精确整数模与 RNS。"
             "没有误差证明时不用低精度浮点代替取模。",
             evidence=task,
         ),
@@ -293,12 +294,21 @@ def nodes() -> list[dict[str, Any]]:
             evidence=npu,
         ),
         F(
-            "F-BIT-EXACT",
+            "F-MATH-ORACLE",
             "metric",
-            "每一阶段对 CPU reference 逐比特",
-            "流水怎么重叠可以变，算出来的比特不能变。"
-            "门禁是 npu/kernels/check.py 相对 CPU reference。CAModel 核对结果，时延用真机。",
-            evidence=npu,
+            "评价标准是数学定义和论文口径",
+            "NTT 写出的系数是 [0,q) 中的规范剩余，并且等于 R_q 上的数学 NTT。"
+            "INTT 回到原系数。段内中间值可以不是规范剩余。"
+            "自举用解密最大绝对误差的比特数。NiFHE 的 check.py、逐字代表和 launch 次数不作为通过线。"
+            "FHE-NTT-01 已在 N=65536、q=134348801 上用独立 Host 对照核对："
+            "四条向量往返一致，正变换端点在 [0,q)。"
+            "该节点只在本自举图。FHE-NTT-01 的任务书把 graph 写成了复现图，以本节点为准。"
+            "设备核尚未开始。",
+            evidence=(
+                f"{paper}；"
+                "ascend950-tests/test_fhe/scripts/host_math_ntt_intt.py；"
+                "ascend950-tests/test_fhe/ops/tasks/FHE-NTT-01/FEEDBACK.md"
+            ),
         ),
         F(
             "F-METRIC-SPLIT",
@@ -312,10 +322,91 @@ def nodes() -> list[dict[str, Any]]:
         F(
             "F-PAPER-LATER",
             "deliver",
-            "论文三件设计排在正确基线之后",
+            "论文三件设计是效果目标",
             "Boundary-Optimized NTT、Compact Shoup、Cost-Aware Parallel Tiling "
-            "是 NPUFHE 的后续优化名，不是第一刀的替换方案。引用时写明 910B4 还是 950。",
+            "是要在 950 上理解并尽量逼近的优化，不是 910 Cube 源码的逐行移植。引用时写明平台。",
             evidence=paper,
+        ),
+        F(
+            "F-NO-PAPER-SRC",
+            "deliver",
+            "论文未提供可克隆的实现",
+            "arXiv:2611.29353 未给出仓库。公开检索只见到同作者的 AscendFHE 底层算子库，"
+            "不是文中 OpenFHE 集成的 NPUFHE 系统。效果对照以论文第 4、5 节的方法与数字为准。",
+            evidence=paper,
+        ),
+        F(
+            "F-PAPER-BOOT",
+            "metric",
+            "论文自举口径是 910B4",
+            "单卡 910B4、CANN 8.3、OpenFHE 1.5.1、N=65536、full packing、真实评估密钥："
+            "自举 0.95 s，解密精度 10.24 bit，输出保留 22 个 Q limb。"
+            "配置 L=46、β=3、K=16，Han–Ki 自举，双素数 rescale（d=2），Vector 侧 28 bit 余数。"
+            "这些数字是 910B4 测量，不是 950 的验收线。",
+            evidence=paper,
+        ),
+        F(
+            "F-BO-NTT",
+            "ntt",
+            "BO-NTT 的三处优化",
+            "非对称分解：第一轴再拆成两段小矩阵，第二轴保持一次矩阵变换以免重排。"
+            "轴内用六位 radix-128 有界中间表示，不做模恢复；轴内旋转因子编进下一段矩阵常数；"
+            "只在两轴端点做两级折叠模恢复（S=s_lo+2^28 s_hi）。"
+            "论文实现走 Cube INT8 累加，28 bit 模数。",
+            evidence=paper,
+        ),
+        F(
+            "F-COMPACT-SHOUP",
+            "arith",
+            "Compact Shoup 只存商",
+            "评估密钥每系数从 (a,s) 8 字节改为只存 s=floor(a*2^28/q) 的 4 字节。"
+            "在 UB 里恢复 a=s-floor(s*δ/2^28)，δ=2^28-q，并与 Shoup 乘加融合，不把 a 写回 GM。"
+            "β≤3 时延迟约减，累加不超过 2^31。",
+            evidence=paper,
+        ),
+        F(
+            "F-CAPT",
+            "ntt",
+            "CAPT 只切开尾波",
+            "整 limb 任务保留满波，只把不满的尾任务按输出列切成合法 tile。"
+            "论文在 N=65536、L=41、910B4 上把 NTT 调用从 1.52 ms 降到 g=16 的 1.13 ms。"
+            "工人数按 910B4 的 Vector 核计，不能原样套到 950 的 56 或 64 个 AIV。",
+            evidence=paper,
+        ),
+        F(
+            "F-950-REGTENSOR",
+            "ntt",
+            "950 热路径必须用 RegTensor",
+            "实验直接上 950PR。RegBase 的 32×32 加宽乘和寄存器 gather/scatter 是必用优化，"
+            "不把论文的 Cube INT8 矩阵 NTT 当作 950 主路径。",
+            evidence="用户 2026-12-15：直接上 950，RegTensor 必须考虑",
+            provenance="doc",
+            basis="stated",
+        ),
+        F(
+            "F-REGTENSOR-CONTRACT",
+            "ntt",
+            "950 上 RegTensor 的硬约束",
+            "cannbot-knowledge 平台 ID 是 950。RegTensor 宽 256 字节，数量上限 32，"
+            "寿命只在单个 VF 内，超出则落到预留 UB。uint32 一条寄存器 64 lane；"
+            "64 位用 RegTraitNumTwo，低 32 位与高 32 位分放两个寄存器。"
+            "VF 内用 LoadAlign/StoreAlign；DataCopy 留在 VF 外。"
+            "不要把 RegTensor 当可动态下标的数组。跨 tile 的状态回 UB。",
+            evidence="knowledge/ops/ascendc/apis/.../reg_tensor.md 与 vec_950 驻留卡、数组化边界卡",
+            provenance="doc",
+            basis="stated",
+        ),
+        F(
+            "F-CRYPTO-NTT-NOT-BASE",
+            "reject",
+            "cann/crypto 的 NTT 不作 950 自举底子",
+            "cann/crypto 的 NTT 编的是 dav-2201（910B / 910_93）。"
+            "Host 允许多项式长度到 65536，但每一相 kernel N 必须不超过 256；"
+            "更大的长度只是 256 点矩阵的 four-step。RNS 通道最多 16，模数小于 2^28。"
+            "这不是 950 上一条 65536 点的 RegTensor NTT，不把这份核扩维或搬进 test_fhe。",
+            evidence="thirdparty/crypto-master/src/math/ntt/op_host/ntt_tiling.cpp SetKernelShape",
+            provenance="doc",
+            basis="stated",
         ),
         J(
             "J-SUBSTRATE",
@@ -342,9 +433,9 @@ def nodes() -> list[dict[str, Any]]:
         J(
             "J-GATE",
             "metric",
-            "上一阶段逐比特通过才进入下一阶段",
-            "由逐比特门禁和固定阶段顺序得到：每一步先与同参数 CPU reference 核对，再接线。",
-            ["F-BIT-EXACT", "J-STAGE-ORDER", "F-PIPE"],
+            "上一阶段对上数学定义才进入下一阶段",
+            "每一步先与数学 NTT 或论文给出的误差定义核对，再接线。不与 NiFHE 的输出逐字对齐。",
+            ["F-MATH-ORACLE", "J-STAGE-ORDER", "F-PIPE"],
         ),
         J(
             "J-EVALMOD-BLOCKED",
@@ -360,11 +451,21 @@ def nodes() -> list[dict[str, Any]]:
         J(
             "J-OPT-AFTER-BASELINE",
             "deliver",
-            "优化开关晚于正确基线",
-            "BSGS、NTT 域累加和论文三件设计都在逐比特基线之后做 A/B。"
-            "对照时密钥、输入和核数不变。时延数字不与 910B4 论文混加。",
-            ["F-PAPER-LATER", "F-METRIC-SPLIT", "J-GATE", "F-BOOT-NTT"],
+            "先对上数学定义，再记时延",
+            "论文三件事在 950 上要做。NTT 端点先等于数学定义中的规范剩余，自举再按最大绝对误差报比特数，然后才记时延。"
+            "0.95 s 与 1.13 ms 只作 910B4 参照。",
+            ["F-PAPER-LATER", "F-PAPER-BOOT", "F-METRIC-SPLIT", "J-GATE", "F-NO-PAPER-SRC"],
             derivation="defeasible",
+        ),
+        J(
+            "J-REGTENSOR-RECAST",
+            "ntt",
+            "BO-NTT 在 950 上改写成寄存器边界",
+            "论文的有界中间数、旋转因子并进下一段常数、只在边界做模恢复，"
+            "落到 950 时用 RegTensor 蝶形和条带/tile 边界，而不是 Cube 七位数字矩阵乘，"
+            "也不从 cann/crypto 的 910 four-step 核扩维。"
+            "寄存器寿命只在单个 VF 内；跨 tile 的中间结果回 UB。",
+            ["F-BO-NTT", "F-950-REGTENSOR", "F-NTT-950", "F-REGTENSOR-CONTRACT", "F-CRYPTO-NTT-NOT-BASE"],
         ),
         D(
             "D-IMPL-ORDER",
@@ -373,7 +474,7 @@ def nodes() -> list[dict[str, Any]]:
             "1 精确模加模乘、NTT/INTT 与 RNS；2 基转换、rescale、重线性化、旋转与密钥切换；"
             "3 双向线性变换；4 Chebyshev 与倍角；5 串成完整自举并做输出对齐。"
             "写码与排错先读 test_fhe/docs/kb 与本图。",
-            ["J-SUBSTRATE", "J-STAGE-ORDER", "J-FULL-SLOT-BRANCH", "J-GATE"],
+            ["J-SUBSTRATE", "J-STAGE-ORDER", "J-FULL-SLOT-BRANCH", "J-GATE", "J-REGTENSOR-RECAST"],
             by="human",
             status="active",
         ),
@@ -456,7 +557,27 @@ def main() -> None:
             {
                 "date": "2026-12-15",
                 "change": "初版：950 CKKS 自举实现图。开放问题不作为依赖前提。",
-            }
+            },
+            {
+                "date": "2026-12-15",
+                "change": "补入论文三件优化，并决定 950 热路径使用 RegTensor 而不是 Cube 矩阵 NTT。",
+            },
+            {
+                "date": "2026-12-15",
+                "change": "用 cannbot-knowledge 的 950 RegTensor 卡补上寄存器宽度、数量和 VF 寿命约束。",
+            },
+            {
+                "date": "2026-12-15",
+                "change": "记下 cann/crypto NTT 只作参考：单相核不超过 256，不是 950 的 65536 点实现。",
+            },
+            {
+                "date": "2026-12-15",
+                "change": "评价标准改为数学 NTT 与论文误差定义。NiFHE 只供阅读。",
+            },
+            {
+                "date": "2026-12-15",
+                "change": "F-MATH-ORACLE 记下 q=134348801 的 Host 对照往返。该节点只在自举图。",
+            },
         ],
         "nodes": nodes(),
     }

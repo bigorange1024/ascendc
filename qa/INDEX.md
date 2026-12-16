@@ -11,7 +11,7 @@
 ## 按时间（新→旧）
 
 ### 2026-12-15 — [FHE Skills 与知识库梳理](2026-12/2026-12-15-FHE-Skills与知识库梳理.md)
-关键字：**FHE 可继承 Skill/KB** · NiFHE+任务书+论文 · 不含 PQC 包
+关键字：**FHE 可继承 Skill/KB** · FHE-NTT-01 Host 对照 PASS · q=134348801 · HiDevLab 探活退出码 5 · FHE-NTT-02
 
 ### 2026-11-30 — [cann/crypto 开源流程摸底](2026-11/2026-11-30-cann-crypto开源流程摸底.md)
 关键字：**gitcode.com/cann/crypto** · CLA · CONTRIBUTING · 950 批处理开源（对象未定）  
