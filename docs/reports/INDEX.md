@@ -16,6 +16,7 @@
 | [methodology-demo/README.md](methodology-demo/README.md) | 方法论 demo 索引 |
 | [Agent预研形式方法-方法论精髓与效果-简报.tex](Agent预研形式方法-方法论精髓与效果-简报.tex) / [PDF](Agent预研形式方法-方法论精髓与效果-简报.pdf) | **研究汇报 Beamer**（2026-07-27）：无封面、14 页；摘抄教材 Def/Thm/图/表 |
 | [从已验证能力到合法派生——面向Agent 的预研开发形式方法.pptx](从已验证能力到合法派生——面向Agent%20的预研开发形式方法.pptx) | **新稿**（2026-08-26）：从已验证能力到合法派生，面向 Agent 的预研开发形式方法 |
+| [onnx-ntt实验效果与后续建议-一页.pptx](onnx-ntt实验效果与后续建议-一页.pptx) | **一页**（2026-12-16）：左为 onnx-ntt 交付后实验（流程留空、三条结果）；右为后续 AI Core 加速做法（建议与能力合一，含难度/价值） |
 | ~~汇报_有界推进与绿灯底座_合稿衔接片.pptx~~ | **已删**（2026-09-01）；生成脚本 `gen_ai_bounded_search_briefing_pptx.py` 仅作历史参考，勿再当主稿 |
 
 ---
