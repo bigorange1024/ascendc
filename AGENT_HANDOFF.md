@@ -1,46 +1,127 @@
 # AGENT_HANDOFF
 
-**日期**：2026-12-16  
-**分支 / tip**：`main` 工作区有未提交改动（未获指令，不提交、不推送）  
-**当日刀**：阶段 1 到 5 已在 950PR 上通过。系列停在自举门前：Q/P 与 EvalMod 次数还没列出。
+**日期**：2026-12-17  
+**读者**：新来的 Cloud Agent。先读完本文件，再动手。细节在文末路径里，不要从 PQC 笔记另起一套目标。  
+**分支 / tip**：`main` @ `68b61bbe` 之后的本提交。  
+**此刻停在哪**：实验计划阶段 1–5 已在 950PR 上通过。完整自举还没开始。堵住后段的是两份还没列出来的参数：`Q-EXPORT-QP`、`Q-EXPORT-EVALMOD`。
 
-## ★ 接班（先做这个）
+## 1. 最终要达成什么
 
-不要再探活空转，也不要把 PQC 图当成下一刀。不要接着写自举、rescale 或 EvalMod。
+在一块 **Ascend 950PR** 上做出 **CKKS-RNS 自举**，算法效果对齐论文 NPUFHE（arXiv:2611.29353，本地 PDF `library/documents/NPUFHE-Ascend-CKKS-2026.pdf`）。
 
-FHE-NTT-02 到 FHE-NTT-06 的 FEEDBACK 都是 PASS。对照是 `scripts/host_math_ntt_intt.py`。四条向量：`all_zero`、`one_half`、`one_q_minus_one`、`random`。正变换在该素数的 [0,q)，逆变换回到原系数。跑完 `npu-smi`：Ascend950PR，Health OK，Util 0%，无进程。
+做完时设备上应有这几样：
 
-| 阶段 | 墙钟 | 结果 |
-|------|------|------|
-| 1 端点 | 7.215s | 与 Host 相同 |
-| 2 列懒约减 | 8.002s | `Q-LAZY-VS-BIT` 关闭 |
-| 3 列根并进广播 | 8.041s | `start%4==2` 的差乘 stage 1 第 1 号根，length=4 用 w=1 |
-| 4 行写出规则 | 8.205s | 六级标量，不用 Gather |
-| 5 两素数 | 14.646s | 134348801、135135233 |
-| 5 四素数 | 29.027s | 再加 136314881、138412033 |
+- 全槽：\(N=65536\)，复数槽 \(N/2=32768\)。
+- 真实评估密钥，双素数 rescale。
+- 解密精度进入约 **10 bit**。口径是全部输出槽上、解密值与参考明文的最大绝对误差，取 \(-\log_2\)。论文在 910B4 上的一次结果是 **10.24 bit**，整段自举 **0.95 s**。CPU 单线程是 10.60 bit / 294.83 s。这三个数字只作参照，单独列表，不是 950 的通过线。
+- 论文三件优化在 950 上的对应做法：
+  - **BO-NTT**：蝶形留在寄存器，模恢复只放在写出边界；下一级根能并进广播常数的就并进去。
+  - **Compact Shoup**：评估密钥每系数只存 4 字节商，使用时在寄存器里恢复并乘加。
+  - **CAPT**：按这块 950PR 的实际 AIV 数重切尾波。论文的 40 个 Vector、\(g=16\)、1.52 ms → 1.13 ms 只说明切法，不沿用那组工人数。
 
-实现在 `ascend950-tests/test_fhe/src/fhe_negacyclic_ntt.cpp`。单 AIV，`ASCEND_DEVICE_ID=0`。列蝶形用 RegTensor，q 由 launch 传入。差支路是 t=u+(2q-r)，写出前最多减两次。行 DIT 仍是标量。缺省 `bash run.sh` 只跑 134348801。四素数要写 `FHE_PRIMES="134348801 135135233 136314881 138412033"`。N 没有改。
+NTT 的通过线是环 \(R_q=\mathbb{Z}_q[X]/(X^N+1)\)：
 
-CANN 9.1.0 在 `/usr/local/Ascend/cann-9.1.0`。`ascend_cann_install.info` 这块盘上没有，版本看 `cann/share/info/runtime/version.info`。
+- 写出的系数在 \([0,q)\)。
+- 该向量等于对 \(2N\) 次本原单位根奇数幂的求值。
+- INTT 回到原系数。\(N^{-1}\) 乘在写出时。
+- 段内中间值可以不是规范剩余。端点必须是。
 
-## ★ 下一刀
+自举的通过线是上面的约 10 bit。时延另列，不作为通过条件。`Q-950-LATENCY` 要等正确基线建立之后再测。
 
-五段单素数实验做完了。下一刀要等 `Q-EXPORT-QP` 和 `Q-EXPORT-EVALMOD` 列出论文口径的 Q/P 与 EvalMod 次数。在那之前不写 Compact Shoup、rescale、线性变换或自举。论文的 0.95 s 与 1.13 ms 不是 950 的验收线。
+方案是 CKKS-RNS。评价材料是数学定义和论文口径。NiFHE、cann/crypto、PQC 的 NTT 都只供阅读。
 
-| 先读 | 路径 |
+## 2. 已经做成的，以及下一刀
+
+阶段 1–5 是单条到四条 28 bit 素数上的负循环 NTT/INTT。对照程序是 `ascend950-tests/test_fhe/scripts/host_math_ntt_intt.py`。四条向量：`all_zero`、`one_half`、`one_q_minus_one`、`random`（种子 20261215）。实现在 `ascend950-tests/test_fhe/src/fhe_negacyclic_ntt.cpp`。单 AIV，`ASCEND_DEVICE_ID=0`。缺省 `bash run.sh` 只跑 \(q=134348801\)。
+
+| 阶段 | 任务 | 墙钟 | 结果 |
+|------|------|------|------|
+| 1 端点 | FHE-NTT-02 | 7.215s | 与 Host 相同 |
+| 2 列懒约减 | FHE-NTT-03 | 8.002s | `Q-LAZY-VS-BIT` 关闭 |
+| 3 列根并进广播 | FHE-NTT-04 | 8.041s | `start%4==2` 的差乘 stage 1 第 1 号根，length=4 用 \(w=1\) |
+| 4 行写出规则 | FHE-NTT-05 | 8.205s | 六级标量。Gather/Scatter 在随机向量上整行出错，这一级保持标量 |
+| 5 两素数 | FHE-NTT-06 | 14.646s | 134348801、135135233 |
+| 5 四素数 | FHE-NTT-06 | 29.027s | 再加 136314881、138412033 |
+
+墙钟是各素数 kernel 计算段之和，不含编译和生成表。列融合没有把单素数从约 7 s 降下来。\(N\) 没有改小。跑完 `npu-smi`：Ascend950PR，Health OK，Util 0%，无残留进程。
+
+素数都满足 \(2^{27}<q<2^{28}\) 且 \(2N\mid(q-1)\)。\(r<q+2^{24}<2q\) 在这个区间成立，所以写出前最多减两次 \(q\)。
+
+**下一刀是把阶段 6 的参数列清楚，然后按块上机。** 参数没列出来之前，不写 Compact Shoup、rescale、线性变换、EvalMod 或完整自举，也不要猜 Chebyshev 次数。
+
+阶段 6 的顺序（实验计划）：
+
+1. 列出论文链的 Q/P：\(2^{27}<q<2^{28}\)、\(2N\mid(q-1)\)、\(L=46\)、\(K=16\)、\(\beta=3\)，以及各阶段塔数。来源写进 `Q-EXPORT-QP`。论文没给出的表，就停在这一问，把缺的列名写进知识库，请用户定来源。
+2. 列出 EvalMod 的 Chebyshev 次数、倍角次数、pre/post/correction 与旋转索引。来源写进 `Q-EXPORT-EVALMOD`。未导出就停。
+3. Compact Shoup：恢复出的系数与原系数相同，每系数 4 字节。
+4. 双素数 rescale 与密钥切换，输出是规范剩余。
+5. 线性变换用对角密文乘，再接 EvalMod。次数用上一步列出的值。
+6. 完整自举，报告全部输出槽的 \(-\log_2\varepsilon_{\max}\)。
+7. 按这块卡的 AIV 数重测尾波切分。通过线是跨波边界的时延跳变变窄。
+
+HiDevLab 已经能连：`hidevlab-npu`，`100.107.12.124`，SSH `2222`，用户 `root`。CANN 9.1.0 在远端 `/usr/local/Ascend/cann-9.1.0`。版本看 `cann/share/info/runtime/version.info`。探活用 `bash scripts/hidevlab/agent_connect.sh --probe`，看到 `CONNECT_OK` 再同步。同步用 `scripts/hidevlab/sync_paths.sh`，远端根 `/workspace/ascendc`。密钥是 Cloud Secret `TAILSCALE_AUTHKEY`，不要打印。一小段时间连不上就停下来汇报，不要让 950 空转。本机 CANN 9.0.0 和 910B 都不是 950 通过。
+
+## 3. 实验方式与工具
+
+代码只放在 `ascend950-tests/test_fhe/`。这是独立子项目，不走 `examples/` 的 incubating → stable。
+
+| 用途 | 工具 |
 |------|------|
-| 四素数反馈 | `ascend950-tests/test_fhe/ops/tasks/FHE-NTT-06/FEEDBACK.md` |
-| 对照程序 | `ascend950-tests/test_fhe/scripts/host_math_ntt_intt.py` |
-| 知识库 | `ascend950-tests/test_fhe/docs/kb/fhe-950-知识库.md` §8 |
-| 实验顺序 | `ascend950-tests/test_fhe/docs/plans/950-自举实验计划.md` |
+| 上机 | `bash scripts/hidevlab/agent_connect.sh --probe`，然后 `sync_paths.sh`，在远端 `ascend950-tests/test_fhe` 里 `bash run.sh` |
+| 数学对照 | `scripts/host_math_ntt_intt.py`。设备输出用 `scripts/verify_fhe_ntt.py` 对拍。多素数用 `FHE_PRIMES`，单素数用 `FHE_Q` |
+| 怎么写 RegTensor | `thirdparty/cannbot-skills/` 的 `ops/ascendc-regbase-best-practice`。这个目录不进 Git。不在就停，向用户要包，不要凭记忆写核 |
+| API 对不对 | `thirdparty/cannbot-knowledge/` 的 `knowledge-query`，平台 ID 用 **`950`**。同时查仓内 `library/documents/CANN-AscendC算子开发接口参考-查阅索引.md`，没有记录就查 CANN 9.0 PDF 并在同一轮写回索引 |
+| 推理图校验 | `thirdparty/reasoning-graph-skill` 的 `rg_validate.py` |
+| 只读参考 | `thirdparty/NiFHE-main/`、`thirdparty/crypto-master/`（dav-2201，单相核 \(N\le 256\)）、任务书 `library/documents/昇腾NPU-CKKS自举任务书-20261126.txt` |
 
-## ★ 拍板
+写核时带着这些约束：一条 `RegTensor` 是 64 个 `uint32`；寄存器最多 32 个，寿命只在单个 VF 内；64 位中间积用 `RegTraitNumTwo` 拆高低 32 位；具名寄存器，不做动态下标；VF 内 `LoadAlign` / `StoreAlign`，`DataCopy` 在 VF 外；28 bit 乘积用 `Mull`。列方向已经是 RegTensor。64 点行 DIT 保持标量，直到有新的任务书专门改这一级。侧车是 CANN 9.1，不把 9.0 的作用域宏当成已经在 9.1 上验证过。
 
-- 实验直接上 **950PR**。910B3 不作为本计划路径。
-- **RegTensor 必用**（列蝶形）。行 DIT 这一级因 Gather/Scatter 在随机向量上整行出错，改标量，端点仍对照 Host。
-- **NiFHE 只供阅读，不作为评价标准。**
-- 效果参照论文 910B4 的数字不是本刀验收线。本刀验收是四条向量的端点。
+自研 C++ / Python 与实现同一轮写详细中文注释。已锁定的 \(N=65536\) 和上表里的素数、融合条件，没有用户同意不改。
 
-## ★ 不做
+上机验收以远端 `bash run.sh` 的退出码和与 Host 逐系数一致为准。失败时先看端点是否仍在 \([0,q)\)、单位根阶是否为 \(2N\)、\(N^{-1}\) 乘在哪一次写出。墙钟变长而端点仍对，记成性能事实，不改 \(N\) 换一条更容易的路径。
 
-不把 PQC 的 `rg-*-950.yaml` 当自举图。不改 `.cursor/skills/`。不走 `examples/` 晋级。未获指令不提交、不推送。
+## 4. 怎么推理，怎么整理知识库
+
+主控维护三处，编码侧不改这三处：
+
+| 处 | 路径 | 记什么 |
+|----|------|--------|
+| 实验通过线 | `docs/plans/950-自举实验计划.md` | 阶段 1–6 的判定。执行以这份为准 |
+| 论文怎么接到 950 | `docs/plans/950-自举阶段性计划.md` | BO-NTT / Compact Shoup / CAPT 的改写方式 |
+| 知识库 | `docs/kb/fhe-950-知识库.md` | 已经核对过的参数、端点、墙钟、还开着的问题。§8 是阶段 1–5 的实测 |
+| 自举实现图 | `docs/graphs/rg-fhe-ckks-bootstrap-950.yaml` | 从第一刀到完整自举的依赖。`F-MATH-ORACLE` 只在这张图 |
+| 复现实验图 | `docs/graphs/rg-fhe-paper-repro-950.yaml` | 阶段 1–5 怎么做。`F-THREE-NUMS` 指向自举图，不另立同名节点 |
+
+两张 yaml 都由生成器产出。改结论时改 `scripts/gen_bootstrap_rg.py` 或 `scripts/gen_repro_rg.py`，重跑生成器，再跑 `rg_validate.py`。不要手改 yaml。节点是 Q（未解问题）、F（已核对事实）、J（由事实推出的判断）、D（人拍板的决策）。开放问题不能当成后面节点的已验证前提。
+
+每刀收尾按这个顺序写，缺一处就不算这刀归档完：
+
+1. 编码侧把日志和 `outcome` 写入 `ops/tasks/<ID>/FEEDBACK.md`。
+2. 主控用对照程序或 FEEDBACK 里的原始日志验收。端点不对就不把该节点标成 verified。
+3. 新事实写进对应生成器，重跑，校验通过。
+4. 可复用的参数和实测补进知识库相应节，并改 `docs/kb/INDEX.md` 里那一行说明（若范围变了）。
+5. 当日纪要追加到已有的 `qa/2026-12/2026-12-16-950-NTT端点.md`；跨日则新建 `qa/2026-12/YYYY-MM-DD-<关键词>.md`，同一天只留一篇。同步 `qa/2026-12/INDEX.md` 与 `qa/INDEX.md`。
+6. 把「停在哪、下一刀」写回本文件。
+
+PQC 的 `docs/specs/reasoning-graphs/rg-*-950.yaml` 不进入这条链。
+
+## 5. 谁写任务书，谁写核
+
+沿用 `docs/plans/950-自举工作模式.md`。同时只派一个编码任务。
+
+- **主控**（读到本文件的 Agent）：写 `ops/tasks/<ID>/TASK.md`。任务书里写死参数、路径白名单、验收命令、相关图节点、`write_graph: no`。主控验收 FEEDBACK，再刷生成器、知识库和本手记。主控默认不写设备核。
+- **编码 subagent**：只改任务书白名单里的路径，在 950 上跑 `bash run.sh`，把命令、墙钟和逐向量 PASS/FAIL 写入同目录 `FEEDBACK.md`。
+- 若编码 subagent 连不上 HiDevLab，角色对调：本会话写核并上机，subagent 改出任务书和验收。对调要写进当日纪要。
+
+任务书编号从 **FHE-NTT-07** 续。07 的目标是列出 `Q-EXPORT-QP` 与 `Q-EXPORT-EVALMOD` 的来源和表格；列不出来就交 BLOCKED，不要用一个猜测的次数往下写核。
+
+## 6. 拍板（继续有效）
+
+- 实验直接上 **950PR**。
+- 热路径用 **RegTensor**。论文里的 Cube INT8 矩阵 NTT 不作为 950 主路径。行 DIT 这一级目前是标量，见 §2。
+- NiFHE 只供阅读。与它的 `ctx.ntt`、`check.py` 或 launch 次数不同，不算失败。
+- 0.95 s、1.13 ms、10.24 bit 是 910B4 的参照。950 的 NTT 通过线是数学端点；自举的通过线是约 10 bit 的误差档。
+
+## 7. 边界
+
+不改 `.cursor/skills/` 和 `.cursor/rules/`。不把核写进 `examples/`。未获用户当次明确指令，不提交、不推送、不开分支。
