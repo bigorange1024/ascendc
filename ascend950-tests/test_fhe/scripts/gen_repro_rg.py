@@ -180,9 +180,10 @@ def nodes() -> list[dict[str, Any]]:
             "metric",
             "950 上这条 NTT 的热态时延是多少？",
             "端点已经稳定。希望自举热态快于 910B4 的 0.95 s，NTT 尾波快于 1.13 ms。"
-            "保底是精度和时延都接近论文。当前单 AIV 约 7 s 只是阶段 1–5 的墙钟，离保底还远。",
+            "2026-12-17 把进程墙钟拆开：单条多项式的 NTT+INTT 热态 launch 约 350 µs，见 F-SYNC-US。"
+            "约 7 s 的进程墙钟在 aclInit 和 aclFinalize。自举的 0.95 s 还没测，因为 Q/P 与 EvalMod 没列出。",
             status="open",
-            deps=["D-EXP-ORDER"],
+            deps=["D-EXP-ORDER", "F-SYNC-US"],
         ),
         F(
             "F-PAPER-INV",
@@ -307,6 +308,30 @@ def nodes() -> list[dict[str, Any]]:
             "缺省 run.sh 仍只跑 134348801。自举链没有开。",
             provenance="measurement",
             evidence="ascend950-tests/test_fhe/ops/tasks/FHE-NTT-06/FEEDBACK.md",
+        ),
+        F(
+            "F-AIV28",
+            "ntt",
+            "28 个 AIV 切开后墙钟没有下降",
+            "2026-12-17 这块 950PR 的 npu-smi Aicore Count 是 28。FHE-NTT-08 按这个数分核，阶段之间 SyncAll。"
+            "蝶形、融合和行的标量六级都没改。四个素数的四条向量仍等于各自的 Host NTT。"
+            "热态单素数约 7.4 s 到 7.6 s，四素数合计 29.829 s。单 AIV 时分别是约 7.2 s 和 29.027 s。"
+            "编译后的第一次 launch 是 25.972 s，不当作稳态。"
+            "这列秒数是整个 host 进程，不是核的计算时间，见 F-SYNC-US。",
+            provenance="measurement",
+            evidence="ascend950-tests/test_fhe/ops/tasks/FHE-NTT-08/FEEDBACK.md",
+        ),
+        F(
+            "F-SYNC-US",
+            "metric",
+            "单条多项式的 NTT+INTT 热态约 350 微秒",
+            "q=134348801，28 个 AIV。一次 launch 含正变换和逆变换。"
+            "Host 在 launch 与 SynchronizeStream 之间计时：第一次 847.5 µs，随后三条 357.5、350.0、349.1 µs。"
+            "四条向量仍等于 Host。同一进程的 setup 1.736 s，teardown 4.360 s，main 6.098 s，进程墙钟 7.011 s。"
+            "约 7 s 不是核的计算。这个数已经小于论文 NTT 尾波的 1.13 ms。"
+            "自举整段的 0.95 s 还没测。",
+            provenance="measurement",
+            evidence="ascend950-tests/test_fhe/ops/tasks/FHE-NTT-10/FEEDBACK.md",
         ),
         F(
             "F-CRYPTO-256",
@@ -445,7 +470,8 @@ def main() -> None:
             "note": (
                 "论文三件优化如何落到现有 950 RegTensor NTT。"
                 "阶段 1 到 5 已在 950PR 上对齐数学端点，含四个 28 bit 素数。"
-                "仍开放的是论文 Q/P 与 950 时延。未列 Q/P 之前不开自举。"
+                "单条多项式 NTT+INTT 的热态 launch 约 350 µs。约 7 s 是进程启停。"
+                "仍开放的是论文 Q/P 与自举整段时延。未列 Q/P 之前不开自举。"
                 "希望性能优于 910B4，保底接近 0.95 s 与 1.13 ms。NiFHE 不作为评价标准。",
                 "由 gen_repro_rg.py 生成。"
             ),
@@ -491,6 +517,14 @@ def main() -> None:
             {
                 "date": "2026-12-17",
                 "change": "用户拍板只做 950。GPU 快照和 V100 时延不作为参数来源或通过线。",
+            },
+            {
+                "date": "2026-12-17",
+                "change": "FHE-NTT-08：28 个 AIV 端点仍对齐，热态墙钟没有低于单 AIV。",
+            },
+            {
+                "date": "2026-12-17",
+                "change": "FHE-NTT-10：进程墙钟拆开。NTT+INTT 热态 launch 约 350 µs，约 7 s 在 aclInit 与 aclFinalize。",
             },
         ],
         "nodes": nodes(),

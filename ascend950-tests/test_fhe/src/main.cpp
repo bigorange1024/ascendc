@@ -9,6 +9,7 @@
 #include "data_utils.h"
 #include "fhe_ntt_tables.hpp"
 #include "aclrtlaunch_fhe_negacyclic_ntt.h"
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -55,6 +56,7 @@ uint32_t ReadModulus()
 
 int main()
 {
+    const auto setupBegin = std::chrono::steady_clock::now();
     const int deviceId = DeviceId();
     const uint32_t q = ReadModulus();
     const std::string qName = std::to_string(q);
@@ -84,7 +86,12 @@ int main()
     CHECK_ACL(aclrtMalloc(reinterpret_cast<void**>(&dTables), kTableBytes, ACL_MEM_MALLOC_HUGE_FIRST));
     CHECK_ACL(aclrtMemcpy(dTables, kTableBytes, hTables, kTableBytes, ACL_MEMCPY_HOST_TO_DEVICE));
 
+    // 墙钟拆开：sync_sec 含 launch 和核，不含读文件。只打印，不改核的算术。
+    const double setupSec = std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - setupBegin).count();
+    std::printf("[setup_sec] %.3f\n", setupSec);
     for (const char* name : kCases) {
+        const auto caseBegin = std::chrono::steady_clock::now();
         const std::string inPath = inDir + name + ".bin";
         if (!ReadFile(inPath, hIn, kPolyBytes)) {
             return 3;
@@ -95,14 +102,21 @@ int main()
         CHECK_ACL(aclrtMemset(dWork, kPolyBytes, 0, kPolyBytes));
         CHECK_ACL(aclrtMemset(dScratch, kPolyBytes, 0, kPolyBytes));
 
-        // 一次 launch：正变换写 fwd，逆变换写 inv。blockDim=1，只有 0 号 AIV 干活。
+        // 一次 launch：正变换写 fwd，逆变换写 inv。blockDim 是这块卡的 28 个 AIV。
         // 最后一个参数是本次模数。核内算术用它，不读 kFheQ。
+        const auto syncBegin = std::chrono::steady_clock::now();
         ACLRT_LAUNCH_KERNEL(fhe_negacyclic_ntt)
-        (1, stream, dIn, dFwd, dInv, dWork, dScratch, dTables, q);
+        (kFheAivCount, stream, dIn, dFwd, dInv, dWork, dScratch, dTables, q);
         CHECK_ACL(aclrtSynchronizeStream(stream));
+        const auto syncEnd = std::chrono::steady_clock::now();
 
         CHECK_ACL(aclrtMemcpy(hFwd, kPolyBytes, dFwd, kPolyBytes, ACL_MEMCPY_DEVICE_TO_HOST));
         CHECK_ACL(aclrtMemcpy(hInv, kPolyBytes, dInv, kPolyBytes, ACL_MEMCPY_DEVICE_TO_HOST));
+        const double syncSec = std::chrono::duration<double>(syncEnd - syncBegin).count();
+        const double caseSec = std::chrono::duration<double>(std::chrono::steady_clock::now() - caseBegin).count();
+        // 微秒。%.3f 会把 1ms 以下收成 0，看不出核本身。
+        std::printf("[sync_us] case=%s %.1f\n", name, syncSec * 1.0e6);
+        std::printf("[case_us] case=%s %.1f\n", name, caseSec * 1.0e6);
         const std::string fwdPath = outDir + name + "_fwd.bin";
         const std::string invPath = outDir + name + "_inv.bin";
         if (!WriteFile(fwdPath, hFwd, kPolyBytes) || !WriteFile(invPath, hInv, kPolyBytes)) {
@@ -111,6 +125,7 @@ int main()
         std::printf("launch ok case=%s device=%d q=%u\n", name, deviceId, q);
     }
 
+    const auto teardownBegin = std::chrono::steady_clock::now();
     CHECK_ACL(aclrtFree(dIn));
     CHECK_ACL(aclrtFree(dFwd));
     CHECK_ACL(aclrtFree(dInv));
@@ -124,5 +139,11 @@ int main()
     CHECK_ACL(aclrtDestroyStream(stream));
     CHECK_ACL(aclrtResetDevice(deviceId));
     CHECK_ACL(aclFinalize());
+    const double teardownSec = std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - teardownBegin).count();
+    const double mainSec = std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - setupBegin).count();
+    std::printf("[teardown_sec] %.3f\n", teardownSec);
+    std::printf("[main_sec] %.3f\n", mainSec);
     return 0;
 }

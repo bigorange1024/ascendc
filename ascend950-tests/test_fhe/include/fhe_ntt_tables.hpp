@@ -19,6 +19,9 @@
 #pragma once
 #include <cstdint>
 
+// 2026-12-17 这块卡 npu-smi info -t common：Aicore Count = 28。
+// 知识库里的 56 或 64 是其它 SKU 的参考，本次 launch 不用。
+constexpr uint32_t kFheAivCount = 28;
 constexpr uint32_t kFheN = 65536;
 constexpr uint32_t kFheN1 = 64;
 constexpr uint32_t kFheN2 = 1024;
