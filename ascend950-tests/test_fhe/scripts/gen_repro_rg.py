@@ -179,7 +179,8 @@ def nodes() -> list[dict[str, Any]]:
             "Q-950-LATENCY",
             "metric",
             "950 上这条 NTT 的热态时延是多少？",
-            "数学 NTT 端点稳定之后再记时延。0.95 s 与 1.13 ms 是 910B4 的数。",
+            "端点已经稳定。希望自举热态快于 910B4 的 0.95 s，NTT 尾波快于 1.13 ms。"
+            "保底是精度和时延都接近论文。当前单 AIV 约 7 s 只是阶段 1–5 的墙钟，离保底还远。",
             status="open",
             deps=["D-EXP-ORDER"],
         ),
@@ -346,7 +347,7 @@ def nodes() -> list[dict[str, Any]]:
             "deliver",
             "尾波切分晚于数学 NTT",
             "g=16 与 40 个 Vector 是 910B4、L=41 的一例。950 的 AIV 数是 56 或 64，要在端点数学 NTT 稳定后按实际核数重测。"
-            "不满波的时延跳变应收窄。1.13 ms 不是通过线。",
+            "不满波的时延跳变应收窄。按 950 的 AIV 数重切后，尾波希望低于 1.13 ms，保底接近它。",
             ["F-PAPER-NUMS", "F-NIFHE-GEOM"],
             derivation="defeasible",
         ),
@@ -404,8 +405,10 @@ def nodes() -> list[dict[str, Any]]:
             "metric",
             "通过线与参照数字分开",
             "这五段的通过线是数学 NTT 的端点规范剩余，以及 INTT 回到原系数。"
-            "0.95 s、1.13 ms、1.52 ms、g=16 只作 910B4 参照。"
-            "约 10 bit 是完整自举之后的效果目标，不写入这五段。NiFHE 的逐字比较和 launch 次数不写入通过线。",
+            "完整自举希望热态优于 910B4 的 0.95 s、NTT 尾波优于 1.13 ms；"
+            "保底是精度接近 10.24 bit，时延也接近这两个数。"
+            "阶段 1–5 先锁端点。950 的核数与 RegTensor 用来争取更优的那一档。"
+            "NiFHE 的逐字比较和 launch 次数不写入通过线。",
             ["F-PAPER-NUMS", "F-PAPER-BOOT", "J-ORDER"],
             targets=["Q-950-LATENCY"],
         ),
@@ -436,13 +439,14 @@ def main() -> None:
     doc = {
         "version": 1,
         "title": "Ascend950 · 逼近 NPUFHE · 复现实验推理图",
-        "updated": "2026-12-16",
+        "updated": "2026-12-17",
         "review": {
-            "last_reviewed": "2026-12-16",
+            "last_reviewed": "2026-12-17",
             "note": (
                 "论文三件优化如何落到现有 950 RegTensor NTT。"
                 "阶段 1 到 5 已在 950PR 上对齐数学端点，含四个 28 bit 素数。"
-                "仍开放的是论文 Q/P 与 950 时延。未列 Q/P 之前不开自举。NiFHE 不作为评价标准。",
+                "仍开放的是论文 Q/P 与 950 时延。未列 Q/P 之前不开自举。"
+                "希望性能优于 910B4，保底接近 0.95 s 与 1.13 ms。NiFHE 不作为评价标准。",
                 "由 gen_repro_rg.py 生成。"
             ),
         },
@@ -475,6 +479,10 @@ def main() -> None:
             {
                 "date": "2026-12-16",
                 "change": "FHE-NTT-06：2 个再 4 个 28 bit 素数，端点仍等于各自的 Host NTT。Q-EXPORT-QP 仍开放，自举未开。",
+            },
+            {
+                "date": "2026-12-17",
+                "change": "目标改为希望自举性能优于 910B4，保底接近论文的精度和时延。阶段 1–5 仍只锁端点。",
             },
         ],
         "nodes": nodes(),

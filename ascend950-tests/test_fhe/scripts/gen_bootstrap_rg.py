@@ -180,8 +180,9 @@ def nodes() -> list[dict[str, Any]]:
             "Q-950-LATENCY",
             "metric",
             "950 热态自举时延是多少？",
-            "正确基线建立之后才测量设备完成同步内的热态时延。"
-            "论文 910B4 的约 0.95 s 不是这个数。",
+            "正确基线建立之后测量设备完成同步内的热态时延。"
+            "希望快于论文 910B4 的约 0.95 s，保底接近这个时延和 10.24 bit。"
+            "950 的向量核规模和 RegTensor 驻留用来争取更优的那一档。",
             status="open",
             deps=["D-IMPL-ORDER"],
         ),
@@ -324,7 +325,8 @@ def nodes() -> list[dict[str, Any]]:
             "deliver",
             "论文三件设计是效果目标",
             "Boundary-Optimized NTT、Compact Shoup、Cost-Aware Parallel Tiling "
-            "是要在 950 上理解并尽量逼近的优化，不是 910 Cube 源码的逐行移植。引用时写明平台。",
+            "是要在 950 上复现的优化。希望性能更好，保底接近论文的精度和时延。"
+            "不是 910 Cube 源码的逐行移植。引用时写明平台。",
             evidence=paper,
         ),
         F(
@@ -342,7 +344,7 @@ def nodes() -> list[dict[str, Any]]:
             "单卡 910B4、CANN 8.3、OpenFHE 1.5.1、N=65536、full packing、真实评估密钥："
             "自举 0.95 s，解密精度 10.24 bit，输出保留 22 个 Q limb。"
             "配置 L=46、β=3、K=16，Han–Ki 自举，双素数 rescale（d=2），Vector 侧 28 bit 余数。"
-            "这些数字是 910B4 测量，不是 950 的验收线。",
+            "这些数字是 910B4 的测量。950 希望时延更好，保底接近这组精度和时延。",
             evidence=paper,
         ),
         F(
@@ -452,8 +454,8 @@ def nodes() -> list[dict[str, Any]]:
             "J-OPT-AFTER-BASELINE",
             "deliver",
             "先对上数学定义，再记时延",
-            "论文三件事在 950 上要做。NTT 端点先等于数学定义中的规范剩余，自举再按最大绝对误差报比特数，然后才记时延。"
-            "0.95 s 与 1.13 ms 只作 910B4 参照。",
+            "论文三件事在 950 上要做。NTT 端点先等于数学定义中的规范剩余，自举精度先进入约 10.24 bit。"
+            "然后用多核和寄存器驻留争取热态优于 0.95 s、NTT 尾波优于 1.13 ms；保底是接近这组数字。",
             ["F-PAPER-LATER", "F-PAPER-BOOT", "F-METRIC-SPLIT", "J-GATE", "F-NO-PAPER-SRC"],
             derivation="defeasible",
         ),
@@ -543,9 +545,9 @@ def main() -> None:
     doc = {
         "version": 1,
         "title": "Ascend950 · CKKS 自举实现 · 推理图",
-        "updated": "2026-12-15",
+        "updated": "2026-12-17",
         "review": {
-            "last_reviewed": "2026-12-15",
+            "last_reviewed": "2026-12-17",
             "note": (
                 "自举实现专用。由 gen_bootstrap_rg.py 生成。"
                 "开放问题是 Q/P 导出、EvalMod 系数导出、950 热态时延。"
@@ -577,6 +579,10 @@ def main() -> None:
             {
                 "date": "2026-12-15",
                 "change": "F-MATH-ORACLE 记下 q=134348801 的 Host 对照往返。该节点只在自举图。",
+            },
+            {
+                "date": "2026-12-17",
+                "change": "目标改为希望自举性能优于 910B4，保底接近论文的精度和时延。",
             },
         ],
         "nodes": nodes(),

@@ -2,9 +2,9 @@
 # 用途：950 上 CKKS 自举实现的 Q→F→J→D。不要手改；改生成器后重跑。
 version: 1
 title: Ascend950 · CKKS 自举实现 · 推理图
-updated: '2026-12-15'
+updated: '2026-12-17'
 review:
-  last_reviewed: '2026-12-15'
+  last_reviewed: '2026-12-17'
   note: 自举实现专用。由 gen_bootstrap_rg.py 生成。开放问题是 Q/P 导出、EvalMod 系数导出、950 热态时延。不含 PQC 算子节点。
 config:
   required_fields:
@@ -39,6 +39,8 @@ changelog:
   change: 评价标准改为数学 NTT 与论文误差定义。NiFHE 只供阅读。
 - date: '2026-12-15'
   change: F-MATH-ORACLE 记下 q=134348801 的 Host 对照往返。该节点只在自举图。
+- date: '2026-12-17'
+  change: 目标改为希望自举性能优于 910B4，保底接近论文的精度和时延。
 nodes:
 - id: Q-BOOT-IMPL
   domain: goals
@@ -66,7 +68,8 @@ nodes:
   domain: metric
   kind: question
   title: 950 热态自举时延是多少？
-  statement: 正确基线建立之后才测量设备完成同步内的热态时延。论文 910B4 的约 0.95 s 不是这个数。
+  statement: 正确基线建立之后测量设备完成同步内的热态时延。希望快于论文 910B4 的约 0.95 s，保底接近这个时延和 10.24 bit。950 的向量核规模和
+    RegTensor 驻留用来争取更优的那一档。
   deps:
   - D-IMPL-ORDER
   status: open
@@ -232,7 +235,7 @@ nodes:
   domain: deliver
   kind: fact
   title: 论文三件设计是效果目标
-  statement: Boundary-Optimized NTT、Compact Shoup、Cost-Aware Parallel Tiling 是要在 950 上理解并尽量逼近的优化，不是
+  statement: Boundary-Optimized NTT、Compact Shoup、Cost-Aware Parallel Tiling 是要在 950 上复现的优化。希望性能更好，保底接近论文的精度和时延。不是
     910 Cube 源码的逐行移植。引用时写明平台。
   deps: []
   status: verified
@@ -256,7 +259,7 @@ nodes:
   title: 论文自举口径是 910B4
   statement: 单卡 910B4、CANN 8.3、OpenFHE 1.5.1、N=65536、full packing、真实评估密钥：自举 0.95 s，解密精度 10.24
     bit，输出保留 22 个 Q limb。配置 L=46、β=3、K=16，Han–Ki 自举，双素数 rescale（d=2），Vector 侧 28 bit 余数。这些数字是
-    910B4 测量，不是 950 的验收线。
+    910B4 的测量。950 希望时延更好，保底接近这组精度和时延。
   deps: []
   status: verified
   provenance: doc
@@ -396,8 +399,8 @@ nodes:
   domain: deliver
   kind: inference
   title: 先对上数学定义，再记时延
-  statement: 论文三件事在 950 上要做。NTT 端点先等于数学定义中的规范剩余，自举再按最大绝对误差报比特数，然后才记时延。0.95 s 与 1.13 ms 只作
-    910B4 参照。
+  statement: 论文三件事在 950 上要做。NTT 端点先等于数学定义中的规范剩余，自举精度先进入约 10.24 bit。然后用多核和寄存器驻留争取热态优于 0.95
+    s、NTT 尾波优于 1.13 ms；保底是接近这组数字。
   deps:
   - F-PAPER-LATER
   - F-PAPER-BOOT
