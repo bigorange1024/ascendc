@@ -164,17 +164,25 @@ def nodes() -> list[dict[str, Any]]:
             "Q-EXPORT-QP",
             "contract",
             "Q/P 素数与各阶段塔数导出了吗？",
-            "论文没有给出 Q/P 列表。宣称对齐论文链之前，必须列出满足 2^27<q<2^28、"
-            "并且 2N 整除 q-1 的素数、顺序和各阶段塔数。NiFHE 的素数表只供阅读，不是这份列表。",
+            "FHE-NTT-07 核对论文 PDF 后仍缺：每条 q 与 p 的整数值和顺序、"
+            "各 q 是否都在 (2^27, 2^28)、scale、各阶段保留塔数。"
+            "论文同时写了两套计数（评估节 L=46、K=16、β=3；动机与消融节 L=40、K=14、β=3），"
+            "未指定用哪一套之前不能填表。输出密文保留 22 个 Q 基 limb 只说明终点，不是整条塔。"
+            "不从 GPU 参考程序、D 盘快照或 V100 实验导出这张表。"
+            "NiFHE 的素数表和任务书的 55/60 bit 都不是这份列表。",
             status="open",
+            deps=["F-PAPER-COUNTS"],
         ),
         Q(
             "Q-EXPORT-EVALMOD",
             "stage",
             "Chebyshev 系数与倍角次数导出了吗？",
-            "EvalMod 的多项式次数、倍角次数、pre/post/correction 与旋转索引"
-            "必须从运行上下文导出。未导出前不得猜次数或替换逼近函数。",
+            "FHE-NTT-07 后仍缺：自举 EvalMod 的 Chebyshev 系数、多项式次数、倍角次数、"
+            "pre、post、correction、correctionFactor，以及旋转索引。"
+            "ResNet-20 的 59 次 Chebyshev 是网络激活，不是自举 EvalMod。"
+            "未导出前不得猜次数或替换逼近函数。",
             status="open",
+            deps=["F-PAPER-COUNTS"],
         ),
         Q(
             "Q-950-LATENCY",
@@ -185,6 +193,19 @@ def nodes() -> list[dict[str, Any]]:
             "950 的向量核规模和 RegTensor 驻留用来争取更优的那一档。",
             status="open",
             deps=["D-IMPL-ORDER"],
+        ),
+        F(
+            "F-PAPER-COUNTS",
+            "contract",
+            "论文给了计数和方案，没有给素数表或自举次数",
+            "NPUFHE PDF：实现是 OpenFHE 1.5.1，模数是 28 bit 且 2N 整除 q-1，"
+            "rescale 是双素数 d=2，自举沿用 Han–Ki。"
+            "全槽自举在评估节写 N=65536、L=46、β=3、K=16，完成后两侧都剩 22 个 Q 基 limb；"
+            "动机节和 Compact Shoup 消融写的是同一 N 下 L=40、K=14、β=3。"
+            "正文没有 q/p 整数值、scale、各阶段塔数，也没有自举 EvalMod 的系数和倍角次数。"
+            "表 1 的 Set-A 到 Set-F 最大 N=2^16，不是这条自举链。",
+            evidence=paper,
+            provenance="observation",
         ),
         F(
             "F-CKKS-RNS",
@@ -501,6 +522,17 @@ def nodes() -> list[dict[str, Any]]:
             targets=["Q-EXPORT-QP"],
         ),
         D(
+            "D-950-ONLY",
+            "deliver",
+            "只做 950，不取 GPU 参考",
+            "2026-12-17 用户拍板：本实验只做 Ascend 950 上的 CKKS 开发。"
+            "GPU 快照、V100 的 224 ms、D 盘上的 native_probe 与 diagnostic 报告不作为参数来源，也不作为通过线。"
+            "Q/P 与 EvalMod 不从 GPU 程序导出。",
+            ["F-PAPER-COUNTS", "F-HIST-PARAMS"],
+            by="human",
+            status="active",
+        ),
+        D(
             "D-AB-AFTER",
             "metric",
             "正确基线之后才动 950 优化开关",
@@ -583,6 +615,14 @@ def main() -> None:
             {
                 "date": "2026-12-17",
                 "change": "目标改为希望自举性能优于 910B4，保底接近论文的精度和时延。",
+            },
+            {
+                "date": "2026-12-17",
+                "change": "FHE-NTT-07：F-PAPER-COUNTS 记下论文只有计数。Q-EXPORT-QP 与 Q-EXPORT-EVALMOD 仍开放。",
+            },
+            {
+                "date": "2026-12-17",
+                "change": "D-950-ONLY：不使用 GPU 参考材料。素数表与 EvalMod 不从 GPU 程序导出。",
             },
         ],
         "nodes": nodes(),

@@ -49,6 +49,10 @@ changelog:
   change: FHE-NTT-06：2 个再 4 个 28 bit 素数，端点仍等于各自的 Host NTT。Q-EXPORT-QP 仍开放，自举未开。
 - date: '2026-12-17'
   change: 目标改为希望自举性能优于 910B4，保底接近论文的精度和时延。阶段 1–5 仍只锁端点。
+- date: '2026-12-17'
+  change: FHE-NTT-07：论文 PDF 没有素数表。Q-EXPORT-QP 仍开放，自举未开。
+- date: '2026-12-17'
+  change: 用户拍板只做 950。GPU 快照和 V100 时延不作为参数来源或通过线。
 nodes:
 - id: Q-REPRO-ORDER
   domain: goals
@@ -72,7 +76,8 @@ nodes:
   domain: contract
   kind: question
   title: 论文口径的 Q/P 导出了吗？
-  statement: L=46、K=16、β=3 的素数表、P 基位宽和 scale 论文没有给出。未导出前，单素数实验不能称为论文链。
+  statement: FHE-NTT-07：论文给了两套计数，评估节 L=46、K=16、β=3，动机与消融节 L=40、K=14、β=3。两套都没有素数整数值、P
+    基位宽和 scale。未选定来源并导出前，单素数实验不能称为论文链。
   deps: []
   status: open
 - id: Q-950-LATENCY
